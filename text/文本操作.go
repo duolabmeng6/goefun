@@ -65,7 +65,7 @@ func E删首尾空(内容 string) string {
 
 // E删全部空 删除文本中的所有 Unicode 空白，包括换行和制表符。
 func E删全部空(内容 string) string {
-	return strings.Join(strings.FieldsFunc(内容, unicode.IsSpace), "")
+	return strings.Join(strings.Fields(内容), "")
 }
 
 // E文本替换 从 0 起算，覆盖指定长度的码点。起点或长度越界、替换文本过短时返回原文。

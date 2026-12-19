@@ -437,3 +437,22 @@ func Test日志计数属性(t *testing.T) {
 		}
 	}
 }
+
+// Test删空属性 所有 Unicode 空格与换行都应消失，非空白字节顺序不变，第二次处理无影响。
+func Test删空属性(t *testing.T) {
+	space := []rune{'\t', '\n', '\v', '\f', '\r', ' ', 0x85, 0xa0, 0x1680, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000}
+	for r := rune(0x2000); r <= 0x200a; r++ {
+		space = append(space, r)
+	}
+	for _, a := range space {
+		for _, b := range space {
+			for _, part := range []string{"", "汉字", "a😀é", "\ufffd\xff", "\u200b\ufeff"} {
+				s := string(a) + part + string(b) + string(a) + part + string(b)
+				want := part + part
+				if got := text.E删全部空(s); got != want || text.E删全部空(got) != got {
+					t.Fatalf("%x 删除空白得到 %x，期望 %x", s, got, want)
+				}
+			}
+		}
+	}
+}

@@ -5,7 +5,6 @@ package httpclient
 
 import (
 	"bytes"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -370,11 +369,12 @@ func (c *Ehttp) session() *http.Client {
 		}
 		tr := &http.Transport{MaxIdleConnsPerHost: 100, MaxConnsPerHost: 2, IdleConnTimeout: 90 * time.Second, ExpectContinueTimeout: time.Second}
 		if config.proxy != "" {
-			tr.Proxy = func(*http.Request) (*url.URL, error) { return url.Parse(config.proxy) }
-			if strings.Contains(config.auth, ":") {
-				token := base64.StdEncoding.EncodeToString([]byte(config.auth))
-				tr.ProxyConnectHeader = http.Header{"Proxy-Authorization": {"Basic " + token}}
+			addr, err := url.Parse(config.proxy)
+			// 代理凭据只绑定到代理 URL，由 net/http 在普通代理请求或 CONNECT 中设置。
+			if user, pass, ok := strings.Cut(config.auth, ":"); ok && err == nil {
+				addr.User = url.UserPassword(user, pass)
 			}
+			tr.Proxy = func(*http.Request) (*url.URL, error) { return addr, err }
 		}
 		c.config = config
 		c.client = &http.Client{Transport: tr, CheckRedirect: c.redirect}
@@ -404,6 +404,7 @@ func (c *Ehttp) redirect(req *http.Request, via []*http.Request) error {
 }
 
 // SetProxy 为当前实例设置代理地址和可选的用户凭据。省略协议时使用 http，凭据格式为用户名和密码以冒号分隔。
+// 凭据只发送给代理。普通 HTTP 代理链路没有加密，请在可信网络中使用。
 func (c *Ehttp) SetProxy(proxy string, proxyAuth string) *Ehttp {
 	if proxy != "" && !strings.Contains(proxy, "://") {
 		proxy = "http://" + proxy

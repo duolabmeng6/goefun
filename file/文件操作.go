@@ -288,6 +288,7 @@ func 后缀匹配(name string, suffixes []string) bool {
 }
 
 // E文件取文件名 取本机路径的最后一段。第二个参数为 false 时移除最后一个扩展名。
+// 路径末尾有分隔符时按目录处理，保留目录名中的点及其后缀。
 func E文件取文件名(路径 string, 是否需要后缀 bool) string {
 	if 是否需要后缀 {
 		return filepath.Base(路径)

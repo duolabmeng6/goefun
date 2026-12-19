@@ -163,3 +163,42 @@ func TestE读写共享锁_E结束写(t *testing.T) {
 		t.Fatal("取得后续锁超时")
 	}
 }
+
+// Test读写互斥属性 在不同并发上限下检查成对字段的可见性，所有写操作恰好计入一次。
+func Test读写互斥属性(t *testing.T) {
+	for _, limit := range []int{1, 2, 4, 7, 16} {
+		for _, lock := range []*workerpool.E读写共享锁{new(workerpool.E读写共享锁), workerpool.New读写共享锁()} {
+			pool := workerpool.New线程池(limit)
+			first, second := 0, 0
+			for j := 0; j < 96; j++ {
+				write := j%3 == 0
+				pool.E加入任务()
+				go func() {
+					defer pool.E完成()
+					for i := 0; i < 8; i++ {
+						if write {
+							lock.E开始写()
+							first++
+							runtime.Gosched()
+							second++
+							lock.E结束写()
+						} else {
+							lock.E开始读()
+							a := first
+							runtime.Gosched()
+							b := second
+							lock.E结束读()
+							if a != b {
+								t.Errorf("并发上限 %d，读取了部分更新 %d %d", limit, a, b)
+							}
+						}
+					}
+				}()
+			}
+			waitPool(t, pool)
+			if first != 256 || second != 256 {
+				t.Fatalf("并发上限 %d，更新计数 %d %d", limit, first, second)
+			}
+		}
+	}
+}

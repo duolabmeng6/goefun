@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v3/file"
@@ -221,6 +222,27 @@ func Test区域互斥属性(t *testing.T) {
 			}
 			if !file.E解锁文件(a, i, j-i) {
 				t.Fatal("释放第一个锁失败")
+			}
+		}
+	}
+}
+
+// Test文件名分解属性 验证带点的目录与多重后缀按最后一个文件名分解，末尾斜线保留目录名中的点。
+func Test文件名分解属性(t *testing.T) {
+	for _, dir := range []string{"", "/", "路径/", "v1.2/子目录/", "a.b.c/"} {
+		for _, base := range []string{"a", "a.b", "a.b.c", ".env", "..名字", "你好😀", ".归档.zip", "末尾.", "..tar.gz", "全角．号"} {
+			filePath := dir + base
+			i := strings.LastIndexByte(base, '.')
+			if i < 0 {
+				i = len(base)
+			}
+			for _, ext := range []string{file.E路径取扩展名(filePath), file.E文件取扩展名(filePath)} {
+				if ext != base[i:] || file.E文件取文件名(filePath, false)+ext != base || file.E文件取文件名(filePath, true) != base {
+					t.Fatalf("%q 不能按末个点分解，扩展名 %q", filePath, ext)
+				}
+			}
+			if file.E文件取扩展名(filePath+"/") != "" || file.E文件取文件名(filePath+"/", false) != base {
+				t.Fatalf("目录 %q 不应删除后缀", filePath)
 			}
 		}
 	}
