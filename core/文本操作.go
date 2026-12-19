@@ -92,7 +92,10 @@ func E删全部空(内容 string) string {
 	return text.E删全部空(内容)
 }
 
-// E文本替换 从 0 起算，覆盖指定长度的码点。起点或长度越界、替换文本过短时返回原文。
+// E文本替换 从指定位置起，用替换文本的前 n 个码点覆盖原文中的 n 个码点。
+//
+// 位置按码点从 0 起算，n 为替换长度。区间越界、n 小于 1 或替换文本过短时，返回原文，保留无效字节。
+// 覆盖成功时，保留部分和替换部分的每个无效 UTF-8 字节都按一个 U+FFFD 处理。
 func E文本替换(欲被替换的文本 string, 起始替换位置, 替换长度 int, 用作替换的文本 string) string {
 	return text.E文本替换(欲被替换的文本, 起始替换位置, 替换长度, 用作替换的文本)
 }
@@ -188,7 +191,7 @@ func E文本逐字分割(s string) []string {
 	return text.E文本逐字分割(s)
 }
 
-// E文本颠倒 按 Unicode 码点逆序排列文本，组合字符的各部分也会逆序。
+// E文本颠倒 按 Unicode 码点逆序排列文本，组合字符的各部分也会逆序。每个无效 UTF-8 字节按一个 U+FFFD 处理。
 func E文本颠倒(s string) string {
 	return text.E文本颠倒(s)
 }
@@ -248,7 +251,7 @@ func E文本区分_只取符号(s string) string {
 	return text.E文本区分_只取符号(s)
 }
 
-// E文本首字母改大写 若首个码点是 ASCII 小写字母，则将它改为大写，其他部分保持不变。
+// E文本首字母改大写 若首个码点是 ASCII 小写字母，则将其改为大写。每个无效 UTF-8 字节按一个 U+FFFD 处理。
 func E文本首字母改大写(s string) string {
 	return text.E文本首字母改大写(s)
 }

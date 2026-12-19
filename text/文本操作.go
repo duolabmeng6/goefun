@@ -80,14 +80,42 @@ func E删全部空(内容 string) string {
 	return strings.Join(strings.Fields(内容), "")
 }
 
-// E文本替换 从 0 起算，覆盖指定长度的码点。起点或长度越界、替换文本过短时返回原文。
+// E文本替换 从指定位置起，用替换文本的前 n 个码点覆盖原文中的 n 个码点。
+//
+// 位置按码点从 0 起算，n 为替换长度。区间越界、n 小于 1 或替换文本过短时，返回原文，保留无效字节。
+// 覆盖成功时，保留部分和替换部分的每个无效 UTF-8 字节都按一个 U+FFFD 处理。
 func E文本替换(欲被替换的文本 string, 起始替换位置, 替换长度 int, 用作替换的文本 string) string {
-	r, sub := []rune(欲被替换的文本), []rune(用作替换的文本)
-	if 起始替换位置 < 0 || 起始替换位置 > len(r) || 替换长度 <= 0 || 替换长度 > len(r)-起始替换位置 || len(sub) < 替换长度 {
-		return 欲被替换的文本
+	r, sub := 欲被替换的文本, 用作替换的文本
+	if 起始替换位置 < 0 || 替换长度 <= 0 || 替换长度 > len(r)-起始替换位置 {
+		return r
 	}
-	copy(r[起始替换位置:], sub[:替换长度])
-	return string(r)
+	k, ok := 字节偏移(sub, int64(替换长度))
+	if !ok {
+		return r
+	}
+	i, _ := 字节偏移(r, int64(起始替换位置))
+	n, ok := 字节偏移(r[i:], int64(替换长度))
+	if !ok {
+		return r
+	}
+	if i == 0 && n == len(r) {
+		return 码点片段(sub[:k], len(sub))
+	}
+	return 拼接码点(r[:i], sub[:k], r[i+n:])
+}
+
+// 拼接码点 分段解码后拼接，避免相邻的损坏字节拼成有效码点。
+func 拼接码点(left, sub, right string) string {
+	if utf8.ValidString(left) && utf8.ValidString(sub) && utf8.ValidString(right) {
+		return left + sub + right
+	}
+	result := make([]rune, 0, 码点数(left)+码点数(sub)+码点数(right))
+	for _, part := range [...]string{left, sub, right} {
+		for _, r := range part {
+			result = append(result, r)
+		}
+	}
+	return string(result)
 }
 
 // E子文本替换 从指定字节位置开始替换非重叠子串，首字节位置为 1。起点小于 1 时从头开始。
@@ -273,9 +301,7 @@ func E文本删中间(欲处理文本 string, 起始位置 int64, 删除长度 i
 	}
 	i, _ := 字节偏移(欲处理文本, 起始位置)
 	n, _ := 字节偏移(欲处理文本[i:], 删除长度)
-	// 两侧先分别解码，避免原本无效的字节在拼接后组成另一个码点。
-	left, right := 欲处理文本[:i], 欲处理文本[i+n:]
-	return 码点片段(left, len(left)) + 码点片段(right, len(right))
+	return 拼接码点(欲处理文本[:i], "", 欲处理文本[i+n:])
 }
 
 // E文本取出文本中汉字 按原顺序保留文本中属于 Unicode 汉字脚本的码点。
@@ -289,13 +315,31 @@ func E文本逐字分割(s string) []string {
 	return strings.Split(码点片段(s, len(s)), "")
 }
 
-// E文本颠倒 按 Unicode 码点逆序排列文本，组合字符的各部分也会逆序。
+// E文本颠倒 按 Unicode 码点逆序排列文本，组合字符的各部分也会逆序。每个无效 UTF-8 字节按一个 U+FFFD 处理。
 func E文本颠倒(s string) string {
-	runes := []rune(s)
-	for from, to := 0, len(runes)-1; from < to; from, to = from+1, to-1 {
-		runes[from], runes[to] = runes[to], runes[from]
+	if !utf8.ValidString(s) {
+		runes := []rune(s)
+		for from, to := 0, len(runes)-1; from < to; from, to = from+1, to-1 {
+			runes[from], runes[to] = runes[to], runes[from]
+		}
+		return string(runes)
 	}
-	return string(runes)
+
+	var result strings.Builder
+	result.Grow(len(s))
+	for end := len(s); end > 0; {
+		start := end - 1
+		if b := s[start]; b < utf8.RuneSelf {
+			result.WriteByte(b)
+		} else {
+			for !utf8.RuneStart(s[start]) {
+				start--
+			}
+			result.WriteString(s[start:end])
+		}
+		end = start
+	}
+	return result.String()
 }
 
 // E文本取随机姓氏 从内置姓氏表中随机选出一个汉字。
@@ -354,16 +398,14 @@ func E文本区分_只取符号(s string) string {
 	return 筛选字符(s, unicode.IsSymbol)
 }
 
-// E文本首字母改大写 若首个码点是 ASCII 小写字母，则将它改为大写，其他部分保持不变。
+// E文本首字母改大写 若首个码点是 ASCII 小写字母，则将其改为大写。每个无效 UTF-8 字节按一个 U+FFFD 处理。
 func E文本首字母改大写(s string) string {
-	if len(s) < 1 {
-		return ""
+	if len(s) == 0 || s[0] < 'a' || s[0] > 'z' {
+		return 码点片段(s, len(s))
 	}
-	strArry := []rune(s)
-	if strArry[0] >= 97 && strArry[0] <= 122 {
-		strArry[0] -= 32
-	}
-	return string(strArry)
+	const upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	i := s[0] - 'a'
+	return 拼接码点("", upper[i:i+1], s[1:])
 }
 
 // E取文本字数 返回文本中的 Unicode 码点数，结果类型为 int。参见 [E取文本长度]。

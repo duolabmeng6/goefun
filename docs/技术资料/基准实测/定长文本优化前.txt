@@ -1,0 +1,213 @@
+go: go1.27.5
+flags: -mod=readonly
+benchtime: 160ms
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark定长文本/短信/覆盖两字                             	 1000000	       169.4 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/短信/覆盖半段                             	  942168	       193.2 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/短信/替换串不足                            	 3206284	        59.35 ns/op	       0 B/op	       0 allocs/op
+Benchmark定长文本/短信/首字母                              	 1460973	       134.5 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/短信/颠倒                               	 1386792	       137.9 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/英文/覆盖两字                             	     180	   1111075 ns/op	 1032192 B/op	       2 allocs/op
+Benchmark定长文本/英文/覆盖半段                             	      91	   1915976 ns/op	 1949696 B/op	       3 allocs/op
+Benchmark定长文本/英文/替换串不足                            	     705	    397204 ns/op	  819200 B/op	       1 allocs/op
+Benchmark定长文本/英文/首字母                              	     172	   1091564 ns/op	 1032192 B/op	       2 allocs/op
+Benchmark定长文本/英文/颠倒                               	     172	   1117394 ns/op	 1032192 B/op	       2 allocs/op
+Benchmark定长文本/中文/覆盖两字                             	     253	    762872 ns/op	  458752 B/op	       2 allocs/op
+Benchmark定长文本/中文/覆盖半段                             	     198	    948350 ns/op	  688128 B/op	       3 allocs/op
+Benchmark定长文本/中文/替换串不足                            	     510	    378513 ns/op	  262144 B/op	       1 allocs/op
+Benchmark定长文本/中文/首字母                              	     262	    724708 ns/op	  458752 B/op	       2 allocs/op
+Benchmark定长文本/中文/颠倒                               	     255	   1245997 ns/op	  458752 B/op	       2 allocs/op
+Benchmark定长文本/混排/覆盖两字                             	     280	    653066 ns/op	  499712 B/op	       2 allocs/op
+Benchmark定长文本/混排/覆盖半段                             	     196	   1201345 ns/op	  851968 B/op	       3 allocs/op
+Benchmark定长文本/混排/替换串不足                            	     691	    297514 ns/op	  344064 B/op	       1 allocs/op
+Benchmark定长文本/混排/首字母                              	     298	    679724 ns/op	  499712 B/op	       2 allocs/op
+Benchmark定长文本/混排/颠倒                               	     284	    679422 ns/op	  499712 B/op	       2 allocs/op
+Benchmark定长文本/损坏/覆盖两字                             	     462	    403183 ns/op	  278528 B/op	       2 allocs/op
+Benchmark定长文本/损坏/覆盖半段                             	     325	    681492 ns/op	  458752 B/op	       3 allocs/op
+Benchmark定长文本/损坏/替换串不足                            	     924	    180855 ns/op	  180224 B/op	       1 allocs/op
+Benchmark定长文本/损坏/首字母                              	     417	    437806 ns/op	  278528 B/op	       2 allocs/op
+Benchmark定长文本/损坏/颠倒                               	     408	    438276 ns/op	  278528 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark定长文本/短信/覆盖两字                             	 1061335	       183.8 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/短信/覆盖半段                             	  714604	       252.6 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/短信/替换串不足                            	 3173497	        59.36 ns/op	       0 B/op	       0 allocs/op
+Benchmark定长文本/短信/首字母                              	 1399876	       173.8 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/短信/颠倒                               	  994075	       164.6 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/英文/覆盖两字                             	     151	   1231226 ns/op	 1032192 B/op	       2 allocs/op
+Benchmark定长文本/英文/覆盖半段                             	      84	   2149341 ns/op	 1949696 B/op	       3 allocs/op
+Benchmark定长文本/英文/替换串不足                            	     552	    305159 ns/op	  819200 B/op	       1 allocs/op
+Benchmark定长文本/英文/首字母                              	     170	   1486851 ns/op	 1032192 B/op	       2 allocs/op
+Benchmark定长文本/英文/颠倒                               	     142	   1248158 ns/op	 1032192 B/op	       2 allocs/op
+Benchmark定长文本/中文/覆盖两字                             	     226	    924574 ns/op	  458752 B/op	       2 allocs/op
+Benchmark定长文本/中文/覆盖半段                             	     182	   1479099 ns/op	  688128 B/op	       3 allocs/op
+Benchmark定长文本/中文/替换串不足                            	     432	    452571 ns/op	  262144 B/op	       1 allocs/op
+Benchmark定长文本/中文/首字母                              	     207	    890834 ns/op	  458752 B/op	       2 allocs/op
+Benchmark定长文本/中文/颠倒                               	     205	    805017 ns/op	  458752 B/op	       2 allocs/op
+Benchmark定长文本/混排/覆盖两字                             	     273	    710683 ns/op	  499712 B/op	       2 allocs/op
+Benchmark定长文本/混排/覆盖半段                             	     186	   1016247 ns/op	  851968 B/op	       3 allocs/op
+Benchmark定长文本/混排/替换串不足                            	     625	    290495 ns/op	  344064 B/op	       1 allocs/op
+Benchmark定长文本/混排/首字母                              	     286	    663187 ns/op	  499712 B/op	       2 allocs/op
+Benchmark定长文本/混排/颠倒                               	     260	    784189 ns/op	  499712 B/op	       2 allocs/op
+Benchmark定长文本/损坏/覆盖两字                             	     504	    402113 ns/op	  278528 B/op	       2 allocs/op
+Benchmark定长文本/损坏/覆盖半段                             	     325	    575386 ns/op	  458752 B/op	       3 allocs/op
+Benchmark定长文本/损坏/替换串不足                            	    1077	    178862 ns/op	  180224 B/op	       1 allocs/op
+Benchmark定长文本/损坏/首字母                              	     478	    411176 ns/op	  278528 B/op	       2 allocs/op
+Benchmark定长文本/损坏/颠倒                               	     469	    430885 ns/op	  278528 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark定长文本/短信/覆盖两字                             	 1000000	       167.4 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/短信/覆盖半段                             	 1000000	       199.1 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/短信/替换串不足                            	 3051910	        69.26 ns/op	       0 B/op	       0 allocs/op
+Benchmark定长文本/短信/首字母                              	 1210365	       154.8 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/短信/颠倒                               	 1341738	       151.9 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/英文/覆盖两字                             	     175	   1154890 ns/op	 1032192 B/op	       2 allocs/op
+Benchmark定长文本/英文/覆盖半段                             	      99	   2091181 ns/op	 1949696 B/op	       3 allocs/op
+Benchmark定长文本/英文/替换串不足                            	     716	    280130 ns/op	  819200 B/op	       1 allocs/op
+Benchmark定长文本/英文/首字母                              	     169	   1131799 ns/op	 1032192 B/op	       2 allocs/op
+Benchmark定长文本/英文/颠倒                               	     158	   1608774 ns/op	 1032192 B/op	       2 allocs/op
+Benchmark定长文本/中文/覆盖两字                             	     225	    809836 ns/op	  458752 B/op	       2 allocs/op
+Benchmark定长文本/中文/覆盖半段                             	     188	    989352 ns/op	  688128 B/op	       3 allocs/op
+Benchmark定长文本/中文/替换串不足                            	     469	    528979 ns/op	  262144 B/op	       1 allocs/op
+Benchmark定长文本/中文/首字母                              	     205	    893809 ns/op	  458752 B/op	       2 allocs/op
+Benchmark定长文本/中文/颠倒                               	     196	    822273 ns/op	  458752 B/op	       2 allocs/op
+Benchmark定长文本/混排/覆盖两字                             	     273	    724994 ns/op	  499712 B/op	       2 allocs/op
+Benchmark定长文本/混排/覆盖半段                             	     177	   1038152 ns/op	  851968 B/op	       3 allocs/op
+Benchmark定长文本/混排/替换串不足                            	     670	    282327 ns/op	  344064 B/op	       1 allocs/op
+Benchmark定长文本/混排/首字母                              	     280	    709438 ns/op	  499712 B/op	       2 allocs/op
+Benchmark定长文本/混排/颠倒                               	     259	    719682 ns/op	  499712 B/op	       2 allocs/op
+Benchmark定长文本/损坏/覆盖两字                             	     471	    446120 ns/op	  278528 B/op	       2 allocs/op
+Benchmark定长文本/损坏/覆盖半段                             	     322	    615997 ns/op	  458752 B/op	       3 allocs/op
+Benchmark定长文本/损坏/替换串不足                            	    1033	    186229 ns/op	  180224 B/op	       1 allocs/op
+Benchmark定长文本/损坏/首字母                              	     446	    490295 ns/op	  278528 B/op	       2 allocs/op
+Benchmark定长文本/损坏/颠倒                               	     469	    444903 ns/op	  278528 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark定长文本/短信/覆盖两字                             	 1152291	       253.1 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/短信/覆盖半段                             	  553771	       294.1 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/短信/替换串不足                            	 2552553	        77.57 ns/op	       0 B/op	       0 allocs/op
+Benchmark定长文本/短信/首字母                              	 1399825	       172.6 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/短信/颠倒                               	 1254852	       134.7 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/英文/覆盖两字                             	     168	   1078591 ns/op	 1032192 B/op	       2 allocs/op
+Benchmark定长文本/英文/覆盖半段                             	      86	   1971181 ns/op	 1949696 B/op	       3 allocs/op
+Benchmark定长文本/英文/替换串不足                            	     746	    268026 ns/op	  819200 B/op	       1 allocs/op
+Benchmark定长文本/英文/首字母                              	      80	   3375187 ns/op	 1032192 B/op	       2 allocs/op
+Benchmark定长文本/英文/颠倒                               	     148	   1390371 ns/op	 1032192 B/op	       2 allocs/op
+Benchmark定长文本/中文/覆盖两字                             	     218	    800211 ns/op	  458752 B/op	       2 allocs/op
+Benchmark定长文本/中文/覆盖半段                             	     187	    986179 ns/op	  688128 B/op	       3 allocs/op
+Benchmark定长文本/中文/替换串不足                            	     463	    409277 ns/op	  262144 B/op	       1 allocs/op
+Benchmark定长文本/中文/首字母                              	     229	    892903 ns/op	  458752 B/op	       2 allocs/op
+Benchmark定长文本/中文/颠倒                               	     254	    757074 ns/op	  458752 B/op	       2 allocs/op
+Benchmark定长文本/混排/覆盖两字                             	     290	    917492 ns/op	  499712 B/op	       2 allocs/op
+Benchmark定长文本/混排/覆盖半段                             	     182	   1019268 ns/op	  851968 B/op	       3 allocs/op
+Benchmark定长文本/混排/替换串不足                            	     669	    400664 ns/op	  344064 B/op	       1 allocs/op
+Benchmark定长文本/混排/首字母                              	     211	    903346 ns/op	  499712 B/op	       2 allocs/op
+Benchmark定长文本/混排/颠倒                               	     178	   1000729 ns/op	  499712 B/op	       2 allocs/op
+Benchmark定长文本/损坏/覆盖两字                             	     478	    576646 ns/op	  278528 B/op	       2 allocs/op
+Benchmark定长文本/损坏/覆盖半段                             	     301	    794425 ns/op	  458752 B/op	       3 allocs/op
+Benchmark定长文本/损坏/替换串不足                            	     961	    323390 ns/op	  180224 B/op	       1 allocs/op
+Benchmark定长文本/损坏/首字母                              	     426	    457952 ns/op	  278528 B/op	       2 allocs/op
+Benchmark定长文本/损坏/颠倒                               	     476	    560867 ns/op	  278528 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark定长文本/短信/覆盖两字                             	  974382	       218.4 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/短信/覆盖半段                             	  991095	       195.8 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/短信/替换串不足                            	 2720662	        62.12 ns/op	       0 B/op	       0 allocs/op
+Benchmark定长文本/短信/首字母                              	 1000000	       256.5 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/短信/颠倒                               	 1303328	       144.8 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/英文/覆盖两字                             	     177	   1121458 ns/op	 1032192 B/op	       2 allocs/op
+Benchmark定长文本/英文/覆盖半段                             	      84	   2061836 ns/op	 1949696 B/op	       3 allocs/op
+Benchmark定长文本/英文/替换串不足                            	     768	    322935 ns/op	  819200 B/op	       1 allocs/op
+Benchmark定长文本/英文/首字母                              	     175	   1264906 ns/op	 1032192 B/op	       2 allocs/op
+Benchmark定长文本/英文/颠倒                               	     164	   1145666 ns/op	 1032192 B/op	       2 allocs/op
+Benchmark定长文本/中文/覆盖两字                             	     212	    867136 ns/op	  458752 B/op	       2 allocs/op
+Benchmark定长文本/中文/覆盖半段                             	     193	   1033510 ns/op	  688128 B/op	       3 allocs/op
+Benchmark定长文本/中文/替换串不足                            	     457	    401866 ns/op	  262144 B/op	       1 allocs/op
+Benchmark定长文本/中文/首字母                              	     205	    990467 ns/op	  458752 B/op	       2 allocs/op
+Benchmark定长文本/中文/颠倒                               	     195	    925000 ns/op	  458752 B/op	       2 allocs/op
+Benchmark定长文本/混排/覆盖两字                             	     283	    655674 ns/op	  499712 B/op	       2 allocs/op
+Benchmark定长文本/混排/覆盖半段                             	     195	   1249323 ns/op	  851968 B/op	       3 allocs/op
+Benchmark定长文本/混排/替换串不足                            	     692	    278227 ns/op	  344064 B/op	       1 allocs/op
+Benchmark定长文本/混排/首字母                              	     266	   1300369 ns/op	  499712 B/op	       2 allocs/op
+Benchmark定长文本/混排/颠倒                               	     236	    863926 ns/op	  499712 B/op	       2 allocs/op
+Benchmark定长文本/损坏/覆盖两字                             	     476	    647579 ns/op	  278528 B/op	       2 allocs/op
+Benchmark定长文本/损坏/覆盖半段                             	     342	    791027 ns/op	  458752 B/op	       3 allocs/op
+Benchmark定长文本/损坏/替换串不足                            	    1146	    229650 ns/op	  180224 B/op	       1 allocs/op
+Benchmark定长文本/损坏/首字母                              	     458	    490152 ns/op	  278528 B/op	       2 allocs/op
+Benchmark定长文本/损坏/颠倒                               	     496	    432489 ns/op	  278528 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark定长文本/短信/覆盖两字                             	 1190095	       178.1 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/短信/覆盖半段                             	  940393	       262.2 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/短信/替换串不足                            	 3199053	        64.15 ns/op	       0 B/op	       0 allocs/op
+Benchmark定长文本/短信/首字母                              	 1474130	       148.5 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/短信/颠倒                               	 1443652	       144.1 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/英文/覆盖两字                             	     100	   1884971 ns/op	 1032192 B/op	       2 allocs/op
+Benchmark定长文本/英文/覆盖半段                             	      93	   1966568 ns/op	 1949696 B/op	       3 allocs/op
+Benchmark定长文本/英文/替换串不足                            	     855	    276297 ns/op	  819200 B/op	       1 allocs/op
+Benchmark定长文本/英文/首字母                              	     172	   1505040 ns/op	 1032192 B/op	       2 allocs/op
+Benchmark定长文本/英文/颠倒                               	     170	   1126995 ns/op	 1032192 B/op	       2 allocs/op
+Benchmark定长文本/中文/覆盖两字                             	     192	    974537 ns/op	  458752 B/op	       2 allocs/op
+Benchmark定长文本/中文/覆盖半段                             	     202	   2368314 ns/op	  688128 B/op	       3 allocs/op
+Benchmark定长文本/中文/替换串不足                            	     457	    560197 ns/op	  262144 B/op	       1 allocs/op
+Benchmark定长文本/中文/首字母                              	     238	    927207 ns/op	  458752 B/op	       2 allocs/op
+Benchmark定长文本/中文/颠倒                               	     219	    866866 ns/op	  458752 B/op	       2 allocs/op
+Benchmark定长文本/混排/覆盖两字                             	     290	    679272 ns/op	  499712 B/op	       2 allocs/op
+Benchmark定长文本/混排/覆盖半段                             	     194	   1189062 ns/op	  851968 B/op	       3 allocs/op
+Benchmark定长文本/混排/替换串不足                            	     664	    335094 ns/op	  344064 B/op	       1 allocs/op
+Benchmark定长文本/混排/首字母                              	     100	   1692841 ns/op	  499712 B/op	       2 allocs/op
+Benchmark定长文本/混排/颠倒                               	     265	    691141 ns/op	  499712 B/op	       2 allocs/op
+Benchmark定长文本/损坏/覆盖两字                             	     470	    408520 ns/op	  278528 B/op	       2 allocs/op
+Benchmark定长文本/损坏/覆盖半段                             	     242	    788626 ns/op	  458752 B/op	       3 allocs/op
+Benchmark定长文本/损坏/替换串不足                            	     926	    223265 ns/op	  180224 B/op	       1 allocs/op
+Benchmark定长文本/损坏/首字母                              	     501	    368351 ns/op	  278528 B/op	       2 allocs/op
+Benchmark定长文本/损坏/颠倒                               	     492	    450864 ns/op	  278528 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark定长文本/短信/覆盖两字                             	  855140	       206.7 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/短信/覆盖半段                             	 1000000	       288.6 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/短信/替换串不足                            	 3100471	        64.03 ns/op	       0 B/op	       0 allocs/op
+Benchmark定长文本/短信/首字母                              	 1357059	       172.6 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/短信/颠倒                               	 1326457	       163.6 ns/op	      32 B/op	       1 allocs/op
+Benchmark定长文本/英文/覆盖两字                             	     100	   1653776 ns/op	 1032192 B/op	       2 allocs/op
+Benchmark定长文本/英文/覆盖半段                             	      82	   2234014 ns/op	 1949696 B/op	       3 allocs/op
+Benchmark定长文本/英文/替换串不足                            	     672	    265254 ns/op	  819200 B/op	       1 allocs/op
+Benchmark定长文本/英文/首字母                              	     160	   1084563 ns/op	 1032192 B/op	       2 allocs/op
+Benchmark定长文本/英文/颠倒                               	     100	   3187766 ns/op	 1032192 B/op	       2 allocs/op
+Benchmark定长文本/中文/覆盖两字                             	     232	    833130 ns/op	  458752 B/op	       2 allocs/op
+Benchmark定长文本/中文/覆盖半段                             	     163	   1134838 ns/op	  688128 B/op	       3 allocs/op
+Benchmark定长文本/中文/替换串不足                            	     493	    405227 ns/op	  262144 B/op	       1 allocs/op
+Benchmark定长文本/中文/首字母                              	     237	    794070 ns/op	  458752 B/op	       2 allocs/op
+Benchmark定长文本/中文/颠倒                               	     223	    838661 ns/op	  458752 B/op	       2 allocs/op
+Benchmark定长文本/混排/覆盖两字                             	     260	    759849 ns/op	  499712 B/op	       2 allocs/op
+Benchmark定长文本/混排/覆盖半段                             	     178	   1855684 ns/op	  851968 B/op	       3 allocs/op
+Benchmark定长文本/混排/替换串不足                            	     643	    389385 ns/op	  344064 B/op	       1 allocs/op
+Benchmark定长文本/混排/首字母                              	     296	    677780 ns/op	  499712 B/op	       2 allocs/op
+Benchmark定长文本/混排/颠倒                               	     258	    722471 ns/op	  499712 B/op	       2 allocs/op
+Benchmark定长文本/损坏/覆盖两字                             	     459	    386056 ns/op	  278528 B/op	       2 allocs/op
+Benchmark定长文本/损坏/覆盖半段                             	     339	    563905 ns/op	  458752 B/op	       3 allocs/op
+Benchmark定长文本/损坏/替换串不足                            	    1072	    164823 ns/op	  180224 B/op	       1 allocs/op
+Benchmark定长文本/损坏/首字母                              	     506	    377208 ns/op	  278528 B/op	       2 allocs/op
+Benchmark定长文本/损坏/颠倒                               	     442	    678176 ns/op	  278528 B/op	       2 allocs/op
+PASS

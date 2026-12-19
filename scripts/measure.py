@@ -44,13 +44,13 @@ def suite(names):
         ("core", "第四轮", 42), ("array", "数组第一轮", 40),
         ("offset", "长文定位", 18), ("replace", "中文替换", 14),
         ("replace", "短词折叠", 19), ("similar", "相似文本", 14),
-        ("record", "数值切片", 14),
+        ("record", "数值切片", 14), ("fixed", "定长文本", 25),
     ):
         frozen = (root / (label + "优化前.txt")).read_text(encoding="utf-8").splitlines()
         expected = {row.split()[0][9:] for row in frozen if row.startswith("Benchmark")}
         if len(names) == size and names == expected:
             return group
-    raise ValueError("需要完整的 42 项核心、40 项数组、18 项长文截取、14 或 19 项替换、14 项相似文本、14 项数值切片或 3 项订单用例")
+    raise ValueError("需要完整的 42 项核心、40 项数组、18 项长文截取、14 或 19 项替换、14 项相似文本、14 项数值切片、25 项定长文本或 3 项订单用例")
 
 
 def read(path):
@@ -110,7 +110,7 @@ def compare(before, after, count=7, ranges=False):
                 times = [item[0] for item in side[key]]
                 row += f" {min(times):,.2f} 至 {max(times):,.2f} |"
         print(row)
-    if group in ("orders", "offset", "replace", "similar", "record"):
+    if group in ("orders", "offset", "replace", "similar", "record", "fixed"):
         return
     for group in ("核心", "文本对照", "数组抽样/读取", "数组抽样/移除", ""):
         pairs = [v for key, v in data.items() if key.startswith(group)]

@@ -72,13 +72,36 @@ func 验证码点(t *testing.T, s, needle string, start int, count int64, fold b
 	if left, right, mid := text.E取文本左边(s, count), text.E取文本右边(s, count), text.E取文本中间(s, int64(start), count); left != string(r[:size]) || right != string(r[n-size:]) || mid != string(r[offset:offset+width]) {
 		t.Fatalf("截取 %q 起点 %d 长度 %d，实际左 %q 右 %q 中间 %q", s, start, count, left, right, mid)
 	}
-	if text.E取文本长度(s) != n || text.E文本颠倒(text.E文本颠倒(s)) != string(r) {
+	rev := make([]rune, len(r))
+	for i, c := range r {
+		rev[len(r)-1-i] = c
+	}
+	if got := text.E文本颠倒(s); text.E取文本长度(s) != n || got != string(rev) || text.E文本颠倒(got) != string(r) {
 		t.Fatalf("长度或逆序不符 %q", s)
+	}
+	initial := []rune(s)
+	if len(initial) > 0 && initial[0] >= 'a' && initial[0] <= 'z' {
+		initial[0] -= 'a' - 'A'
+	}
+	if got := text.E文本首字母改大写(s); got != string(initial) || text.E文本首字母改大写(got) != got {
+		t.Fatalf("首字母 %q 得到 %q", s, got)
+	}
+	want := s
+	k, sub := int(count), []rune(needle)
+	if k > 0 && k <= len(sub) && start >= 0 && start <= len(r)-k {
+		copy(r[start:], sub[:k])
+		want = string(r)
+	}
+	if got := text.E文本替换(s, start, k, needle); got != want {
+		t.Fatalf("覆盖 %q 起点 %d 长度 %d 替换串 %q，得到 %q，期望 %q", s, start, k, needle, got, want)
 	}
 }
 
 // Test文本位置属性 同时检查边界整数、连续损坏字节、变长度大小写和组合字符。
 func Test文本位置属性(t *testing.T) {
+	for c := byte('a'); c <= 'z'; c++ {
+		验证码点(t, string(c)+"A\xff", "好", 1, 1, false)
+	}
 	values := []string{"", "张三", "aAa", "İKΣß", "\x00", "\xff\xfe", "\xef\xbf\xbd", "a\xf0\x9f🌱", "Go语言e\u0301", "𠮷野家"}
 	for _, s := range values {
 		for _, sub := range append(values[:len(values):len(values)], "a", "😀", "i", "k", "三", "\xff") {
@@ -99,6 +122,10 @@ func Fuzz文本位置(f *testing.F) {
 	f.Add("\xfe\xff", "�", 2, int64(math.MaxInt64), false)
 	f.Add("", "", 0, int64(-1), true)
 	f.Add(strings.Repeat("a", 511)+"猫Z", "Z", 512, int64(1), false)
+	f.Add("\xc2X", "\x80", 1, int64(1), false)
+	f.Add("aX\x80", "\xc2", 1, int64(1), true)
+	f.Add("A\x80\x80", "北🌱海", 0, int64(2), true)
+	f.Add(strings.Repeat("甲", 513)+"\xc2X\x80", "\x80\xc2", 514, int64(2), false)
 	f.Fuzz(func(t *testing.T, s, sub string, start int, count int64, fold bool) {
 		if len(s) > 8192 || len(sub) > 128 {
 			return

@@ -13,7 +13,8 @@ case "${BENCHSET:-core}" in
   replace) pattern='^Benchmark子文本替换$'; baseline=d970ddf ;;
   similar) pattern='^Benchmark相似文本$'; baseline=71feca2 ;;
   record) pattern='^Benchmark格式数据$'; baseline=b13e79d ;;
-  *) echo 'BENCHSET 只能为 core、array、orders、offset、replace、similar 或 record' >&2; exit 2 ;;
+  fixed) pattern='^Benchmark定长文本$'; baseline=0c00417 ;;
+  *) echo 'BENCHSET 只能为 core、array、orders、offset、replace、similar、record 或 fixed' >&2; exit 2 ;;
 esac
 export GOPROXY=off GOMAXPROCS=1 GOWORK=off GOFLAGS=-mod=readonly
 case "${PUREGO:-0}" in
