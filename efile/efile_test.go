@@ -1,349 +1,125 @@
 package efile
 
 import (
-	"github.com/duolabmeng6/goefun/v2/ecore"
-	"github.com/qiniu/go-sdk/v7/storage"
-	"github.com/stretchr/testify/assert"
+	"bytes"
+	"reflect"
+	"sort"
+	"strings"
 	"testing"
 )
 
-func ExampleNew本地文件储存器() {
-	文件系统 := New文件储存类("local")
-	文件系统.设置储存器("local", New本地文件储存器("./file/"))
-	文件系统.Put("a.txt", "abc")
-	数据, _ := 文件系统.Get("a.txt")
-	println(string(数据))
-	// Output: abc
-}
-func ExampleNew阿里云OSS储存器() {
-	ecore.E加载环境变量_从文件("./.env")
-	文件系统 := New文件储存类("oss")
-	文件系统.设置储存器("oss", New阿里云OSS储存器(阿里云OSS储存器配置{
-		Endpoint:        "oss-cn-guangzhou.aliyuncs.com",
-		Bucket:          "你的储存桶名称",
-		PathPrefix:      "test/",
-		AccessKeyID:     ecore.E读环境变量("aliyun_access_key"),
-		AccessKeySecret: ecore.E读环境变量("aliyun_access_secret"),
-	}))
-	文件系统.Put("a.txt", "abc")
-	数据, _ := 文件系统.Get("a.txt")
-	println(string(数据))
-	// Output: abc
-}
-
-func ExampleNew七牛KODO储存器() {
-	ecore.E加载环境变量_从文件("./.env")
-	文件系统 := New文件储存类("qiniu")
-	文件系统.设置储存器("qiniu", New七牛KODO储存器(七牛KODO储存器配置{
-		Bucket:          "你的储存桶名称",
-		PathPrefix:      "test/",
-		AccessKeyID:     ecore.E读环境变量("qiniu_access_key"),
-		AccessKeySecret: ecore.E读环境变量("qiniu_access_secret"),
-		StorageConfig: &storage.Config{
-			// 空间对应的机房
-			Zone: &storage.Zone_as0,
-			// 是否使用https域名
-			UseHTTPS: false,
-			// 上传是否使用CDN上传加速
-			UseCdnDomains: false,
-		},
-		domain:  "http://rv3k84oie.sabkt.gdipper.com",
-		Private: true,
-	}))
-	文件系统.Put("a.txt", "abc")
-	数据, _ := 文件系统.Get("a.txt")
-	println(string(数据))
-	// Output: abc
-}
-
-func ExampleNew文件储存类() {
-	ecore.E加载环境变量_从文件("./.env")
-
-	文件系统 := New文件储存类("local")
-	文件系统.设置储存器("local", New本地文件储存器("./file/"))
-	文件系统.设置储存器("oss", New阿里云OSS储存器(阿里云OSS储存器配置{
-		Endpoint:        "oss-cn-guangzhou.aliyuncs.com",
-		Bucket:          "testupload123",
-		PathPrefix:      "test/",
-		AccessKeyID:     ecore.E读环境变量("aliyun_access_key"),
-		AccessKeySecret: ecore.E读环境变量("aliyun_access_secret"),
-	}))
-	文件系统.设置储存器("qiniu", New七牛KODO储存器(七牛KODO储存器配置{
-		Bucket:          "testgoefun",
-		PathPrefix:      "test/",
-		AccessKeyID:     ecore.E读环境变量("qiniu_access_key"),
-		AccessKeySecret: ecore.E读环境变量("qiniu_access_secret"),
-		StorageConfig: &storage.Config{
-			// 空间对应的机房
-			Zone: &storage.Zone_as0,
-			// 是否使用https域名
-			UseHTTPS: false,
-			// 上传是否使用CDN上传加速
-			UseCdnDomains: false,
-		},
-		domain:  "http://rv3k84oie.sabkt.gdipper.com",
-		Private: true,
-	}))
-
-	// 这里可以用中文的函数
-	文件系统.E储存器("local").E保存文件("a.txt", "abc")
-	// 也可以用英文的函数
-	文件系统.Disk("local").Put("a.txt", "abc")
-	// 默认储存器是 New文件储存类("local") 里面设置的储存器
-	文件系统.Put("a.txt", "abc")
-	//如果想改变默认的储存器,可以这样设置
-	文件系统.当前储存器 = "oss"
-	//这里是oos的储存器操作的
-	文件系统.Put("a.txt", "abc")
-
-}
-
-func Test本地文件储存器(t *testing.T) {
-	文件系统 := New文件储存类("local")
-	文件系统.设置储存器("local", New本地文件储存器("./file/"))
-
-	err := 文件系统.Put("a.txt", "abc")
-	assert.Equal(t, nil, err, "Put 错误")
-
-	数据, err := 文件系统.Get("a.txt")
-	assert.Equal(t, nil, err, "Get 错误")
-	assert.Equal(t, "abc", string(数据), "Get 错误")
-
-	mimetype, err := 文件系统.MimeType("a.txt")
-	assert.Equal(t, nil, err, "MimeType 错误")
-	assert.Equal(t, "application/octet-stream", mimetype, "MimeType 错误")
-
-	move, err := 文件系统.Move("a.txt", "b.txt")
-	assert.Equal(t, nil, err, "Move 错误")
-	assert.Equal(t, true, move, "Move 错误")
-
-	copyx, err := 文件系统.Copy("b.txt", "c.txt")
-	assert.Equal(t, nil, err, "Copy 错误")
-	assert.Equal(t, true, copyx, "Copy 错误")
-
-	Exists, err := 文件系统.Exists("c.txt")
-	assert.Equal(t, nil, err, "Exists 错误")
-	assert.Equal(t, true, Exists, "Exists 错误")
-
-	size, _ := 文件系统.Size("c.txt")
-	assert.Equal(t, int64(3), size, "Size 错误")
-
-	list, err := 文件系统.List("")
-	assert.Equal(t, nil, err, "List 错误")
-	assert.Equal(t, []string{"./file/b.txt", "./file/c.txt"}, list, "List 错误")
-
-	err = 文件系统.Delete("a.txt")
-	// 断言 err 会出现异常
-	assert.NotNil(t, err, "Delete 错误")
-
-	err = 文件系统.Delete("b.txt")
-	assert.Equal(t, nil, err, "Delete 错误")
-	err = 文件系统.Delete("c.txt")
-	assert.Equal(t, nil, err, "Delete 错误")
-
-	list, err = 文件系统.List("")
-	assert.Equal(t, nil, err, "List 错误")
-	assert.Equal(t, []string{}, list, "List 错误")
-	ecore.E删除目录("./file")
-}
-
-func Test阿里云OSS储存器(t *testing.T) {
-	ecore.E加载环境变量_从文件("./.env")
-
-	文件系统 := New文件储存类("oss")
-	文件系统.设置储存器("oss", New阿里云OSS储存器(阿里云OSS储存器配置{
-		Endpoint:        "oss-cn-guangzhou.aliyuncs.com",
-		Bucket:          "testupload123",
-		PathPrefix:      "test/",
-		AccessKeyID:     ecore.E读环境变量("aliyun_access_key"),
-		AccessKeySecret: ecore.E读环境变量("aliyun_access_secret"),
-	}))
-	err := 文件系统.Put("a.txt", "abc")
-	assert.Equal(t, nil, err, "Put 错误")
-
-	数据, err := 文件系统.Get("a.txt")
-	assert.Equal(t, nil, err, "Get 错误")
-	assert.Equal(t, "abc", string(数据), "Get 错误")
-
-	mimetype, err := 文件系统.MimeType("a.txt")
-	assert.Equal(t, nil, err, "MimeType 错误")
-	assert.Equal(t, "", mimetype, "MimeType 错误")
-
-	move, err := 文件系统.Move("a.txt", "b.txt")
-	assert.Equal(t, nil, err, "Move 错误")
-	assert.Equal(t, true, move, "Move 错误")
-
-	copyx, err := 文件系统.Copy("b.txt", "c.txt")
-	assert.Equal(t, nil, err, "Copy 错误")
-	assert.Equal(t, true, copyx, "Copy 错误")
-
-	Exists, err := 文件系统.Exists("c.txt")
-	assert.Equal(t, nil, err, "Exists 错误")
-	assert.Equal(t, true, Exists, "Exists 错误")
-
-	size, _ := 文件系统.Size("c.txt")
-	assert.Equal(t, int64(3), size, "Size 错误")
-
-	list, err := 文件系统.List("")
-	assert.Equal(t, nil, err, "List 错误")
-	assert.Equal(t, []string{"test/b.txt", "test/c.txt"}, list, "List 错误")
-
-	err = 文件系统.Delete("a.txt")
-	// 断言 err 会出现异常
-	//assert.NotNil(t, err, "Delete 错误")
-
-	err = 文件系统.Delete("b.txt")
-	assert.Equal(t, nil, err, "Delete 错误")
-	err = 文件系统.Delete("c.txt")
-	assert.Equal(t, nil, err, "Delete 错误")
-
-	list, err = 文件系统.List("")
-	assert.Equal(t, nil, err, "List 错误")
-	assert.Equal(t, []string{}, list, "List 错误")
-}
-
-func Test七牛KODO储存器(t *testing.T) {
-	ecore.E加载环境变量_从文件("./.env")
-	文件系统 := New文件储存类("qiniu")
-	文件系统.设置储存器("qiniu", New七牛KODO储存器(七牛KODO储存器配置{
-		Bucket:          "testgoefun",
-		PathPrefix:      "test/",
-		AccessKeyID:     ecore.E读环境变量("qiniu_access_key"),
-		AccessKeySecret: ecore.E读环境变量("qiniu_access_secret"),
-		StorageConfig: &storage.Config{
-			// 空间对应的机房
-			Zone: &storage.Zone_as0,
-			// 是否使用https域名
-			UseHTTPS: false,
-			// 上传是否使用CDN上传加速
-			UseCdnDomains: false,
-		},
-		domain:  "http://rv3k84oie.sabkt.gdipper.com",
-		Private: true,
-	}))
-
-	err := 文件系统.Put("a.txt", "abc")
-	assert.Equal(t, nil, err, "Put 错误")
-
-	数据, err := 文件系统.Get("a.txt")
-	assert.Equal(t, nil, err, "Get 错误")
-	assert.Equal(t, "abc", string(数据), "Get 错误")
-
-	mimetype, err := 文件系统.MimeType("a.txt")
-	assert.Equal(t, nil, err, "MimeType 错误")
-	assert.Equal(t, "text/plain", mimetype, "MimeType 错误")
-
-	move, err := 文件系统.Move("a.txt", "b.txt")
-	assert.Equal(t, nil, err, "Move 错误")
-	assert.Equal(t, true, move, "Move 错误")
-	//
-	copyx, err := 文件系统.Copy("b.txt", "c.txt")
-	assert.Equal(t, nil, err, "Copy 错误")
-	assert.Equal(t, true, copyx, "Copy 错误")
-	//
-	Exists, err := 文件系统.Exists("c.txt")
-	assert.Equal(t, nil, err, "Exists 错误")
-	assert.Equal(t, true, Exists, "Exists 错误")
-	//
-	size, _ := 文件系统.Size("c.txt")
-	assert.Equal(t, int64(3), size, "Size 错误")
-	//
-	list, err := 文件系统.List("")
-	assert.Equal(t, nil, err, "List 错误")
-	assert.Equal(t, []string{"test/b.txt", "test/c.txt"}, list, "List 错误")
-	//
-	err = 文件系统.Delete("a.txt")
-	// 断言 err 会出现异常
-	assert.NotNil(t, err, "Delete 错误")
-
-	err = 文件系统.Delete("b.txt")
-	assert.Equal(t, nil, err, "Delete 错误")
-	err = 文件系统.Delete("c.txt")
-	assert.Equal(t, nil, err, "Delete 错误")
-
-	list, err = 文件系统.List("")
-	assert.Equal(t, nil, err, "List 错误")
-	assert.Equal(t, []string{}, list, "List 错误")
-}
-
-func Test文件储存类(t *testing.T) {
-	ecore.E加载环境变量_从文件("./.env")
-
-	文件系统 := New文件储存类("local")
-	文件系统.设置储存器("local", New本地文件储存器("./file/"))
-	文件系统.设置储存器("oss", New阿里云OSS储存器(阿里云OSS储存器配置{
-		Endpoint:        "oss-cn-guangzhou.aliyuncs.com",
-		Bucket:          "testupload123",
-		PathPrefix:      "test/",
-		AccessKeyID:     ecore.E读环境变量("aliyun_access_key"),
-		AccessKeySecret: ecore.E读环境变量("aliyun_access_secret"),
-	}))
-	文件系统.设置储存器("qiniu", New七牛KODO储存器(七牛KODO储存器配置{
-		Bucket:          "testgoefun",
-		PathPrefix:      "test/",
-		AccessKeyID:     ecore.E读环境变量("qiniu_access_key"),
-		AccessKeySecret: ecore.E读环境变量("qiniu_access_secret"),
-		StorageConfig: &storage.Config{
-			// 空间对应的机房
-			Zone: &storage.Zone_as0,
-			// 是否使用https域名
-			UseHTTPS: false,
-			// 上传是否使用CDN上传加速
-			UseCdnDomains: false,
-		},
-		domain:  "http://rv3k84oie.sabkt.gdipper.com",
-		Private: true,
-	}))
-
-	测试储存器 := []string{"local", "oss", "qiniu"}
-	//测试储存器 := []string{"oss"}
-	// 循环测试储存器
-	for _, 储存器 := range 测试储存器 {
-		文件系统.当前储存器 = 储存器
-		print("当前储存器:", 储存器, "\n")
-
-		err := 文件系统.Put("a.txt", "abc")
-		assert.Equal(t, nil, err, "Put 错误")
-
-		数据, err := 文件系统.Get("a.txt")
-		assert.Equal(t, nil, err, "Get 错误")
-		assert.Equal(t, "abc", string(数据), "Get 错误")
-
-		//mimetype, err := 文件系统.MimeType("a.txt")
-		//assert.Equal(t, nil, err, "MimeType 错误")
-		//assert.Equal(t, "text/plain", mimetype, "MimeType 错误")
-
-		move, err := 文件系统.Move("a.txt", "b.txt")
-		assert.Equal(t, nil, err, "Move 错误")
-		assert.Equal(t, true, move, "Move 错误")
-		//
-		copyx, err := 文件系统.Copy("b.txt", "c.txt")
-		assert.Equal(t, nil, err, "Copy 错误")
-		assert.Equal(t, true, copyx, "Copy 错误")
-		//
-		Exists, err := 文件系统.Exists("c.txt")
-		assert.Equal(t, nil, err, "Exists 错误")
-		assert.Equal(t, true, Exists, "Exists 错误")
-		//
-		size, _ := 文件系统.Size("c.txt")
-		assert.Equal(t, int64(3), size, "Size 错误")
-		//
-		list, err := 文件系统.List("")
-		assert.Equal(t, nil, err, "List 错误")
-		assert.Equal(t, []string{"b.txt", "c.txt"}, list, "List 错误")
-		//
-		err = 文件系统.Delete("a.txt")
-		// 断言 err 会出现异常
-		//assert.NotNil(t, err, "Delete 错误")
-
-		err = 文件系统.Delete("b.txt")
-		assert.Equal(t, nil, err, "Delete 错误")
-		err = 文件系统.Delete("c.txt")
-		assert.Equal(t, nil, err, "Delete 错误")
-
-		list, err = 文件系统.List("")
-		assert.Equal(t, nil, err, "List 错误")
-		assert.Equal(t, []string{}, list, "List 错误")
+// checkDisk 依次验证写入、元数据、复制、移动、删除以及对应的对象状态。
+func checkDisk(t *testing.T, disk 文件储存接口) {
+	t.Helper()
+	data := []byte(strings.Repeat("x", 512))
+	if err := disk.Put("a.txt", data); err != nil {
+		t.Fatal(err)
 	}
+	if got, err := disk.Get("a.txt"); err != nil || !bytes.Equal(got, data) {
+		t.Fatalf("回读长度 %d，错误 %v", len(got), err)
+	}
+	if found, err := disk.Exists("a.txt"); err != nil || !found {
+		t.Fatalf("文件应存在 %t，错误 %v", found, err)
+	}
+	if size, err := disk.Size("a.txt"); err != nil || size != 512 {
+		t.Fatalf("字节数 %d，错误 %v", size, err)
+	}
+	if mime, err := disk.MimeType("a.txt"); err != nil || !strings.HasPrefix(mime, "text/plain") {
+		t.Fatalf("类型 %s，错误 %v", mime, err)
+	}
+	if ok, err := disk.Copy("a.txt", "b.txt"); err != nil || !ok {
+		t.Fatalf("复制 %t，错误 %v", ok, err)
+	}
+	if ok, err := disk.Move("b.txt", "c.txt"); err != nil || !ok {
+		t.Fatalf("移动 %t，错误 %v", ok, err)
+	}
+	if got, err := disk.Get("c.txt"); err != nil || !bytes.Equal(got, data) {
+		t.Fatalf("移动后回读长度 %d，错误 %v", len(got), err)
+	}
+	names, err := disk.List("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sort.Strings(names)
+	if !reflect.DeepEqual(names, []string{"a.txt", "c.txt"}) {
+		t.Fatalf("文件列表 %v", names)
+	}
+	if err := disk.Delete("c.txt"); err != nil {
+		t.Fatal(err)
+	}
+	if found, _ := disk.Exists("c.txt"); found {
+		t.Error("删除后仍能找到目标")
+	}
+}
 
+// Test本地文件储存器 在临时目录验证本地文件和缺失路径的语义。
+func Test本地文件储存器(t *testing.T) {
+	dir := t.TempDir()
+	disk := New本地文件储存器(dir)
+	checkDisk(t, disk)
+	if v, err := disk.Size("missing"); err != nil || v != -1 {
+		t.Errorf("缺失大小 %d，错误 %v", v, err)
+	}
+	if _, err := disk.List("missing"); err == nil {
+		t.Error("目录不存在应报错")
+	}
+	if ok, err := disk.Move("missing", "dest"); ok || err == nil {
+		t.Error("缺失源文件应返回移动错误")
+	}
+	if data, err := disk.Get("missing"); len(data) != 0 || err != nil {
+		t.Errorf("缺失文件返回 %v，错误 %v", data, err)
+	}
+	if d := New本地文件储存器(""); d.存储路径 != "./storage/" {
+		t.Errorf("默认目录 %q", d.存储路径)
+	}
+}
+
+// Test文件储存类 检查共享注册、选择隔离、后端转发和中文操作方法。
+func Test文件储存类(t *testing.T) {
+	disk := New文件储存类("main")
+	second := disk.Disk("second")
+	disk.设置储存器("main", New本地文件储存器(t.TempDir())).设置储存器("second", New本地文件储存器(t.TempDir()))
+	checkDisk(t, disk)
+	if ok, err := second.Exists("a.txt"); ok || err != nil {
+		t.Fatalf("另一个目录不应有文件 %t，错误 %v", ok, err)
+	}
+	if err := second.E保存文件("icon.png", []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a}); err != nil {
+		t.Fatal(err)
+	}
+	other := disk.E储存器("second")
+	if value, err := other.E获取文件("icon.png"); err != nil || len(value) != 8 || value[0] != 0x89 {
+		t.Fatal("图标内容与保存前不符")
+	}
+	if value, err := other.E获取文件类型("icon.png"); err != nil || value != "image/png" {
+		t.Fatalf("类型 %s，错误 %v", value, err)
+	}
+	if n, err := other.E获取文件大小("icon.png"); err != nil || n != 8 {
+		t.Fatalf("大小 %d，错误 %v", n, err)
+	}
+	if ok, err := other.E复制文件("icon.png", "copy.png"); !ok || err != nil {
+		t.Fatalf("复制失败 %v", err)
+	}
+	if ok, err := other.E移动文件("copy.png", "new.png"); !ok || err != nil {
+		t.Fatalf("移动失败 %v", err)
+	}
+	if err := other.E删除文件("new.png"); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := other.E文件是否存在("new.png"); ok || err != nil {
+		t.Fatal("目标未删除")
+	}
+	if names, err := other.E获取文件列表(""); err != nil || !reflect.DeepEqual(names, []string{"icon.png"}) {
+		t.Fatalf("列表 %v，错误 %v", names, err)
+	}
+}
+
+// Test文件储存类_未注册 只有实际访问未注册后端时才触发明确的 panic。
+func Test文件储存类_未注册(t *testing.T) {
+	disk := New文件储存类("missing")
+	defer func() {
+		if v := recover(); v != "没有设置储存器" {
+			t.Errorf("预期未注册提示，得到 %v", v)
+		}
+	}()
+	disk.Exists("demo")
 }

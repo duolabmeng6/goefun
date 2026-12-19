@@ -5,12 +5,15 @@ import (
 	"sync"
 )
 
-// 文件缓存实现
+// 本地文件储存器 将键映射到根目录下的文件路径。
 type 本地文件储存器 struct {
 	互斥锁  sync.Mutex
 	存储路径 string
 }
 
+// New本地文件储存器 创建在指定目录下读写文件的后端，空目录参数使用 ./storage/。目录末尾自动补斜线。
+//
+// 返回类型未导出，包外可用短变量声明接收并直接调用 Put、Get 等方法。键名与目录直接拼接，仅传入受控的相对路径。
 func New本地文件储存器(存储路径 string) *本地文件储存器 {
 	//存储路径 是否为空 为空则使用默认路径 ./storage/
 	if 存储路径 == "" {
@@ -27,14 +30,14 @@ func New本地文件储存器(存储路径 string) *本地文件储存器 {
 	}
 }
 
-// Put
+// Put 将内容转为字节后写入根目录下的指定文件，已有文件会被覆盖。写入失败返回错误。
 func (fc *本地文件储存器) Put(key string, data interface{}) error {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
 	return ecore.E写到文件(fc.存储路径+key, ecore.E到字节集(data))
 }
 
-// Get
+// Get 读取指定文件并返回内容。底层读取错误不会传出，本方法的 error 始终为 nil。
 func (fc *本地文件储存器) Get(key string) ([]byte, error) {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
@@ -42,14 +45,14 @@ func (fc *本地文件储存器) Get(key string) ([]byte, error) {
 	return 数据, nil
 }
 
-// Delete
+// Delete 删除指定文件并返回文件系统错误。
 func (fc *本地文件储存器) Delete(key string) error {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
 	return ecore.E删除文件(fc.存储路径 + key)
 }
 
-// Move
+// Move 移动本地文件。成功时返回 true，失败时返回 false 和文件系统错误。
 func (fc *本地文件储存器) Move(key string, tokey string) (bool, error) {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
@@ -60,7 +63,7 @@ func (fc *本地文件储存器) Move(key string, tokey string) (bool, error) {
 	return true, nil
 }
 
-// Copy
+// Copy 复制本地文件，成功返回 true。目标已存在且更长时可能保留尾部旧内容。
 func (fc *本地文件储存器) Copy(key string, tokey string) (bool, error) {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
@@ -71,21 +74,21 @@ func (fc *本地文件储存器) Copy(key string, tokey string) (bool, error) {
 	return true, nil
 }
 
-// Exists
+// Exists 检查文件是否存在。仅用布尔值表示结果，error 始终为 nil。
 func (fc *本地文件储存器) Exists(key string) (bool, error) {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
 	return ecore.E文件是否存在(fc.存储路径 + key), nil
 }
 
-// Size
+// Size 返回文件字节数。获取文件状态失败时返回 -1 和 nil。
 func (fc *本地文件储存器) Size(key string) (int64, error) {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
 	return ecore.E取文件尺寸(fc.存储路径 + key), nil
 }
 
-// List
+// List 列出指定目录的直接子文件名，不递归也不含路径。读取目录失败时返回错误。
 func (fc *本地文件储存器) List(key string) ([]string, error) {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
@@ -99,7 +102,7 @@ func (fc *本地文件储存器) List(key string) ([]string, error) {
 	return 文件列表, nil
 }
 
-// MimeType
+// MimeType 读取文件开头的固定大小缓冲区推测 MIME 类型。空文件或读取失败时返回空串和 nil，短文本可能被识别为二进制。
 func (fc *本地文件储存器) MimeType(key string) (string, error) {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
