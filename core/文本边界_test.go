@@ -26,23 +26,23 @@ func TestStrCut(t *testing.T) {
 	}
 }
 
-// TestE文本取左边 验证找不到标记和重复出现标记时的左侧文本。
-func TestE文本取左边(t *testing.T) {
-	if got := core.E文本取左边("甲乙", "缺"); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-	if got := core.E文本取左边("a:b:c", ":"); got != "a" {
-		t.Errorf("得到 %v，期望 %v", got, "a")
-	}
-}
-
-// TestE文本取右边 验证找不到标记和重复出现标记时的右侧文本。
-func TestE文本取右边(t *testing.T) {
-	if got := core.E文本取右边("甲乙", "缺"); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-	if got := core.E文本取右边("a:b:c", ":"); got != "b:c" {
-		t.Errorf("得到 %v，期望 %v", got, "b:c")
+// TestE文本取标记两侧 核对首个标记两侧的内容，区分标记缺失和标记为空。
+func TestE文本取标记两侧(t *testing.T) {
+	for _, tc := range []struct {
+		in, mark, left, right string
+	}{
+		{"甲乙", "缺", "", ""},
+		{"甲乙", "", "甲乙", "甲乙"},
+		{"a:b:c", ":", "a", "b:c"},
+		{"甲乙", "甲", "", "乙"},
+		{"甲乙", "乙", "甲", ""},
+	} {
+		if got := core.E文本取左边(tc.in, tc.mark); got != tc.left {
+			t.Errorf("取 %q 中 %q 左边得到 %q，期望 %q", tc.in, tc.mark, got, tc.left)
+		}
+		if got := core.E文本取右边(tc.in, tc.mark); got != tc.right {
+			t.Errorf("取 %q 中 %q 右边得到 %q，期望 %q", tc.in, tc.mark, got, tc.right)
+		}
 	}
 }
 
@@ -56,23 +56,25 @@ func TestE文本取出中间文本(t *testing.T) {
 	}
 }
 
-// TestE文本删左边 检查删除长度超限及混排文本的前缀。
-func TestE文本删左边(t *testing.T) {
-	if got := core.E文本删左边("甲乙", 3); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-	if got := core.E文本删左边("甲Go", 1); got != "Go" {
-		t.Errorf("得到 %v，期望 %v", got, "Go")
-	}
-}
-
-// TestE文本删右边 检查删除长度超限及混排文本的后缀。
-func TestE文本删右边(t *testing.T) {
-	if got := core.E文本删右边("甲乙", 3); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-	if got := core.E文本删右边("Go甲", 1); got != "Go" {
-		t.Errorf("得到 %v，期望 %v", got, "Go")
+// TestE文本从两端删除 验证从左端或右端按码点删除，覆盖零长度、恰好删完和超限。
+func TestE文本从两端删除(t *testing.T) {
+	for _, tc := range []struct {
+		in                  string
+		n                   int64
+		dropLeft, dropRight string
+	}{
+		{"甲乙", 0, "甲乙", "甲乙"},
+		{"甲Go", 1, "Go", "甲G"},
+		{"Go甲", 1, "o甲", "Go"},
+		{"甲乙", 2, "", ""},
+		{"甲乙", 3, "", ""},
+	} {
+		if got := core.E文本删左边(tc.in, tc.n); got != tc.dropLeft {
+			t.Errorf("从 %q 左端删除 %d 个码点得到 %q，期望 %q", tc.in, tc.n, got, tc.dropLeft)
+		}
+		if got := core.E文本删右边(tc.in, tc.n); got != tc.dropRight {
+			t.Errorf("从 %q 右端删除 %d 个码点得到 %q，期望 %q", tc.in, tc.n, got, tc.dropRight)
+		}
 	}
 }
 
@@ -82,16 +84,6 @@ func TestE文本删中间(t *testing.T) {
 		t.Errorf("得到 %v，期望 %v", got, "甲")
 	}
 	if got := core.E文本删中间("甲乙", 1, 0); got != "甲乙" {
-		t.Errorf("得到 %v，期望 %v", got, "甲乙")
-	}
-}
-
-// TestE文本取出文本中汉字 检查无汉字及夹杂表情的输入。
-func TestE文本取出文本中汉字(t *testing.T) {
-	if got := core.E文本取出文本中汉字("A-1"); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-	if got := core.E文本取出文本中汉字("甲🙂乙"); got != "甲乙" {
 		t.Errorf("得到 %v，期望 %v", got, "甲乙")
 	}
 }
@@ -126,103 +118,65 @@ func TestE文本自动补零(t *testing.T) {
 	}
 }
 
-// TestE文本是否为小写字母 核对重音字母和没有小写字母的输入。
-func TestE文本是否为小写字母(t *testing.T) {
-	if got := core.E文本是否为小写字母("甲A2"); got != false {
-		t.Errorf("得到 %v，期望 %v", got, false)
+// TestE文本字符分类与提取 核对同一段文本包含的字符类别和按原顺序保留的字符。
+func TestE文本字符分类与提取(t *testing.T) {
+	type 类别 struct {
+		小写, 大写, 字母, 数字, 汉字 bool
 	}
-	if got := core.E文本是否为小写字母("Éé"); got != true {
-		t.Errorf("得到 %v，期望 %v", got, true)
+	type 字符 struct {
+		字母, 数字, 汉字, 符号 string
 	}
-}
-
-// TestE文本是否为大写字母 核对重音字母和没有大写字母的输入。
-func TestE文本是否为大写字母(t *testing.T) {
-	if got := core.E文本是否为大写字母("甲a2"); got != false {
-		t.Errorf("得到 %v，期望 %v", got, false)
-	}
-	if got := core.E文本是否为大写字母("aÉ"); got != true {
-		t.Errorf("得到 %v，期望 %v", got, true)
-	}
-}
-
-// TestE文本是否为字母 区分汉字与有大小写属性的字母。
-func TestE文本是否为字母(t *testing.T) {
-	if got := core.E文本是否为字母("汉字"); got != false {
-		t.Errorf("得到 %v，期望 %v", got, false)
-	}
-	if got := core.E文本是否为字母("42ß"); got != true {
-		t.Errorf("得到 %v，期望 %v", got, true)
-	}
-}
-
-// TestE文本是否为数字 检查全角数字和完全没有数字的输入。
-func TestE文本是否为数字(t *testing.T) {
-	if got := core.E文本是否为数字("版本"); got != false {
-		t.Errorf("得到 %v，期望 %v", got, false)
-	}
-	if got := core.E文本是否为数字("A２"); got != true {
-		t.Errorf("得到 %v，期望 %v", got, true)
-	}
-}
-
-// TestE文本是否为汉字 检查纯英文和含有一个汉字的输入。
-func TestE文本是否为汉字(t *testing.T) {
-	if got := core.E文本是否为汉字("Go!"); got != false {
-		t.Errorf("得到 %v，期望 %v", got, false)
-	}
-	if got := core.E文本是否为汉字("2甲"); got != true {
-		t.Errorf("得到 %v，期望 %v", got, true)
-	}
-}
-
-// TestE文本区分_只取字母 验证保留带重音的字母并去掉数字和标点。
-func TestE文本区分_只取字母(t *testing.T) {
-	if got := core.E文本区分_只取字母("甲3"); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-	if got := core.E文本区分_只取字母("A-éb"); got != "Aéb" {
-		t.Errorf("得到 %v，期望 %v", got, "Aéb")
-	}
-}
-
-// TestE文本区分_只取数字 验证半角和全角数字都被保留。
-func TestE文本区分_只取数字(t *testing.T) {
-	if got := core.E文本区分_只取数字("甲"); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-	if got := core.E文本区分_只取数字("1A２"); got != "1２" {
-		t.Errorf("得到 %v，期望 %v", got, "1２")
-	}
-}
-
-// TestE文本区分_只取汉子 检查纯数字和夹有数字的中文。
-func TestE文本区分_只取汉子(t *testing.T) {
-	if got := core.E文本区分_只取汉子("123"); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-	if got := core.E文本区分_只取汉子("甲2乙"); got != "甲乙" {
-		t.Errorf("得到 %v，期望 %v", got, "甲乙")
-	}
-}
-
-// TestE文本区分_只取符号 区分标点、货币符号和数学符号。
-func TestE文本区分_只取符号(t *testing.T) {
-	if got := core.E文本区分_只取符号("!?。"); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-	if got := core.E文本区分_只取符号("￥A+"); got != "￥+" {
-		t.Errorf("得到 %v，期望 %v", got, "￥+")
-	}
-}
-
-// TestE文本首字母改大写 确认空串和首项为汉字的文本保持不变。
-func TestE文本首字母改大写(t *testing.T) {
-	if got := core.E文本首字母改大写(""); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-	if got := core.E文本首字母改大写("中文go"); got != "中文go" {
-		t.Errorf("得到 %v，期望 %v", got, "中文go")
+	for _, tc := range []struct {
+		原文 string
+		包含 类别
+		提取 字符
+	}{
+		{"", 类别{}, 字符{}},
+		{"甲A2", 类别{大写: true, 字母: true, 数字: true, 汉字: true}, 字符{字母: "A", 数字: "2", 汉字: "甲"}},
+		{"甲a2", 类别{小写: true, 字母: true, 数字: true, 汉字: true}, 字符{字母: "a", 数字: "2", 汉字: "甲"}},
+		{"Éé", 类别{小写: true, 大写: true, 字母: true}, 字符{字母: "Éé"}},
+		{"aÉ", 类别{小写: true, 大写: true, 字母: true}, 字符{字母: "aÉ"}},
+		{"A-éb", 类别{小写: true, 大写: true, 字母: true}, 字符{字母: "Aéb"}},
+		{"Go!", 类别{小写: true, 大写: true, 字母: true}, 字符{字母: "Go"}},
+		{"42ß", 类别{小写: true, 字母: true, 数字: true}, 字符{字母: "ß", 数字: "42"}},
+		{"A-1", 类别{大写: true, 字母: true, 数字: true}, 字符{字母: "A", 数字: "1"}},
+		{"A２", 类别{大写: true, 字母: true, 数字: true}, 字符{字母: "A", 数字: "２"}},
+		{"1A２", 类别{大写: true, 字母: true, 数字: true}, 字符{字母: "A", 数字: "1２"}},
+		{"123", 类别{数字: true}, 字符{数字: "123"}},
+		{"½", 类别{数字: true}, 字符{数字: "½"}},
+		{"甲", 类别{汉字: true}, 字符{汉字: "甲"}},
+		{"汉字", 类别{汉字: true}, 字符{汉字: "汉字"}},
+		{"版本", 类别{汉字: true}, 字符{汉字: "版本"}},
+		{"2甲", 类别{数字: true, 汉字: true}, 字符{数字: "2", 汉字: "甲"}},
+		{"甲3", 类别{数字: true, 汉字: true}, 字符{数字: "3", 汉字: "甲"}},
+		{"甲2乙", 类别{数字: true, 汉字: true}, 字符{数字: "2", 汉字: "甲乙"}},
+		{"甲🙂乙", 类别{汉字: true}, 字符{汉字: "甲乙", 符号: "🙂"}},
+		{"!?。", 类别{}, 字符{}},
+		{"￥A+", 类别{大写: true, 字母: true}, 字符{字母: "A", 符号: "￥+"}},
+	} {
+		s := tc.原文
+		包含 := 类别{
+			小写: core.E文本是否为小写字母(s),
+			大写: core.E文本是否为大写字母(s),
+			字母: core.E文本是否为字母(s),
+			数字: core.E文本是否为数字(s),
+			汉字: core.E文本是否为汉字(s),
+		}
+		if 包含 != tc.包含 {
+			t.Errorf("判断 %q 得到 %+v，期望 %+v", s, 包含, tc.包含)
+		}
+		提取 := 字符{
+			字母: core.E文本区分_只取字母(s),
+			数字: core.E文本区分_只取数字(s),
+			汉字: core.E文本区分_只取汉子(s),
+			符号: core.E文本区分_只取符号(s),
+		}
+		if 提取 != tc.提取 {
+			t.Errorf("筛选 %q 得到 %#v，期望 %#v", s, 提取, tc.提取)
+		}
+		if got := core.E文本取出文本中汉字(s); got != tc.提取.汉字 {
+			t.Errorf("从 %q 取出汉字得到 %q，期望 %q", s, got, tc.提取.汉字)
+		}
 	}
 }
 
@@ -236,63 +190,72 @@ func TestE取文本字数(t *testing.T) {
 	}
 }
 
-// TestE判断文本 核对没有关键字和数字关键字的情况。
-func TestE判断文本(t *testing.T) {
-	if got := core.E判断文本("甲"); got != false {
-		t.Errorf("得到 %v，期望 %v", got, false)
-	}
-	if got := core.E判断文本("A12", 12); got != true {
-		t.Errorf("得到 %v，期望 %v", got, true)
-	}
-}
-
-// TestE判断文本s 检查未命中和数字关键字转文本。
-func TestE判断文本s(t *testing.T) {
-	if got := core.E判断文本s("甲", "乙"); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-	if got := core.E判断文本s("甲2", 2); got != "2" {
-		t.Errorf("得到 %v，期望 %v", got, "2")
-	}
-}
-
-// TestE判断文本前缀 检查空前缀和区分大小写的比较。
-func TestE判断文本前缀(t *testing.T) {
-	if got := core.E判断文本前缀("Go", "go"); got != false {
-		t.Errorf("得到 %v，期望 %v", got, false)
-	}
-	if got := core.E判断文本前缀("甲", ""); got != true {
-		t.Errorf("得到 %v，期望 %v", got, true)
+// TestE判断文本关键字 区分未传关键字和空关键字，按参数顺序返回首次命中项。
+func TestE判断文本关键字(t *testing.T) {
+	for _, tc := range []struct {
+		in       string
+		keywords []any
+		found    bool
+		first    string
+	}{
+		{"甲", nil, false, ""},
+		{"甲", []any{""}, true, ""},
+		{"甲", []any{"", "甲"}, true, ""},
+		{"甲", []any{"乙"}, false, ""},
+		{"A12", []any{12}, true, "12"},
+		{"甲2", []any{2}, true, "2"},
+		{"甲乙", []any{"丙", "乙", "甲"}, true, "乙"},
+		{"甲乙", []any{"丙", "甲", "乙"}, true, "甲"},
+	} {
+		if got := core.E判断文本(tc.in, tc.keywords...); got != tc.found {
+			t.Errorf("在 %q 中判断关键字 %#v 得到 %t，期望 %t", tc.in, tc.keywords, got, tc.found)
+		}
+		if got := core.E判断文本s(tc.in, tc.keywords...); got != tc.first {
+			t.Errorf("在 %q 中查找关键字 %#v 首先命中 %q，期望 %q", tc.in, tc.keywords, got, tc.first)
+		}
 	}
 }
 
-// TestE判断文本后缀 检查空后缀和区分大小写的比较。
-func TestE判断文本后缀(t *testing.T) {
-	if got := core.E判断文本后缀("A.GO", ".go"); got != false {
-		t.Errorf("得到 %v，期望 %v", got, false)
-	}
-	if got := core.E判断文本后缀("甲", ""); got != true {
-		t.Errorf("得到 %v，期望 %v", got, true)
+// TestE判断文本前后缀 核对空串、大小写和只能在一端匹配的文本。
+func TestE判断文本前后缀(t *testing.T) {
+	for _, tc := range []struct {
+		in, part       string
+		prefix, suffix bool
+	}{
+		{"甲", "", true, true},
+		{"Go", "go", false, false},
+		{"A.GO", ".go", false, false},
+		{"A.GO", "A", true, false},
+		{"A.GO", ".GO", false, true},
+	} {
+		if got := core.E判断文本前缀(tc.in, tc.part); got != tc.prefix {
+			t.Errorf("判断 %q 的前缀 %q 得到 %t，期望 %t", tc.in, tc.part, got, tc.prefix)
+		}
+		if got := core.E判断文本后缀(tc.in, tc.part); got != tc.suffix {
+			t.Errorf("判断 %q 的后缀 %q 得到 %t，期望 %t", tc.in, tc.part, got, tc.suffix)
+		}
 	}
 }
 
-// TestE文本单词首字母大写 验证只转换首词并兼容空输入。
-func TestE文本单词首字母大写(t *testing.T) {
-	if got := core.E文本单词首字母大写(""); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-	if got := core.E文本单词首字母大写("go map"); got != "Go map" {
-		t.Errorf("得到 %v，期望 %v", got, "Go map")
-	}
-}
-
-// TestE文本句子首字母大写 检查空输入和多词标题转换。
-func TestE文本句子首字母大写(t *testing.T) {
-	if got := core.E文本句子首字母大写(""); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-	if got := core.E文本句子首字母大写("go map"); got != "Go Map" {
-		t.Errorf("得到 %v，期望 %v", got, "Go Map")
+// TestE文本首字母大写 区分仅转换开头的 ASCII 字母和逐词转换 Unicode 首字母。
+func TestE文本首字母大写(t *testing.T) {
+	for _, tc := range []struct {
+		in, first, title string
+	}{
+		{"", "", ""},
+		{"中文go", "中文go", "中文go"},
+		{"go map", "Go map", "Go Map"},
+		{"école\tgo", "école\tgo", "École\tGo"},
+	} {
+		if got := core.E文本首字母改大写(tc.in); got != tc.first {
+			t.Errorf("首字母改大写 %q 得到 %q，期望 %q", tc.in, got, tc.first)
+		}
+		if got := core.E文本单词首字母大写(tc.in); got != tc.first {
+			t.Errorf("单词首字母大写 %q 得到 %q，期望 %q", tc.in, got, tc.first)
+		}
+		if got := core.E文本句子首字母大写(tc.in); got != tc.title {
+			t.Errorf("句子首字母大写 %q 得到 %q，期望 %q", tc.in, got, tc.title)
+		}
 	}
 }
 
