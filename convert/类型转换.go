@@ -53,8 +53,11 @@ func E到字节集(value any) []byte {
 // E到字节 将输入转换为单个无符号字节。整数超出范围时只保留低八位。
 func E到字节(value any) byte { return byte(E到整数(value)) }
 
-// E到整数 将整数、十进制文本、浮点数或逻辑值转换为 int64。小数向零截断。
-// 无效文本和超出 int64 范围的值返回 0，true 返回 1。
+// E到整数 将整数、十进制文本、浮点数或逻辑值转换为 int64。小数先向零截断，再检查范围。
+// 无效文本、非有限浮点数或截断后超出 int64 范围的值返回 0，true 返回 1。
+//
+// 十进制文本支持科学计数法，直接按十进制截断。例如 "1.999999999999999999e2" 返回 199。
+// 传入浮点数时按实际存储的值截断。自定义了文本格式的浮点类型沿用其格式化结果。
 func E到整数(value any) int64 {
 	v := reflect.ValueOf(value)
 	switch v.Kind() {
@@ -65,24 +68,109 @@ func E到整数(value any) int64 {
 			return 0
 		}
 		return int64(v.Uint())
+	case reflect.Float32, reflect.Float64:
+		switch value.(type) {
+		case fmt.Stringer, fmt.Formatter, error:
+		default:
+			return truncateFloat(v.Float())
+		}
 	case reflect.Bool:
 		if v.Bool() {
 			return 1
 		}
 		return 0
 	}
-	s := strings.TrimSpace(E到文本(value))
-	if n, err := strconv.ParseInt(s, 10, 64); err == nil {
-		return n
+	return parseInteger(strings.TrimSpace(E到文本(value)))
+}
+
+// truncateFloat 将浮点值向零截断，非有限值和越界值返回 0。
+func truncateFloat(n float64) int64 {
+	if n >= math.MinInt64 && n < 1<<63 {
+		return int64(n)
 	}
-	if !strings.ContainsAny(s, ".eE") {
+	return 0
+}
+
+// parseInteger 将十进制文本向零截断，保留原有的十六进制浮点写法。
+func parseInteger(text string) int64 {
+	s := text
+	negative := false
+	if len(s) > 0 && (s[0] == '-' || s[0] == '+') {
+		negative, s = s[0] == '-', s[1:]
+	}
+	if (strings.HasPrefix(s, "0x") || strings.HasPrefix(s, "0X")) && strings.ContainsAny(s, ".eE") {
+		n, err := strconv.ParseFloat(text, 64)
+		if err != nil {
+			return 0
+		}
+		return truncateFloat(n)
+	}
+
+	var significand uint64
+	var decimalShift, exp, expSign int64
+	var fraction, hasSeparator bool
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		switch {
+		case c >= '0' && c <= '9':
+			if expSign != 0 {
+				exp = exp*10 + int64(c-'0')
+				if exp > int64(len(s))+19 {
+					return 0
+				}
+			} else if significand < 1e18 {
+				significand = significand*10 + uint64(c-'0')
+				if fraction {
+					decimalShift--
+				}
+			} else if !fraction {
+				decimalShift++
+			}
+		case c == '_':
+			if i == 0 || i+1 == len(s) || s[i-1]-'0' > 9 || s[i+1]-'0' > 9 {
+				return 0
+			}
+			hasSeparator = true
+		case c == '.' && !fraction && expSign == 0:
+			fraction = true
+		case (c == 'e' || c == 'E') && expSign == 0:
+			expSign = 1
+			if i+1 < len(s) && (s[i+1] == '-' || s[i+1] == '+') {
+				i++
+				if s[i] == '-' {
+					expSign = -1
+				}
+			}
+			if i+1 == len(s) {
+				return 0
+			}
+		default:
+			return 0
+		}
+	}
+	if hasSeparator && !fraction && expSign == 0 {
 		return 0
 	}
-	n, err := strconv.ParseFloat(s, 64)
-	if err != nil || math.IsNaN(n) || n < math.MinInt64 || n >= 1<<63 {
+	decimalShift += expSign * exp
+	if decimalShift <= -19 || decimalShift >= 19 {
 		return 0
 	}
-	return int64(n)
+	for ; decimalShift < 0; decimalShift++ {
+		significand /= 10
+	}
+	for ; decimalShift > 0; decimalShift-- {
+		if significand >= 1e18 {
+			return 0
+		}
+		significand *= 10
+	}
+	if negative && significand <= 1<<63 {
+		return -int64(significand)
+	}
+	if significand > math.MaxInt64 {
+		return 0
+	}
+	return int64(significand)
 }
 
 // E到数值 将输入转换为 float64，true 返回 1，无法解析或超出范围时返回 0。

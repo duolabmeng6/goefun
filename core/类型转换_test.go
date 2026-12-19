@@ -25,8 +25,10 @@ func ExampleE到字节() {
 // 去掉数值文本的小数部分。
 func ExampleE到整数() {
 	fmt.Println(core.E到整数("123.123"))
+	fmt.Println(core.E到整数("1.999999999999999999e2"))
 	// Output:
 	// 123
+	// 199
 }
 
 // 读取带小数部分的文本。
