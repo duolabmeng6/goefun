@@ -42,11 +42,12 @@ type evidence struct {
 
 var chinese = regexp.MustCompile(`\p{Han}`)
 
-// validDoc 检查注释首词、中文说明和不再维护的元数据。
+// validDoc 检查注释首词和中文说明，拒绝废弃元数据和误写成转义序列的注释换行。
 func validDoc(name, text string) bool {
 	head, _, _ := strings.Cut(text, "\n")
 	return strings.HasPrefix(head, name+" ") && chinese.MatchString(strings.TrimPrefix(head, name+" ")) &&
-		!strings.Contains(text, "易语言对应命令") && !strings.Contains(text, "首次引入版本")
+		!strings.Contains(text, "易语言对应命令") && !strings.Contains(text, "首次引入版本") &&
+		!strings.Contains(text, `\n//`)
 }
 
 // associated 按 go/doc 的实际归属收集示例，兼顾归入类型的构造函数。
