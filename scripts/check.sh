@@ -28,6 +28,12 @@ go mod verify
 export GOPROXY=off
 bash scripts/check-core.sh
 bash scripts/check-deps.sh
+go test -run '^$' -bench '^(Benchmark核心|Benchmark文本对照|Benchmark数组抽样|Benchmark订单)' \
+  -cpu=1 -benchtime=1x ./core > "$tmp/bench" || { cat "$tmp/bench" >&2; exit 1; }
+test "$(grep -c '^Benchmark' "$tmp/bench")" -eq 85 || { cat "$tmp/bench" >&2; exit 1; }
+if [[ $pinned == true ]] && command -v python3 >/dev/null; then
+  python3 -B scripts/measure_test.py
+fi
 
 # 日常检查重放模糊测试的种子样本，持续探索由开发时单独运行。
 go test -count=1 -run '^Fuzz' ./array ./text ./file ./charset ./jsondata

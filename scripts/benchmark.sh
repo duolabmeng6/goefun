@@ -1,33 +1,41 @@
 #!/usr/bin/env bash
-# 使用同一份外部调用基准测试基线与当前工作区，保留每次测量，避免只选最快结果。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 baseline=5e9c0b2
-target=${1:-$(mktemp -d)}
-mkdir -p "$target"
-target=$(cd "$target" && pwd)
-tmp=$(mktemp -d)
-trap 'rm -rf -- "$tmp"' EXIT
-git archive "$baseline" | tar -x -C "$tmp"
+count=${COUNT:-7}
+duration=${BENCHTIME:-160ms}
+[[ $count =~ ^[1-9][0-9]*$ ]] || { echo 'COUNT 需要正整数' >&2; exit 2; }
 case "${BENCHSET:-core}" in
-  core) pattern='^(Benchmark核心|Benchmark文本对照)' ; file=基准_test.go ;;
-  array) pattern='^Benchmark数组抽样$' ; file=数组抽样基准_test.go ;;
-  *) echo 'BENCHSET 只能为 core 或 array' >&2; exit 2 ;;
+  core) pattern='^(Benchmark核心|Benchmark文本对照)' ;;
+  array) pattern='^Benchmark数组抽样$' ;;
+  orders) pattern='^Benchmark订单$' ;;
+  *) echo 'BENCHSET 只能为 core、array 或 orders' >&2; exit 2 ;;
 esac
-cp "core/$file" "$tmp/core/"
 export GOPROXY=off GOMAXPROCS=1 GOWORK=off GOFLAGS=-mod=readonly
 case "${PUREGO:-0}" in
   0) ;;
   1) export GOFLAGS="$GOFLAGS -tags=purego" ;;
   *) echo 'PUREGO 只能为 0 或 1' >&2; exit 2 ;;
 esac
-printf '编译标记 %s\n' "$GOFLAGS"
+
+target=${1:-$(mktemp -d)}
+mkdir -p "$target"
+target=$(cd "$target" && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+git archive "$baseline" | tar -x -C "$tmp"
+cp core/*基准_test.go "$tmp/core/"
+(cd "$tmp" && go test -c -o before.test ./core)
+go test -c -o "$tmp/after.test" ./core
 printf '基准结果目录 %s\n' "$target"
-go version
-run_benchmarks() {
-    (cd "$1"
-     go test -run '^$' -bench "$pattern" -benchtime="${BENCHTIME:-160ms}" \
-       -count="${COUNT:-7}" -benchmem -cpu=1 ./core) | tee "$target/$2.txt"
-}
-run_benchmarks "$tmp" before
-run_benchmarks . after
+printf 'go: %s\nflags: %s\nbenchtime: %s\n' "$(go env GOVERSION)" "$GOFLAGS" "$duration" |
+  tee "$target/before.txt" "$target/after.txt"
+
+for ((i=1; i<=count; i++)); do
+  for side in before after; do
+    printf '第 %d/%d 次 %s\n' "$i" "$count" "$side"
+    "$tmp/$side.test" -test.run '^$' -test.bench "$pattern" -test.benchtime "$duration" \
+      -test.benchmem -test.cpu 1 -test.timeout 10m | tee -a "$target/$side.txt"
+  done
+done
+python3 scripts/measure.py bench --count "$count" "$target/before.txt" "$target/after.txt"

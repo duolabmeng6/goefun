@@ -36,40 +36,77 @@ def size(rev):
           f"全部 Go {total - lines['汇编']:,}", f"手写库含汇编 {lines['手写库'] + lines['汇编']:,}", f"总计 {total:,}")
 
 
+def suite(names):
+    if names == {"订单/字段", "订单/整读", "订单/逐行"}:
+        return "orders"
+    root = Path(__file__).resolve().parents[1] / "docs/技术资料/基准实测"
+    for group, label, size in (("core", "第四轮", 42), ("array", "数组第一轮", 40)):
+        frozen = (root / (label + "优化前.txt")).read_text(encoding="utf-8").splitlines()
+        expected = {row.split()[0][9:] for row in frozen if row.startswith("Benchmark")}
+        if len(names) == size and names == expected:
+            return group
+    raise ValueError("需要完整的 42 项核心、40 项数组或 3 项订单用例")
+
+
 def read(path):
-    """读取 Go 基准文本，拒绝缺少环境、结束标志或分配统计的文件。"""
-    env, samples = {}, defaultdict(list)
-    content = path.read_text(encoding="utf-8").splitlines()
-    for line in content:
+    """逐轮读取 Go 基准。旧记录的一次进程内包含多次测量。"""
+    env, samples, block = {}, defaultdict(list), Counter()
+    required = {"goos", "goarch", "pkg", "cpu"}
+    seen = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
         key, _, value = line.partition(": ")
-        if key in ("goos", "goarch", "pkg", "cpu"):
-            env[key] = value.strip()
-        if line.startswith("Benchmark"):
+        if key in required or key in ("go", "flags", "benchtime"):
+            value = value.strip()
+            if not value or key in seen or env.setdefault(key, value) != value:
+                raise ValueError(f"环境标记不一致 {path} {key}")
+            seen.add(key)
+        elif line.startswith("Benchmark"):
             fields = line.split()
-            samples[fields[0][9:]].append(tuple(float(fields[fields.index(unit) - 1])
-                                               for unit in ("ns/op", "B/op", "allocs/op")))
-    if len(env) != 4 or "PASS" not in content or any(line.startswith("FAIL") for line in content):
+            name = fields[0][9:]
+            try:
+                iterations = int(fields[1])
+                t, m, c = (float(fields[fields.index(unit) - 1]) for unit in ("ns/op", "B/op", "allocs/op"))
+            except (ValueError, IndexError) as exc:
+                raise ValueError(f"缺少基准指标 {path} {name}") from exc
+            if iterations < 1 or not (0 < t < math.inf and 0 <= m < math.inf and 0 <= c < math.inf):
+                raise ValueError(f"基准指标异常 {path} {name}")
+            block[name] += 1
+            samples[name].append((t, m, c))
+        elif line == "PASS":
+            if not required <= seen or set(block) != set(samples) or len(set(block.values())) != 1:
+                raise ValueError(f"本轮缺少环境或用例 {path}")
+            seen.clear()
+            block.clear()
+        elif line.strip() and not line.startswith("ok "):
+            raise ValueError(f"未通过或未知输出 {path} {line}")
+    if seen or block or not samples:
         raise ValueError(f"基准未完整通过 {path}")
     return env, samples
 
 
-def compare(before, after):
+def compare(before, after, count=7, ranges=False):
     """每项分别取中位数。总耗时比按每个操作执行一次计算。"""
     env, a = read(before)
     current, b = read(after)
-    counts = {len(v) for v in [*a.values(), *b.values()]}
-    if env != current or a.keys() != b.keys() or len(counts) != 1:
+    if env != current or a.keys() != b.keys() or any(len(v) != count for v in [*a.values(), *b.values()]):
         raise ValueError("两边的运行环境、用例或样本次数不一致")
-    print(*env.values(), "每项次数", counts.pop())
-    print("| 用例 | 优化前 ns/op | 优化后 ns/op | 倍数 | B/op 前 → 后 | 分配次数前 → 后 |")
-    print("| --- | ---: | ---: | ---: | ---: | ---: |")
+    group = suite(a.keys())
+    print(*env.values(), "每项次数", count)
+    print("| 用例 | 优化前 ns/op | 优化后 ns/op | 倍数 | B/op 前 → 后 | 分配次数前 → 后 |" +
+          (" 前范围 ns/op | 后范围 ns/op |" if ranges else ""))
+    print("| --- | ---: | ---: | ---: | ---: | ---: |" + (" ---: | ---: |" if ranges else ""))
     data = {}
     for key in a:
         (t, m, c), (u, n, d) = [list(map(statistics.median, zip(*v[key]))) for v in (a, b)]
-        if not (min(t, u) > 0 and math.isfinite(t + u)):
-            raise ValueError(f"基准时间异常 {key}")
         data[key] = (t, u)
-        print(f"| {key} | {t:,.2f} | {u:,.2f} | {t/u:,.2f} | {m:,.0f} → {n:,.0f} | {c:g} → {d:g} |")
+        row = f"| {key} | {t:,.2f} | {u:,.2f} | {t/u:,.2f} | {m:,.0f} → {n:,.0f} | {c:g} → {d:g} |"
+        if ranges:
+            for side in (a, b):
+                times = [item[0] for item in side[key]]
+                row += f" {min(times):,.2f} 至 {max(times):,.2f} |"
+        print(row)
+    if group == "orders":
+        return
     for group in ("核心", "文本对照", "数组抽样/读取", "数组抽样/移除", ""):
         pairs = [v for key, v in data.items() if key.startswith(group)]
         if not pairs:
@@ -85,10 +122,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("size").add_argument("refs", nargs="+")
-    sub.add_parser("bench").add_argument("files", nargs=2, type=Path)
+    bench = sub.add_parser("bench")
+    bench.add_argument("files", nargs=2, type=Path)
+    bench.add_argument("--count", type=int, default=7, help="每项应有的测量次数")
+    bench.add_argument("--ranges", action="store_true", help="附每项最短和最长耗时")
     args = parser.parse_args()
     if args.command == "size":
         for revision in args.refs:
             size(revision)
     else:
-        compare(*args.files)
+        try:
+            compare(*args.files, count=args.count, ranges=args.ranges)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))

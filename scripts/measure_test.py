@@ -1,0 +1,50 @@
+"""验证公开的基准记录和损坏样本是否能区分。"""
+import io
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import measure
+
+
+class BenchmarkData(unittest.TestCase):
+    def test_history(self):
+        folder = Path(__file__).resolve().parents[1] / "docs/技术资料/基准实测"
+        with redirect_stdout(io.StringIO()):
+            for path in folder.glob("*优化前.txt"):
+                with self.subTest(name=path.name):
+                    measure.compare(path, path.with_name(path.name.replace("前.txt", "后.txt")))
+
+    def test_invalid(self):
+        header = "goos: linux\ngoarch: amd64\npkg: core\ncpu: model\n"
+        row = "Benchmark订单/{} 1 11 ns/op 10 B/op 1 allocs/op\n"
+        batch = header + "".join(row.format(op) for op in ("字段", "整读", "逐行")) + "PASS\n"
+        valid = batch * 2
+        with TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):
+            a, b = (Path(folder) / p for p in ("a", "b"))
+            a.write_text(valid, encoding="utf-8")
+            b.write_text(valid, encoding="utf-8")
+            measure.compare(a, b, count=2, ranges=True)
+            for key, bad in (
+                ("次数", batch),
+                ("缺项", valid.replace(row.format("逐行"), "")),
+                ("重复", valid.replace("字段", "整读")),
+                ("无效值", valid.replace("11 ns", "nan ns", 1)),
+                ("迭代数", valid.replace(" 1 11", " 0 11", 1)),
+                ("失败", valid + "FAIL\n"),
+                ("截断", valid[:-5]),
+                ("平台变更", valid.replace("amd64", "arm64", 1)),
+                ("空轮次", batch + header + "PASS\n"),
+            ):
+                with self.subTest(key=key):
+                    b.write_text(bad, encoding="utf-8")
+                    with self.assertRaises(ValueError):
+                        measure.compare(b, b, count=2)
+            b.write_text(valid.replace("linux", "darwin"), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                measure.compare(a, b, count=2)
+
+
+if __name__ == "__main__":
+    unittest.main()

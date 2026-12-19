@@ -5,6 +5,7 @@ import (
 	"math/rand"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/duolabmeng6/goefun/v3/core"
 )
@@ -23,24 +24,33 @@ func Benchmark核心文本(b *testing.B) {
 		{"长英文", strings.Repeat("The quick brown fox. ", 16384)},
 	} {
 		s := tc.s + "END"
+		runes := []rune(s)
+		n := len(runes)
 		b.Run(tc.name, func(b *testing.B) {
 			for _, op := range []struct {
 				name string
 				run  func()
+				text string
+				num  int
 			}{
-				{"左取8", func() { 基准文本 = core.E取文本左边(s, 8) }},
-				{"右取8", func() { 基准文本 = core.E取文本右边(s, 8) }},
-				{"偏移4取8", func() { 基准文本 = core.E取文本中间(s, 4, 8) }},
-				{"寻找开头", func() { 基准整数 = core.E寻找文本(s, s[:3], 1, false) }},
-				{"寻找末尾", func() { 基准整数 = core.E寻找文本(s, "END", 1, false) }},
-				{"倒找末尾", func() { 基准整数 = core.E倒找文本(s, "END", 0, false) }},
-				{"寻找缺失", func() { 基准整数 = core.E寻找文本(s, "xyz", 1, false) }},
-				{"取长度", func() { 基准整数 = int(core.E取文本长度(s)) }},
+				{"左取8", func() { 基准文本 = core.E取文本左边(s, 8) }, string(runes[:8]), 0},
+				{"右取8", func() { 基准文本 = core.E取文本右边(s, 8) }, string(runes[n-8:]), 0},
+				{"偏移4取8", func() { 基准文本 = core.E取文本中间(s, 4, 8) }, string(runes[4:12]), 0},
+				{"寻找开头", func() { 基准整数 = core.E寻找文本(s, s[:3], 1, false) }, "", 1},
+				{"寻找末尾", func() { 基准整数 = core.E寻找文本(s, "END", 1, false) }, "", n - 2},
+				{"倒找末尾", func() { 基准整数 = core.E倒找文本(s, "END", 0, false) }, "", n - 3},
+				{"寻找缺失", func() { 基准整数 = core.E寻找文本(s, "xyz", 1, false) }, "", -1},
+				{"取长度", func() { 基准整数 = int(core.E取文本长度(s)) }, "", n},
 			} {
 				b.Run(op.name, func(b *testing.B) {
+					基准文本, 基准整数 = "", 0
 					b.ReportAllocs()
 					for i := 0; i < b.N; i++ {
 						op.run()
+					}
+					b.StopTimer()
+					if 基准文本 != op.text || 基准整数 != op.num {
+						b.Fatalf("得到 %q 和 %d，期望 %q 和 %d", 基准文本, 基准整数, op.text, op.num)
 					}
 				})
 			}
@@ -54,12 +64,20 @@ func Benchmark核心文本(b *testing.B) {
 		for i := 0; i < b.N; i++ {
 			基准整数 = core.E寻找文本(s, needle, 1, false)
 		}
+		b.StopTimer()
+		if 基准整数 != -1 {
+			b.Fatal("错误匹配了不存在的前缀")
+		}
 	})
 	for _, n := range []int{8, 4096} {
 		b.Run(fmt.Sprintf("取空白%d", n), func(b *testing.B) {
 			b.ReportAllocs()
 			for i := 0; i < b.N; i++ {
 				基准文本 = core.E取空白文本(n)
+			}
+			b.StopTimer()
+			if 基准文本 != strings.Repeat(" ", n) {
+				b.Fatalf("空格数应为 %d", n)
 			}
 		})
 	}
@@ -94,6 +112,15 @@ func Benchmark核心读行(b *testing.B) {
 					if len(core.E读入一行(h)) != len(tc.line) {
 						b.Fatal("行长度不符")
 					}
+				}
+			}
+			b.StopTimer()
+			if core.E取读写位置(h) != len(data) || !core.E移到文件首(h) {
+				b.Fatal("读完后位置错误或回绕失败")
+			}
+			for j := 0; j < tc.count; j++ {
+				if core.E读入一行(h) != tc.line {
+					b.Fatalf("第 %d 行内容不符", j+1)
 				}
 			}
 		})
@@ -131,15 +158,24 @@ func Benchmark文本对照(b *testing.B) {
 		{"不完整编码", mixed.String()[:1033] + "\xff\xc0" + mixed.String()[1033:]},
 	} {
 		s := tc.s + "END"
+		n := utf8.RuneCountInString(s)
 		b.Run(tc.name, func(b *testing.B) {
 			b.Run("取长度", func(b *testing.B) {
 				for i := 0; i < b.N; i++ {
 					基准整数 = int(core.E取文本长度(s))
 				}
+				b.StopTimer()
+				if 基准整数 != n {
+					b.Fatalf("得到 %d 个码点，期望 %d", 基准整数, n)
+				}
 			})
 			b.Run("寻找末尾", func(b *testing.B) {
 				for i := 0; i < b.N; i++ {
 					基准整数 = core.E寻找文本(s, "END", 1, false)
+				}
+				b.StopTimer()
+				if 基准整数 != n-2 {
+					b.Fatalf("得到位置 %d，期望 %d", 基准整数, n-2)
 				}
 			})
 		})
