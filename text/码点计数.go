@@ -122,29 +122,32 @@ func 混排码点数(s string) int {
 	for len(s) >= 11 {
 		b := []byte(s[:11])
 		x := binary.LittleEndian.Uint64(b)
-		if x&high == 0 {
+		// lead、t 和 f 分别标记前缀 11、111 和 1111。续字节与 ASCII 都不会开始多字节序列。
+		lead := x & (x << 1) & high
+		if lead == 0 {
 			s = s[8:]
 			continue
 		}
 		a := binary.LittleEndian.Uint64(b[1:])
 		c := binary.LittleEndian.Uint64(b[2:])
-		d := binary.LittleEndian.Uint64(b[3:])
-		// 各字节仅保留最高位标记。lead、t 和 f 对应前缀 11、111 和 1111。
-		lead := x & (x << 1) & high
-		t := lead & (x << 2)
-		f := t & (x << 3)
-		// 续字节为 10xxxxxx。c1、c2、c3 分别检查每个起点后的三个位置。
-		c1, c2, c3 := a&^(a<<1), c&^(c<<1), d&^(d<<1)
-		// 排除过长编码、代理项和 Unicode 上界之外的序列。
-		two := lead &^ t & c1 & 达到(x, 0xc2)
-		three := t &^ f & c1 & c2 & (达到(x, 0xe1) | (a << 2))
-		three &^= (达到(x, 0xed) &^ 达到(x, 0xee)) & (a << 2)
-		large := a<<2 | a<<3
-		four := f & c1 & c2 & c3 & (达到(x, 0xf1) | large) &^ 达到(x, 0xf5)
-		four &^= 达到(x, 0xf4) & large
-		// 合法序列按长度扣掉 1、2、3 个续字节。各列最多 3，合计不超过 24。
-		// 跨块续字节不能再成为起点，因此可以直接前进八个字节。见不变量 P25、P26。
-		total := (two >> 7) + (three >> 6) + 3*(four>>7)
+		c1, c2 := a&^(a<<1), c&^(c<<1)
+		// 所有首字节都在 E1..EC 内时，检查两个续字节就足够。
+		total := (lead & c1 & c2) >> 6
+		if lead&^(达到(x, 0xe1)^达到(x, 0xed)) != 0 {
+			d := binary.LittleEndian.Uint64(b[3:])
+			c3 := d &^ (d << 1)
+			t := lead & (x << 2)
+			f := t & (x << 3)
+			// 排除过长编码、代理项和 Unicode 上界之外的序列。
+			two := lead &^ t & c1 & 达到(x, 0xc2)
+			three := t &^ f & c1 & c2 & (达到(x, 0xe1) | (a << 2))
+			three &^= (达到(x, 0xed) &^ 达到(x, 0xee)) & (a << 2)
+			large := a<<2 | a<<3
+			four := f & c1 & c2 & c3 & (达到(x, 0xf1) | large) &^ 达到(x, 0xf5)
+			four &^= 达到(x, 0xf4) & large
+			total = (two >> 7) + (three >> 6) + 3*(four>>7)
+		}
+		// 各列扣掉 0 到 3 个续字节，合计不超过 24。跨块续字节不能再成为起点。见 P25、P26。
 		n -= int((total * 0x0101010101010101) >> 56)
 		s = s[8:]
 	}

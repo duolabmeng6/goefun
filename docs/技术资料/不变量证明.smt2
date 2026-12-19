@@ -620,7 +620,12 @@
 (define-fun shift () W (bvmul (_ bv8 64) ((_ zero_extend 61) idx)))
 (define-fun reference () B (spec (byte-at x shift) (byte-at a shift) (byte-at b shift) (byte-at c shift)))
 (check-sat)
-(assert (distinct (byte-at marks shift) reference))
+(define-fun common () Bool
+ (= (gap lead (bvxor (reaches #xe1) (reaches #xed))) #x0000000000000000))
+(define-fun result () W
+ (ite (= lead #x0000000000000000) #x0000000000000000
+      (ite common (bvlshr (bvand lead (tail a) (tail b)) (_ bv6 64)) marks)))
+(assert (distinct (byte-at result shift) reference))
 (check-sat)
 (pop 1)
 

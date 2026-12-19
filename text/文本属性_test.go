@@ -389,7 +389,7 @@ func Test长文本分组属性(t *testing.T) {
 		data[i] = prefix[i]
 	}
 	for offset := 0; offset < 8; offset++ {
-		first := "é" + strings.Repeat("A", offset)
+		first := strings.Repeat("A", offset)
 		for lead := 0xc0; lead <= 0xff; lead++ {
 			for tail := 0; tail <= 255; tail++ {
 				s := first + string([]byte{byte(lead), byte(tail), 0x80, 0x80}) + prefix
@@ -419,6 +419,20 @@ func Test周期计数属性(t *testing.T) {
 		for _, i := range []int{0, 1, 31, 32, 2047, 2048, 8191, 8192, 8193, 12345, 16383, 16384, 32767, 32768} {
 			for _, tail := range []string{"\xff", "新", "a", ""} {
 				check(content[:i] + tail + content[i+1:])
+			}
+		}
+	}
+}
+
+// Test日志计数属性 在文本块的八种位置改变三字节首字符和续字节，检查特殊范围与常见范围之间的切换。
+func Test日志计数属性(t *testing.T) {
+	for offset := 0; offset < 8; offset++ {
+		for lead := 0xdf; lead <= 0xf0; lead++ {
+			for _, tail := range []byte{0x00, 0x7f, 0x80, 0x8f, 0x90, 0x9f, 0xa0, 0xbf, 0xc0, 0xff} {
+				s := strings.Repeat("1", offset) + strings.Repeat("甲1234567890123"+string([]byte{byte(lead), tail, 0x80})+" ID=7 ", 12)
+				if got, want := text.E取文本字数(s), utf8.RuneCountInString(s); got != want {
+					t.Fatalf("偏移 %d，首字节 %x，次字节 %x，得到 %d，期望 %d", offset, lead, tail, got, want)
+				}
 			}
 		}
 	}
