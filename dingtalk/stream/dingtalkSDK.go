@@ -6,7 +6,7 @@ package stream
 import (
 	"errors"
 
-	"github.com/duolabmeng6/goefun/v3/cache"
+	filecache "github.com/duolabmeng6/goefun/v3/cache/file"
 	"github.com/duolabmeng6/goefun/v3/convert"
 	"github.com/duolabmeng6/goefun/v3/httpclient"
 	"github.com/duolabmeng6/goefun/v3/jsondoc"
@@ -19,7 +19,7 @@ var dingtalkAPI = "https://oapi.dingtalk.com"
 //
 // 缓存文件名由两个参数拼接，文件内容和请求日志可能暴露敏感信息。请使用受控目录并限制日志访问。
 func E钉钉取Token(appkey string, appsecret string) string {
-	ec := cache.NewFile缓存器("./cache/")
+	ec := filecache.NewFile缓存器("./cache/")
 	get, err := ec.Get(appkey + appsecret)
 	if err == nil {
 		return convert.E到文本(get)

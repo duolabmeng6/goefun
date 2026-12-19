@@ -1,13 +1,16 @@
-package cache
+package file
 
 import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
 	"sync"
 
 	"github.com/duolabmeng6/goefun/v3/datetime"
-	"github.com/duolabmeng6/goefun/v3/file"
+	"github.com/duolabmeng6/goefun/v3/internal/cachedata"
 )
 
 // File缓存器 用本地文件保存 JSON 记录。
@@ -16,7 +19,7 @@ type File缓存器 struct {
 	存储路径 string
 }
 
-// NewFile缓存器 创建一个以文件存储 JSON 的缓存。目录与键直接拼接，目录应以路径分隔符结尾，只使用受控文件名作为键。
+// NewFile缓存器 创建一个以文件存储 JSON 的缓存。存储路径应为受控目录，键须是该目录下的单个文件名。
 func NewFile缓存器(存储路径 string) *File缓存器 {
 	return &File缓存器{
 		互斥锁:  sync.Mutex{},
@@ -29,22 +32,23 @@ func (fc *File缓存器) Set(key string, value interface{}, 倒计时秒数 int6
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
 
-	文件路径 := fc.存储路径 + key
-	缓存数据 := &缓存数据{
+	文件路径, err := fc.path(key)
+	if err != nil {
+		return err
+	}
+	缓存数据 := &cachedata.Record{
 		DataType: fmt.Sprintf("%T", value),
 		Data:     value,
 		EndTime:  datetime.E取时间戳() + 倒计时秒数,
 	}
-	// 缓存数据 转换为json保存
 	内容, err := json.Marshal(缓存数据)
 	if err != nil {
 		return err
 	}
-	err = file.E写到文件(文件路径, 内容)
-	if err != nil {
+	if err = os.MkdirAll(fc.存储路径, 0700); err != nil {
 		return err
 	}
-	return nil
+	return os.WriteFile(文件路径, 内容, 0600)
 }
 
 // Get 读取并解码缓存文件。未找到、数据损坏或过期时返回错误，过期时尝试删除文件。JSON 数字通常读作 float64。
@@ -52,21 +56,25 @@ func (fc *File缓存器) Get(key string) (interface{}, error) {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
 
-	文件路径 := fc.存储路径 + key
-	内容 := file.E读入文件(文件路径)
-	if len(内容) == 0 {
-		return nil, errors.New("缓存不存在")
-	}
-	缓存数据 := &缓存数据{}
-	err := json.Unmarshal(内容, 缓存数据)
+	文件路径, err := fc.path(key)
 	if err != nil {
 		return nil, err
 	}
-	//检查 缓存数据.EndTime 是否过期
+	内容, err := os.ReadFile(文件路径)
+	if err != nil {
+		return nil, err
+	}
+	if len(内容) == 0 {
+		return nil, errors.New("缓存不存在")
+	}
+	缓存数据 := &cachedata.Record{}
+	err = json.Unmarshal(内容, 缓存数据)
+	if err != nil {
+		return nil, err
+	}
 	if 缓存数据.EndTime < datetime.E取时间戳() {
-		//log.Fatalln("缓存已过期", 文件路径)
-		_ = file.E删除文件(文件路径)
-		return nil, errors.New(("缓存已过期"))
+		_ = os.Remove(文件路径)
+		return nil, errors.New("缓存已过期")
 	}
 
 	return 缓存数据.Data, nil
@@ -77,7 +85,26 @@ func (fc *File缓存器) Del(key string) error {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
 
-	文件路径 := fc.存储路径 + key
+	文件路径, err := fc.path(key)
+	if err != nil {
+		return err
+	}
 
-	return file.E删除文件(文件路径)
+	return os.Remove(文件路径)
+}
+
+// path 拒绝空目录、跨目录键和已有的非普通文件。调用者应独占缓存目录，避免路径检查后文件被替换。
+func (fc *File缓存器) path(key string) (string, error) {
+	if fc.存储路径 == "" || key == "." || !filepath.IsLocal(key) || strings.ContainsAny(key, "/\\:") {
+		return "", errors.New("缓存目录或文件名无效")
+	}
+	path := filepath.Join(fc.存储路径, key)
+	info, err := os.Lstat(path)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return "", err
+	}
+	if err == nil && !info.Mode().IsRegular() {
+		return "", errors.New("缓存目标不是普通文件")
+	}
+	return path, nil
 }

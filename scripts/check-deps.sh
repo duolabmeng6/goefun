@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# 核对生产导入关系，测试可使用本地替身或内存数据库。
+set -euo pipefail
+cd "$(dirname "$0")/.."
+module=$(go list -m -f '{{.Path}}')
+# 核心统一入口不作为任何包的底层依赖。
+parents=$(go list -f '{{.ImportPath}} {{join .Imports " "}}' ./... | awk -v core="$module/core" '{for(i=2;i<=NF;i++)if($i==core)print $1}')
+if [[ -n $parents ]]; then
+  printf '请直接导入所需领域包，以下包导入了 core\n%s\n' "$parents" >&2
+  exit 1
+fi
+
+# 只匹配已导入的包，排除 go.mod 中未构建的依赖。
+check_isolation() {
+  local package=$1 forbidden=$2 imports conflict
+  imports=$(go list -deps -f '{{.ImportPath}}' "./$package")
+  conflict=$(grep -E "^($forbidden)(/|$)" <<< "$imports" || true)
+  if [[ -n $conflict ]]; then
+    printf '%s 引入无关依赖\n%s\n' "$package" "$conflict" >&2
+    return 1
+  fi
+}
+
+redis='github\.com/gomodule/redigo'
+mysql='gorm\.io/driver/mysql|github\.com/go-sql-driver/mysql'
+sqlite='gorm\.io/driver/sqlite|github\.com/mattn/go-sqlite3|modernc\.org/sqlite'
+check_isolation cache/mysql "$sqlite|$redis"
+check_isolation cache/sqlite "$mysql|$redis"
+check_isolation cache/redis "$mysql|$sqlite|gorm\.io/gorm"
+check_isolation dingtalk/stream "$mysql|$sqlite|$redis"

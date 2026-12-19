@@ -27,6 +27,7 @@ go vet ./...
 go mod verify
 export GOPROXY=off
 bash scripts/check-core.sh
+bash scripts/check-deps.sh
 
 # 分开收集执行记录，避免示例的调用被当成单元测试证据。
 for suite in Test Example; do
@@ -58,6 +59,10 @@ sed -n '/^~~~go$/,/^~~~$/p' docs/使用教程/文件读写.md | sed '1d;$d' > "$
 go run "$tmp/file.go" > "$tmp/file.out"
 printf '购物单\n苹果\n橘子\n' > "$tmp/file.want"
 diff -u "$tmp/file.want" "$tmp/file.out"
+sed -n '/^~~~go$/,/^~~~$/p' docs/使用教程/缓存.md | sed '1d;$d' > "$tmp/cache.go"
+go run "$tmp/cache.go" > "$tmp/cache.out"
+printf '中文\n' > "$tmp/cache.want"
+diff -u "$tmp/cache.want" "$tmp/cache.out"
 sed -n '/^```go$/,/^```$/p' README.MD | sed '1d;$d' > "$tmp/readme.go"
 sed -n '/^```text$/,/^```$/p' README.MD | sed '1d;$d' > "$tmp/readme.want"
 test -s "$tmp/readme.want"

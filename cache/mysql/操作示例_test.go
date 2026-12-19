@@ -1,18 +1,30 @@
-package cache
+package mysql
 
 import (
 	"fmt"
+
+	"gorm.io/driver/sqlite"
+
+	"github.com/duolabmeng6/goefun/v3/internal/sqlcache"
 )
 
 // inMemoryMySQL 将缓存的 GORM 操作置于一次性 SQLite 库中，不建立 MySQL 连接。
 // 此辅助函数只存在于包内测试，实际使用时由 NewMysql缓存器 提供实例。
 func inMemoryMySQL() (*Mysql缓存器, func()) {
-	local := NewSqlite缓存器(":memory:")
-	db, err := local.db.DB()
+	store, err := sqlcache.Open(sqlite.Open(":memory:"))
 	if err != nil {
 		panic(err)
 	}
-	return &Mysql缓存器{db: local.db}, func() { db.Close() }
+	backend := &Mysql缓存器{store: store}
+	return backend, func() { backend.Close() }
+}
+
+// 在测试用的本地数据库上释放连接池。
+func ExampleMysql缓存器_Close() {
+	c, _ := inMemoryMySQL()
+	fmt.Println(c.Close() == nil)
+	// Output:
+	// true
 }
 
 // 包内示例用 SQLite 模拟存储。写入有效期为 60 秒的值并回读。

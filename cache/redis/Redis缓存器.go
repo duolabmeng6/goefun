@@ -1,4 +1,4 @@
-package cache
+package redis
 
 import (
 	"encoding/json"
@@ -10,6 +10,7 @@ import (
 	"github.com/gomodule/redigo/redis"
 
 	"github.com/duolabmeng6/goefun/v3/datetime"
+	"github.com/duolabmeng6/goefun/v3/internal/cachedata"
 )
 
 // Redis缓存器 通过连接池读写具有过期时间的 Redis 键。
@@ -45,20 +46,23 @@ func NewRedis缓存器(link string, password string, db int) *Redis缓存器 {
 	}
 }
 
-// Set 使用 SET 和 EX 保存 JSON 值，过期时间为正整数秒。返回命令错误，序列化错误被忽略。
+// Set 使用 SET 和 EX 保存 JSON 值，过期时间为正整数秒。返回编码或命令错误。
 func (fc *Redis缓存器) Set(key string, value interface{}, 倒计时秒数 int64) error {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
-	缓存数据 := &缓存数据{
+	缓存数据 := &cachedata.Record{
 		DataType: fmt.Sprintf("%T", value),
 		Data:     value,
 		EndTime:  datetime.E取时间戳() + 倒计时秒数,
 	}
-	内容, _ := json.Marshal(缓存数据)
+	内容, err := json.Marshal(缓存数据)
+	if err != nil {
+		return err
+	}
 	// 保存到数据库中
 	conn := fc.redis.Get()
 	defer conn.Close()
-	_, err := conn.Do("SET", key, string(内容), "EX", 倒计时秒数)
+	_, err = conn.Do("SET", key, string(内容), "EX", 倒计时秒数)
 	if err != nil {
 		return err
 	}
@@ -79,12 +83,11 @@ func (fc *Redis缓存器) Get(key string) (interface{}, error) {
 		return nil, err
 	}
 
-	缓存数据 := &缓存数据{}
+	缓存数据 := &cachedata.Record{}
 	err = json.Unmarshal(内容, 缓存数据)
 	if err != nil {
 		return nil, err
 	}
-	//检查 缓存数据.EndTime 是否过期
 	if 缓存数据.EndTime < datetime.E取时间戳() {
 		// 删除数据库中的key
 		_, _ = conn.Do("DEL", key)
@@ -109,3 +112,6 @@ func (fc *Redis缓存器) Del(key string) error {
 
 	return nil
 }
+
+// Close 关闭连接池，释放空闲连接。关闭后命令将返回错误。
+func (fc *Redis缓存器) Close() error { return fc.redis.Close() }

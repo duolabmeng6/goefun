@@ -1,4 +1,4 @@
-package cache_test
+package redis_test
 
 import (
 	"fmt"
@@ -6,8 +6,9 @@ import (
 	"net"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/cache"
 	"github.com/gomodule/redigo/redis"
+
+	rediscache "github.com/duolabmeng6/goefun/v3/cache/redis"
 )
 
 // localRedis 在回环地址处理本例用到的三种 Redis 命令。
@@ -74,7 +75,8 @@ func localRedis() (string, func()) {
 func ExampleNewRedis缓存器() {
 	address, closeServer := localRedis()
 	defer closeServer()
-	cache := cache.NewRedis缓存器(address, "", 0)
+	cache := rediscache.NewRedis缓存器(address, "", 0)
+	defer cache.Close()
 	_, err := cache.Get("absent")
 	fmt.Println(err != nil)
 	// Output:
@@ -85,7 +87,8 @@ func ExampleNewRedis缓存器() {
 func ExampleRedis缓存器_Set() {
 	address, closeServer := localRedis()
 	defer closeServer()
-	cache := cache.NewRedis缓存器(address, "", 0)
+	cache := rediscache.NewRedis缓存器(address, "", 0)
+	defer cache.Close()
 	if err := cache.Set("name", "梨", 60); err != nil {
 		panic(err)
 	}
@@ -102,7 +105,8 @@ func ExampleRedis缓存器_Set() {
 func ExampleRedis缓存器_Get() {
 	address, closeServer := localRedis()
 	defer closeServer()
-	cache := cache.NewRedis缓存器(address, "", 0)
+	cache := rediscache.NewRedis缓存器(address, "", 0)
+	defer cache.Close()
 	if err := cache.Set("lang", "zh", 60); err != nil {
 		panic(err)
 	}
@@ -119,7 +123,8 @@ func ExampleRedis缓存器_Get() {
 func ExampleRedis缓存器_Del() {
 	address, closeServer := localRedis()
 	defer closeServer()
-	cache := cache.NewRedis缓存器(address, "", 0)
+	cache := rediscache.NewRedis缓存器(address, "", 0)
+	defer cache.Close()
 	if err := cache.Set("name", "梨", 60); err != nil {
 		panic(err)
 	}
@@ -128,6 +133,14 @@ func ExampleRedis缓存器_Del() {
 	}
 	_, err := cache.Get("name")
 	fmt.Println(err != nil)
+	// Output:
+	// true
+}
+
+// 关闭尚未建立连接的池，不向外发起请求。
+func ExampleRedis缓存器_Close() {
+	c := rediscache.NewRedis缓存器("127.0.0.1:6379", "", 0)
+	fmt.Println(c.Close() == nil)
 	// Output:
 	// true
 }
