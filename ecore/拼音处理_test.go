@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// 测试 E取所有发音
+// TestE取所有发音 验证首字、多音字和空输入。
 func TestE取所有发音(t *testing.T) {
 	处理类 := E拼音处理类{}
 
@@ -31,7 +31,7 @@ func TestE取所有发音(t *testing.T) {
 	}
 }
 
-// 测试 E取拼音
+// TestE取拼音 核对是否标注声调和是否列出多个读音。
 func TestE取拼音(t *testing.T) {
 	测试用例 := []struct {
 		名称      string
@@ -55,16 +55,17 @@ func TestE取拼音(t *testing.T) {
 	}
 }
 
-// 测试 E取首拼
+// TestE取首拼 校验连续汉字的首字母。
 func TestE取首拼(t *testing.T) {
 	测试用例 := []struct {
 		名称      string
 		欲取拼音的文本 string
 		启用多音字   bool
-		期望结果    []string
+		期望结果    [][]string
 	}{
-		{"无多音字", "中国人", false, []string{"z", "g", "r"}},
-		{"有多音字", "中国人", true, []string{"z", "g", "r"}},
+		{"无多音字", "中国人", false, [][]string{{"z"}, {"g"}, {"r"}}},
+		{"有多音字", "行", true, [][]string{{"x", "h", "h", "x", "h"}}},
+		{"跳过标点", "你！", false, [][]string{{"n"}}},
 	}
 
 	for _, 用例 := range 测试用例 {

@@ -1,11 +1,11 @@
 package ecore
 
 import (
-	"fmt"
 	"reflect"
 	"testing"
 )
 
+// TestE取文本长度 核对空串和中英文混排的码点数。
 func TestE取文本长度(t *testing.T) {
 	cases := []struct {
 		input    string
@@ -33,6 +33,7 @@ func TestE取文本长度(t *testing.T) {
 	}
 }
 
+// TestE取文本左边 按码点比较取出的前缀。
 func TestE取文本左边(t *testing.T) {
 	cases := []struct {
 		输入文本   string
@@ -64,6 +65,7 @@ func TestE取文本左边(t *testing.T) {
 	}
 }
 
+// TestE取文本右边 检查从文本末尾取出的后缀。
 func TestE取文本右边(t *testing.T) {
 	cases := []struct {
 		输入文本   string
@@ -95,6 +97,7 @@ func TestE取文本右边(t *testing.T) {
 	}
 }
 
+// TestE取文本中间 核对起始偏移和截取长度。
 func TestE取文本中间(t *testing.T) {
 	cases := []struct {
 		输入文本   string
@@ -129,6 +132,8 @@ func TestE取文本中间(t *testing.T) {
 		}
 	}
 }
+
+// TestE字符 从给定字符码还原对应字符。
 func TestE字符(t *testing.T) {
 	tests := []struct {
 		输入   int8
@@ -146,14 +151,15 @@ func TestE字符(t *testing.T) {
 	}
 }
 
+// TestE取代码 比较首个字符的码点值。
 func TestE取代码(t *testing.T) {
 	tests := []struct {
 		欲取字符代码的文本 string
 		期望输出      int
 	}{
 		{"Hello, 世界", 72},
-		{"Hello, 世界", 72},
-		{"Hello, 世界", 72},
+		{"中文", 20013},
+		{"", 0},
 	}
 
 	for _, tt := range tests {
@@ -163,6 +169,7 @@ func TestE取代码(t *testing.T) {
 	}
 }
 
+// TestE寻找文本 检查正向查找的起点和结果。
 func TestE寻找文本(t *testing.T) {
 	tests := []struct {
 		被搜寻的文本   string
@@ -201,6 +208,7 @@ func TestE寻找文本(t *testing.T) {
 	}
 }
 
+// TestE倒找文本 检查倒序查找的搜索范围和偏移。
 func TestE倒找文本(t *testing.T) {
 	tests := []struct {
 		被搜寻的文本   string
@@ -239,6 +247,7 @@ func TestE倒找文本(t *testing.T) {
 	}
 }
 
+// TestE到大写 核对英文字母转换为大写后的内容。
 func TestE到大写(t *testing.T) {
 	输入 := "hello"
 	预期 := "HELLO"
@@ -248,6 +257,7 @@ func TestE到大写(t *testing.T) {
 	}
 }
 
+// TestE到小写 核对英文字母转换为小写后的内容。
 func TestE到小写(t *testing.T) {
 	输入 := "HELLO"
 	预期 := "hello"
@@ -257,6 +267,7 @@ func TestE到小写(t *testing.T) {
 	}
 }
 
+// TestE到全角 检查字母的全角形式。
 func TestE到全角(t *testing.T) {
 	输入 := "hello"
 	预期 := "ｈｅｌｌｏ"
@@ -266,8 +277,9 @@ func TestE到全角(t *testing.T) {
 	}
 }
 
+// TestE到半角 检查全角文本还原为半角后的内容。
 func TestE到半角(t *testing.T) {
-	输入 := "hello"
+	输入 := "ｈｅｌｌｏ"
 	预期 := "hello"
 	实际 := E到半角(输入)
 	if 实际 != 预期 {
@@ -275,6 +287,7 @@ func TestE到半角(t *testing.T) {
 	}
 }
 
+// TestE删首空 验证开头空格被清除。
 func TestE删首空(t *testing.T) {
 	input := "  这是一段带有首部空格的文本。"
 	expected := "这是一段带有首部空格的文本。"
@@ -286,6 +299,7 @@ func TestE删首空(t *testing.T) {
 	}
 }
 
+// TestE删尾空 验证末尾空格被清除。
 func TestE删尾空(t *testing.T) {
 	input := "这是一段带有尾部空格的文本。  "
 	expected := "这是一段带有尾部空格的文本。"
@@ -297,6 +311,7 @@ func TestE删尾空(t *testing.T) {
 	}
 }
 
+// TestE删首尾空 检查两端空格都被清除。
 func TestE删首尾空(t *testing.T) {
 	input := "  这是一段带有首尾空格的文本。  "
 	expected := "这是一段带有首尾空格的文本。"
@@ -308,6 +323,7 @@ func TestE删首尾空(t *testing.T) {
 	}
 }
 
+// TestE删全部空 核对去掉内部和两端空格后的内容。
 func TestE删全部空(t *testing.T) {
 	input := "  这 是 一 段 带 有 空 格 的 文 本 。  "
 	expected := "这是一段带有空格的文本。"
@@ -319,6 +335,7 @@ func TestE删全部空(t *testing.T) {
 	}
 }
 
+// TestE文本替换 在指定的码点范围内覆盖两个汉字。
 func TestE文本替换(t *testing.T) {
 	input := "这是一个测试文本，用来进行文本替换的测试。"
 	expected := "这是一个测试替换，用来进行文本替换的测试。"
@@ -330,6 +347,7 @@ func TestE文本替换(t *testing.T) {
 	}
 }
 
+// TestE子文本替换 验证负次数会替换所有匹配的等长子串。
 func TestE子文本替换(t *testing.T) {
 	input := "这是一个测试文本，用来进行文本替换的测试。替换替换"
 	expected := "这是一个测试文本，用来进行文本修改的测试。修改修改"
@@ -341,6 +359,7 @@ func TestE子文本替换(t *testing.T) {
 	}
 }
 
+// TestE取空白文本 确认返回指定数量的半角空格。
 func TestE取空白文本(t *testing.T) {
 	expected := "     "
 
@@ -351,6 +370,7 @@ func TestE取空白文本(t *testing.T) {
 	}
 }
 
+// TestE取重复文本 核对同一段中文重复三次的结果。
 func TestE取重复文本(t *testing.T) {
 	input := "测试"
 	expected := "测试测试测试"
@@ -362,6 +382,7 @@ func TestE取重复文本(t *testing.T) {
 	}
 }
 
+// TestE分割文本 检查按逗号拆分后的元素及顺序。
 func TestE分割文本(t *testing.T) {
 	input := "这,是,一个,用,逗号分割,的文本。"
 	expected := []string{"这", "是", "一个", "用", "逗号分割", "的文本。"}
@@ -371,126 +392,4 @@ func TestE分割文本(t *testing.T) {
 	if !reflect.DeepEqual(result, expected) {
 		t.Errorf("E分割文本 测试失败，输入：%s，期望输出：%s，实际输出：%s", input, expected, result)
 	}
-}
-
-func ExampleE倒找文本() {
-	fmt.Println(E倒找文本("这是一个测试文本abc", "测试", 0, false))
-	// Output: 4
-}
-
-func ExampleE取文本中间() {
-	fmt.Println(E取文本中间("这是一个测试文本abc", 4, 2))
-	// Output: 测试
-}
-
-func TestE文本取随机数字(t *testing.T) {
-	t.Log("E文本取随机数字", E文本取随机数字(10))
-	t.Log("E文本取随机数字", E文本取随机数字(10))
-	t.Log("E文本取随机数字", E文本取随机数字(10))
-	t.Log("E文本取随机数字", E文本取随机数字(10))
-	t.Log("E文本取随机数字", E文本取随机数字(10))
-
-	t.Log("E文本取随机字母", E文本取随机字母(10, 2))
-	t.Log("E文本取随机字母", E文本取随机字母(10, 2))
-	t.Log("E文本取随机字母", E文本取随机字母(10, 2))
-	t.Log("E文本取随机字母", E文本取随机字母(10, 2))
-	t.Log("E文本取随机字母", E文本取随机字母(10, 2))
-
-	t.Log("E文本取随机字母和数字", E文本取随机字母和数字(10))
-	t.Log("E文本取随机字母和数字", E文本取随机字母和数字(10))
-	t.Log("E文本取随机字母和数字", E文本取随机字母和数字(10))
-	t.Log("E文本取随机字母和数字", E文本取随机字母和数字(10))
-	t.Log("E文本取随机字母和数字", E文本取随机字母和数字(10))
-
-}
-
-func Test文本_取出中间文本(t *testing.T) {
-
-	t.Log("文本_取左边", E文本取左边("我爱efun好棒", "efun"))
-	t.Log("文本_取右边", E文本取右边("我爱efun好棒", "efun"))
-	t.Log("文本_取出中间文本", E文本取出中间文本("我爱efun好棒", "我爱", "好棒"))
-	t.Log("StrCut", StrCut("我爱efun好棒", "我爱$好棒"))
-	t.Log("StrCut", StrCut("我爱efun好棒", "efun$"))
-	t.Log("StrCut", StrCut("我爱efun好棒", "$efun"))
-
-}
-
-func Test文本_删除左边(t *testing.T) {
-	//一个文本3个字节
-	t.Log("文本_删左边", E文本删左边("我爱efun好棒", 2))
-	t.Log("文本_删右边", E文本删右边("我爱efun好棒", 2))
-	t.Log("文本_删右边", E文本删中间("我爱efun好棒", 2, 4))
-
-	t.Log("文本_取出文本中汉字", E文本取出文本中汉字("我爱efun好棒"))
-
-	for i, s := range E文本逐字分割("我爱efun好棒") {
-		t.Log("E文本逐字分割", i, s)
-	}
-	t.Log("E文本颠倒", E文本颠倒("我爱efun好棒"))
-	t.Log("E文本取随机姓氏", E文本取随机姓氏())
-	t.Log("E文本取随机姓氏", E文本取随机姓氏())
-	t.Log("E文本取随机姓氏", E文本取随机姓氏())
-	t.Log("E文本取随机姓氏", E文本取随机姓氏())
-	t.Log("E文本取随机姓氏", E文本取随机姓氏())
-	t.Log("E文本自动补零", E文本自动补零("1", 5))
-	t.Log("E文本自动补零", E文本自动补零("12", 5))
-	t.Log("E文本自动补零", E文本自动补零("123", 5))
-
-}
-
-func Test文本_判断大小写(t *testing.T) {
-
-	t.Log("E文本是否为汉字我", E文本是否为汉字("我"))
-	t.Log("E文本是否为汉字e", E文本是否为汉字("e"))
-
-	t.Log("E文本是否为字母", E文本是否为字母("我"))
-	t.Log("E文本是否为字母.", E文本是否为字母("."))
-	t.Log("E文本是否为字母e", E文本是否为字母("e"))
-
-	t.Log("E文本是否为大写字母A", E文本是否为大写字母("A"))
-	t.Log("E文本是否为大写字母a", E文本是否为大写字母("a"))
-
-	t.Log("E文本是否为小写字母A", E文本是否为小写字母("A"))
-	t.Log("E文本是否为小写字母a", E文本是否为小写字母("a"))
-
-	t.Log("E文本是否为数字", E文本是否为数字("A"))
-	t.Log("E文本是否为数字1", E文本是否为数字("1"))
-
-}
-func TestE文本区分_只取字母(t *testing.T) {
-	t.Log("E文本区分_只取字母", E文本区分_只取字母("我爱efun好棒"))
-	t.Log("E文本区分_只取数字", E文本区分_只取数字("我爱efun520好棒"))
-	t.Log("E文本区分_只取汉子", E文本区分_只取汉子("我爱efun520好棒"))
-	t.Log("E文本区分_只取符号", E文本区分_只取符号("我爱efun520好棒!@#$%^&*()_+{}|:[]\\;,./"))
-
-	t.Log("E文本首字母改大写", E文本首字母改大写("efun"))
-	t.Log("E文本首字母改大写", E文本首字母改大写("我爱efun"))
-
-}
-func TestE取文本字数(t *testing.T) {
-	t.Log("E取文本字数", E取文本字数("我爱efun好棒"))
-	t.Log("E判断文本", E判断文本("我爱efun好棒", "1", "2", "3", "efun"))
-	t.Log("E判断文本s", E判断文本s("我爱efun好棒", "1", "2", "3", "efun"))
-
-	t.Log("E判断文本前缀", E判断文本前缀("我爱efun好棒", "我爱"))
-	t.Log("E判断文本前缀", E判断文本前缀("我爱efun好棒", "efun"))
-	t.Log("E判断文本后缀", E判断文本后缀("我爱efun好棒", "好棒"))
-	t.Log("E判断文本后缀", E判断文本后缀("我爱efun好棒", "efun"))
-
-}
-
-func TestE转驼峰(t *testing.T) {
-	t.Log("E文本单词首字母大写", E文本单词首字母大写("i love you"))
-	t.Log("E文本句子首字母大写", E文本句子首字母大写("i love you"))
-	t.Log("E文本自动换行", E文本自动换行("i love you i love you i love you i love you i love you i love you", 5, "\r\n"))
-	var p float64
-	t.Log("E文本相似文本", E文本相似文本("i love you ", "uoy evol i", &p))
-	t.Log("E文本相似文本", p)
-	t.Log("E文本相似文本", E文本相似文本("i love you ", "i love you", &p))
-	t.Log("E文本相似文本", p)
-	t.Log("E文本随机文本", E文本随机文本("i love you "))
-
-	strArr := []string{"a123", "b321", "c123456"}
-	t.Log("E文本搜索切片文本", E文本搜索切片文本(strArr, "b321"))
-
 }

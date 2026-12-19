@@ -6,6 +6,7 @@ import (
 	. "github.com/duolabmeng6/goefun/v2/ecore"
 )
 
+// TestLegacyText 核对点导入时的函数签名和文本结果。
 func TestLegacyText(t *testing.T) {
 	const s = "甲Go乙Go"
 	if E取文本长度(s) != 6 || E取文本左边(s, 2) != "甲G" || E取文本右边(s, 3) != "乙Go" {

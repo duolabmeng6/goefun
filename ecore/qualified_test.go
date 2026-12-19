@@ -7,6 +7,7 @@ import (
 	"github.com/duolabmeng6/goefun/v2/etext"
 )
 
+// TestTextCompatibility 比较 ecore 与 etext 的文本位置和截取行为。
 func TestTextCompatibility(t *testing.T) {
 	for _, s := range []string{"", "甲Go乙Go", "🙂ab", "go"} {
 		n := ecore.E取文本长度(s)

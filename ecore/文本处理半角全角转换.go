@@ -212,7 +212,7 @@ var toDBC_ = []dict{
 	{0xFFE6, 0x20A9},
 }
 
-// 判断一个字符是否是半角字符
+// isSBC 判断码点是否在内置的半角字符范围内。
 func isSBC(c rune) bool {
 	switch {
 	case c <= 0x007E:
@@ -234,7 +234,7 @@ func isSBC(c rune) bool {
 	return true
 }
 
-// 如果字符c为全角字符，返回对应半角字符（如有）；否则返回c。
+// toDBC 通过区间偏移和有序映射表把支持的全角字符转为半角。
 func toDBC(c rune) rune {
 
 	switch {
@@ -270,7 +270,7 @@ func toDBC(c rune) rune {
 	}
 }
 
-// 如果字符c为半角字符，返回对应全角字符（如有）；否则返回c。
+// toSBC 将半角字符转换为对应全角字符，保留没有映射的字符。
 func toSBC(c rune) rune {
 
 	switch {
@@ -303,7 +303,7 @@ func toSBC(c rune) rune {
 	}
 }
 
-// 如果字符c为全角ASCII字符，返回对应的半角字符；否则返回c。
+// toASCIIDBC 将全角 ASCII 可见字符转换为半角，保留全角空格。
 func toASCIIDBC(r rune) rune {
 	if r == 0x3000 {
 		return 0x3000
@@ -314,7 +314,7 @@ func toASCIIDBC(r rune) rune {
 	return r
 }
 
-// 如果字符c为半角ASCII字符，返回对应的全角字符；否则返回c。
+// toASCIISBC 将 ASCII 空格和可见字符转换为全角。
 func toASCIISBC(r rune) rune {
 	if r == 0x0020 {
 		return 0x3000
@@ -325,7 +325,7 @@ func toASCIISBC(r rune) rune {
 	return r
 }
 
-// 全角转换半角
+// dBCtoSBCNew 逐个转换全角 ASCII 字符和全角空格，保留其他码点。
 func dBCtoSBCNew(s string) string {
 	buffer := bytes.Buffer{}
 	for _, i := range s {
@@ -344,7 +344,7 @@ func dBCtoSBCNew(s string) string {
 	return buffer.String()
 }
 
-// 半角转换全角
+// sBCtoDBC 按码点应用 ASCII 到全角的转换。
 func sBCtoDBC(s string) string {
 	buffer := bytes.Buffer{}
 	for _, i := range s {

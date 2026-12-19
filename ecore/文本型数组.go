@@ -13,21 +13,23 @@ import (
 	"github.com/gogf/gf/v2/util/grand"
 )
 
+// StrArray 保存有序字符串。请通过 [NewStrArray] 或 [New文本型数组] 初始化。
+//
+// 直接修改 Array 或共享的切片会绕过内部锁。需要在协程间共享时，
+// 请同步外部访问，尤其是组合操作和涉及底层切片的读写。
 type StrArray struct {
 	mu    *rwmutex.RWMutex
 	Array []string
 }
 
-// NewStrArray creates and returns an empty Array.
-// The parameter <safe> is used to specify whether using Array in concurrent-safety,
-// which is false in default.
+// NewStrArray 创建空文本数组。可选参数为 true 时启用内部读写锁，默认关闭。
 func NewStrArray(safe ...bool) *StrArray {
 	return NewStrArraySize(0, 0, safe...)
 }
 
-// NewStrArraySize create and returns an Array with given size and cap.
-// The parameter <safe> is used to specify whether using Array in concurrent-safety,
-// which is false in default.
+// NewStrArraySize 创建指定长度和容量的文本数组，初始成员均为空串。
+//
+// 长度和容量必须非负，且容量不能小于长度。可选的锁开关默认关闭。
 func NewStrArraySize(size int, cap int, safe ...bool) *StrArray {
 	return &StrArray{
 		mu:    rwmutex.New(safe...),
@@ -35,9 +37,9 @@ func NewStrArraySize(size int, cap int, safe ...bool) *StrArray {
 	}
 }
 
-// NewStrArrayFrom creates and returns an Array with given slice <Array>.
-// The parameter <safe> is used to specify whether using Array in concurrent-safety,
-// which is false in default.
+// NewStrArrayFrom 用现有切片建立文本数组，共用底层存储。
+//
+// 可选参数为 true 时启用内部读写锁。直接操作原切片不受锁保护。需要独立副本时用 [NewStrArrayFromCopy]。
 func NewStrArrayFrom(Array []string, safe ...bool) *StrArray {
 	return &StrArray{
 		mu:    rwmutex.New(safe...),
@@ -45,9 +47,7 @@ func NewStrArrayFrom(Array []string, safe ...bool) *StrArray {
 	}
 }
 
-// NewStrArrayFromCopy creates and returns an Array from a copy of given slice <Array>.
-// The parameter <safe> is used to specify whether using Array in concurrent-safety,
-// which is false in default.
+// NewStrArrayFromCopy 复制切片后建立文本数组，后续元素修改互不影响。可选的锁开关默认关闭。
 func NewStrArrayFromCopy(Array []string, safe ...bool) *StrArray {
 	newArray := make([]string, len(Array))
 	copy(newArray, Array)
@@ -57,8 +57,7 @@ func NewStrArrayFromCopy(Array []string, safe ...bool) *StrArray {
 	}
 }
 
-// Get returns the value of the specified index,
-// the caller should notice the boundary of the Array.
+// Get 返回指定下标的元素。下标从 0 开始，越界时会 panic。
 func (a *StrArray) Get(index int) string {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
@@ -66,7 +65,7 @@ func (a *StrArray) Get(index int) string {
 	return value
 }
 
-// Set sets value to specified index.
+// Set 修改指定下标的元素并返回原数组对象。下标从 0 开始，越界时会 panic。
 func (a *StrArray) Set(index int, value string) *StrArray {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -74,7 +73,7 @@ func (a *StrArray) Set(index int, value string) *StrArray {
 	return a
 }
 
-// SetArray sets the underlying slice Array with the given <Array>.
+// SetArray 用传入切片替换整组元素，与调用者共享底层存储，返回原数组对象。
 func (a *StrArray) SetArray(Array []string) *StrArray {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -82,7 +81,7 @@ func (a *StrArray) SetArray(Array []string) *StrArray {
 	return a
 }
 
-// Replace replaces the Array items by given <Array> from the beginning of Array.
+// Replace 从首项开始用传入切片覆盖元素，覆盖数量以两者较短的长度为准，数组长度不变。
 func (a *StrArray) Replace(Array []string) *StrArray {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -96,7 +95,7 @@ func (a *StrArray) Replace(Array []string) *StrArray {
 	return a
 }
 
-// Sum returns the sum of values in an Array.
+// Sum 将各项转成整数后相加，空数组结果为 0。
 func (a *StrArray) Sum() (sum int) {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
@@ -106,9 +105,7 @@ func (a *StrArray) Sum() (sum int) {
 	return
 }
 
-// Sort sorts the Array in increasing order.
-// The parameter <reverse> controls whether sort
-// in increasing order(default) or decreasing order
+// Sort 按字符串字典序原地排序。默认升序，首个参数为 true 时降序。
 func (a *StrArray) Sort(reverse ...bool) *StrArray {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -125,7 +122,7 @@ func (a *StrArray) Sort(reverse ...bool) *StrArray {
 	return a
 }
 
-// SortFunc sorts the Array by custom function <less>.
+// SortFunc 按 less 定义的严格顺序原地排序。启用锁时回调在写锁内执行，避免再次访问同一个数组。
 func (a *StrArray) SortFunc(less func(v1, v2 string) bool) *StrArray {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -135,7 +132,7 @@ func (a *StrArray) SortFunc(less func(v1, v2 string) bool) *StrArray {
 	return a
 }
 
-// InsertBefore inserts the <value> to the front of <index>.
+// InsertBefore 在指定下标前插入元素并返回原数组对象。下标从 0 开始，可等于数组长度，越界时会 panic。
 func (a *StrArray) InsertBefore(index int, value string) *StrArray {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -145,7 +142,7 @@ func (a *StrArray) InsertBefore(index int, value string) *StrArray {
 	return a
 }
 
-// InsertAfter inserts the <value> to the back of <index>.
+// InsertAfter 在指定下标后插入元素并返回原数组对象。下标从 0 开始，应指向已有元素。
 func (a *StrArray) InsertAfter(index int, value string) *StrArray {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -155,7 +152,7 @@ func (a *StrArray) InsertAfter(index int, value string) *StrArray {
 	return a
 }
 
-// Remove removes an item by index.
+// Remove 删除并返回指定下标的元素。下标从 0 开始，越界时返回空串。
 func (a *StrArray) Remove(index int) string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -180,8 +177,7 @@ func (a *StrArray) Remove(index int) string {
 	return value
 }
 
-// RemoveValue removes an item by value.
-// It returns true if value is found in the Array, or else false if not found.
+// RemoveValue 删除首个与 value 相等的元素，返回是否找到该元素。查找与删除分开执行。
 func (a *StrArray) RemoveValue(value string) bool {
 	if i := a.Search(value); i != -1 {
 		a.Remove(i)
@@ -190,7 +186,7 @@ func (a *StrArray) RemoveValue(value string) bool {
 	return false
 }
 
-// PushLeft pushes one or multiple items to the beginning of Array.
+// PushLeft 按参数顺序在数组头部加入元素并返回原数组对象。
 func (a *StrArray) PushLeft(value ...string) *StrArray {
 	a.mu.Lock()
 	a.Array = append(value, a.Array...)
@@ -198,8 +194,7 @@ func (a *StrArray) PushLeft(value ...string) *StrArray {
 	return a
 }
 
-// PushRight pushes one or multiple items to the end of Array.
-// It equals to Append.
+// PushRight 将参数依次加入数组尾部并返回原数组对象。
 func (a *StrArray) PushRight(value ...string) *StrArray {
 	a.mu.Lock()
 	a.Array = append(a.Array, value...)
@@ -207,7 +202,7 @@ func (a *StrArray) PushRight(value ...string) *StrArray {
 	return a
 }
 
-// PopLeft pops and returns an item from the beginning of Array.
+// PopLeft 移除并返回首个元素，空数组会 panic。
 func (a *StrArray) PopLeft() string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -216,7 +211,7 @@ func (a *StrArray) PopLeft() string {
 	return value
 }
 
-// PopRight pops and returns an item from the end of Array.
+// PopRight 移除并返回最后一个元素，空数组会 panic。
 func (a *StrArray) PopRight() string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -226,12 +221,12 @@ func (a *StrArray) PopRight() string {
 	return value
 }
 
-// PopRand randomly pops and return an item out of Array.
+// PopRand 随机移除并返回一个元素。请先确认数组非空。
 func (a *StrArray) PopRand() string {
 	return a.Remove(grand.Intn(len(a.Array)))
 }
 
-// PopRands randomly pops and returns <size> items out of Array.
+// PopRands 随机移除并返回指定数量的元素。数量应非负，超过长度时取出全部元素。
 func (a *StrArray) PopRands(size int) []string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -247,7 +242,7 @@ func (a *StrArray) PopRands(size int) []string {
 	return Array
 }
 
-// PopLefts pops and returns <size> items from the beginning of Array.
+// PopLefts 从头部移除并返回最多 size 项。数量应非负，结果可能共享底层存储。
 func (a *StrArray) PopLefts(size int) []string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -260,7 +255,7 @@ func (a *StrArray) PopLefts(size int) []string {
 	return value
 }
 
-// PopRights pops and returns <size> items from the end of Array.
+// PopRights 从尾部移除并按原顺序返回最多 size 项。数量应非负，后续追加可能覆盖返回切片。
 func (a *StrArray) PopRights(size int) []string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -273,13 +268,9 @@ func (a *StrArray) PopRights(size int) []string {
 	return value
 }
 
-// Range picks and returns items by range, like Array[start:end].
-// Notice, if in concurrent-safe usage, it returns a copy of slice;
-// else a pointer to the underlying data.
+// Range 返回从 start 到 end 之前的元素。下标从 0 开始，省略终点时取到末尾。
 //
-// If <end> is negative, then the offset will start from the end of Array.
-// If <end> is omitted, then the sequence will have everything from start up
-// until the end of the Array.
+// 负起点按 0 处理，终点应非负，起点大于终点时返回 nil。启用锁时复制结果，否则共享底层存储。
 func (a *StrArray) Range(start int, end ...int) []string {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
@@ -303,19 +294,9 @@ func (a *StrArray) Range(start int, end ...int) []string {
 	return Array
 }
 
-// SubSlice returns a slice of elements from the Array as specified
-// by the <offset> and <size> parameters.
-// If in concurrent safe usage, it returns a copy of the slice; else a pointer.
+// SubSlice 从 offset 开始提取指定数量的元素，省略长度时取到末尾。
 //
-// If offset is non-negative, the sequence will start at that offset in the Array.
-// If offset is negative, the sequence will start that far from the end of the Array.
-//
-// If length is given and is positive, then the sequence will have up to that many elements in it.
-// If the Array is shorter than the length, then only the available Array elements will be present.
-// If length is given and is negative then the sequence will stop that many elements from the end of the Array.
-// If it is omitted, then the sequence will have everything from offset up until the end of the Array.
-//
-// Any possibility crossing the left border of Array, it will fail.
+// 负偏移从末尾计算，负长度取偏移之前的元素。偏移越界时返回 nil，启用锁时返回副本。
 func (a *StrArray) SubSlice(offset int, length ...int) []string {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
@@ -353,7 +334,7 @@ func (a *StrArray) SubSlice(offset int, length ...int) []string {
 	}
 }
 
-// See PushRight.
+// Append 按顺序追加一个或多个元素并返回原数组对象。
 func (a *StrArray) Append(value ...string) *StrArray {
 	a.mu.Lock()
 	a.Array = append(a.Array, value...)
@@ -361,7 +342,7 @@ func (a *StrArray) Append(value ...string) *StrArray {
 	return a
 }
 
-// Len returns the length of Array.
+// Len 返回当前元素数量。
 func (a *StrArray) Len() int {
 	a.mu.RLock()
 	length := len(a.Array)
@@ -369,9 +350,7 @@ func (a *StrArray) Len() int {
 	return length
 }
 
-// Slice returns the underlying data of Array.
-// Note that, if it's in concurrent-safe usage, it returns a copy of underlying data,
-// or else a pointer to the underlying data.
+// Slice 返回全部元素。启用锁时返回副本，否则与数组共享底层存储。
 func (a *StrArray) Slice() []string {
 	Array := ([]string)(nil)
 	if a.mu.IsSafe() {
@@ -385,7 +364,7 @@ func (a *StrArray) Slice() []string {
 	return Array
 }
 
-// Interfaces returns current Array as []interface{}.
+// Interfaces 将每个字符串装入独立的接口切片，元素顺序保持不变。
 func (a *StrArray) Interfaces() []interface{} {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
@@ -396,7 +375,7 @@ func (a *StrArray) Interfaces() []interface{} {
 	return Array
 }
 
-// Clone returns a new Array, which is a copy of current Array.
+// Clone 复制当前元素并返回独立数组。当前实现会反转内部锁的启用状态。
 func (a *StrArray) Clone() (newArray *StrArray) {
 	a.mu.RLock()
 	Array := make([]string, len(a.Array))
@@ -405,7 +384,7 @@ func (a *StrArray) Clone() (newArray *StrArray) {
 	return NewStrArrayFrom(Array, !a.mu.IsSafe())
 }
 
-// Clear deletes all items of current Array.
+// Clear 移除所有元素并返回原数组对象。
 func (a *StrArray) Clear() *StrArray {
 	a.mu.Lock()
 	if len(a.Array) > 0 {
@@ -415,13 +394,12 @@ func (a *StrArray) Clear() *StrArray {
 	return a
 }
 
-// Contains checks whether a value exists in the Array.
+// Contains 报告是否存在与 value 完全相同的元素。
 func (a *StrArray) Contains(value string) bool {
 	return a.Search(value) != -1
 }
 
-// Search searches Array by <value>, returns the index of <value>,
-// or returns -1 if not exists.
+// Search 返回首个完全匹配元素的下标，从 0 起算，找不到返回 -1。
 func (a *StrArray) Search(value string) int {
 	if len(a.Array) == 0 {
 		return -1
@@ -438,7 +416,7 @@ func (a *StrArray) Search(value string) int {
 	return result
 }
 
-// Unique uniques the Array, clear repeated items.
+// Unique 原地删除重复项并保留首个匹配项。多个连续重复值可能仍有残留。
 func (a *StrArray) Unique() *StrArray {
 	a.mu.Lock()
 	for i := 0; i < len(a.Array)-1; i++ {
@@ -452,7 +430,7 @@ func (a *StrArray) Unique() *StrArray {
 	return a
 }
 
-// LockFunc locks writing by callback function <f>.
+// LockFunc 将底层切片交给回调，启用锁时持有写锁。回调内不要重复获取同一把锁。
 func (a *StrArray) LockFunc(f func(Array []string)) *StrArray {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -460,7 +438,7 @@ func (a *StrArray) LockFunc(f func(Array []string)) *StrArray {
 	return a
 }
 
-// RLockFunc locks reading by callback function <f>.
+// RLockFunc 将底层切片交给只读回调，启用锁时持有读锁。回调不应修改元素或请求写锁。
 func (a *StrArray) RLockFunc(f func(Array []string)) *StrArray {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
@@ -468,8 +446,7 @@ func (a *StrArray) RLockFunc(f func(Array []string)) *StrArray {
 	return a
 }
 
-// Fill fills an Array with num entries of the value <value>,
-// keys starting at the <startIndex> parameter.
+// Fill 从指定下标起用 value 填充 num 项。负起点按 0 处理，超出已有长度时逐项追加。
 func (a *StrArray) Fill(startIndex int, num int, value string) *StrArray {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -486,9 +463,7 @@ func (a *StrArray) Fill(startIndex int, num int, value string) *StrArray {
 	return a
 }
 
-// Chunk splits an Array into multiple Arrays,
-// the size of each Array is determined by <size>.
-// The last chunk may contain less than size elements.
+// Chunk 按每组最多 size 项分组。size 小于 1 时返回 nil，各组与原数组共享底层存储。
 func (a *StrArray) Chunk(size int) [][]string {
 	if size < 1 {
 		return nil
@@ -509,10 +484,7 @@ func (a *StrArray) Chunk(size int) [][]string {
 	return n
 }
 
-// Pad pads Array to the specified length with <value>.
-// If size is positive then the Array is padded on the right, or negative on the left.
-// If the absolute value of <size> is less than or equal to the length of the Array
-// then no padding takes place.
+// Pad 将数组补足到 size 的绝对值。正数向右补，负数向左补，已有长度足够时不修改。
 func (a *StrArray) Pad(size int, value string) *StrArray {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -536,14 +508,14 @@ func (a *StrArray) Pad(size int, value string) *StrArray {
 	return a
 }
 
-// Rand randomly returns one item from Array(no deleting).
+// Rand 从非空数组随机读取一项，保留原元素。空数组会 panic。
 func (a *StrArray) Rand() string {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
 	return a.Array[grand.Intn(len(a.Array))]
 }
 
-// Rands randomly returns <size> items from Array(no deleting).
+// Rands 随机读取不同位置的元素，最多取当前长度，原数组不变。非空数组的 size 应大于 0。
 func (a *StrArray) Rands(size int) []string {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
@@ -560,7 +532,7 @@ func (a *StrArray) Rands(size int) []string {
 	return n
 }
 
-// Shuffle randomly shuffles the Array.
+// Shuffle 原地随机打乱数组顺序并返回原数组对象。
 func (a *StrArray) Shuffle() *StrArray {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -570,7 +542,7 @@ func (a *StrArray) Shuffle() *StrArray {
 	return a
 }
 
-// Reverse makes Array with elements in reverse order.
+// Reverse 原地反转元素顺序并返回原数组对象。
 func (a *StrArray) Reverse() *StrArray {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -580,7 +552,7 @@ func (a *StrArray) Reverse() *StrArray {
 	return a
 }
 
-// Join joins Array elements with a string <glue>.
+// Join 用 glue 连接各元素，空数组返回空串。
 func (a *StrArray) Join(glue string) string {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
@@ -594,7 +566,7 @@ func (a *StrArray) Join(glue string) string {
 	return buffer.String()
 }
 
-// CountValues counts the number of occurrences of all values in the Array.
+// CountValues 统计每个字符串的出现次数，返回以字符串为键的映射。
 func (a *StrArray) CountValues() map[string]int {
 	m := make(map[string]int)
 	a.mu.RLock()
@@ -605,13 +577,12 @@ func (a *StrArray) CountValues() map[string]int {
 	return m
 }
 
-// Iterator is alias of IteratorAsc.
+// Iterator 从首项开始访问下标和值，回调返回 false 时停止。行为同 [StrArray.IteratorAsc]。
 func (a *StrArray) Iterator(f func(k int, v string) bool) {
 	a.IteratorAsc(f)
 }
 
-// IteratorAsc iterates the Array in ascending order with given callback function <f>.
-// If <f> returns true, then it continues iterating; or false to stop.
+// IteratorAsc 按下标递增顺序访问元素，回调返回 false 时停止。启用锁时回调在读锁内执行。
 func (a *StrArray) IteratorAsc(f func(k int, v string) bool) {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
@@ -622,8 +593,7 @@ func (a *StrArray) IteratorAsc(f func(k int, v string) bool) {
 	}
 }
 
-// IteratorDesc iterates the Array in descending order with given callback function <f>.
-// If <f> returns true, then it continues iterating; or false to stop.
+// IteratorDesc 按下标递减顺序访问元素，回调返回 false 时停止。启用锁时回调在读锁内执行。
 func (a *StrArray) IteratorDesc(f func(k int, v string) bool) {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
@@ -634,7 +604,7 @@ func (a *StrArray) IteratorDesc(f func(k int, v string) bool) {
 	}
 }
 
-// String returns current Array as a string, which implements like json.Marshal does.
+// String 返回带方括号的文本表示，元素用双引号包围。需要标准 JSON 时使用 [StrArray.MarshalJSON]。
 func (a *StrArray) String() string {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
@@ -650,14 +620,14 @@ func (a *StrArray) String() string {
 	return buffer.String()
 }
 
-// MarshalJSON implements the interface MarshalJSON for json.Marshal.
+// MarshalJSON 将当前切片编码为 JSON，返回编码结果和错误。
 func (a *StrArray) MarshalJSON() ([]byte, error) {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
 	return json.Marshal(a.Array)
 }
 
-// UnmarshalJSON implements the interface UnmarshalJSON for json.Unmarshal.
+// UnmarshalJSON 从 JSON 读取字符串数组并更新接收者，格式错误时返回错误。可用于零值接收者。
 func (a *StrArray) UnmarshalJSON(b []byte) error {
 	if a.mu == nil {
 		a.mu = rwmutex.New()
@@ -671,7 +641,7 @@ func (a *StrArray) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// UnmarshalValue is an interface implement which sets any type of value for Array.
+// UnmarshalValue 将字符串和字节切片当作 JSON 解析，其他输入转换为字符串切片。解析失败时返回错误。
 func (a *StrArray) UnmarshalValue(value interface{}) error {
 	if a.mu == nil {
 		a.mu = rwmutex.New()
@@ -687,38 +657,42 @@ func (a *StrArray) UnmarshalValue(value interface{}) error {
 	return nil
 }
 
+// New文本型数组 创建启用内部读写锁的空文本数组。下标从 0 开始。
 func New文本型数组() *StrArray {
 	return NewStrArraySize(0, 0, []bool{true}...)
 }
+
+// E加入成员 在数组末尾添加一个字符串。
 func (a *StrArray) E加入成员(s string) {
 	a.Append(s)
 }
+
+// E取数组成员数 返回当前数组中的字符串数量。
 func (a *StrArray) E取数组成员数() int {
 	return a.Len()
 }
 
+// E删除成员 移除指定下标的成员，下标从 0 开始，越界时不修改数组。
 func (a *StrArray) E删除成员(欲删除的位置 int) {
 	a.Remove(欲删除的位置)
 }
 
+// E清除数组 移除全部成员，清空后仍可继续加入成员。
 func (a *StrArray) E清除数组() {
 	a.Clear()
 }
 
-// E数组排序
-// 对指定数值数组变量内的所有数组成员进行快速排序，不影响数组的维定义信息，排序结果存放回该数组变量。本命令为初级命令。
-// 参数<1>的名称为“排序方向是否为从小到大”，类型为“逻辑型（bool）”，可以被省略。如果参数值为真，排序方向为从小到大，否则为从大到小。如果本参数被省略，默认值为真。
+// E数组排序 按字符串字典序原地排序。当前实现传 true 为降序，传 false 为升序。参见 [StrArray.Sort]。
 func (a *StrArray) E数组排序(排序方向是否为从小到大 bool) {
 	a.Sort(排序方向是否为从小到大)
 }
 
-// E插入成员
-// 参数<1>的名称为“欲插入的位置”，类型为“整数型（int）”。位置值从 1 开始，如果小于 1 或大于第一个参数所指定数组变量的成员数目 + 1，将不会插入任何数据。
-// 参数<2>的名称为“欲插入的成员数据”，类型为“通用型（all）”，提供参数数据时可以同时提供数组或非数组数据。参数值所指定成员数据的数据类型必须能够与第一个参数所指定的数组变量相匹配。
+// E插入成员 在指定下标之前插入新成员。位置从 0 开始，等于数组长度时追加，越界时会 panic。
 func (a *StrArray) E插入成员(欲插入的位置 int, 欲插入的成员数据 string) {
 	a.InsertBefore(欲插入的位置, 欲插入的成员数据)
 }
 
+// E取值 返回指定下标的字符串。下标从 0 开始，越界时会 panic。
 func (a *StrArray) E取值(i int) string {
 	return a.Get(i)
 }
