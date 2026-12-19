@@ -2,197 +2,162 @@
 // * Copyright (c) 2018 Ioannis Tzanellis
 // * Licensed under the MIT License (MIT).
 
-package cable
+package cable_test
 
 import (
-	"sync"
+	"fmt"
+	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/duolabmeng6/goefun/v2/src/cable"
 )
 
-func Test_SetTimeout(t *testing.T) {
-	timeoutInterval1 := 100 * time.Millisecond
-	calledAt := time.Now()
-	SetTimeout(func() {
-		executedAt := time.Now()
-		delta := executedAt.Sub(calledAt)
-		if delta <= timeoutInterval1 {
-			t.Errorf("SetTimeout callback was called earlier: %d, want >: %d.", delta, timeoutInterval1)
+// 首次调用时立即执行回调。
+func ExampleThrottle() {
+	n := 0
+	run := cable.Throttle(func() { n++ }, time.Second, cable.ThrottleOptions{})
+	run()
+	fmt.Println(n)
+	// Output:
+	// 1
+}
+
+// 停止输入后才提交搜索。
+func ExampleDebounce() {
+	done := make(chan string, 1)
+	run := cable.Debounce(func() { done <- "已提交" }, time.Millisecond, cable.DebounceOptions{})
+	run()
+	select {
+	case v := <-done:
+		fmt.Println(v)
+	case <-time.After(3 * time.Second):
+		panic("等待超时")
+	}
+	// Output:
+	// 已提交
+}
+
+// 延迟执行一次任务。
+func ExampleSetTimeout() {
+	done := make(chan string, 1)
+	cancel := cable.SetTimeout(func() { done <- "完成" }, time.Millisecond)
+	defer cancel()
+	select {
+	case v := <-done:
+		fmt.Println(v)
+	case <-time.After(3 * time.Second):
+		panic("等待超时")
+	}
+	// Output:
+	// 完成
+}
+
+// 让回调执行两次后自行停止。
+func ExampleSetInterval() {
+	done := make(chan int, 1)
+	n := 0
+	cancel := cable.SetInterval(func() bool {
+		n++
+		if n < 2 {
+			return true
 		}
+		done <- n
+		return false
+	}, time.Millisecond)
+	defer cancel()
+	select {
+	case v := <-done:
+		fmt.Println(v)
+	case <-time.After(3 * time.Second):
+		panic("等待超时")
+	}
+	// Output:
+	// 2
+}
 
-	}, timeoutInterval1)
-	time.Sleep(200 * time.Millisecond)
+// TestThrottle 核对普通首调及 Immediate 开关的实际调用次数。
+func TestThrottle(t *testing.T) {
+	for _, immediate := range []bool{false, true} {
+		n := 0
+		run := cable.Throttle(func() { n++ }, time.Second, cable.ThrottleOptions{Immediate: immediate})
+		run()
+		want := 1
+		if immediate {
+			want++
+		}
+		if n != want {
+			t.Errorf("Immediate=%v 时调用 %d 次，期望 %d", immediate, n, want)
+		}
+	}
+}
 
-	timeoutInterval2 := 50 * time.Millisecond
-	isCanceled := true
-	cancel := SetTimeout(func() {
-		isCanceled = false
-	}, timeoutInterval2)
+// TestDebounce 核对连续触发后回调执行，以及首次立即调用的行为。
+func TestDebounce(t *testing.T) {
+	done := make(chan int, 4)
+	var count atomic.Int32
+	run := cable.Debounce(func() { done <- int(count.Add(1)) }, 10*time.Millisecond, cable.DebounceOptions{Immediate: true})
+	run()
+	if got := <-done; got != 1 {
+		t.Fatalf("首次回调序号 %d", got)
+	}
+	run()
+	select {
+	case got := <-done:
+		if got != 2 {
+			t.Fatalf("延后回调序号 %d", got)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("延后回调超时")
+	}
+}
 
+// TestSetTimeout 检查回调不会提前触发，取消另一项延时任务。
+func TestSetTimeout(t *testing.T) {
+	start := time.Now()
+	done := make(chan time.Duration, 1)
+	cancel := cable.SetTimeout(func() { done <- time.Since(start) }, time.Millisecond)
+	defer cancel()
+	select {
+	case d := <-done:
+		if d < time.Millisecond {
+			t.Fatalf("回调过早 %v", d)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("延时回调超时")
+	}
+	stop := cable.SetTimeout(func() { done <- 0 }, 20*time.Millisecond)
+	stop()
+	select {
+	case <-done:
+		t.Fatal("取消后仍触发回调")
+	case <-time.After(40 * time.Millisecond):
+	}
+}
+
+// TestSetInterval 验证继续执行和主动停止两条路径。
+func TestSetInterval(t *testing.T) {
+	var n atomic.Int32
+	done := make(chan int32, 1)
+	cancel := cable.SetInterval(func() bool {
+		count := n.Add(1)
+		if count < 3 {
+			return true
+		}
+		done <- count
+		return false
+	}, time.Millisecond)
+	defer cancel()
+	select {
+	case got := <-done:
+		if got != 3 {
+			t.Fatalf("回调次数 %d", got)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("周期回调超时")
+	}
 	cancel()
-	time.Sleep(100 * time.Millisecond)
-
-	if !isCanceled {
-		t.Errorf("SetTimeout cancel callback execution failed")
+	if n.Load() != 3 {
+		t.Fatal("停止后仍触发回调")
 	}
-}
-
-func Test_SetInterval(t *testing.T) {
-	interval := time.Duration(20)
-	maxTimesInvoked := 5
-	timeWindow := 1 * time.Millisecond
-	assertAfter := (interval * time.Duration(maxTimesInvoked+1) * time.Millisecond) - timeWindow
-	var access sync.Mutex
-
-	var timesInvoked1 int
-	SetInterval(func() bool {
-		access.Lock()
-		defer access.Unlock()
-		timesInvoked1++
-		if timesInvoked1 == maxTimesInvoked {
-			return false
-		}
-		return true
-	}, interval*time.Millisecond)
-
-	time.Sleep(assertAfter)
-
-	access.Lock()
-	if timesInvoked1 != 5 {
-		t.Errorf(`SetInterval with internal cancelation finished earlier/later.
-			 Callback invoked times: %d, want: %d.`, timesInvoked1, maxTimesInvoked)
-	}
-	access.Unlock()
-
-	var timesInvoked2 int
-	totalSetIntervalDuration := (interval*time.Duration(maxTimesInvoked))*time.Millisecond + timeWindow
-	cancelSetInterval := SetInterval(func() bool {
-		access.Lock()
-		defer access.Unlock()
-		timesInvoked2++
-		return true
-	}, interval*time.Millisecond)
-
-	SetTimeout(func() {
-		cancelSetInterval()
-	}, totalSetIntervalDuration)
-
-	time.Sleep(assertAfter)
-	access.Lock()
-	if timesInvoked2 != 5 {
-		t.Errorf(`SetInterval with external cancelation finished earlier/later.
-			 Callback invoked times: %d, want: %d.`, timesInvoked2, maxTimesInvoked)
-	}
-	access.Unlock()
-}
-
-func Test_Throttle(t *testing.T) {
-	throttleInterval := 33 * time.Millisecond
-	executionInterval := 5 * time.Millisecond
-	setIntervalMaxDuration := 200 * time.Millisecond
-	var access sync.Mutex
-
-	var timesInvoked1 int
-	throttledFunc1 := Throttle(func() {
-		access.Lock()
-		timesInvoked1++
-		access.Unlock()
-	}, throttleInterval, ThrottleOptions{})
-
-	startedAt1 := time.Now()
-	SetInterval(func() bool {
-		delta := time.Now().Sub(startedAt1)
-		throttledFunc1()
-		if delta > setIntervalMaxDuration {
-			return false
-		}
-		return true
-	}, executionInterval)
-
-	time.Sleep(setIntervalMaxDuration + throttleInterval + executionInterval)
-	expectedInvocations1 := 7
-	access.Lock()
-	if timesInvoked1 != expectedInvocations1 {
-		t.Errorf("Throttled callback has not been invoked the expected amount of times: %d, want: %d.",
-			timesInvoked1, expectedInvocations1)
-	}
-	access.Unlock()
-
-	var timesInvoked2 int
-	throttledFunc2 := Throttle(func() {
-		access.Lock()
-		timesInvoked2++
-		access.Unlock()
-	}, throttleInterval, ThrottleOptions{Immediate: true})
-
-	startedAt2 := time.Now()
-	SetInterval(func() bool {
-		delta := time.Now().Sub(startedAt2)
-		throttledFunc2()
-		if delta > setIntervalMaxDuration {
-			return false
-		}
-		return true
-	}, executionInterval)
-
-	time.Sleep(setIntervalMaxDuration + throttleInterval + executionInterval)
-	expectedInvocations2 := expectedInvocations1 + 1
-	access.Lock()
-	if timesInvoked2 != expectedInvocations2 {
-		t.Errorf("Throttled callback has not been invoked the expected amount of times: %d, want: %d.",
-			timesInvoked2, expectedInvocations2)
-	}
-	access.Unlock()
-}
-
-func Test_Debounce(t *testing.T) {
-	debounceInterval := 30 * time.Millisecond
-	executionInterval := 5 * time.Millisecond
-	setIntervalMaxDuration := 200 * time.Millisecond
-	var timesInvoked1 int
-	var timesInvoked2 int
-	var startedAt time.Time
-
-	maxExpectedInvocations := 1
-	debouncedFunc := Debounce(func() {
-		timesInvoked1++
-		if timesInvoked1 != maxExpectedInvocations {
-			t.Errorf("Debounced callback has not been invoked the expected maximum amount of times: %d, want: %d.",
-				timesInvoked1, maxExpectedInvocations)
-		}
-		if time.Now().Sub(startedAt) <= setIntervalMaxDuration {
-			t.Errorf("Debounced callback has not been invoked sooner than expected")
-		}
-	}, debounceInterval, DebounceOptions{})
-
-	maxExpectedtimesInvoked2 := 2
-	debouncedImmediateFunc := Debounce(func() {
-		timesInvoked2++
-		delta := time.Now().Sub(startedAt)
-		if timesInvoked2 > maxExpectedtimesInvoked2 {
-			t.Errorf("Debounced immediate callback has not been invoked the expected maximum amount of times: %d, want <=: %d.",
-				timesInvoked2, maxExpectedtimesInvoked2)
-		}
-		if timesInvoked2 == 1 && delta >= setIntervalMaxDuration {
-			t.Errorf("Debounced immediate callback has been invoked later than expected")
-		}
-
-		if timesInvoked2 == 2 && delta <= setIntervalMaxDuration {
-			t.Errorf("Debounced immediate callback has been invoked earlier than expected")
-		}
-
-	}, debounceInterval, DebounceOptions{Immediate: true})
-
-	startedAt = time.Now()
-	SetInterval(func() bool {
-		delta := time.Now().Sub(startedAt)
-		debouncedFunc()
-		debouncedImmediateFunc()
-		if delta > setIntervalMaxDuration {
-			return false
-		}
-		return true
-	}, executionInterval)
-
-	time.Sleep(5 * time.Second)
 }

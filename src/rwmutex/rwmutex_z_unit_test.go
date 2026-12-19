@@ -7,134 +7,146 @@
 package rwmutex_test
 
 import (
+	"fmt"
 	"testing"
-	"time"
 
 	"github.com/duolabmeng6/goefun/v2/src/rwmutex"
-
-	"github.com/gogf/gf/v2/container/garray"
-	"github.com/gogf/gf/v2/test/gtest"
 )
 
-func TestRwmutexIsSafe(t *testing.T) {
-	gtest.C(t, func(t *gtest.T) {
-		lock := rwmutex.New()
-		gtest.Assert(lock.IsSafe(), false)
-
-		lock = rwmutex.New(false)
-		gtest.Assert(lock.IsSafe(), false)
-
-		lock = rwmutex.New(false, false)
-		gtest.Assert(lock.IsSafe(), false)
-
-		lock = rwmutex.New(true, false)
-		gtest.Assert(lock.IsSafe(), true)
-
-		lock = rwmutex.New(true, true)
-		gtest.Assert(lock.IsSafe(), true)
-
-		lock = rwmutex.New(true)
-		gtest.Assert(lock.IsSafe(), true)
-	})
+// 比较默认设置与显式启用的锁。
+func ExampleNew() {
+	fmt.Println(rwmutex.New().IsSafe(), rwmutex.New(true).IsSafe())
+	// Output:
+	// false true
 }
 
-func TestSafeRwmutex(t *testing.T) {
-	gtest.C(t, func(t *gtest.T) {
-		safeLock := rwmutex.New(true)
-		array := garray.New(true)
-
-		go func() {
-			safeLock.Lock()
-			array.Append(1)
-			time.Sleep(100 * time.Millisecond)
-			array.Append(1)
-			safeLock.Unlock()
-		}()
-		go func() {
-			time.Sleep(10 * time.Millisecond)
-			safeLock.Lock()
-			array.Append(1)
-			time.Sleep(200 * time.Millisecond)
-			array.Append(1)
-			safeLock.Unlock()
-		}()
-		time.Sleep(50 * time.Millisecond)
-		gtest.Assert(array.Len(), 1)
-		time.Sleep(80 * time.Millisecond)
-		gtest.Assert(array.Len(), 3)
-		time.Sleep(100 * time.Millisecond)
-		gtest.Assert(array.Len(), 3)
-		time.Sleep(100 * time.Millisecond)
-		gtest.Assert(array.Len(), 4)
-	})
+// 确认锁已启用。
+func ExampleRWMutex_IsSafe() {
+	mu := rwmutex.New(true)
+	fmt.Println(mu.IsSafe())
+	// Output:
+	// true
 }
 
-func TestSafeReaderRwmutex(t *testing.T) {
-	gtest.C(t, func(t *gtest.T) {
-		safeLock := rwmutex.New(true)
-		array := garray.New(true)
-
-		go func() {
-			safeLock.RLock()
-			array.Append(1)
-			time.Sleep(100 * time.Millisecond)
-			array.Append(1)
-			safeLock.RUnlock()
-		}()
-		go func() {
-			time.Sleep(10 * time.Millisecond)
-			safeLock.RLock()
-			array.Append(1)
-			time.Sleep(200 * time.Millisecond)
-			array.Append(1)
-			time.Sleep(100 * time.Millisecond)
-			array.Append(1)
-			safeLock.RUnlock()
-		}()
-		go func() {
-			time.Sleep(50 * time.Millisecond)
-			safeLock.Lock()
-			array.Append(1)
-			safeLock.Unlock()
-		}()
-		time.Sleep(50 * time.Millisecond)
-		gtest.Assert(array.Len(), 2)
-		time.Sleep(100 * time.Millisecond)
-		gtest.Assert(array.Len(), 3)
-		time.Sleep(100 * time.Millisecond)
-		gtest.Assert(array.Len(), 4)
-		time.Sleep(100 * time.Millisecond)
-		gtest.Assert(array.Len(), 6)
-	})
+// 写锁保护下更新计数器。
+func ExampleRWMutex_Lock() {
+	mu := rwmutex.New(true)
+	n := 1
+	mu.Lock()
+	n++
+	v := n
+	mu.Unlock()
+	fmt.Println(v)
+	// Output:
+	// 2
 }
 
-func TestUnsafeRwmutex(t *testing.T) {
-	gtest.C(t, func(t *gtest.T) {
-		unsafeLock := rwmutex.New()
-		array := garray.New(true)
+// 释放写锁后使用快照。
+func ExampleRWMutex_Unlock() {
+	mu := rwmutex.New(true)
+	n := 1
+	mu.Lock()
+	n++
+	v := n
+	mu.Unlock()
+	fmt.Println(v)
+	// Output:
+	// 2
+}
 
-		go func() {
-			unsafeLock.Lock()
-			array.Append(1)
-			time.Sleep(100 * time.Millisecond)
-			array.Append(1)
-			unsafeLock.Unlock()
-		}()
-		go func() {
-			time.Sleep(10 * time.Millisecond)
-			unsafeLock.Lock()
-			array.Append(1)
-			time.Sleep(200 * time.Millisecond)
-			array.Append(1)
-			unsafeLock.Unlock()
-		}()
-		time.Sleep(50 * time.Millisecond)
-		gtest.Assert(array.Len(), 2)
-		time.Sleep(100 * time.Millisecond)
-		gtest.Assert(array.Len(), 3)
-		time.Sleep(50 * time.Millisecond)
-		gtest.Assert(array.Len(), 3)
-		time.Sleep(100 * time.Millisecond)
-		gtest.Assert(array.Len(), 4)
-	})
+// 读锁保护下读取快照。
+func ExampleRWMutex_RLock() {
+	mu := rwmutex.New(true)
+	n := 1
+	mu.RLock()
+	v := n
+	mu.RUnlock()
+	fmt.Println(v)
+	// Output:
+	// 1
+}
+
+// 释放读锁后使用快照。
+func ExampleRWMutex_RUnlock() {
+	mu := rwmutex.New(true)
+	n := 1
+	mu.RLock()
+	v := n
+	mu.RUnlock()
+	fmt.Println(v)
+	// Output:
+	// 1
+}
+
+// TestNew 确认只使用第一个开关参数。
+func TestNew(t *testing.T) {
+	for _, tc := range []struct {
+		options []bool
+		want    bool
+	}{{nil, false}, {[]bool{false, true}, false}, {[]bool{true, false}, true}} {
+		if got := rwmutex.New(tc.options...).IsSafe(); got != tc.want {
+			t.Errorf("开关 %v 得到 %v", tc.options, got)
+		}
+	}
+}
+
+// TestRWMutex_IsSafe 关闭时封装方法不占用底层锁。
+func TestRWMutex_IsSafe(t *testing.T) {
+	mu := rwmutex.New(false)
+	mu.Lock()
+	mu.RLock()
+	if mu.IsSafe() || !mu.RWMutex.TryLock() {
+		t.Fatal("禁用锁时底层锁被占用")
+	}
+	mu.RWMutex.Unlock()
+	mu.RUnlock()
+	mu.Unlock()
+}
+
+// TestRWMutex_Lock 验证持锁期间阻止其他写入。
+func TestRWMutex_Lock(t *testing.T) {
+	mu := rwmutex.New(true)
+	mu.Lock()
+	defer mu.Unlock()
+	if mu.RWMutex.TryLock() {
+		mu.RWMutex.Unlock()
+		t.Fatal("持有锁时又取得了写锁")
+	}
+}
+
+// TestRWMutex_Unlock 验证解锁后可以再次取得写锁。
+func TestRWMutex_Unlock(t *testing.T) {
+	mu := rwmutex.New(true)
+	mu.Lock()
+	mu.Unlock()
+	if !mu.RWMutex.TryLock() {
+		t.Fatal("释放后无法取得写锁")
+	}
+	mu.RWMutex.Unlock()
+}
+
+// TestRWMutex_RLock 验证持锁期间阻止其他写入。
+func TestRWMutex_RLock(t *testing.T) {
+	mu := rwmutex.New(true)
+	mu.RLock()
+	defer mu.RUnlock()
+	if mu.RWMutex.TryLock() {
+		mu.RWMutex.Unlock()
+		t.Fatal("持有锁时又取得了写锁")
+	}
+	if !mu.RWMutex.TryRLock() {
+		t.Fatal("共享读锁被阻塞")
+	}
+	mu.RWMutex.RUnlock()
+}
+
+// TestRWMutex_RUnlock 验证解锁后可以再次取得写锁。
+func TestRWMutex_RUnlock(t *testing.T) {
+	mu := rwmutex.New(true)
+	mu.RLock()
+	mu.RUnlock()
+	if !mu.RWMutex.TryLock() {
+		t.Fatal("释放后无法取得写锁")
+	}
+	mu.RWMutex.Unlock()
 }

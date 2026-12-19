@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// TestWait 验证所有已登记的任务结束后才返回。
 func TestWait(t *testing.T) {
 	swg := New(10)
 	var c uint32
@@ -25,6 +26,7 @@ func TestWait(t *testing.T) {
 	}
 }
 
+// TestThrottling 检查同时使用的名额不超过上限。
 func TestThrottling(t *testing.T) {
 	var c uint32
 
@@ -49,6 +51,7 @@ func TestThrottling(t *testing.T) {
 	swg.Wait()
 }
 
+// TestNoThrottling 检查未设置上限时的批量任务完成情况。
 func TestNoThrottling(t *testing.T) {
 	var c uint32
 	swg := New(0)
@@ -68,6 +71,7 @@ func TestNoThrottling(t *testing.T) {
 	}
 }
 
+// TestAddWithContext 验证没有可用名额时能够取消等待。
 func TestAddWithContext(t *testing.T) {
 	ctx, cancelFunc := context.WithCancel(context.TODO())
 
@@ -82,4 +86,6 @@ func TestAddWithContext(t *testing.T) {
 		t.Fatalf("AddContext returned non-context.Canceled error: %v", err)
 	}
 
+	swg.Done()
+	swg.Wait()
 }

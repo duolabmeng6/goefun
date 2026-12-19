@@ -13,10 +13,11 @@ import (
 )
 
 var (
-	safeLock   = rwmutex.New(false)
-	unsafeLock = rwmutex.New(true)
+	safeLock   = rwmutex.New(true)
+	unsafeLock = rwmutex.New(false)
 )
 
+// Benchmark_Safe_LockUnlock 测量启用锁时的写锁开销。
 func Benchmark_Safe_LockUnlock(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		safeLock.Lock()
@@ -24,6 +25,7 @@ func Benchmark_Safe_LockUnlock(b *testing.B) {
 	}
 }
 
+// Benchmark_Safe_RLockRUnlock 测量启用锁时的读锁开销。
 func Benchmark_Safe_RLockRUnlock(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		safeLock.RLock()
@@ -31,6 +33,7 @@ func Benchmark_Safe_RLockRUnlock(b *testing.B) {
 	}
 }
 
+// Benchmark_UnSafe_LockUnlock 测量关闭锁后的写锁调用开销。
 func Benchmark_UnSafe_LockUnlock(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		unsafeLock.Lock()
@@ -38,6 +41,7 @@ func Benchmark_UnSafe_LockUnlock(b *testing.B) {
 	}
 }
 
+// Benchmark_UnSafe_RLockRUnlock 测量关闭锁后的读锁调用开销。
 func Benchmark_UnSafe_RLockRUnlock(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		unsafeLock.RLock()

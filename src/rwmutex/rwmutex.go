@@ -9,49 +9,52 @@ package rwmutex
 
 import "sync"
 
-// RWMutex is a sync.RWMutex with a switch of concurrent safe feature.
+// RWMutex 通过开关控制读写加锁。关闭时需要调用者自行保证并发安全。
 type RWMutex struct {
-    sync.RWMutex
-    safe bool
+	sync.RWMutex
+	safe bool
 }
 
-// New creates and returns a new *RWMutex.
-// The parameter <safe> is used to specify whether using this mutex in concurrent-safety,
-// which is false in default.
+// New 创建可选启用的读写锁。省略参数时关闭加锁，只有首个参数为 true 时才启用。
 func New(safe ...bool) *RWMutex {
-    mu := new(RWMutex)
-    if len(safe) > 0 {
-        mu.safe = safe[0]
-    } else {
-        mu.safe = false
-    }
-    return mu
+	mu := new(RWMutex)
+	if len(safe) > 0 {
+		mu.safe = safe[0]
+	} else {
+		mu.safe = false
+	}
+	return mu
 }
 
+// IsSafe 报告创建时是否启用了内部读写锁。
 func (mu *RWMutex) IsSafe() bool {
-    return mu.safe
+	return mu.safe
 }
 
+// Lock 在启用锁时取得独占写锁，关闭时直接返回。
 func (mu *RWMutex) Lock() {
-    if mu.safe {
-        mu.RWMutex.Lock()
-    }
+	if mu.safe {
+		mu.RWMutex.Lock()
+	}
 }
 
+// Unlock 在启用锁时释放写锁，须与 [RWMutex.Lock] 配对。关闭时直接返回。
 func (mu *RWMutex) Unlock() {
-    if mu.safe {
-        mu.RWMutex.Unlock()
-    }
+	if mu.safe {
+		mu.RWMutex.Unlock()
+	}
 }
 
+// RLock 在启用锁时取得共享读锁，关闭时直接返回。
 func (mu *RWMutex) RLock() {
-    if mu.safe {
-        mu.RWMutex.RLock()
-    }
+	if mu.safe {
+		mu.RWMutex.RLock()
+	}
 }
 
+// RUnlock 在启用锁时释放一次读锁，须与 [RWMutex.RLock] 配对。关闭时直接返回。
 func (mu *RWMutex) RUnlock() {
-    if mu.safe {
-        mu.RWMutex.RUnlock()
-    }
+	if mu.safe {
+		mu.RWMutex.RUnlock()
+	}
 }
