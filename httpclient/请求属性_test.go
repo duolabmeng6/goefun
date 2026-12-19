@@ -121,9 +121,9 @@ func Test跳转属性(t *testing.T) {
 			fmt.Fprint(w, r.Method, " ", r.Header.Get("X-Local"))
 		case "/loop":
 			loops.Add(1)
-			http.Redirect(w, r, "/loop", 302)
+			http.Redirect(w, r, "/loop", http.StatusFound)
 		case "/external":
-			http.Redirect(w, r, dst.URL, 302)
+			http.Redirect(w, r, dst.URL, http.StatusFound)
 		default:
 			code, _ := strconv.Atoi(strings.TrimPrefix(r.URL.Path, "/"))
 			http.Redirect(w, r, "/done", code)

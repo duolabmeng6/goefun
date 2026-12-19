@@ -308,7 +308,7 @@ func TestE文本取随机数字(t *testing.T) {
 
 // TestE文本取随机姓氏 核对姓氏为单个汉字。
 func TestE文本取随机姓氏(t *testing.T) {
-	if s := core.E文本取随机姓氏(); !regexp.MustCompile("^\\p{Han}$").MatchString(s) {
+	if s := core.E文本取随机姓氏(); !regexp.MustCompile(`^\p{Han}$`).MatchString(s) {
 		t.Fatalf("姓氏 %q", s)
 	}
 }

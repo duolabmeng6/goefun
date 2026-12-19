@@ -19,124 +19,124 @@ func New日期时间型() *E日期时间型 {
 }
 
 // E取星期几 返回 ISO 星期序号，星期一为 1，星期日为 7。
-func (this *E日期时间型) E取星期几() int64 {
-	return int64((int(this.Time.Weekday())+6)%7 + 1)
+func (d *E日期时间型) E取星期几() int64 {
+	return int64((int(d.Time.Weekday())+6)%7 + 1)
 }
 
 // E取月天数 返回当前对象所在月份的天数，考虑闰年。
-func (this *E日期时间型) E取月天数() int64 {
-	return int64(time.Date(this.Time.Year(), this.Time.Month()+1, 0, 0, 0, 0, 0, this.Time.Location()).Day())
+func (d *E日期时间型) E取月天数() int64 {
+	return int64(time.Date(d.Time.Year(), d.Time.Month()+1, 0, 0, 0, 0, 0, d.Time.Location()).Day())
 }
 
 // E取年份 返回公历年份。
-func (this *E日期时间型) E取年份() int64 {
-	return int64(this.Time.Year())
+func (d *E日期时间型) E取年份() int64 {
+	return int64(d.Time.Year())
 }
 
 // E取月份 返回月份序号，范围为 1 到 12。
-func (this *E日期时间型) E取月份() int64 {
-	return int64(this.Time.Month())
+func (d *E日期时间型) E取月份() int64 {
+	return int64(d.Time.Month())
 }
 
 // E取日 返回月份中的日期，从 1 开始。
-func (this *E日期时间型) E取日() int64 {
-	return int64(this.Time.Day())
+func (d *E日期时间型) E取日() int64 {
+	return int64(d.Time.Day())
 }
 
 // E取小时 按 24 小时制返回小时数，范围为 0 到 23。
-func (this *E日期时间型) E取小时() int64 {
-	return int64(this.Time.Hour())
+func (d *E日期时间型) E取小时() int64 {
+	return int64(d.Time.Hour())
 }
 
 // E取分钟 返回当前小时内的分钟数，范围为 0 到 59。
-func (this *E日期时间型) E取分钟() int64 {
-	return int64(this.Time.Minute())
+func (d *E日期时间型) E取分钟() int64 {
+	return int64(d.Time.Minute())
 }
 
 // E取秒 返回当前分钟内的秒数，范围为 0 到 59。
-func (this *E日期时间型) E取秒() int64 {
-	return int64(this.Time.Second())
+func (d *E日期时间型) E取秒() int64 {
+	return int64(d.Time.Second())
 }
 
 // E取毫秒 返回当前秒内的毫秒数，范围为 0 到 999。
-func (this *E日期时间型) E取毫秒() int64 {
-	return int64(this.Time.Nanosecond()) / 1e6
+func (d *E日期时间型) E取毫秒() int64 {
+	return int64(d.Time.Nanosecond()) / 1e6
 }
 
 // E取微秒 返回当前秒内的微秒数，范围为 0 到 999999。
-func (this *E日期时间型) E取微秒() int64 {
-	return int64(this.Time.Nanosecond()) / 1e3
+func (d *E日期时间型) E取微秒() int64 {
+	return int64(d.Time.Nanosecond()) / 1e3
 }
 
 // E取纳秒 返回当前秒内的纳秒数，范围为 0 到 999999999。
-func (this *E日期时间型) E取纳秒() int64 {
-	return int64(this.Time.Nanosecond()) / 1
+func (d *E日期时间型) E取纳秒() int64 {
+	return int64(d.Time.Nanosecond()) / 1
 }
 
 // E取时间戳 返回从 Unix 纪元起算的秒数。
-func (this *E日期时间型) E取时间戳() int64 {
-	return this.Time.Unix()
+func (d *E日期时间型) E取时间戳() int64 {
+	return d.Time.Unix()
 }
 
 // E取时间戳毫秒 返回从 Unix 纪元起算的毫秒数。
-func (this *E日期时间型) E取时间戳毫秒() int64 {
-	return this.Time.UnixMilli()
+func (d *E日期时间型) E取时间戳毫秒() int64 {
+	return d.Time.UnixMilli()
 }
 
 // E取时间戳微秒 返回从 Unix 纪元起算的微秒数。
-func (this *E日期时间型) E取时间戳微秒() int64 {
-	return this.Time.UnixMicro()
+func (d *E日期时间型) E取时间戳微秒() int64 {
+	return d.Time.UnixMicro()
 }
 
 // E取时间戳纳秒 返回从 Unix 纪元起算的纳秒数，日期须在 int64 可表示的范围内。
-func (this *E日期时间型) E取时间戳纳秒() int64 {
-	return this.Time.UnixNano()
+func (d *E日期时间型) E取时间戳纳秒() int64 {
+	return d.Time.UnixNano()
 }
 
 // E时间到文本 按日期标记生成文本。空格式等同于 Y-m-d H:i:s。
 // i 表示分钟，u 表示三位毫秒，N 表示周一为 1 的星期，t 表示当月天数。
 // 反斜线可将紧随的标记作为普通字符输出。标准 Go 布局可用 Time.Format。
-func (this *E日期时间型) E时间到文本(format string) string {
+func (d *E日期时间型) E时间到文本(format string) string {
 	if format == "" {
 		format = "Y-m-d H:i:s"
 	}
-	return 日期格式(this, format)
+	return 日期格式(d, format)
 }
 
 // E增减日期 在接收者上增减指定的年、月和日并返回接收者。负值表示往前推移，跨月会按日历归一化。
-func (this *E日期时间型) E增减日期(年 int, 月 int, 日 int) *E日期时间型 {
-	v := this.Time.AddDate(年, 月, 日)
-	this.Time = &v
-	return this
+func (d *E日期时间型) E增减日期(年 int, 月 int, 日 int) *E日期时间型 {
+	v := d.Time.AddDate(年, 月, 日)
+	d.Time = &v
+	return d
 }
 
 // E增减时间 在当前对象上增加指定的时、分、秒并返回接收者，负值表示向前推移。
-func (this *E日期时间型) E增减时间(时, 分, 秒 int) *E日期时间型 {
-	v := this.Time.Add(time.Duration(时)*time.Hour + time.Duration(分)*time.Minute + time.Duration(秒)*time.Second)
-	this.Time = &v
-	return this
+func (d *E日期时间型) E增减时间(时, 分, 秒 int) *E日期时间型 {
+	v := d.Time.Add(time.Duration(时)*time.Hour + time.Duration(分)*time.Minute + time.Duration(秒)*time.Second)
+	d.Time = &v
+	return d
 }
 
 // E大于 报告接收者表示的时刻是否晚于参数，两个时间对象均须有效。
-func (this *E日期时间型) E大于(time *E日期时间型) bool {
-	return this.Time.After(*time.Time)
+func (d *E日期时间型) E大于(time *E日期时间型) bool {
+	return d.Time.After(*time.Time)
 }
 
 // E小于 报告接收者表示的时刻是否早于参数，两个时间对象均须有效。
-func (this *E日期时间型) E小于(time *E日期时间型) bool {
-	return this.Time.Before(*time.Time)
+func (d *E日期时间型) E小于(time *E日期时间型) bool {
+	return d.Time.Before(*time.Time)
 }
 
 // E等于 报告两个有效日期对象是否表示同一时刻。
-func (this *E日期时间型) E等于(time *E日期时间型) bool {
-	return this.Time.Equal(*time.Time)
+func (d *E日期时间型) E等于(time *E日期时间型) bool {
+	return d.Time.Equal(*time.Time)
 }
 
 // E到友好时间 返回相对于当前时间的中文描述。
 //
 // 按整秒、分钟、小时、天或每 30 天一个月计算。相差至少 365 天时返回“很久以前”或“很久以后”。
-func (this *E日期时间型) E到友好时间() string {
-	t, now := *this.Time, time.Now()
+func (d *E日期时间型) E到友好时间() string {
+	t, now := *d.Time, time.Now()
 	delta, suffix := now.Sub(t), "前"
 	if t.After(now) {
 		delta, suffix = t.Sub(now), "后"

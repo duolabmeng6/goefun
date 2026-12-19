@@ -81,7 +81,7 @@ func TestDecrypt(t *testing.T) {
 		gtest.Assert(err, nil)
 		gtest.Assert(decrypt, content)
 
-		decrypt, err = Aes解密([]byte(content_32_iv), keys, iv)
+		_, err = Aes解密([]byte(content_32_iv), keys, iv)
 		gtest.Assert(err, "invalid padding")
 	})
 }
@@ -100,6 +100,7 @@ func TestDecryptErr(t *testing.T) {
 	gtest.Case(t, func() {
 		// decrypt key error
 		encrypt, err := Aes加密(content, key_16)
+		gtest.Assert(err, nil)
 		_, err = Aes解密(encrypt, key_err)
 		gtest.AssertNE(err, nil)
 

@@ -18,16 +18,16 @@ func New时间统计类() *E时间统计类 {
 }
 
 // E开始 重置计时起点，之前的耗时不再计入。
-func (this *E时间统计类) E开始() {
-	this.t = time.Now()
+func (c *E时间统计类) E开始() {
+	c.t = time.Now()
 }
 
 // E取毫秒 返回从最近一次开始计时到现在经过的整毫秒数，以十进制文本表示。
-func (this *E时间统计类) E取毫秒() string {
-	return fmt.Sprintf("%d", time.Since(this.t).Milliseconds())
+func (c *E时间统计类) E取毫秒() string {
+	return fmt.Sprintf("%d", time.Since(c.t).Milliseconds())
 }
 
 // E取秒 以秒为单位返回耗时文本，按整毫秒计算并保留三位小数。
-func (this *E时间统计类) E取秒() string {
-	return fmt.Sprintf("%.3f", float64(time.Since(this.t).Milliseconds())/float64(1000))
+func (c *E时间统计类) E取秒() string {
+	return fmt.Sprintf("%.3f", float64(time.Since(c.t).Milliseconds())/float64(1000))
 }

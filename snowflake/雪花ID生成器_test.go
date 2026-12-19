@@ -24,7 +24,8 @@ func ExampleE雪花算法类_E取ID() {
 	if err != nil {
 		panic(err)
 	}
-	fmt.Println(节点.E取ID() != 节点.E取ID())
+	第一个ID := 节点.E取ID()
+	fmt.Println(第一个ID != 节点.E取ID())
 	// Output:
 	// true
 }

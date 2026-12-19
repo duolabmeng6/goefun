@@ -18,7 +18,7 @@ func New网页内容解析器(html string) *goquery.Document {
 }
 
 // E解析 将 HTML 文本解析为新文档，替换原 Document 并返回接收者。函数忽略底层解析错误。
-func (this *E网页内容解析器) E解析(html string) *E网页内容解析器 {
-	this.Document, _ = goquery.NewDocumentFromReader(strings.NewReader(html))
-	return this
+func (p *E网页内容解析器) E解析(html string) *E网页内容解析器 {
+	p.Document, _ = goquery.NewDocumentFromReader(strings.NewReader(html))
+	return p
 }

@@ -35,7 +35,7 @@ func (s *localObjects) oss(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if r.Header.Get("Authorization") == "" {
-		http.Error(w, "missing signature", 403)
+		http.Error(w, "missing signature", http.StatusForbidden)
 		return
 	}
 	key := strings.TrimPrefix(strings.TrimPrefix(r.URL.Path, "/demo-bucket"), "/")
