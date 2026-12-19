@@ -5,6 +5,7 @@ import (
 	"math"
 	"os"
 	"sync"
+	"sync/atomic"
 )
 
 // 打开方式。默认使用 E读写。
@@ -39,6 +40,7 @@ type 文件组 struct {
 }
 
 type 打开项 struct {
+	号      int // 发布后不再改变，供并发读取验证槽位。
 	组      *文件组
 	磁盘     *os.File
 	本机锁    bool
@@ -51,6 +53,9 @@ type 打开项 struct {
 }
 
 type 区间 struct{ 首, 尾 int }
+
+// 最近文件 免去常用文件每次读取时争用全局读锁。只有登记和关闭时写入，冲突回退到完整文件表。
+var 最近文件 [64]atomic.Pointer[打开项]
 
 var 文件表 = struct {
 	sync.RWMutex
@@ -160,16 +165,24 @@ func 登记(h *打开项, info os.FileInfo, 清空 bool) int {
 			break
 		}
 	}
-	文件表.项[文件表.下一个] = h
+	h.号 = 文件表.下一个
+	文件表.项[h.号] = h
 	h.组.成员[h] = true
-	return 文件表.下一个
+	最近文件[h.号%len(最近文件)].Store(h)
+	return h.号
 }
 
 // 取得 锁住文件组并确认文件号仍有效。调用方须在命令结束时解锁。
 func 取得(号 int) *打开项 {
-	文件表.RLock()
-	h := 文件表.项[号]
-	文件表.RUnlock()
+	if 号 <= 0 {
+		return nil
+	}
+	h := 最近文件[号%len(最近文件)].Load()
+	if h == nil || h.号 != 号 {
+		文件表.RLock()
+		h = 文件表.项[号]
+		文件表.RUnlock()
+	}
 	if h != nil {
 		h.组.Lock()
 		if h.权限 == 0 {
@@ -184,6 +197,7 @@ func 取得(号 int) *打开项 {
 func 关闭(号 int, h *打开项) {
 	h.组.Lock()
 	defer h.组.Unlock()
+	最近文件[号%len(最近文件)].CompareAndSwap(h, nil)
 	delete(文件表.项, 号)
 	h.权限 = 0 // 已从表中取出旧指针的调用仍须持有组锁并检查该标记。
 	delete(h.组.成员, h)
