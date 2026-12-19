@@ -121,101 +121,121 @@ var bigSample = []byte(`{
 	}
 }`)
 
+var pathCases = []struct {
+	pointer    string
+	dotPath    string
+	want       string
+	pointerErr string
+}{
+	{
+		pointer:    "foo",
+		dotPath:    "foo",
+		want:       "null",
+		pointerErr: "failed to resolve JSON pointer: path must begin with '/'",
+	},
+	{
+		pointer:    "/a/doesnotexist",
+		dotPath:    "a.doesnotexist",
+		want:       "null",
+		pointerErr: "failed to resolve path segment '1': key 'doesnotexist' was not found",
+	},
+	{
+		pointer: "/a",
+		dotPath: "a",
+		want:    `{"nested1":{"value1":5}}`,
+	},
+	{
+		pointer: "/what~1a~1pain",
+		dotPath: "what/a/pain",
+		want:    `"ouch1"`,
+	},
+	{
+		pointer: "/what~0a~0pain",
+		dotPath: "what~0a~0pain",
+		want:    `"ouch2"`,
+	},
+	{
+		pointer: "/what~0~1a~1~0pain",
+		dotPath: "what~0/a/~0pain",
+		want:    `"ouch3"`,
+	},
+	{
+		pointer: "/what.a.pain",
+		dotPath: "what~1a~1pain",
+		want:    `"ouch4"`,
+	},
+	{
+		pointer: "/what~0.a.~0pain",
+		dotPath: "what~0~1a~1~0pain",
+		want:    `"ouch5"`,
+	},
+	{
+		pointer: "/",
+		dotPath: "",
+		want:    `{"can we access":"this?"}`,
+	},
+	{
+		pointer: "//can we access",
+		dotPath: ".can we access",
+		want:    `"this?"`,
+	},
+	{
+		pointer: "/d/",
+		dotPath: "d.",
+		want:    `{"what about":"this?"}`,
+	},
+	{
+		pointer: "/d//what about",
+		dotPath: "d..what about",
+		want:    `"this?"`,
+	},
+	{
+		pointer: "/c/1",
+		dotPath: "c.1",
+		want:    `"second"`,
+	},
+	{
+		pointer: "/c/2/nested2/value2",
+		dotPath: "c.2.nested2.value2",
+		want:    `15`,
+	},
+	{
+		pointer:    "/c/notindex/value2",
+		dotPath:    "c.notindex.value2",
+		want:       "null",
+		pointerErr: `failed to resolve path segment '1': found array but segment value 'notindex' could not be parsed into array index: strconv.Atoi: parsing "notindex": invalid syntax`,
+	},
+	{
+		pointer:    "/c/10/value2",
+		dotPath:    "c.10.value2",
+		want:       "null",
+		pointerErr: `failed to resolve path segment '1': found array but index '10' exceeded target array size of '5'`,
+	},
+}
+
 // TestJSONPointer 核对 JSON 指针的转义、定位和错误。
 func TestJSONPointer(t *testing.T) {
-	type testCase struct {
-		path  string
-		value string
-		err   string
-	}
-	tests := []testCase{
-		{
-			path: "foo",
-			err:  "failed to resolve JSON pointer: path must begin with '/'",
-		},
-		{
-			path: "/a/doesnotexist",
-			err:  "failed to resolve path segment '1': key 'doesnotexist' was not found",
-		},
-		{
-			path:  "/a",
-			value: `{"nested1":{"value1":5}}`,
-		},
-		{
-			path:  "/what~1a~1pain",
-			value: `"ouch1"`,
-		},
-		{
-			path:  "/what~0a~0pain",
-			value: `"ouch2"`,
-		},
-		{
-			path:  "/what~0~1a~1~0pain",
-			value: `"ouch3"`,
-		},
-		{
-			path:  "/what.a.pain",
-			value: `"ouch4"`,
-		},
-		{
-			path:  "/what~0.a.~0pain",
-			value: `"ouch5"`,
-		},
-		{
-			path:  "/",
-			value: `{"can we access":"this?"}`,
-		},
-		{
-			path:  "//can we access",
-			value: `"this?"`,
-		},
-		{
-			path:  "/d/",
-			value: `{"what about":"this?"}`,
-		},
-		{
-			path:  "/d//what about",
-			value: `"this?"`,
-		},
-		{
-			path:  "/c/1",
-			value: `"second"`,
-		},
-		{
-			path:  "/c/2/nested2/value2",
-			value: `15`,
-		},
-		{
-			path: "/c/notindex/value2",
-			err:  `failed to resolve path segment '1': found array but segment value 'notindex' could not be parsed into array index: strconv.Atoi: parsing "notindex": invalid syntax`,
-		},
-		{
-			path: "/c/10/value2",
-			err:  `failed to resolve path segment '1': found array but index '10' exceeded target array size of '5'`,
-		},
-	}
-
 	root, err := ParseJSON(bigSample)
 	if err != nil {
 		t.Fatalf("Failed to parse: %v", err)
 	}
 
-	for _, test := range tests {
-		t.Run(test.path, func(tt *testing.T) {
-			var result *Container
-			result, err = root.JSONPointer(test.path)
-			if len(test.err) > 0 {
+	for _, test := range pathCases {
+		t.Run(test.pointer, func(tt *testing.T) {
+			result, err := root.JSONPointer(test.pointer)
+			if test.pointerErr != "" {
 				if err == nil {
-					tt.Errorf("Expected error: %v", test.err)
-				} else if exp, act := test.err, err.Error(); exp != act {
+					tt.Errorf("Expected error: %v", test.pointerErr)
+				} else if exp, act := test.pointerErr, err.Error(); exp != act {
 					tt.Errorf("Wrong error returned: %v != %v", act, exp)
 				}
 				return
-			} else if err != nil {
+			}
+			if err != nil {
 				tt.Error(err)
 				return
 			}
-			if exp, act := test.value, result.String(); exp != act {
+			if exp, act := test.want, result.String(); exp != act {
 				tt.Errorf("Wrong result: %v != %v", act, exp)
 			}
 		})
@@ -224,86 +244,15 @@ func TestJSONPointer(t *testing.T) {
 
 // TestDotPath 核对点分路径中的特殊字符。
 func TestDotPath(t *testing.T) {
-	type testCase struct {
-		path  string
-		value string
-	}
-	tests := []testCase{
-		{
-			path:  "foo",
-			value: "null",
-		},
-		{
-			path:  "a.doesnotexist",
-			value: "null",
-		},
-		{
-			path:  "a",
-			value: `{"nested1":{"value1":5}}`,
-		},
-		{
-			path:  "what/a/pain",
-			value: `"ouch1"`,
-		},
-		{
-			path:  "what~0a~0pain",
-			value: `"ouch2"`,
-		},
-		{
-			path:  "what~0/a/~0pain",
-			value: `"ouch3"`,
-		},
-		{
-			path:  "what~1a~1pain",
-			value: `"ouch4"`,
-		},
-		{
-			path:  "what~0~1a~1~0pain",
-			value: `"ouch5"`,
-		},
-		{
-			path:  "",
-			value: `{"can we access":"this?"}`,
-		},
-		{
-			path:  ".can we access",
-			value: `"this?"`,
-		},
-		{
-			path:  "d.",
-			value: `{"what about":"this?"}`,
-		},
-		{
-			path:  "d..what about",
-			value: `"this?"`,
-		},
-		{
-			path:  "c.1",
-			value: `"second"`,
-		},
-		{
-			path:  "c.2.nested2.value2",
-			value: `15`,
-		},
-		{
-			path:  "c.notindex.value2",
-			value: "null",
-		},
-		{
-			path:  "c.10.value2",
-			value: "null",
-		},
-	}
-
 	root, err := ParseJSON(bigSample)
 	if err != nil {
 		t.Fatalf("Failed to parse: %v", err)
 	}
 
-	for _, test := range tests {
-		t.Run(test.path, func(tt *testing.T) {
-			result := root.Path(test.path)
-			if exp, act := test.value, result.String(); exp != act {
+	for _, test := range pathCases {
+		t.Run(test.dotPath, func(tt *testing.T) {
+			result := root.Path(test.dotPath)
+			if exp, act := test.want, result.String(); exp != act {
 				tt.Errorf("Wrong result: %v != %v", act, exp)
 			}
 		})
@@ -419,61 +368,56 @@ func TestExists(t *testing.T) {
 	}
 }
 
-// TestExistsWithArrays 核对数组项的存在性和越界处理。
+// TestExistsWithArrays 核对数组嵌套在不同层级时已有键和缺失键的查找结果。
 func TestExistsWithArrays(t *testing.T) {
-	sample := []byte(`{"foo":{"bar":{"baz":[10, 2, 3]}}}`)
-
-	val, err := ParseJSON(sample)
-	if err != nil {
-		t.Errorf("Failed to parse: %v", err)
-		return
+	type query struct {
+		path []string
+		want bool
+	}
+	tests := []struct {
+		sample  string
+		queries []query
+	}{
+		{
+			sample: `{"foo":{"bar":{"baz":[10, 2, 3]}}}`,
+			queries: []query{
+				{[]string{"foo", "bar", "baz"}, true},
+			},
+		},
+		{
+			sample: `{"foo":{"bar":[{"baz":10},{"baz":2},{"baz":3}]}}`,
+			queries: []query{
+				{[]string{"foo", "bar", "0", "baz"}, true},
+				{[]string{"foo", "bar", "1", "baz_NOPE"}, false},
+			},
+		},
+		{
+			sample: `{"foo":[{"bar":{"baz":10}},{"bar":{"baz":2}},{"bar":{"baz":3}}]}`,
+			queries: []query{
+				{[]string{"foo", "0", "bar", "baz"}, true},
+				{[]string{"foo", "0", "bar", "baz_NOPE"}, false},
+			},
+		},
+		{
+			sample: `[{"foo":{"bar":{"baz":10}}},{"foo":{"bar":{"baz":2}}},{"foo":{"bar":{"baz":3}}}]`,
+			queries: []query{
+				{[]string{"0", "foo", "bar", "baz"}, true},
+				{[]string{"0", "foo", "bar", "baz_NOPE"}, false},
+			},
+		},
 	}
 
-	if exp, actual := true, val.Exists("foo", "bar", "baz"); exp != actual {
-		t.Errorf("Wrong result from array based Exists: %v != %v", exp, actual)
-	}
-
-	sample = []byte(`{"foo":{"bar":[{"baz":10},{"baz":2},{"baz":3}]}}`)
-
-	if val, err = ParseJSON(sample); err != nil {
-		t.Errorf("Failed to parse: %v", err)
-		return
-	}
-
-	if exp, actual := true, val.Exists("foo", "bar", "0", "baz"); exp != actual {
-		t.Errorf("Wrong result from array based Exists: %v != %v", exp, actual)
-	}
-	if exp, actual := false, val.Exists("foo", "bar", "1", "baz_NOPE"); exp != actual {
-		t.Errorf("Wrong result from array based Exists: %v != %v", exp, actual)
-	}
-
-	sample = []byte(`{"foo":[{"bar":{"baz":10}},{"bar":{"baz":2}},{"bar":{"baz":3}}]}`)
-
-	if val, err = ParseJSON(sample); err != nil {
-		t.Errorf("Failed to parse: %v", err)
-		return
-	}
-
-	if exp, actual := true, val.Exists("foo", "0", "bar", "baz"); exp != actual {
-		t.Errorf("Wrong result from array based Exists: %v != %v", exp, actual)
-	}
-	if exp, actual := false, val.Exists("foo", "0", "bar", "baz_NOPE"); exp != actual {
-		t.Errorf("Wrong result from array based Exists: %v != %v", exp, actual)
-	}
-
-	sample =
-		[]byte(`[{"foo":{"bar":{"baz":10}}},{"foo":{"bar":{"baz":2}}},{"foo":{"bar":{"baz":3}}}]`)
-
-	if val, err = ParseJSON(sample); err != nil {
-		t.Errorf("Failed to parse: %v", err)
-		return
-	}
-
-	if exp, actual := true, val.Exists("0", "foo", "bar", "baz"); exp != actual {
-		t.Errorf("Wrong result from array based Exists: %v != %v", exp, actual)
-	}
-	if exp, actual := false, val.Exists("0", "foo", "bar", "baz_NOPE"); exp != actual {
-		t.Errorf("Wrong result from array based Exists: %v != %v", exp, actual)
+	for _, test := range tests {
+		val, err := ParseJSON([]byte(test.sample))
+		if err != nil {
+			t.Errorf("Failed to parse %s: %v", test.sample, err)
+			return
+		}
+		for _, q := range test.queries {
+			if got := val.Exists(q.path...); got != q.want {
+				t.Errorf("Exists(%q) = %t, want %t", q.path, got, q.want)
+			}
+		}
 	}
 }
 
@@ -845,96 +789,44 @@ func TestExamples3(t *testing.T) {
 	}
 }
 
+// checkArrayConcat 核对按不同顺序拼接标量和切片得到的完整 JSON。
+func checkArrayConcat(t *testing.T, concat func(*Container, any) error) {
+	t.Helper()
+	const want = `{"foo":{"array":[10,20,30]}}`
+	tests := [][]any{
+		{10, []any{20, 30}},
+		{[]any{10, 20}, 30},
+		{[]any{10}, []any{20}, []any{30}},
+	}
+
+	for _, inputs := range tests {
+		jsonObj := New()
+		if _, err := jsonObj.ArrayP("foo.array"); err != nil {
+			t.Fatalf("准备拼接 %v 时创建数组失败 %v", inputs, err)
+		}
+		for _, input := range inputs {
+			if err := concat(jsonObj, input); err != nil {
+				t.Fatalf("依次拼接 %v 时，追加 %v 失败 %v", inputs, input, err)
+			}
+		}
+		if got := jsonObj.String(); got != want {
+			t.Errorf("依次拼接 %v 得到 %s，期望 %s", inputs, got, want)
+		}
+	}
+}
+
 // TestArrayConcat 核对分段路径下的标量追加和切片展开。
 func TestArrayConcat(t *testing.T) {
-	jsonObj := New()
-
-	jsonObj.ArrayP("foo.array")
-
-	jsonObj.ArrayConcat(10, "foo", "array")
-	jsonObj.ArrayConcat([]interface{}{20, 30}, "foo", "array")
-
-	result := jsonObj.String()
-	expected := `{"foo":{"array":[10,20,30]}}`
-
-	if result != expected {
-		t.Errorf("Non matched output: %v != %v", result, expected)
-	}
-
-	jsonObj = New()
-
-	jsonObj.ArrayP("foo.array")
-
-	jsonObj.ArrayConcat([]interface{}{10, 20}, "foo", "array")
-	jsonObj.ArrayConcat(30, "foo", "array")
-
-	result = jsonObj.String()
-	expected = `{"foo":{"array":[10,20,30]}}`
-
-	if result != expected {
-		t.Errorf("Non matched output: %v != %v", result, expected)
-	}
-
-	jsonObj = New()
-
-	jsonObj.ArrayP("foo.array")
-
-	jsonObj.ArrayConcat([]interface{}{10}, "foo", "array")
-	jsonObj.ArrayConcat([]interface{}{20}, "foo", "array")
-	jsonObj.ArrayConcat([]interface{}{30}, "foo", "array")
-
-	result = jsonObj.String()
-	expected = `{"foo":{"array":[10,20,30]}}`
-
-	if result != expected {
-		t.Errorf("Non matched output: %v != %v", result, expected)
-	}
+	checkArrayConcat(t, func(jsonObj *Container, input any) error {
+		return jsonObj.ArrayConcat(input, "foo", "array")
+	})
 }
 
 // TestArrayConcatP 核对点分路径的数组拼接规则。
 func TestArrayConcatP(t *testing.T) {
-	jsonObj := New()
-
-	jsonObj.ArrayP("foo.array")
-
-	jsonObj.ArrayConcatP(10, "foo.array")
-	jsonObj.ArrayConcatP([]interface{}{20, 30}, "foo.array")
-
-	result := jsonObj.String()
-	expected := `{"foo":{"array":[10,20,30]}}`
-
-	if result != expected {
-		t.Errorf("Non matched output: %v != %v", result, expected)
-	}
-
-	jsonObj = New()
-
-	jsonObj.ArrayP("foo.array")
-
-	jsonObj.ArrayConcatP([]interface{}{10, 20}, "foo.array")
-	jsonObj.ArrayConcatP(30, "foo.array")
-
-	result = jsonObj.String()
-	expected = `{"foo":{"array":[10,20,30]}}`
-
-	if result != expected {
-		t.Errorf("Non matched output: %v != %v", result, expected)
-	}
-
-	jsonObj = New()
-
-	jsonObj.ArrayP("foo.array")
-
-	jsonObj.ArrayConcatP([]interface{}{10}, "foo.array")
-	jsonObj.ArrayConcatP([]interface{}{20}, "foo.array")
-	jsonObj.ArrayConcatP([]interface{}{30}, "foo.array")
-
-	result = jsonObj.String()
-	expected = `{"foo":{"array":[10,20,30]}}`
-
-	if result != expected {
-		t.Errorf("Non matched output: %v != %v", result, expected)
-	}
+	checkArrayConcat(t, func(jsonObj *Container, input any) error {
+		return jsonObj.ArrayConcatP(input, "foo.array")
+	})
 }
 
 // TestDotNotation 验证点分路径能定位嵌套值。
@@ -1221,86 +1113,43 @@ func TestArrays(t *testing.T) {
 	}
 }
 
-// TestArraysTwo 验证创建指定长度的嵌套数组。
+// TestArraysTwo 验证嵌套数组的定长创建、越界错误和逐项读写。
 func TestArraysTwo(t *testing.T) {
+	want := [...][2]int{
+		{10, 11},
+		{12, 13},
+		{14, 15},
+		{16, 17},
+	}
+
 	json1 := New()
-
-	test1, err := json1.ArrayOfSize(4, "test1")
+	test1, err := json1.ArrayOfSize(len(want), "test1")
 	if err != nil {
-		t.Error(err)
+		t.Fatal(err)
+	}
+	for i, row := range want {
+		if _, err := test1.ArrayOfSizeI(len(row), i); err != nil {
+			t.Fatalf("创建第 %d 行失败 %v", i, err)
+		}
+	}
+	if _, err := test1.ArrayOfSizeI(len(want[0]), len(want)); err != ErrOutOfBounds {
+		t.Errorf("创建越界下标 %d，得到 %v，期望 %v", len(want), err, ErrOutOfBounds)
 	}
 
-	if _, err = test1.ArrayOfSizeI(2, 0); err != nil {
-		t.Error(err)
-	}
-	if _, err = test1.ArrayOfSizeI(2, 1); err != nil {
-		t.Error(err)
-	}
-	if _, err = test1.ArrayOfSizeI(2, 2); err != nil {
-		t.Error(err)
-	}
-	if _, err = test1.ArrayOfSizeI(2, 3); err != nil {
-		t.Error(err)
+	for i, row := range want {
+		for j, value := range row {
+			if _, err := json1.S("test1").Index(i).SetIndex(value, j); err != nil {
+				t.Fatalf("写入 [%d][%d] 失败 %v", i, j, err)
+			}
+		}
 	}
 
-	if _, err = test1.ArrayOfSizeI(2, 4); err != ErrOutOfBounds {
-		t.Errorf("Index should have been out of bounds")
-	}
-
-	if _, err = json1.S("test1").Index(0).SetIndex(10, 0); err != nil {
-		t.Error(err)
-	}
-	if _, err = json1.S("test1").Index(0).SetIndex(11, 1); err != nil {
-		t.Error(err)
-	}
-
-	if _, err = json1.S("test1").Index(1).SetIndex(12, 0); err != nil {
-		t.Error(err)
-	}
-	if _, err = json1.S("test1").Index(1).SetIndex(13, 1); err != nil {
-		t.Error(err)
-	}
-
-	if _, err = json1.S("test1").Index(2).SetIndex(14, 0); err != nil {
-		t.Error(err)
-	}
-	if _, err = json1.S("test1").Index(2).SetIndex(15, 1); err != nil {
-		t.Error(err)
-	}
-
-	if _, err = json1.S("test1").Index(3).SetIndex(16, 0); err != nil {
-		t.Error(err)
-	}
-	if _, err = json1.S("test1").Index(3).SetIndex(17, 1); err != nil {
-		t.Error(err)
-	}
-
-	if val := json1.S("test1").Index(0).Index(0).Data().(int); val != 10 {
-		t.Errorf("create array: %v != %v", val, 10)
-	}
-	if val := json1.S("test1").Index(0).Index(1).Data().(int); val != 11 {
-		t.Errorf("create array: %v != %v", val, 11)
-	}
-
-	if val := json1.S("test1").Index(1).Index(0).Data().(int); val != 12 {
-		t.Errorf("create array: %v != %v", val, 12)
-	}
-	if val := json1.S("test1").Index(1).Index(1).Data().(int); val != 13 {
-		t.Errorf("create array: %v != %v", val, 13)
-	}
-
-	if val := json1.S("test1").Index(2).Index(0).Data().(int); val != 14 {
-		t.Errorf("create array: %v != %v", val, 14)
-	}
-	if val := json1.S("test1").Index(2).Index(1).Data().(int); val != 15 {
-		t.Errorf("create array: %v != %v", val, 15)
-	}
-
-	if val := json1.S("test1").Index(3).Index(0).Data().(int); val != 16 {
-		t.Errorf("create array: %v != %v", val, 16)
-	}
-	if val := json1.S("test1").Index(3).Index(1).Data().(int); val != 17 {
-		t.Errorf("create array: %v != %v", val, 17)
+	for i, row := range want {
+		for j, value := range row {
+			if got := json1.S("test1").Index(i).Index(j).Data(); got != value {
+				t.Errorf("test1[%d][%d] 得到 %T(%v)，期望 %d", i, j, got, got, value)
+			}
+		}
 	}
 }
 
