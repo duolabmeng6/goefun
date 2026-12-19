@@ -153,10 +153,10 @@ func takeRank(blocks []sampleBlock, step, rank int) int {
 // removeSample 按剩余位置抽取，分开记录已删下标和历次末项，最后只整理一次原数组。
 func removeSample(src, out []string) {
 	// 少量移除时只保留有序下标。批量移除再按 64 项一组建立索引。
-	var few [64]int
+	var positions [64]int
 	var blocks []sampleBlock
 	step := 0
-	if len(out) > len(few) {
+	if len(out) > len(positions) {
 		blocks = make([]sampleBlock, (len(src)+63)/64)
 		step = 1 << (bits.Len(uint(len(blocks))) - 1)
 	}
@@ -171,21 +171,28 @@ func removeSample(src, out []string) {
 		if blocks == nil {
 			// 每遇到一个已删除且不晚于目标的位置，原下标就要向后推一位。
 			k := 0
-			for k < i && few[k] <= rank {
+			for k < i && positions[k] <= rank {
 				rank++
 				k++
 			}
-			copy(few[k+1:i+1], few[k:i])
-			few[k], out[i] = rank, src[rank]
+			copy(positions[k+1:i+1], positions[k:i])
+			positions[k], out[i] = rank, src[rank]
 			continue
 		}
-		out[i] = src[takeRank(blocks, step, rank)]
+		j := i % len(positions)
+		positions[j] = takeRank(blocks, step, rank)
+		if j+1 == len(positions) || i+1 == len(out) {
+			batch := out[i-j : i+1]
+			for k := range batch {
+				batch[k] = src[positions[k]]
+			}
+		}
 	}
 
 	if blocks == nil {
 		// 只移动相邻删除位置之间保留的整段。
 		read, write := 0, 0
-		for _, pos := range few[:len(out)] {
+		for _, pos := range positions[:len(out)] {
 			write += copy(src[write:], src[read:pos])
 			read = pos + 1
 		}
