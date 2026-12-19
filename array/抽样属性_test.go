@@ -3,6 +3,8 @@ package array_test
 import (
 	"fmt"
 	"reflect"
+	"strconv"
+	"sync"
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v3/array"
@@ -126,4 +128,48 @@ func Fuzz数组抽样(f *testing.F) {
 		}
 		checkSample(t, input, k, seed, safe, remove)
 	})
+}
+
+// Test并发抽样属性 重置种子与不同长度的抽样交错执行。每次抽样只返回有效位置且没有重复。
+func Test并发抽样属性(t *testing.T) {
+	defer random.E置随机数种子(0)
+	input := make([]string, 1089)
+	for i := range input {
+		input[i] = fmt.Sprint(i)
+	}
+	src := array.NewStrArrayFrom(input, true)
+	var wg sync.WaitGroup
+	for worker := 0; worker < 6; worker++ {
+		wg.Add(1)
+		go func(id int) {
+			defer wg.Done()
+			for i := 0; i < 128; i++ {
+				if id == 0 {
+					random.E置随机数种子(int64(i + 1))
+					continue
+				}
+				n := []int{63, 64, 65, 127, 128, 129, 1088, 1089}[i%8]
+				var got []string
+				if id%2 == 0 {
+					got = src.Rands(n)
+				} else {
+					got = array.NewStrArrayFromCopy(input, true).PopRands(n)
+				}
+				if len(got) != n {
+					t.Errorf("需要 %d 项，得到 %d 项", n, len(got))
+					return
+				}
+				seen := make([]bool, len(input))
+				for _, item := range got {
+					k, err := strconv.Atoi(item)
+					if err != nil || k < 0 || k >= len(input) || seen[k] || input[k] != item {
+						t.Errorf("无效或重复的成员 %q", item)
+						return
+					}
+					seen[k] = true
+				}
+			}
+		}(worker)
+	}
+	wg.Wait()
 }

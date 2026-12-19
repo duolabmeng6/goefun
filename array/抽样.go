@@ -11,6 +11,7 @@ package array
 import (
 	"math/bits"
 
+	"github.com/duolabmeng6/goefun/v3/internal/prng"
 	"github.com/duolabmeng6/goefun/v3/random"
 )
 
@@ -43,8 +44,9 @@ func (a *StrArray) Rands(size int) []string {
 	}
 	n := make([]string, len(a.Array))
 	copy(n, a.Array)
+	var ranks prng.Ranks
 	for i := 0; i < size; i++ {
-		j := random.E取随机数(i, len(n)-1)
+		j := i + ranks.Next(i, len(n), size)
 		n[i], n[j] = n[j], n[i]
 	}
 	return n[:size:size]
@@ -159,9 +161,10 @@ func removeSample(src, out []string) {
 		step = 1 << (bits.Len(uint(len(blocks))) - 1)
 	}
 	ends := make([]int, 0, 16)
+	var ranks prng.Ranks
 	for i := range out {
 		last := len(src) - i - 1
-		rank := random.E取随机数(0, last)
+		rank := ranks.Next(i, len(src), len(out))
 		if rank == last {
 			ends = append(ends, i)
 		}
