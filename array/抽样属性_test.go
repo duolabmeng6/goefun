@@ -21,7 +21,7 @@ func Test数组抽样属性(t *testing.T) {
 					input[i] = ""
 				}
 			}
-			for _, k := range []int{-1, 0, 1, 2, 7, 8, 9, 15, 16, 17, 31, 32, 33, 63, 64, 65, n / 32, n / 16, n / 8, n / 2, n - 1, n, n + 1} {
+			for _, k := range []int{-1, 0, 1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32, 33, 63, 64, 65, n / 32, n / 16, n / 8, n / 2, n - 1, n, n + 1} {
 				for _, seed := range []int64{1, 91, 65537} {
 					for _, remove := range []bool{false, true} {
 						checkSample(t, input, k, seed, safe, remove)
@@ -104,4 +104,26 @@ func Test头插隔离属性(t *testing.T) {
 			}
 		}
 	}
+}
+
+// Fuzz数组抽样 探索下标记录和分块索引的切换边界。长度限制在 2049 以内以控制逐项删除模型的开销。
+func Fuzz数组抽样(f *testing.F) {
+	for _, n := range []int{0, 1, 1023, 1024, 1025, 1088, 2049} {
+		for _, k := range []int{1, 3, 4, 8, 64, 65, n, n + 1} {
+			f.Add(uint16(n), uint16(k), int64(17), true, true)
+		}
+	}
+	f.Add(uint16(1632), uint16(9), int64(-1), false, false)
+	f.Fuzz(func(t *testing.T, length, count uint16, seed int64, safe, remove bool) {
+		n := int(length) % 2050
+		k := int(count) % (n + 2)
+		if seed == 0 {
+			seed = 1
+		}
+		input := make([]string, n)
+		for i := range input {
+			input[i] = string(rune(i + 1))
+		}
+		checkSample(t, input, k, seed, safe, remove)
+	})
 }

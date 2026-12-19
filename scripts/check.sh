@@ -30,7 +30,7 @@ bash scripts/check-core.sh
 bash scripts/check-deps.sh
 
 # 日常检查重放模糊测试的种子样本，持续探索由开发时单独运行。
-go test -count=1 -run '^Fuzz' ./text ./file ./charset ./jsondata
+go test -count=1 -run '^Fuzz' ./array ./text ./file ./charset ./jsondata
 # 向量可用的机器也要用相同的长文本输入验证纯 Go 路径。
 go test -tags=purego -count=1 -run '^Test(向量分界|长文本分组|搜索分块)属性$' ./text
 
