@@ -1,193 +1,146 @@
-package ejson
+package ejson_test
 
 import (
-	"github.com/duolabmeng6/goefun/v2/model/eval"
-	"reflect"
 	"testing"
+
+	"github.com/duolabmeng6/goefun/v2/model/ejson"
 )
 
-func Test_newEJson(t *testing.T) {
-	ej := NewEJson()
-	ej.E置值("name", "xiaoming")
-	ej.E置值("age", 18)
-	books := []string{"book1", "book2", "book2"}
-	ej.E置值("books", books)
-
-	friend := []map[string]interface{}{
-		{"name": "xiaohong", "age": 18},
-		{"name": "xiaohong", "age": 18},
+// TestNewEJson 检查初始对象可直接写入。
+func TestNewEJson(t *testing.T) {
+	obj := ejson.NewEJson()
+	if err := obj.E置值("a", 1); err != nil {
+		t.Fatal(err)
 	}
-	ej.E置值("friends", friend)
-	ej.E置值("ext.n", "1")
-	ej.E置值("ext.b", "2")
-
-	v, _ := ej.E取值("age")
-	println(eval.E到文本(v))
-	v, _ = ej.E取值("ext.n")
-	println(eval.E到文本(v))
-	v, _ = ej.E取值("books")
-	println(eval.E到文本(v))
-	v, _ = ej.E取值("friends")
-	println(eval.E到文本(v))
-	v, _ = ej.E取值("friends.0.name")
-	println("friends.0.name", eval.E到文本(v))
-	v, _ = ej.E取值("friends.0")
-	println("friends.0", eval.E到文本(v))
-	v, _ = ej.E取值("friends[0].name")
-	println("friends[0].name", eval.E到文本(v))
-	println(ej.E导出为JSON())
-
-	//ej.E加载(`{"age":18,"book":["book1","book2","book2"],"name":"xiaoming"}`)
-	//v, err := ej.E取值("age")
-	//if err != nil {
-	//	println(err.Error())
-	//}
-	//println(eval.E到文本(v))
-	//println(ej.E导出为JSON())
-
-}
-
-// Test_ini 测试E加载ini配置内容方法
-func Test_ini(t *testing.T) {
-	iniContent := `
-		[section1]
-		key1 = value1
-		key2 = value2
-
-		[section2]
-		key3 = value3
-	`
-
-	ej := NewEJson()
-	err := ej.E加载从env配置内容(iniContent)
-	if err != nil {
-		t.Errorf("E加载ini配置内容失败: %v", err)
-	}
-
-	expected := map[string]interface{}{
-		"section1": map[string]interface{}{"key1": "value1", "key2": "value2"},
-		"section2": map[string]interface{}{"key3": "value3"},
-	}
-	if !reflect.DeepEqual(ej.data, expected) {
-		t.Errorf("预期结果 %+v, 实际结果 %+v", expected, ej.data)
-	}
-	t.Log(ej.E取值("section1.key1"))
-	t.Log(ej.E取值("section1.key2"))
-	t.Log(ej.E取值("section2.key3"))
-}
-
-// Test_E加载从env配置内容 测试从.env格式字符串加载内容
-func Test_E加载从env配置内容(t *testing.T) {
-	env内容 := `# 这是注释行
-KEY1=Value1
-KEY2="Value2 with quotes"
-KEY3='Value3 with single quotes'
-# 另一个注释行
-KEY4=Value4`
-
-	ej := NewEJson()
-	err := ej.E加载从env配置内容(env内容)
-	if err != nil {
-		t.Fatalf("E加载从env配置内容失败: %v", err)
-	}
-
-	expected := map[string]interface{}{
-		"KEY1": "Value1",
-		"KEY2": "Value2 with quotes",
-		"KEY3": "Value3 with single quotes",
-		"KEY4": "Value4",
-	}
-
-	if !reflect.DeepEqual(ej.data, expected) {
-		t.Errorf("预期结果 %+v, 实际结果 %+v", expected, ej.data)
-	}
-
-	t.Log(ej.E导出为JSON())
-
-	value, err := ej.E取值("KEY1")
-	if err != nil {
-		t.Errorf("E取值 KEY1 失败: %v", err)
-	} else {
-		t.Logf("KEY1: %v", value)
-	}
-
-	value, err = ej.E取值("KEY2")
-	if err != nil {
-		t.Errorf("E取值 KEY2 失败: %v", err)
-	} else {
-		t.Logf("KEY2: %v", value)
-	}
-
-	value, err = ej.E取值("KEY3")
-	if err != nil {
-		t.Errorf("E取值 KEY3 失败: %v", err)
-	} else {
-		t.Logf("KEY3: %v", value)
-	}
-	value, err = ej.E取值("KEY4")
-	if err != nil {
-		t.Errorf("E取值 KEY4 失败: %v", err)
-	} else {
-		t.Logf("KEY4: %v", value)
+	if got, err := obj.E取值("a"); err != nil || got != 1 {
+		t.Fatalf("路径 a 得到 %v，错误 %v", got, err)
 	}
 }
 
-// Test_E加载从yaml配置内容 测试从YAML格式字符串加载内容
-func Test_E加载从yaml配置内容(t *testing.T) {
-	yaml内容 := `
-key1: Value1
-key2: Value2
-key3:
-  nestedKey1: NestedValue1
-  nestedKey2: NestedValue2
-`
-
-	ej := NewEJson()
-	err := ej.E加载从yaml配置内容(yaml内容)
-	if err != nil {
-		t.Fatalf("E加载从yaml配置内容失败: %v", err)
+// TestEJson_E加载 验证保留旧字段和拒绝不完整输入。
+func TestEJson_E加载(t *testing.T) {
+	obj := ejson.NewEJson()
+	if err := obj.E加载(`{"x":"原值"}`); err != nil {
+		t.Fatal(err)
 	}
-
-	expected := map[string]interface{}{
-		"key1": "Value1",
-		"key2": "Value2",
-		"key3": map[interface{}]interface{}{
-			"nestedKey1": "NestedValue1",
-			"nestedKey2": "NestedValue2",
-		},
+	if err := obj.E加载(`{"y":2}`); err != nil {
+		t.Fatal(err)
 	}
-
-	if !reflect.DeepEqual(ej.data, expected) {
-		t.Errorf("预期结果 %+v, 实际结果 %+v", expected, ej.data)
+	if got, err := obj.E取值("x"); err != nil || got != "原值" {
+		t.Fatalf("路径 x 得到 %v，错误 %v", got, err)
 	}
-
-	t.Log(ej.E取值("key1"))
-	t.Log(ej.E取值("key2"))
-	t.Log(ej.E取值("key3"))
-
+	if err := obj.E加载("{"); err == nil {
+		t.Fatal("未报告 JSON 语法错误")
+	}
 }
 
-func Test_E加载从toml配置内容(t *testing.T) {
-	toml内容 := `
-[key1]
-value = "Value1"
+// TestEJson_E导出为JSON 检查通道等无法编码的类型。
+func TestEJson_E导出为JSON(t *testing.T) {
+	obj := ejson.NewEJson()
+	if err := obj.E置值("c", make(chan int)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := obj.E导出为JSON(); err == nil {
+		t.Fatal("通道不应可编码")
+	}
+}
 
-[key2]
-value = "Value2"
-`
+// TestEJson_E置值 检查空路径和同级字段写入。
+func TestEJson_E置值(t *testing.T) {
+	obj := ejson.NewEJson()
+	if err := obj.E置值("", 1); err == nil {
+		t.Fatal("空路径未报错")
+	}
+	if err := obj.E置值("user.name", "林"); err != nil {
+		t.Fatal(err)
+	}
+	if err := obj.E置值("user.age", 28); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := obj.E取值("user.name"); err != nil || got != "林" {
+		t.Fatalf("路径 user.name 得到 %v，错误 %v", got, err)
+	}
+}
 
-	ej := NewEJson()
-	err := ej.E加载从toml配置内容(toml内容)
-	if err != nil {
-		t.Fatalf("E加载从toml配置内容失败: %v", err)
+// TestEJson_E取值 检查两种数组下标、越界、缺失键和错误类型。
+func TestEJson_E取值(t *testing.T) {
+	obj := ejson.NewEJson()
+	if err := obj.E加载(`{"items":[{"n":"甲"}]}`); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := obj.E取值("items.0.n"); err != nil || got != "甲" {
+		t.Fatalf("路径 items.0.n 得到 %v，错误 %v", got, err)
+	}
+	if got, err := obj.E取值("items[0].n"); err != nil || got != "甲" {
+		t.Fatalf("路径 items[0].n 得到 %v，错误 %v", got, err)
+	}
+	for _, path := range []string{"items.1", "items.x", "items.0.n.x", "missing"} {
+		if _, err := obj.E取值(path); err == nil {
+			t.Errorf("错误路径 %q 未报错", path)
+		}
+	}
+}
+
+// TestEJson_E加载从env配置内容 验证字段取值和异常配置。
+func TestEJson_E加载从env配置内容(t *testing.T) {
+	obj := ejson.NewEJson()
+	if err := obj.E加载从env配置内容("# 设置\nNAME=\"甲=乙\"\nSIZE=3"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := obj.E取值("NAME"); err != nil || got != "甲=乙" {
+		t.Fatalf("路径 NAME 得到 %v，错误 %v", got, err)
 	}
 
-	expected := map[string]interface{}{
-		"key1": map[string]interface{}{"value": "Value1"},
-		"key2": map[string]interface{}{"value": "Value2"},
+	if err := obj.E加载从env配置内容("错误配置"); err == nil {
+		t.Fatal("无效配置未报错")
+	}
+}
+
+// TestEJson_E加载从ini配置内容 验证字段取值和异常配置。
+func TestEJson_E加载从ini配置内容(t *testing.T) {
+	obj := ejson.NewEJson()
+	if err := obj.E加载从ini配置内容("title=default\n[app]\nname=示例"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := obj.E取值("app.name"); err != nil || got != "示例" {
+		t.Fatalf("路径 app.name 得到 %v，错误 %v", got, err)
+	}
+	if _, err := obj.E取值("title"); err == nil {
+		t.Fatal("默认节不应被导入")
+	}
+	if err := obj.E加载从ini配置内容("[broken"); err == nil {
+		t.Fatal("无效配置未报错")
+	}
+}
+
+// TestEJson_E加载从yaml配置内容 验证字段取值和异常配置。
+func TestEJson_E加载从yaml配置内容(t *testing.T) {
+	obj := ejson.NewEJson()
+	if err := obj.E加载从yaml配置内容("name: 示例\nchild:\n  value: 1"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := obj.E取值("name"); err != nil || got != "示例" {
+		t.Fatalf("路径 name 得到 %v，错误 %v", got, err)
+	}
+	if _, err := obj.E取值("child.value"); err == nil {
+		t.Fatal("未转换的嵌套映射不支持点路径")
+	}
+	if err := obj.E加载从yaml配置内容("[1,2]"); err == nil {
+		t.Fatal("无效配置未报错")
+	}
+}
+
+// TestEJson_E加载从toml配置内容 验证字段取值和异常配置。
+func TestEJson_E加载从toml配置内容(t *testing.T) {
+	obj := ejson.NewEJson()
+	if err := obj.E加载从toml配置内容("[app]\nname=\"示例\""); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := obj.E取值("app.name"); err != nil || got != "示例" {
+		t.Fatalf("路径 app.name 得到 %v，错误 %v", got, err)
 	}
 
-	if !reflect.DeepEqual(ej.data, expected) {
-		t.Errorf("预期结果 %+v, 实际结果 %+v", expected, ej.data)
+	if err := obj.E加载从toml配置内容("[broken"); err == nil {
+		t.Fatal("无效配置未报错")
 	}
 }

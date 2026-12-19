@@ -1,82 +1,96 @@
-package idgenerator
+package idgenerator_test
 
 import (
+	"fmt"
 	"testing"
+
+	"github.com/duolabmeng6/goefun/v2/model/idgenerator"
 )
 
-func TestE创建(t *testing.T) {
-	// 测试有效的结点ID
-	算法, err := E创建(1)
+// 使用编号 1 建立节点。
+func ExampleE创建() {
+	节点, err := idgenerator.E创建(1)
 	if err != nil {
-		t.Errorf("E创建(1) 失败: %v", err)
+		panic(err)
 	}
-	if 算法 == nil {
-		t.Error("E创建(1) 返回了nil对象")
-	}
+	fmt.Println(节点 != nil)
+	// Output:
+	// true
+}
 
-	// 测试无效的结点ID
-	_, err = E创建(1024)
-	if err == nil {
-		t.Error("E创建(1024) 应该返回错误,但没有")
+// 连续生成两个 ID，验证它们不同。
+func ExampleE雪花算法类_E取ID() {
+	节点, err := idgenerator.E创建(1)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(节点.E取ID() != 节点.E取ID())
+	// Output:
+	// true
+}
+
+// 把十进制 ID 表示成二进制。
+func ExampleEID到文本() {
+	fmt.Println(idgenerator.EID到文本(42, idgenerator.Base2))
+	// Output:
+	// 101010
+}
+
+// 按二进制解析 ID。
+func ExampleE文本到ID() {
+	id, err := idgenerator.E文本到ID("101010", idgenerator.Base2)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(id)
+	// Output:
+	// 42
+}
+
+// TestE创建 核对默认节点编号上下界。
+func TestE创建(t *testing.T) {
+	for _, id := range []int64{-1, 0, 1023, 1024} {
+		node, err := idgenerator.E创建(id)
+		valid := id >= 0 && id <= 1023
+		if (err == nil) != valid || (node != nil) != valid {
+			t.Errorf("节点 %d 返回 %v，错误 %v", id, node, err)
+		}
 	}
 }
 
-func TestE取ID(t *testing.T) {
-	算法, _ := E创建(1)
-	id1 := 算法.E取ID()
-	id2 := 算法.E取ID()
-
-	if id1 == id2 {
-		t.Error("E取ID() 生成了重复的ID")
+// TestE雪花算法类_E取ID 验证同一节点连续生成的 ID 互不重复。
+func TestE雪花算法类_E取ID(t *testing.T) {
+	node, err := idgenerator.E创建(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[int64]bool{}
+	for i := 0; i < 100; i++ {
+		v := node.E取ID()
+		if seen[v] {
+			t.Fatalf("重复 ID %d", v)
+		}
+		seen[v] = true
 	}
 }
 
+// TestEID到文本 检查六种格式的编码与解析往返。
 func TestEID到文本(t *testing.T) {
-	算法, _ := E创建(1)
-	id := 算法.E取ID()
-
-	testCases := []struct {
-		编码格式 EID编码格式
-		期望长度 int
-	}{
-		{E文本, 19},
-		{Base2, 64},
-		{Base32, 13},
-		{Base36, 12},
-		{Base58, 11},
-		{Base64, 11},
-	}
-
-	for _, tc := range testCases {
-		文本ID := EID到文本(id, tc.编码格式)
-		if len(文本ID) != tc.期望长度 {
-			t.Errorf("EID到文本(id, %v) 返回的长度为 %d, 期望长度为 %d", tc.编码格式, len(文本ID), tc.期望长度)
+	const id int64 = 123456789
+	for _, kind := range []idgenerator.EID编码格式{idgenerator.E文本, idgenerator.Base2, idgenerator.Base32, idgenerator.Base36, idgenerator.Base58, idgenerator.Base64} {
+		text := idgenerator.EID到文本(id, kind)
+		if got, err := idgenerator.E文本到ID(text, kind); err != nil || got != id {
+			t.Errorf("格式 %d 文本 %q 得到 %d，错误 %v", kind, text, got, err)
 		}
 	}
 }
 
+// TestE文本到ID 检查非法二进制与默认十进制。
 func TestE文本到ID(t *testing.T) {
-	算法, _ := E创建(1)
-	原始ID := 算法.E取ID()
-
-	testCases := []EID编码格式{E文本, Base2, Base32, Base36, Base58, Base64}
-
-	for _, 编码格式 := range testCases {
-		文本ID := EID到文本(原始ID, 编码格式)
-		转换后ID, err := E文本到ID(文本ID, 编码格式)
-
-		if err != nil {
-			t.Errorf("E文本到ID(%s, %v) 失败: %v", 文本ID, 编码格式, err)
-		}
-
-		if 转换后ID != 原始ID {
-			t.Errorf("E文本到ID(%s, %v) 返回 %d, 期望 %d", 文本ID, 编码格式, 转换后ID, 原始ID)
-		}
+	if _, err := idgenerator.E文本到ID("2", idgenerator.Base2); err == nil {
+		t.Fatal("未报告二进制错误")
 	}
-
-	// 测试无效的输入
-	_, err := E文本到ID("invalid", E文本)
-	if err == nil {
-		t.Error("E文本到ID(\"invalid\", E文本) 应该返回错误,但没有")
+	if id, err := idgenerator.E文本到ID("42", 99); err != nil || id != 42 {
+		t.Fatalf("默认格式得到 %d，错误 %v", id, err)
 	}
 }
