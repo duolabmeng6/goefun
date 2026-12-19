@@ -454,8 +454,9 @@ func E文本自动换行(s string, 每行几个字符 int, 分隔符 string) str
 // 两串不全为空且 percent 非 nil 时，写入相同字节数乘 200 除以两个字节长度之和得到的百分比。
 func E文本相似文本(first, second string, percent *float64) int {
 	n := 相同字节数(first, second)
-	if percent != nil && len(first)+len(second) > 0 {
-		*percent = float64(n) * 200 / float64(len(first)+len(second))
+	total := uint(len(first)) + uint(len(second))
+	if percent != nil && total > 0 {
+		*percent = float64(n) * 200 / float64(total)
 	}
 	return n
 }
