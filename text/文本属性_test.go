@@ -411,6 +411,9 @@ func Test周期计数属性(t *testing.T) {
 			t.Fatalf("长度 %d，前 16 字节 %x，期望 %d 个码点", len(s), s[:16], n)
 		}
 	}
+	const marker = 32
+	prefix := "A" + strings.Repeat("x", 2048-marker-1)
+	check(prefix + prefix[:marker] + strings.Repeat("中A😀\xff", 1024) + "\xe2\x82")
 	for _, unit := range []string{"a", "中", "ab日本🌱e\u0301", "👨‍👩‍👧‍👦", "\x80\xc2", "\x82\xac\xe2", "a\xff", strings.Repeat("a", 32) + "b", "首" + strings.Repeat("x", 2013), "首" + strings.Repeat("x", 2014)} {
 		content := strings.Repeat(unit, 32769/len(unit)+1)
 		for _, n := range []int{8191, 8192, 8193, 12288, 16384, 16385, 32768, 32769} {

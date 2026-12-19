@@ -8,10 +8,15 @@ import (
 )
 
 // 周期计数 仅在整段字节相等且单个周期是完整 UTF-8 时复用计数，尾部单独解码。
+// 返回 0 表示调用方应对全文直接计数。
 func 周期计数(s string) int {
 	// 调用方保证至少 8 KiB。首 32 字节只用于猜测周期，未找到或猜错就按常规路径计数。
 	p := strings.Index(s[1:2048], s[:32]) + 1
-	if p == 0 {
+	if p == 0 || !utf8.ValidString(s[:p]) {
+		return 0
+	}
+	runes := utf8.RuneCountInString(s[:p])
+	if 续字节数 != nil && runes == p {
 		return 0
 	}
 	end := len(s) / p * p
@@ -27,10 +32,10 @@ func 周期计数(s string) int {
 		}
 		pos = next
 	}
-	if pos == p || !utf8.ValidString(s[:p]) {
+	if pos == p {
 		return 0
 	}
-	return pos/p*utf8.RuneCountInString(s[:p]) + 直接计数(s[pos:])
+	return pos/p*runes + 直接计数(s[pos:])
 }
 
 // 无向量实现或 CPU 不支持时保留 nil。只在包初始化阶段选择实现。
