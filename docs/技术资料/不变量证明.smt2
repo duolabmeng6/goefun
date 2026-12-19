@@ -1291,3 +1291,58 @@
                   (= (and (flush k) (<= (start k) i)) (= k finish)))))
 (check-sat)
 (pop 1)
+
+; P54 每次 Write 把无错误的短写视为一次失败，先前已经记录的失败不被后一次覆盖。
+(echo "P54")
+(push 1)
+(declare-const requested Int)
+(declare-const written Int)
+(declare-const prior Int)
+(declare-const result Int)
+(define-fun nextError () Int
+  (ite (not (= prior 0)) prior
+       (ite (and (< written requested) (= result 0)) (- 1) result)))
+(assert (and (<= 0 written) (<= written requested)))
+(check-sat)
+(assert (not (and
+  (= (= nextError 0) (and (= prior 0) (= result 0) (= written requested)))
+  (=> (not (= prior 0)) (= nextError prior))
+  (=> (and (= prior 0) (not (= result 0))) (= nextError result)))))
+(check-sat)
+(pop 1)
+
+; P55 写入临时文件。尝试更名且系统报告成功才替换目标，失败的更名保留原有目标。
+(echo "P55")
+(push 1)
+(declare-const packError Int)
+(declare-const writeError Int)
+(declare-const closeError Int)
+(declare-const moveError Int)
+(declare-const original Int)
+(declare-const archive Int)
+(define-fun packStatus () Int (ite (= packError 0) writeError packError))
+(define-fun closed () Int (ite (= packStatus 0) closeError packStatus))
+(define-fun moved () Bool (and (= closed 0) (= moveError 0)))
+(define-fun finalState () Int (ite moved archive original))
+(define-fun status () Int (ite (= closed 0) moveError closed))
+(check-sat)
+(assert (not (and
+  (= (= status 0) (= packError writeError closeError moveError 0))
+  (= moved (= status 0))
+  (=> (= status 0) (= finalState archive))
+  (=> (not (= status 0)) (= finalState original)))))
+(check-sat)
+(pop 1)
+
+; C17 先打包一个文件，再遇到缺失输入。旧实现仍然用临时文件覆盖目标。
+(echo "C17")
+(push 1)
+(declare-const originalSize Int)
+(declare-const partialSize Int)
+(declare-const packFailed Bool)
+(declare-const renameOK Bool)
+(define-fun oldSize () Int (ite renameOK partialSize originalSize))
+(assert (and (= originalSize 6) (= partialSize 158) packFailed renameOK))
+(assert (and packFailed (not (= oldSize originalSize))))
+(check-sat)
+(pop 1)
