@@ -8,8 +8,7 @@ type E读写共享锁 struct {
 
 // New读写共享锁 创建一个读写共享锁
 func New读写共享锁() *E读写共享锁 {
-	var lock sync.RWMutex
-	return &E读写共享锁{lock: lock}
+	return &E读写共享锁{}
 }
 
 // E开始读

@@ -1,7 +1,8 @@
 package ecore
 
 import (
-	"fmt"
+	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -17,10 +18,10 @@ func TestE运行_mac(t *testing.T) {
 }
 
 func TestE运行_win(t *testing.T) {
-	return
-	command := "ping"
-	wait := true
-	output := E运行_win(command, wait)
-	fmt.Println(output)
-	//  add  more  tests  here
+	if runtime.GOOS != "windows" {
+		t.Skip("仅在 Windows 上运行 PowerShell")
+	}
+	if out := E运行_win("Write-Output 'goefun-ok'\n", true); !strings.Contains(out, "goefun-ok") {
+		t.Fatalf("PowerShell 输出异常 %q", out)
+	}
 }

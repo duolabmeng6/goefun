@@ -2,38 +2,21 @@ package ecore
 
 import (
 	"testing"
+	"time"
 )
 
 func TestNew时钟(t *testing.T) {
-	return
-	时钟 := New时钟()
-	时间统计 := New时间统计类()
-	i := 0
-	时钟.E创建(func() bool {
-		i++
-		E延时(1000)
-		if i > 10 {
-			E调试输出("10次停止了")
-			return false
+	clock := New时钟()
+	once, interval, throttled := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	clock.E创建执行一次(func() { close(once) }, 1)
+	clock.E创建(func() bool { close(interval); return false }, 1)
+	run := clock.E时钟周期函数(func() { close(throttled) }, 100)
+	run()
+	for name, done := range map[string]chan struct{}{"单次": once, "周期": interval, "节流": throttled} {
+		select {
+		case <-done:
+		case <-time.After(3 * time.Second):
+			t.Fatalf("%s回调超时", name)
 		}
-		E调试输出(i, 时间统计.E取毫秒())
-		return true
-	}, 100)
-
-	时钟.E创建执行一次(func() {
-		E调试输出("执行一次", 时间统计.E取毫秒())
-	}, 100)
-
-	时钟周期函数 := 时钟.E时钟周期函数(func() {
-		E调试输出("3秒调用多少次都只执行1次", 时间统计.E取毫秒())
-	}, 1000*3)
-
-	时钟.E创建(func() bool {
-		时钟周期函数()
-
-		//E调试输出("调用时钟周期函数",时间统计.E取毫秒())
-		return true
-	}, 100)
-
-	select {}
+	}
 }

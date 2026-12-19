@@ -47,7 +47,6 @@ func (op *Mysql数据库操作类) E关闭数据库() {
 		err := op.db.Close()
 		if err != nil {
 			panic("关闭数据库连接失败：" + err.Error())
-			return
 		}
 	}
 }

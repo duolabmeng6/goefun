@@ -27,3 +27,14 @@ Linux amd64，提交 c0d5a2d，Go 1.26.12。原 39 个库包构建成功，默�
 | src/chardet | 暂保留编码检测 | 仓内 README 未能确认完整来源和授权，后续追溯原始提交，未经核实不单独分发 |
 
 本轮无公开接口列入删除清单。候选淘汰项仅为过时的内部调用。仓内无人调用的包也可能有外部使用者。
+
+## 第二阶段 · 开发工具链与实现
+
+开发版本由 .go-version 指定为 1.27.5。依据 [Go 发布记录](https://go.dev/doc/devel/release) 选择 1.27、1.26，另测 go.mod 声明的 1.20 最终补丁版本。SDK 均按 go.dev 提供的 SHA-256 校验。保留 go 1.20 指令以兼容下游，旧版本仅用于兼容性测试，生产请用受支持的补丁版本。
+
+- dingding 改用 io.ReadAll，ecore 改用 os.CreateTemp 和 os.WriteFile，src/gabs 改用 os.ReadFile。保留旧权限参数与许可声明。go mod verify 通过。
+- encrypt 仍调用 GoFrame v1 的加密与转换 API，ecore 等依赖 v2。缺少完整历史格式样本，暂保留两版。ecache 使用 GORM 的 CGO SQLite 驱动，model/esqlite 使用 glebarez 的纯 Go 驱动，二者在平台和构建要求上有差异。暂保留，避免更换驱动破坏已有数据库工作流。
+- go vet 发现时钟和 Windows 测试在开头直接返回。将无限循环演示改为有超时的回调断言，Windows 按平台运行本地输出断言。PowerShell 输入改为启动前写好，消除输入缓冲区读写竞争。
+- Go 1.26.12 下 go vet ./ecore ./dingding ./src/gabs 通过。go test -count=1 ./src/gabs 通过 71 项。ecore 的 Example、TestNew时钟、TestLegacyText 通过 23 项。上述选择内 0 失败、0 跳过，未在 Linux 执行 PowerShell。回退时可单独撤销 .go-version 与对应调用替换，保留第一阶段的接口检查。
+
+Go 1.20.14 与 1.27.5 均通过 go build -mod=readonly ./... 和第一阶段测试。扩大检查后修复 edb 不可达返回、七牛配置私有字段无效标签、Gin 无用格式化、HTTP 测试缺代理认证参数、锁构造复制及子协程 Fatalf。全仓 go vet -mod=readonly ./...、src/sizedwaitgroup 测试和原始 API 对比通过。七牛私有字段原本不参与 JSON 解码，本轮未改变其可见性。

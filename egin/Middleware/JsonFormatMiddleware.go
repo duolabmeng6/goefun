@@ -3,7 +3,6 @@ package Middleware
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
 	"github.com/duolabmeng6/goefun/egin/jsonconv"
 	"github.com/gin-gonic/gin"
 	"strings"
@@ -22,7 +21,6 @@ func (w ResponseWriterWrapper) Write(b []byte) (int, error) {
 		var u interface{}
 		err := json.Unmarshal(b, &u)
 		if err != nil {
-			fmt.Sprintf("json.Unmarshal error %v", err)
 			return 0, err
 		}
 		var marshal []byte
@@ -32,7 +30,7 @@ func (w ResponseWriterWrapper) Write(b []byte) (int, error) {
 			marshal, _ = json.Marshal(jsonconv.JsonSnakeCase{Value: u})
 		}
 
-		b = []byte(fmt.Sprintf("%s", marshal))
+		b = marshal
 	}
 
 	w.Body.Write(b)

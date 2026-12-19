@@ -41,7 +41,7 @@ func TestPOST(t *testing.T) {
 	ecore.E延时(10)
 
 	ehttp := NewHttp()
-	ehttp.E设置全局HTTP代理("127.0.0.1:8888")
+	ehttp.E设置全局HTTP代理("127.0.0.1:8888", "")
 	//http.E设置全局HTTP代理("sockes5://192.168.100.1:7893")
 
 	//ret, flag := http.Post("http://127.0.0.1:8080/test?ga=1&gb=2", "format=json&hasfast=true&authuser=0")

@@ -40,7 +40,7 @@ func TestThrottling(t *testing.T) {
 			defer swg.Done()
 			atomic.AddUint32(c, 1)
 			if len(swg.current) > 4 {
-				t.Fatalf("not the good amount of routines spawned.")
+				t.Error("not the good amount of routines spawned.")
 				return
 			}
 		}(&c)

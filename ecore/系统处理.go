@@ -28,14 +28,10 @@ func E运行_win(欲运行的命令行 string, 是否等待程序运行完毕 bo
     var err error
     //cmd := exec.Command("cmd")
     cmd := exec.Command("powershell")
-    in := bytes.NewBuffer(nil)
-    cmd.Stdin = in //绑定输入
+    // 启动前准备完整输入，避免命令写入与进程读取同一缓冲区发生竞争。
+    cmd.Stdin = bytes.NewBufferString(欲运行的命令行)
     var out bytes.Buffer
-    cmd.Stdout = &out //绑定输出
-    go func(欲运行的命令行 string) {
-        // start stop restart
-        in.WriteString(欲运行的命令行) //写入你的命令，可以有多行，"\n"表示回车
-    }(欲运行的命令行)
+    cmd.Stdout = &out
     err = cmd.Start()
 
     if err != nil {

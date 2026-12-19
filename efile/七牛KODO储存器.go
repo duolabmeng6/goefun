@@ -24,7 +24,7 @@ type 七牛KODO储存器配置 struct {
 	AccessKeyID     string `json:"access_key_id"`
 	AccessKeySecret string `json:"access_key_secret"`
 	PathPrefix      string `json:"path_prefix"` //保存路径的前缀 例如 upload/
-	domain          string `json:"domain"`      //域名
+	domain          string                      //域名
 	Private         bool   `json:"private"`     // 是否为私有空间 真为私有空间 假为公开空间
 	StorageConfig   *storage.Config
 }

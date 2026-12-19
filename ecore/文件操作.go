@@ -6,7 +6,6 @@ package ecore
 import (
     "bytes"
     "io"
-    "io/ioutil"
     "log"
     "net/http"
     "os"
@@ -151,7 +150,7 @@ func E取文件尺寸(文件名 string) int64 {
 // 返回 error 错误信息 成功时为nil
 func E取临时文件名(目录名 string) (f *os.File, filepath string, err error) {
     prefix := ""
-    f, err = ioutil.TempFile(目录名, prefix)
+    f, err = os.CreateTemp(目录名, prefix)
     filepath = 目录名 + f.Name()
     return f, filepath, err
 }
@@ -414,7 +413,7 @@ func E文件写出(文件名 string, 欲写入文件的数据 interface{}) error
     if !E文件是否存在(fpath) {
         E创建目录多级(fpath)
     }
-    return ioutil.WriteFile(文件名, E到字节集(欲写入文件的数据), os.ModePerm)
+    return os.WriteFile(文件名, E到字节集(欲写入文件的数据), os.ModePerm)
 }
 
 // E文件追加文本 向文件追加文本内容，路径不存在时自动创建
