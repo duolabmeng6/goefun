@@ -30,8 +30,11 @@ func 周期计数(s string) int {
 	if pos == p || !utf8.ValidString(s[:p]) {
 		return 0
 	}
-	return pos/p*utf8.RuneCountInString(s[:p]) + utf8.RuneCountInString(s[pos:])
+	return pos/p*utf8.RuneCountInString(s[:p]) + 直接计数(s[pos:])
 }
+
+// 无向量实现或 CPU 不支持时保留 nil。只在包初始化阶段选择实现。
+var 续字节数 func(s string, n int) int
 
 // 码点数 对大段重复文本先验证周期。跳过完整 ASCII 块后，按剩余长度分开处理。
 func 码点数(s string) int {
@@ -40,7 +43,25 @@ func 码点数(s string) int {
 			return n
 		}
 	}
+	return 直接计数(s)
+}
+
+// 直接计数 不推断数据周期。未命中周期的余下部分也走这条路径。
+func 直接计数(s string) int {
 	i := 0
+	if 续字节数 != nil && len(s) >= 256 {
+		// 每块保留三个后继字节，供最后一个起点判定宽度。分批返回 Go，限制单次运行时间。
+		for len(s) >= 67 {
+			n := (len(s) - 3) &^ 63
+			if n > 1<<20 {
+				n = 1 << 20
+			}
+			i += n - 续字节数(s, n)
+			s = s[n:]
+		}
+		return i + utf8.RuneCountInString(s)
+	}
+
 	for len(s)-i >= 64 {
 		b := []byte(s[i : i+64])
 		a := binary.LittleEndian.Uint64(b) | binary.LittleEndian.Uint64(b[8:]) |

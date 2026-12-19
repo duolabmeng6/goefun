@@ -625,8 +625,36 @@
 (define-fun result () W
  (ite (= lead #x0000000000000000) #x0000000000000000
       (ite common (bvlshr (bvand lead (tail a) (tail b)) (_ bv6 64)) marks)))
+(push 1)
 (assert (distinct (byte-at result shift) reference))
 (check-sat)
+(pop 1)
+
+; P31 沿用 P25 的四字节参考定义。VPERMB 用低六位查表，在此以表内等值区间表示。
+(echo "P31")
+(push 1)
+(declare-const u0 B)
+(declare-const u1 B)
+(declare-const u2 B)
+(declare-const u3 B)
+(define-fun slot () B (bvand u0 #x3f))
+(define-fun minimum () B (ite (= slot #x20) #xa0 (ite (= slot #x30) #x90 #x80)))
+(define-fun packed () B
+ (ite (or (bvult slot #x02) (bvugt slot #x34)) #x3c
+ (ite (bvult slot #x20) #x3d
+ (ite (or (= slot #x20) (= slot #x2d)) #x1e
+ (ite (bvult slot #x30) #x3e
+ (ite (= slot #x30) #x2f (ite (= slot #x34) #x0f #x3f)))))))
+(define-fun third () Bool (bvsgt #xc0 u2))
+(define-fun fourth () Bool (and third (bvsgt #xc0 u3)))
+(define-fun limit () B (ite fourth #xf5 (ite third #xf0 #xe0)))
+(define-fun pairOK () Bool (bvule (bvand (bvsub u1 minimum) #xfc) packed))
+(define-fun contribution () B
+ (ite (and (bvuge u0 #xc0) pairOK (bvult u0 limit)) (bvand packed #x03) #x00))
+(check-sat)
+(assert (distinct contribution (spec u0 u1 u2 u3)))
+(check-sat)
+(pop 1)
 (pop 1)
 
 ; P26 每列扣除 0 至 3，乘以重复的 01 后，最高字节就是全部扣除量，没有向下一列进位。
@@ -740,5 +768,37 @@
 (define-fun b () (_ BitVec 64) (_ bv9007199254740993 64))
 (define-fun full () (_ FloatingPoint 11 53) (asDouble (_ bv100 64)))
 (assert (and (bvslt a b) (fp.eq (fp.mul RNE (fp.div RNE (asDouble a) (asDouble b)) full) full)))
+(check-sat)
+(pop 1)
+
+; P32 每次选择正的 64 倍数。最后一次未对齐读取仅多向后看三字节，严格在输入内部。
+(echo "P32")
+(push 1)
+(declare-const length Int)
+(declare-const offset Int)
+(define-fun rounded () Int (* 64 (div (- length 3) 64)))
+(define-fun n () Int (ite (> rounded 1048576) 1048576 rounded))
+(assert (and (<= 67 length 9223372036854775807) (<= 0 offset) (< offset n) (= (mod offset 64) 0)))
+(check-sat)
+(assert (not (and (<= 64 n 1048576) (= (mod n 64) 0) (<= (+ offset 64 3) length)
+                  (<= 3 (- length n)) (< (- length n) length)
+                  (=> (< n 1048576) (< (- length n) 67)))))
+(check-sat)
+(pop 1)
+
+; P33 每个通道最多累加 80 次，每次不超过 3，分组与汇总值没有回绕。
+(echo "P33")
+(push 1)
+(declare-const turns Int)
+(declare-const previous Int)
+(declare-const delta Int)
+(declare-const vectors Int)
+(assert (and (<= 0 turns 79) (<= 0 previous (* 3 turns)) (<= 0 delta 3)
+             (<= 1 vectors (div 1048576 64))))
+(define-fun accumulated () Int (+ previous delta))
+(check-sat)
+(assert (not (and (<= 0 accumulated (* 3 (+ turns 1)) 255)
+                  (<= (* 8 accumulated) 65535)
+                  (< (* vectors 3 64) 9223372036854775807))))
 (check-sat)
 (pop 1)

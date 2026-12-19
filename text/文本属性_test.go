@@ -456,3 +456,49 @@ func Test删空属性(t *testing.T) {
 		}
 	}
 }
+
+// Test向量分界属性 穷举前两个字节，第三、四字节覆盖续字节区间两侧及两个端点。
+// 用五字节一组轮换对齐，独立以标准库核对每一批的实际码点数。
+func Test向量分界属性(t *testing.T) {
+	check := func(s string) {
+		t.Helper()
+		want := utf8.RuneCountInString(s)
+		if got := text.E取文本字数(s); got != want || text.E取文本长度(s) != int64(want) {
+			t.Fatalf("长度 %d，开头 %x，得到 %d，期望 %d", len(s), s[:8], got, want)
+		}
+	}
+	edges := [...]byte{0x7f, 0x80, 0xbf, 0xc0}
+	for _, third := range edges {
+		for _, fourth := range edges {
+			for first := 0; first < 256; first++ {
+				var b strings.Builder
+				for second := 0; second < 256; second++ {
+					b.WriteByte(byte(first))
+					b.WriteByte(byte(second))
+					b.WriteByte(third)
+					b.WriteByte(fourth)
+					b.WriteByte('/')
+				}
+				check(b.String())
+			}
+		}
+	}
+	// 每四字节一个字符，使同一计数通道持续累加三。
+	for _, blocks := range []int{79, 80, 81, 85, 86, 128, 160, 161} {
+		check("A" + strings.Repeat("😀", blocks*16) + "xyz")
+	}
+	// 非重复开头，跨 CPU 向量、累加、周期判断和单批上限。尾部逐字节截断。
+	prefix := "引导" + strings.Repeat("甲a🙂β\x80\xc2", 110000)
+	for _, size := range []int{256, 64 * 80, 8192, 1 << 20} {
+		for j := -67; j <= 67; j++ {
+			check(prefix[:size+j])
+		}
+	}
+	for off := 0; off < 64; off++ {
+		s := strings.Repeat("A", 128+off) + "汉😀" + prefix[:5257]
+		check(s)
+		if got := text.E寻找文本(s+"末尾", "末尾", 1, false); got != utf8.RuneCountInString(s)+1 {
+			t.Fatalf("前缀 %d，位置 %d", off, got)
+		}
+	}
+}
