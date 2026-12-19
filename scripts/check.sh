@@ -41,7 +41,11 @@ fi
 # 日常检查重放模糊测试的种子样本，持续探索由开发时单独运行。
 go test -count=1 -run '^Fuzz' ./array ./convert ./text ./file ./charset ./jsondata
 # 向量可用的机器也要用相同的长文本输入验证纯 Go 路径。
-go test -tags=purego -count=1 -run '^Test(向量分界|长文本分组|搜索分块|长文偏移)属性$' ./text
+(
+  export GOFLAGS="$GOFLAGS -tags=purego"
+  go test -count=1 -run '^Test' -coverprofile="$tmp/pure.cover" ./text
+  go run ./internal/cmd/doccheck -strict -v -cover "$tmp/pure.cover" ./text
+)
 
 # 分开收集执行记录，避免示例的调用被当成单元测试证据。
 for suite in Test Example; do
