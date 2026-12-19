@@ -1,14 +1,28 @@
-package ejs
+package ejs_test
 
 import (
-	"github.com/duolabmeng6/goefun/v2/ecore"
+	"fmt"
 	"testing"
+
+	"github.com/duolabmeng6/goefun/v2/ejs"
 )
 
-func TestRunJs(t *testing.T) {
-	for i := 0; i < 10; i++ {
-		str := RunJs("function get(p){return p}", "get", "aaaaaaa"+ecore.E到文本(i))
-		ecore.E调试输出(i, str)
-	}
+// 把两个整数传给 JavaScript 函数。
+func ExampleRunJs() {
+	fmt.Println(ejs.RunJs(`function add(a,b){return a+b}`, "add", 2, 3))
+	// Output:
+	// 5
+}
 
+// TestRunJs 验证中文参数传递及函数不存在时的错误。
+func TestRunJs(t *testing.T) {
+	if got := ejs.RunJs(`function echo(x){return x}`, "echo", "你好"); got != "你好" {
+		t.Errorf("得到 %v，期望 %v", got, "你好")
+	}
+	defer func() {
+		if recover() == nil {
+			t.Error("函数缺失时应 panic")
+		}
+	}()
+	ejs.RunJs("", "missing")
 }
