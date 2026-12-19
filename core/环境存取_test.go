@@ -11,12 +11,6 @@ import (
 	"github.com/duolabmeng6/goefun/v3/core"
 )
 
-// E加载环境变量 使用同一组配置检查文件加载和纯文本解析的不同副作用。
-var E加载环境变量 = struct {
-	从文件     func(string) bool
-	从内容到map func(string) (map[string]string, error)
-}{core.E加载环境变量_从文件, core.E加载环境变量_从内容到map}
-
 // TestE取命令行 核对程序名和参数都按原顺序返回。
 func TestE取命令行(t *testing.T) {
 	原参数 := os.Args
@@ -72,44 +66,23 @@ func TestE写环境变量(t *testing.T) {
 	}
 }
 
-// TestE读环境变量 区分单个默认参数和多个默认参数。
+// TestE读环境变量 核对单个默认值和多个参数时均采用第一个值。
 func TestE读环境变量(t *testing.T) {
 	const key = "GOEFUN_TEST_KEY"
 	t.Setenv(key, "")
-	if got := core.E读环境变量(key, "缺省"); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
+	if got := core.E读环境变量(key, "缺省"); got != "缺省" {
+		t.Errorf("得到 %v，期望 %v", got, "缺省")
 	}
 	if got := core.E读环境变量(key, "缺省", nil); got != "缺省" {
 		t.Errorf("得到 %v，期望 %v", got, "缺省")
 	}
 }
 
-// TestEnv 记录变量为空时默认值未生效的行为。
+// TestEnv 核对变量为空时采用默认值。
 func TestEnv(t *testing.T) {
 	t.Setenv("GOEFUN_TEST_KEY", "")
-	if got := core.Env("GOEFUN_TEST_KEY", "fallback"); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-}
-
-// TestE加载环境变量_从文件 确认 dotenv 文件不会覆盖已有值。
-func TestE加载环境变量_从文件(t *testing.T) {
-	t.Setenv("GOEFUN_TEST_KEY", "原值")
-	file := filepath.Join(t.TempDir(), "app.env")
-	if err := os.WriteFile(file, []byte("GOEFUN_TEST_KEY=新值"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if !E加载环境变量.从文件(file) || os.Getenv("GOEFUN_TEST_KEY") != "原值" {
-		t.Fatal("已存在的变量被覆盖")
-	}
-}
-
-// TestE加载环境变量_从内容到map 验证解析结果与进程环境相互独立。
-func TestE加载环境变量_从内容到map(t *testing.T) {
-	t.Setenv("GOEFUN_TEST_KEY", "原值")
-	m, err := E加载环境变量.从内容到map("GOEFUN_TEST_KEY=新值")
-	if err != nil || m["GOEFUN_TEST_KEY"] != "新值" || os.Getenv("GOEFUN_TEST_KEY") != "原值" {
-		t.Fatalf("配置 %v，错误 %v", m, err)
+	if got := core.Env("GOEFUN_TEST_KEY", "fallback"); got != "fallback" {
+		t.Errorf("得到 %v，期望 %v", got, "fallback")
 	}
 }
 

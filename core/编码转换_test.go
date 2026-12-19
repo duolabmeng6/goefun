@@ -35,71 +35,12 @@ func ExampleURL解码() {
 	// go + 中文
 }
 
-// 按已知来源将 GBK 文字读为 UTF-8。
-func ExampleE文本编码转换() {
-	fmt.Println(core.E文本编码转换("\xd6\xd0\xce\xc4", "gbk", "utf-8"))
-	// Output:
-	// 中文
-}
-
-// 检查一份已知的 UTF-8 样本。
-func ExampleE编码_是否为gbk() {
-	fmt.Println(core.E编码_是否为gbk([]byte("中文")))
-	// Output:
-	// false
-}
-
-// 检测中英文混排输入。
-func ExampleE编码_是否为utf8() {
-	fmt.Println(core.E编码_是否为utf8([]byte("Go语言")))
-	// Output:
-	// true
-}
-
-// 还原已知 GBK 编码的文本。
-func ExampleE编码_gbk到utf8() {
-	fmt.Println(core.E编码_gbk到utf8("\xd6\xd0\xce\xc4"))
-	// Output:
-	// 中文
-}
-
-// 读取检测器建议的编码名称。
-func ExampleE编码_检测() {
-	fmt.Println(core.E编码_检测("中文"))
-	// Output:
-	// utf-8
-}
-
 // 组合位掩码，只读取主机和路径。
 func ExampleURL解析() {
 	字段 := core.URL解析("https://example.com:8443/docs?q=go", 2|32)
 	fmt.Println(字段["host"], 字段["path"])
 	// Output:
 	// example.com /docs
-}
-
-// 显示“中文”的 GBK 字节。
-func ExampleE编码_utf8到gbk() {
-	fmt.Printf("%x\n", core.E编码_utf8到gbk("中文"))
-	// Output:
-	// d6d0cec4
-}
-
-// E编码 按检测和转换职责组织编码函数，使用同一组样本检查其协作。
-var E编码 = struct {
-	是否为gbk, 是否为utf8 func([]byte) bool
-	检测              func(any) string
-}{core.E编码_是否为gbk, core.E编码_是否为utf8, core.E编码_检测}
-
-// TestEncodingSample 检查编码名称与两个判断函数对同一样本的结论一致。
-func TestEncodingSample(t *testing.T) {
-	for _, s := range []string{"中文", "GoEfun", core.E编码_utf8到gbk("测试一下，编码问题，6666666666")} {
-		b := []byte(s)
-		name := E编码.检测(b)
-		if E编码.是否为gbk(b) != (name == "gbk") || E编码.是否为utf8(b) != (name == "utf-8") {
-			t.Errorf("样本 %x 的编码判断与 %q 不一致", b, name)
-		}
-	}
 }
 
 // TestBase64编码 核对空输入和单字节的填充。
@@ -142,50 +83,6 @@ func TestURL解码(t *testing.T) {
 	}
 }
 
-// TestE文本编码转换 检查已知源编码和相同编码。
-func TestE文本编码转换(t *testing.T) {
-	if got := core.E文本编码转换("\xd6\xd0", "gbk", "utf-8"); got != "中" {
-		t.Errorf("得到 %v，期望 %v", got, "中")
-	}
-	if got := core.E文本编码转换("中文", "", "utf-8"); got != "中文" {
-		t.Errorf("得到 %v，期望 %v", got, "中文")
-	}
-}
-
-// TestE编码_是否为gbk 确认 UTF-8 样本不会判为 GBK。
-func TestE编码_是否为gbk(t *testing.T) {
-	if got := core.E编码_是否为gbk([]byte("Go语言")); got != false {
-		t.Errorf("得到 %v，期望 %v", got, false)
-	}
-}
-
-// TestE编码_是否为utf8 检查标准 UTF-8 字节。
-func TestE编码_是否为utf8(t *testing.T) {
-	if got := core.E编码_是否为utf8([]byte("中文")); got != true {
-		t.Errorf("得到 %v，期望 %v", got, true)
-	}
-}
-
-// TestE编码_gbk到utf8 核对汉字与英文混排。
-func TestE编码_gbk到utf8(t *testing.T) {
-	if got := core.E编码_gbk到utf8("Go\xd6\xd0"); got != "Go中" {
-		t.Errorf("得到 %v，期望 %v", got, "Go中")
-	}
-	if got := core.E编码_gbk到utf8(""); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-}
-
-// TestE编码_检测 核对字节切片与字符串输入。
-func TestE编码_检测(t *testing.T) {
-	if got := core.E编码_检测([]byte("Go语言")); got != "utf-8" {
-		t.Errorf("得到 %v，期望 %v", got, "utf-8")
-	}
-	if got := core.E编码_检测("中文"); got != "utf-8" {
-		t.Errorf("得到 %v，期望 %v", got, "utf-8")
-	}
-}
-
 // TestURL解析 检查字段选择、错误 URL 和全字段查询。
 func TestURL解析(t *testing.T) {
 	if got := core.URL解析("https://example.com:8443/docs", 4); len(got) != 1 || got["port"] != "8443" {
@@ -196,13 +93,5 @@ func TestURL解析(t *testing.T) {
 	}
 	if got := core.URL解析("https://example.com/a?q=b#c", -1); got["query"] != "q=b" || got["fragment"] != "c" {
 		t.Fatalf("字段 %v", got)
-	}
-}
-
-// TestE编码_utf8到gbk 核对已知编码并验证往返转换。
-func TestE编码_utf8到gbk(t *testing.T) {
-	s := core.E编码_utf8到gbk("Go中")
-	if s != "Go\xd6\xd0" || core.E编码_gbk到utf8(s) != "Go中" {
-		t.Fatalf("GBK 字节 %x", s)
 	}
 }

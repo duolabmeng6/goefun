@@ -10,8 +10,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	. "github.com/duolabmeng6/goefun/v3/core"
-	"github.com/duolabmeng6/goefun/v3/cookiejar"
 	"io"
 	"mime/multipart"
 	"net"
@@ -21,6 +19,10 @@ import (
 	"reflect"
 	"strings"
 	"time"
+
+	"github.com/duolabmeng6/goefun/v3/cookiejar"
+	. "github.com/duolabmeng6/goefun/v3/core"
+	"github.com/duolabmeng6/goefun/v3/encoding"
 )
 
 // Ehttp 保存一次会话的请求设置和最近响应。使用 [NewHttp] 创建，不宜并发共用。
@@ -257,7 +259,7 @@ func (this *Ehttp) PostFile(url string, s interface{}, headers ...interface{}) (
 	//if E判断文本(resp.Header.Get("Content-Type"),"UTF-8") {
 	//
 	//}else{
-	//	content = E到字节集(E文本编码转换(content, "", "utf-8"))
+	//	content = E到字节集(encoding.E文本编码转换(content, "", "utf-8"))
 	//}
 
 	this.cookie_save()
@@ -382,7 +384,7 @@ func (this *Ehttp) E访问(url string, 访问方法 string, 发送文本 string,
 	if E判断文本(resp.Header.Get("Content-Type"), "UTF-8") {
 
 	} else {
-		content = E到字节集(E文本编码转换(content, "", "utf-8"))
+		content = E到字节集(encoding.E文本编码转换(content, "", "utf-8"))
 	}
 
 	this.cookie_save()

@@ -27,7 +27,7 @@ go vet ./...
 go mod verify
 export GOPROXY=off
 # 空模块缓存和关闭的代理可以发现未显式列出的传递依赖。
-pure=(./text ./convert ./file)
+pure=(./text ./convert ./file ./number ./random ./env ./process ./console ./codec)
 GOMODCACHE="$tmp/empty" go build "${pure[@]}"
 GOMODCACHE="$tmp/empty" go list -deps -f '{{if and (not .Standard) (not .Module.Main)}}{{.ImportPath}}{{end}}' "${pure[@]}" > "$tmp/deps"
 if [[ -s "$tmp/deps" ]]; then

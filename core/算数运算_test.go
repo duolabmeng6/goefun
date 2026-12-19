@@ -3,7 +3,6 @@ package core_test
 import (
 	"fmt"
 	"math"
-	"math/rand"
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v3/core"
@@ -35,13 +34,6 @@ func ExampleE求次方() {
 	fmt.Println(core.E求次方(2, 3))
 	// Output:
 	// 8
-}
-
-// 使用括号指定运算顺序。
-func ExampleE计算数学表达式() {
-	fmt.Println(core.E计算数学表达式("(2 + 3) * 4"))
-	// Output:
-	// 20
 }
 
 // 输入弧度，计算30 度的正弦。
@@ -79,13 +71,13 @@ func ExampleE求平方根() {
 	// 3
 }
 
-// 在调用全局伪随机数生成器之前设置种子，只核对结果范围。
+// 设置种子后可以重放一次掷骰子的结果。
 func ExampleE置随机数种子() {
 	core.E置随机数种子(7)
-	n := rand.Intn(10)
-	fmt.Println(n >= 0 && n < 10)
-	// Output:
-	// true
+	n := core.E取随机数(1, 6)
+	core.E置随机数种子(7)
+	fmt.Println(n == core.E取随机数(1, 6))
+	// Output: true
 }
 
 // 检查骰子的点数位于闭区间内。
@@ -96,7 +88,7 @@ func ExampleE取随机数() {
 	// true
 }
 
-// TestE四舍五入 核对临界值和当前负数处理。
+// TestE四舍五入 核对临界值和正负数对称舍入。
 func TestE四舍五入(t *testing.T) {
 	if got := core.E四舍五入(123.144, 2); got != 123.14 {
 		t.Errorf("得到 %v，期望 %v", got, 123.14)
@@ -104,8 +96,8 @@ func TestE四舍五入(t *testing.T) {
 	if got := core.E四舍五入(123.145, 2); got != 123.15 {
 		t.Errorf("得到 %v，期望 %v", got, 123.15)
 	}
-	if got := core.E四舍五入(-1.6, 0); got != -1 {
-		t.Errorf("得到 %v，期望 %v", got, -1)
+	if got := core.E四舍五入(-1.6, 0); got != -2 {
+		t.Errorf("得到 %v，期望 %v", got, -2)
 	}
 }
 
@@ -139,16 +131,6 @@ func TestE求次方(t *testing.T) {
 	}
 	if got := core.E求次方(3, 0); got != 1 {
 		t.Errorf("得到 %v，期望 %v", got, 1)
-	}
-}
-
-// TestE计算数学表达式 核对运算优先级和非法表达式。
-func TestE计算数学表达式(t *testing.T) {
-	if got := core.E计算数学表达式("1+2*3"); got != "7" {
-		t.Errorf("得到 %v，期望 %v", got, "7")
-	}
-	if got := core.E计算数学表达式("("); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
 	}
 }
 
@@ -190,13 +172,18 @@ func TestE求平方根(t *testing.T) {
 	}
 }
 
-// TestE置随机数种子 启用标准库的传统种子行为后，对照相同种子的独立生成器。
+// TestE置随机数种子 验证相同种子在不同 Go 版本下可重放本包的随机序列。
 func TestE置随机数种子(t *testing.T) {
-	t.Setenv("GODEBUG", "randseednop=0")
 	core.E置随机数种子(17)
-	want := rand.New(rand.NewSource(17)).Int63()
-	if got := rand.Int63(); got != want {
-		t.Fatalf("设置种子后得到 %d，期望 %d", got, want)
+	var seq [12]int
+	for i := range seq {
+		seq[i] = core.E取随机数(-12, 19)
+	}
+	core.E置随机数种子(17)
+	for _, want := range seq {
+		if got := core.E取随机数(-12, 19); got != want {
+			t.Fatalf("得到 %d，期望 %d", got, want)
+		}
 	}
 	core.E置随机数种子(0)
 }

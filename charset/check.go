@@ -36,14 +36,14 @@ func check(data []byte, lst []detect) []detect {
 
 // Mostlike 推测样本最可能使用的编码，优先根据字节顺序标记判断。无候选时返回空串。
 //
-// 短样本可能有歧义。带标记时的名称可能与 [Codec] 的键不同，例如 utf8 对应 utf-8，使用前须核对。个别候选全部处在最低分时可能 panic。
+// 短样本可能有歧义。带标记时的名称可能与 [Codec] 的键不同，例如 utf8 对应 utf-8，使用前须核对。评分相同时按候选顺序选择第一项。
 func Mostlike(data []byte) string {
 	if s := checkbom(data); s != "" {
 		return s
 	}
 	lb := check(data, []detect{&utf8{}, &utf16BE{}, &utf16LE{}, &utf32BE{}, &utf32LE{}, &hzgb2312{}})
 	if len(lb) > 0 {
-		x, y := -1, -100.0
+		x, y := 0, lb[0].Priority()
 		for i, l := range lb {
 			if r := l.Priority(); y < r {
 				x, y = i, r
@@ -53,7 +53,7 @@ func Mostlike(data []byte) string {
 	}
 	lp := check(data, []detect{&gbk{}, &big5{}, &eucJP{}, &shiftJIS{}, &iso2022JP{}, &eucKR{}, &gb18030{}})
 	if len(lp) > 0 {
-		x, y := -1, -100.0
+		x, y := 0, lp[0].Priority()
 		for i, l := range lp {
 			if r := l.Priority(); y < r {
 				x, y = i, r

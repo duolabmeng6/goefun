@@ -53,7 +53,9 @@ func main() {
 | 想做什么 | Go 包 | 常用入口 |
 | --- | --- | --- |
 | 查找和截取中英文混排文本 | [text](text/) | `E取文本长度`、`E取文本左边`、`E寻找文本` |
-| 转拼音、处理日期、读写本地文件 | [core](core/) | `E取拼音`、`E取现行时间`、`E写到文件` |
+| 处理日期、读写本地文件 | [core](core/) | `E取现行时间`、`E写到文件` |
+| 汉字转拼音、提取首字母 | [pinyin](pinyin/) | `E取拼音`、`E取首拼` |
+| 在 UTF-8 与 GBK 之间转换 | [encoding](encoding/) | `E文本编码转换`、`E编码_gbk到utf8` |
 | [逐行读取、定位、插入与删除](docs/使用教程/文件读写.md) | [file](file/) | `E打开文件`、`E读入一行`、`E插入文本` |
 | 发送 HTTP 请求，读取响应状态 | [httpclient](httpclient/) | `NewHttp`、`Get`、`E取状态码` |
 | 操作键值表和队列 | [etool](etool/) | `New存取键值表`、`New存取队列` |
