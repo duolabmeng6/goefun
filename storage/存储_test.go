@@ -5,11 +5,14 @@ import (
 	"reflect"
 	"sort"
 	"strings"
+	"sync"
 	"testing"
+
+	"github.com/duolabmeng6/goefun/v3/storage/local"
 )
 
 // checkDisk 依次验证写入、元数据、复制、移动、删除以及对应的对象状态。
-func checkDisk(t *testing.T, disk 文件储存接口) {
+func checkDisk(t *testing.T, disk E文件储存接口) {
 	t.Helper()
 	data := []byte(strings.Repeat("x", 512))
 	if err := disk.Put("a.txt", data); err != nil {
@@ -52,33 +55,11 @@ func checkDisk(t *testing.T, disk 文件储存接口) {
 	}
 }
 
-// Test本地文件储存器 在临时目录验证本地文件和缺失路径的语义。
-func Test本地文件储存器(t *testing.T) {
-	dir := t.TempDir()
-	disk := New本地文件储存器(dir)
-	checkDisk(t, disk)
-	if v, err := disk.Size("missing"); err != nil || v != -1 {
-		t.Errorf("缺失大小 %d，错误 %v", v, err)
-	}
-	if _, err := disk.List("missing"); err == nil {
-		t.Error("目录不存在应报错")
-	}
-	if ok, err := disk.Move("missing", "dest"); ok || err == nil {
-		t.Error("缺失源文件应返回移动错误")
-	}
-	if data, err := disk.Get("missing"); len(data) != 0 || err != nil {
-		t.Errorf("缺失文件返回 %v，错误 %v", data, err)
-	}
-	if d := New本地文件储存器(""); d.存储路径 != "./storage/" {
-		t.Errorf("默认目录 %q", d.存储路径)
-	}
-}
-
 // Test文件储存类 检查共享注册、选择隔离、后端转发和中文操作方法。
 func Test文件储存类(t *testing.T) {
 	disk := New文件储存类("main")
 	second := disk.Disk("second")
-	disk.设置储存器("main", New本地文件储存器(t.TempDir())).设置储存器("second", New本地文件储存器(t.TempDir()))
+	disk.E设置储存器("main", local.New本地文件储存器(t.TempDir())).E设置储存器("second", local.New本地文件储存器(t.TempDir()))
 	checkDisk(t, disk)
 	if ok, err := second.Exists("a.txt"); ok || err != nil {
 		t.Fatalf("另一个目录不应有文件 %t，错误 %v", ok, err)
@@ -113,13 +94,54 @@ func Test文件储存类(t *testing.T) {
 	}
 }
 
-// Test文件储存类_未注册 只有实际访问未注册后端时才触发明确的 panic。
+// Test文件储存类_未注册 检查各类操作遇到空注册表时能返回错误，取消注册后不再访问后端。
 func Test文件储存类_未注册(t *testing.T) {
-	disk := New文件储存类("missing")
-	defer func() {
-		if v := recover(); v != "没有设置储存器" {
-			t.Errorf("预期未注册提示，得到 %v", v)
-		}
-	}()
-	disk.Exists("demo")
+	c := New文件储存类("missing")
+	c.E设置储存器("missing", local.New本地文件储存器(t.TempDir())).E设置储存器("missing", nil)
+	if c.Put("a", "x") == nil || c.Delete("a") == nil {
+		t.Fatal("未设置后端时写入或删除成功")
+	}
+	if _, err := c.Get("a"); err == nil {
+		t.Fatal("读取未报错")
+	}
+	if _, err := c.Copy("a", "b"); err == nil {
+		t.Fatal("复制未报错")
+	}
+	if _, err := c.Move("a", "b"); err == nil {
+		t.Fatal("移动未报错")
+	}
+	if _, err := c.Exists("a"); err == nil {
+		t.Fatal("查询未报错")
+	}
+	if _, err := c.Size("a"); err == nil {
+		t.Fatal("大小未报错")
+	}
+	if _, err := c.List(""); err == nil {
+		t.Fatal("枚举未报错")
+	}
+	if _, err := c.MimeType("a"); err == nil {
+		t.Fatal("类型未报错")
+	}
+}
+
+// Test并发选择 验证后端切换不改变旧的选择器，访问时可并发替换注册。
+func Test并发选择(t *testing.T) {
+	d := local.New本地文件储存器(t.TempDir())
+	c := New文件储存类("a").E设置储存器("a", d)
+	other := c.Disk("b")
+	var wg sync.WaitGroup
+	for i := 0; i < 20; i++ {
+		wg.Add(2)
+		go func() { defer wg.Done(); other.E设置储存器("a", d) }()
+		go func() {
+			defer wg.Done()
+			if _, err := c.Exists("x"); err != nil {
+				t.Error(err)
+			}
+		}()
+	}
+	wg.Wait()
+	if _, err := other.Exists("x"); err == nil {
+		t.Fatal("选择被改动")
+	}
 }

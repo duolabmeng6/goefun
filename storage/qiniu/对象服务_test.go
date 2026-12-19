@@ -1,16 +1,13 @@
-package storage
+package qiniu
 
 import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"sort"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -35,72 +32,6 @@ func (s *localObjects) keys(prefix string) []string {
 	}
 	sort.Strings(keys)
 	return keys
-}
-
-// oss 接受本地 OSS 客户端的读写、元数据、列举及复制请求。
-func (s *localObjects) oss(w http.ResponseWriter, r *http.Request) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if r.Header.Get("Authorization") == "" {
-		http.Error(w, "missing signature", 403)
-		return
-	}
-	key := strings.TrimPrefix(strings.TrimPrefix(r.URL.Path, "/demo-bucket"), "/")
-	if r.Method == http.MethodGet && r.URL.Query().Get("list-type") == "2" {
-		w.Header().Set("Content-Type", "application/xml")
-		io.WriteString(w, "<ListBucketResult>")
-		for _, name := range s.keys(r.URL.Query().Get("prefix")) {
-			fmt.Fprintf(w, "<Contents><Key>%s</Key></Contents>", url.QueryEscape(name))
-		}
-		io.WriteString(w, "</ListBucketResult>")
-		return
-	}
-	if !strings.HasPrefix(key, "docs/") {
-		http.Error(w, "missing prefix", 400)
-		return
-	}
-	switch r.Method {
-	case http.MethodPut:
-		if from := r.Header.Get("X-Oss-Copy-Source"); from != "" {
-			source, err := url.PathUnescape(from)
-			if err != nil {
-				http.Error(w, "bad path", 400)
-				return
-			}
-			data, ok := s.files[strings.TrimPrefix(source, "/demo-bucket/")]
-			if !ok {
-				http.Error(w, "not found", 404)
-				return
-			}
-			s.files[key] = data
-			w.Header().Set("Content-Type", "application/xml")
-			io.WriteString(w, "<CopyObjectResult><ETag>local</ETag></CopyObjectResult>")
-			return
-		}
-		data, err := io.ReadAll(r.Body)
-		if err != nil {
-			http.Error(w, "read failed", 400)
-			return
-		}
-		s.files[key] = data
-		w.WriteHeader(200)
-	case http.MethodGet, http.MethodHead:
-		data, ok := s.files[key]
-		if !ok {
-			w.WriteHeader(404)
-			return
-		}
-		w.Header().Set("Content-Length", strconv.Itoa(len(data)))
-		w.Header().Set("Content-Type", http.DetectContentType(data))
-		if r.Method == http.MethodGet {
-			w.Write(data)
-		}
-	case http.MethodDelete:
-		delete(s.files, key)
-		w.WriteHeader(204)
-	default:
-		w.WriteHeader(405)
-	}
 }
 
 // objectKey 从资源管理请求的路径段取得当前测试桶中的键。
@@ -188,17 +119,6 @@ func (s *localObjects) kodo(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// newLocalOSS 指定回环地址和测试用占位凭据，禁止使用实际桶。
-func newLocalOSS() (*阿里云OSS储存器, func()) {
-	objects := &localObjects{files: make(map[string][]byte)}
-	server := httptest.NewServer(http.HandlerFunc(objects.oss))
-	disk := New阿里云OSS储存器(阿里云OSS储存器配置{
-		Bucket: "demo-bucket", PathPrefix: "docs", Endpoint: server.URL,
-		AccessKeyID: "sample", AccessKeySecret: "local-example",
-	})
-	return disk, server.Close
-}
-
 // localTransport 只允许 SDK 与本次测试的回环地址通信。
 type localTransport struct {
 	host      string
@@ -215,7 +135,7 @@ func (tr localTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 
 // newLocalKODO 把上传、下载和资源管理端点都指到同一个回环服务。
 // 此辅助函数修改 SDK 的默认客户端，只供串行测试和示例使用。
-func newLocalKODO() (*七牛KODO储存器, func()) {
+func newLocalKODO() (*E七牛KODO储存器, func()) {
 	objects := &localObjects{files: make(map[string][]byte)}
 	server := httptest.NewServer(http.HandlerFunc(objects.kodo))
 	host := strings.TrimPrefix(server.URL, "http://")
@@ -223,8 +143,8 @@ func newLocalKODO() (*七牛KODO储存器, func()) {
 	cfg := &storage.Config{Region: region, CentralRsHost: host, RsHost: host, RsfHost: host, UpHost: host, ApiHost: host, IoHost: host}
 	previous := client.DefaultClient
 	client.DefaultClient = client.Client{Client: &http.Client{Transport: localTransport{host, server.Client().Transport}, Timeout: 3 * time.Second}}
-	disk := New七牛KODO储存器(七牛KODO储存器配置{
-		Bucket: "demo-bucket", PathPrefix: "docs", domain: server.URL, StorageConfig: cfg,
+	disk := New七牛KODO储存器(E配置{
+		Bucket: "demo-bucket", PathPrefix: "docs", Domain: server.URL, StorageConfig: cfg,
 		AccessKeyID: "sample", AccessKeySecret: "local-example",
 	})
 	return disk, func() { client.DefaultClient = previous; server.Close() }

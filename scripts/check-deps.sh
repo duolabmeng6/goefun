@@ -28,3 +28,7 @@ check_isolation cache/mysql "$sqlite|$redis"
 check_isolation cache/sqlite "$mysql|$redis"
 check_isolation cache/redis "$mysql|$sqlite|gorm\.io/gorm"
 check_isolation dingtalk/stream "$mysql|$sqlite|$redis"
+oss='github\.com/aliyun/aliyun-oss-go-sdk'
+qiniu='github\.com/qiniu/go-sdk'
+check_isolation storage/oss "$qiniu"
+check_isolation storage/qiniu "$oss"

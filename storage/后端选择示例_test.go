@@ -1,19 +1,22 @@
-package storage
+package storage_test
 
 import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/duolabmeng6/goefun/v3/storage"
+	"github.com/duolabmeng6/goefun/v3/storage/local"
 )
 
-// 用包内注册方法配置本地后端。保存并读回一个文件。
+// 用公开注册方法配置本地后端。保存并读回一个文件。
 func ExampleNew文件储存类() {
 	dir, err := os.MkdirTemp("", "storage-")
 	if err != nil {
 		panic(err)
 	}
 	defer os.RemoveAll(dir)
-	disk := New文件储存类("local").设置储存器("local", New本地文件储存器(dir))
+	disk := storage.New文件储存类("local").E设置储存器("local", local.New本地文件储存器(dir))
 	if err := disk.E保存文件("a.txt", "Go"); err != nil {
 		panic(err)
 	}
@@ -26,14 +29,14 @@ func ExampleNew文件储存类() {
 	// Go
 }
 
-// 用包内注册方法配置本地后端。获取文件字节数和直接子文件名。
-func ExampleNew文件储存类_size() {
+// 用公开注册方法配置本地后端。获取文件字节数和直接子文件名。
+func ExampleE文件储存类_E获取文件大小() {
 	dir, err := os.MkdirTemp("", "storage-")
 	if err != nil {
 		panic(err)
 	}
 	defer os.RemoveAll(dir)
-	disk := New文件储存类("local").设置储存器("local", New本地文件储存器(dir))
+	disk := storage.New文件储存类("local").E设置储存器("local", local.New本地文件储存器(dir))
 	if err := disk.E保存文件("a.txt", "Go"); err != nil {
 		panic(err)
 	}
@@ -52,14 +55,14 @@ func ExampleNew文件储存类_size() {
 	// [a.txt]
 }
 
-// 用包内注册方法配置本地后端。保留原文件的同时移动副本。
-func ExampleNew文件储存类_copy() {
+// 用公开注册方法配置本地后端。保留原文件的同时移动副本。
+func ExampleE文件储存类_E复制文件() {
 	dir, err := os.MkdirTemp("", "storage-")
 	if err != nil {
 		panic(err)
 	}
 	defer os.RemoveAll(dir)
-	disk := New文件储存类("local").设置储存器("local", New本地文件储存器(dir))
+	disk := storage.New文件储存类("local").E设置储存器("local", local.New本地文件储存器(dir))
 	if err := disk.E保存文件("a.txt", "Go"); err != nil {
 		panic(err)
 	}
@@ -80,14 +83,14 @@ func ExampleNew文件储存类_copy() {
 	// Go
 }
 
-// 用包内注册方法配置本地后端。删除前后核对文件是否存在。
-func ExampleNew文件储存类_delete() {
+// 用公开注册方法配置本地后端。删除前后核对文件是否存在。
+func ExampleE文件储存类_E删除文件() {
 	dir, err := os.MkdirTemp("", "storage-")
 	if err != nil {
 		panic(err)
 	}
 	defer os.RemoveAll(dir)
-	disk := New文件储存类("local").设置储存器("local", New本地文件储存器(dir))
+	disk := storage.New文件储存类("local").E设置储存器("local", local.New本地文件储存器(dir))
 	if err := disk.E保存文件("a.txt", "Go"); err != nil {
 		panic(err)
 	}
@@ -109,14 +112,14 @@ func ExampleNew文件储存类_delete() {
 	// false
 }
 
-// 用包内注册方法配置本地后端。读取文件头推测图片类型。
-func ExampleNew文件储存类_mime() {
+// 用公开注册方法配置本地后端。读取文件头推测图片类型。
+func ExampleE文件储存类_E获取文件类型() {
 	dir, err := os.MkdirTemp("", "storage-")
 	if err != nil {
 		panic(err)
 	}
 	defer os.RemoveAll(dir)
-	disk := New文件储存类("local").设置储存器("local", New本地文件储存器(dir))
+	disk := storage.New文件储存类("local").E设置储存器("local", local.New本地文件储存器(dir))
 	png := []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a}
 	if err := disk.E保存文件("icon.png", png); err != nil {
 		panic(err)
@@ -130,15 +133,15 @@ func ExampleNew文件储存类_mime() {
 	// image/png
 }
 
-// 包内注册两个目录后，切换后端不会改变原有选择。
-func ExampleNew文件储存类_disk() {
+// 注册两个目录后，切换后端不会改变原有选择。
+func ExampleE文件储存类_Disk() {
 	dir, err := os.MkdirTemp("", "storage-")
 	if err != nil {
 		panic(err)
 	}
 	defer os.RemoveAll(dir)
-	disk := New文件储存类("local").设置储存器("local", New本地文件储存器(dir))
-	disk.设置储存器("backup", New本地文件储存器(filepath.Join(dir, "backup")))
+	disk := storage.New文件储存类("local").E设置储存器("local", local.New本地文件储存器(dir))
+	disk.E设置储存器("backup", local.New本地文件储存器(filepath.Join(dir, "backup")))
 	if err := disk.Put("a.txt", "Go"); err != nil {
 		panic(err)
 	}

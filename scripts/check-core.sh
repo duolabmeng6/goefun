@@ -7,7 +7,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 export GOWORK=off GOPROXY=off GOMODCACHE="$tmp/empty" GOFLAGS="-mod=readonly"
 go build ./core
-go build ./cache ./cache/memory ./cache/file ./queue ./keyvalue ./digest
+go build ./cache ./cache/memory ./cache/file ./queue ./keyvalue ./digest ./storage ./storage/local
 go list -deps -f '{{if and (not .Standard) (not .Module.Main)}}{{.ImportPath}}{{end}}' ./core > "$tmp/deps"
 if [[ -s "$tmp/deps" ]]; then
   echo "核心支持库引入了第三方依赖" >&2
@@ -23,4 +23,11 @@ go mod edit -go=1.20 -require=github.com/duolabmeng6/goefun/v3@v3.0.0 \
 go run . > "$tmp/out"
 printf '杭州 29 4\n' > "$tmp/want"
 diff -u "$tmp/want" "$tmp/out"
+test ! -s go.sum
+
+# 同一个外部模块再验证目录注册和嵌套文件读写。
+sed -n '/^~~~go$/,/^~~~$/p' "$root/docs/使用教程/文件与对象存储.md" | sed '1d;$d' > "$tmp/client/storage.go"
+go run storage.go > "$tmp/storage.out"
+printf '海边日记\n' > "$tmp/storage.want"
+diff -u "$tmp/storage.want" "$tmp/storage.out"
 test ! -s go.sum

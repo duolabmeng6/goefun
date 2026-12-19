@@ -328,6 +328,9 @@ func TestE文件保存(t *testing.T) {
 
 // TestE取文件Mime 验证空文件、缺失文件及 GIF 文件头。
 func TestE取文件Mime(t *testing.T) {
+	if got := core.E取文件Mime(fixtureFile(t, "你好")); got != "text/plain; charset=utf-8" {
+		t.Errorf("短文本类型 %q", got)
+	}
 	name := fixtureFile(t, "")
 	for _, p := range []string{name, name + ".missing"} {
 		if got := core.E取文件Mime(p); got != "" {

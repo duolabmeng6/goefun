@@ -1,7 +1,7 @@
 package storage
 
-// 文件储存接口 定义文件与对象存储后端的共同操作。
-type 文件储存接口 interface {
+// E文件储存接口 定义文件与对象存储后端的共同操作。
+type E文件储存接口 interface {
 
 	// Put 将值写入指定键，返回后端写入错误。
 	Put(key string, data interface{}) error

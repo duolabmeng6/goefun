@@ -1,10 +1,10 @@
-package storage_test
+package local_test
 
 import (
 	"fmt"
 	"os"
 
-	"github.com/duolabmeng6/goefun/v3/storage"
+	"github.com/duolabmeng6/goefun/v3/storage/local"
 )
 
 // 保存并读回一个文件。
@@ -14,7 +14,7 @@ func ExampleNew本地文件储存器() {
 		panic(err)
 	}
 	defer os.RemoveAll(dir)
-	disk := storage.New本地文件储存器(dir)
+	disk := local.New本地文件储存器(dir)
 	if err := disk.Put("a.txt", "Go"); err != nil {
 		panic(err)
 	}
@@ -28,13 +28,13 @@ func ExampleNew本地文件储存器() {
 }
 
 // 获取文件字节数和直接子文件名。
-func ExampleNew本地文件储存器_size() {
+func ExampleE本地文件储存器_Size() {
 	dir, err := os.MkdirTemp("", "storage-")
 	if err != nil {
 		panic(err)
 	}
 	defer os.RemoveAll(dir)
-	disk := storage.New本地文件储存器(dir)
+	disk := local.New本地文件储存器(dir)
 	if err := disk.Put("a.txt", "Go"); err != nil {
 		panic(err)
 	}
@@ -54,13 +54,13 @@ func ExampleNew本地文件储存器_size() {
 }
 
 // 保留原文件的同时移动副本。
-func ExampleNew本地文件储存器_copy() {
+func ExampleE本地文件储存器_Copy() {
 	dir, err := os.MkdirTemp("", "storage-")
 	if err != nil {
 		panic(err)
 	}
 	defer os.RemoveAll(dir)
-	disk := storage.New本地文件储存器(dir)
+	disk := local.New本地文件储存器(dir)
 	if err := disk.Put("a.txt", "Go"); err != nil {
 		panic(err)
 	}
@@ -82,13 +82,13 @@ func ExampleNew本地文件储存器_copy() {
 }
 
 // 删除前后核对文件是否存在。
-func ExampleNew本地文件储存器_delete() {
+func ExampleE本地文件储存器_Delete() {
 	dir, err := os.MkdirTemp("", "storage-")
 	if err != nil {
 		panic(err)
 	}
 	defer os.RemoveAll(dir)
-	disk := storage.New本地文件储存器(dir)
+	disk := local.New本地文件储存器(dir)
 	if err := disk.Put("a.txt", "Go"); err != nil {
 		panic(err)
 	}
@@ -111,13 +111,13 @@ func ExampleNew本地文件储存器_delete() {
 }
 
 // 读取文件头推测图片类型。
-func ExampleNew本地文件储存器_mime() {
+func ExampleE本地文件储存器_MimeType() {
 	dir, err := os.MkdirTemp("", "storage-")
 	if err != nil {
 		panic(err)
 	}
 	defer os.RemoveAll(dir)
-	disk := storage.New本地文件储存器(dir)
+	disk := local.New本地文件储存器(dir)
 	png := []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a}
 	if err := disk.Put("icon.png", png); err != nil {
 		panic(err)

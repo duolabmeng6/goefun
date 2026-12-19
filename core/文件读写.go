@@ -274,7 +274,7 @@ func E文件保存(文件名 string, 欲写入文件的数据 any) error {
 
 // E取文件Mime 用文件开头最多 512 字节推测 MIME 类型，打开或读取失败时返回空串。
 //
-// 不足 512 字节的部分以零填充，可能影响短文本的判定。
+// 仅使用实际读到的字节。空文件返回空串。
 func E取文件Mime(文件路径 string) string {
 	return file.E取文件Mime(文件路径)
 }

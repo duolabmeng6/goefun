@@ -1,0 +1,28 @@
+package oss
+
+import (
+	"testing"
+
+	"github.com/duolabmeng6/goefun/v3/storage"
+)
+
+// Test阿里云OSS储存器 在回环服务验证 SDK 请求、对象内容及前缀处理。
+func Test阿里云OSS储存器(t *testing.T) {
+	disk, closeServer := newLocalOSS()
+	defer closeServer()
+	checkDisk(t, disk)
+	if disk.配置.PathPrefix != "docs/" {
+		t.Error("未补全路径前缀")
+	}
+	if ok, err := disk.Exists("missing"); ok || err != nil {
+		t.Errorf("缺失时存在 %t，错误 %v", ok, err)
+	}
+}
+
+// Test公开配置 检查可通过公开配置构造客户端，空前缀不会多出斜线。
+func Test公开配置(t *testing.T) {
+	var backend storage.E文件储存接口 = New阿里云OSS储存器(E配置{Bucket: "demo-bucket", Endpoint: "http://127.0.0.1", AccessKeyID: "sample", AccessKeySecret: "local-example"})
+	if backend.(*E阿里云OSS储存器).配置.PathPrefix != "" {
+		t.Fatal("空前缀发生变化")
+	}
+}
