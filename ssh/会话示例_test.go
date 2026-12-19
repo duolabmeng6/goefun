@@ -9,15 +9,18 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
-	ssh "github.com/duolabmeng6/goefun/v3/ssh"
 	"github.com/pkg/sftp"
 	protocol "golang.org/x/crypto/ssh"
+	"golang.org/x/crypto/ssh/knownhosts"
+
+	ssh "github.com/duolabmeng6/goefun/v3/ssh"
 )
 
-// serveSession 只响应两种固定的演示文本以及内存 SFTP 请求，不启动系统进程。
+// serveSession 只响应固定的演示文本以及内存 SFTP 请求，不启动系统进程。
 func serveSession(ch protocol.Channel, requests <-chan *protocol.Request, fs sftp.Handlers) {
 	defer ch.Close()
 	for request := range requests {
@@ -43,6 +46,8 @@ func serveSession(ch protocol.Channel, requests <-chan *protocol.Request, fs sft
 			switch data.Value {
 			case "status":
 				io.WriteString(ch, "  ready \n")
+			case "wide":
+				io.WriteString(ch, strings.Repeat("雪", 30000)+"\r\n\n末行")
 			case "lines":
 				io.WriteString(ch, "first\nsecond\n")
 			default:
@@ -57,7 +62,7 @@ func serveSession(ch protocol.Channel, requests <-chan *protocol.Request, fs sft
 }
 
 // loopbackSSH 只接受一次回环连接，使用临时主机密钥、固定演示账号和独立内存文件系统。
-func loopbackSSH() (int, func()) {
+func loopbackSSH(hostKey ...*protocol.PublicKey) (int, func()) {
 	_, key, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		panic(err)
@@ -73,6 +78,9 @@ func loopbackSSH() (int, func()) {
 		return nil, nil
 	}}
 	config.AddHostKey(signer)
+	if len(hostKey) > 0 {
+		*hostKey[0] = signer.PublicKey()
+	}
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		panic(err)
@@ -119,6 +127,16 @@ func loopbackSSH() (int, func()) {
 	}
 }
 
+// knownFile 直接从测试服务器取得可信密钥，在临时目录写入一条 OpenSSH 主机记录。
+func knownFile(dir string, port int, key protocol.PublicKey) string {
+	name := filepath.Join(dir, "known_hosts")
+	line := knownhosts.Line([]string{fmt.Sprintf("127.0.0.1:%d", port)}, key)
+	if err := os.WriteFile(name, []byte(line+"\n"), 0600); err != nil {
+		panic(err)
+	}
+	return name
+}
+
 // localSSH 建立本地演示连接并返回成对的清理函数。
 func localSSH() (*ssh.ESSH, func()) {
 	port, stop := loopbackSSH()
@@ -136,6 +154,27 @@ func ExampleNewESSH() {
 	fmt.Printf("%T\n", c)
 	// Output:
 	// *ssh.ESSH
+}
+
+// 通过受信任的主机记录校验连接。实际部署时使用由管理员核实过的 known_hosts 文件。
+func ExampleESSH_E连接已知主机() {
+	dir, err := os.MkdirTemp("", "hosts-")
+	if err != nil {
+		panic(err)
+	}
+	defer os.RemoveAll(dir)
+	var key protocol.PublicKey
+	port, stop := loopbackSSH(&key)
+	defer stop()
+	name := knownFile(dir, port, key)
+	c := ssh.NewESSH()
+	if err := c.E连接已知主机("127.0.0.1", port, "demo", "local", name); err != nil {
+		panic(err)
+	}
+	defer c.E关闭()
+	fmt.Println("主机匹配")
+	// Output:
+	// 主机匹配
 }
 
 // 仅连接示例的本地回环服务。

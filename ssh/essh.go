@@ -1,19 +1,25 @@
-// Package ssh 提供 SSH 会话和 SFTP 文件传输。导入路径的末段为 essh，包名为 ssh。
+// Package ssh 提供 SSH 会话和 SFTP 文件传输。
 //
-// 现有实现不验证主机密钥，只能用于可信的隔离环境。示例均使用回环服务和内存文件系统。
+// 建议通过 [ESSH.E连接已知主机] 核对可信的主机记录。示例只访问回环服务和内存文件系统。
 package ssh
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
+	"math/bits"
+	"net"
 	"os"
+	"path"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
-
-	gofile "github.com/duolabmeng6/goefun/v3/file"
+	"golang.org/x/crypto/ssh/knownhosts"
 )
 
 // ESSHI 定义 SSH 会话和 SFTP 传输的调用约定。
@@ -48,232 +54,268 @@ type ESSH struct {
 	sftpClient *sftp.Client
 }
 
-// NewESSH 创建未连接的 SSH 客户端。先调用 [ESSH.E连接服务器]，连接成功后用 [ESSH.E关闭] 释放资源。
-func NewESSH() *ESSH {
-	return &ESSH{
-		client:     nil,
-		sftpClient: nil,
+// NewESSH 创建未连接的客户端。优先使用 [ESSH.E连接已知主机]，连接后用 [ESSH.E关闭] 释放资源。
+func NewESSH() *ESSH { return &ESSH{} }
+
+// E连接已知主机 用指定的 OpenSSH known_hosts 文件校验主机身份，未知或不匹配时拒绝连接。
+//
+// 主机记录应来自可信渠道。建立 TCP 连接与 SSH 握手共用 15 秒期限，成功后不限制传输时长。
+func (e *ESSH) E连接已知主机(服务器IP地址 string, 端口 int, 用户名, 密码, 主机记录文件 string) error {
+	verify, err := knownhosts.New(主机记录文件)
+	if err != nil {
+		return err
 	}
+	return e.connect(服务器IP地址, 端口, 用户名, 密码, verify)
 }
 
-// E连接服务器 用指定的主机、端口和登录参数建立 SSH 连接。拨号或协商失败时返回错误。
+// E连接服务器 按原调用方式建立连接，跳过主机密钥校验，仅限可信的隔离环境。
 //
-// 当前实现跳过主机密钥校验且未设置显式拨号超时，仅适用于受控环境。重新连接前应先关闭旧连接。
+// Deprecated: 请使用 [ESSH.E连接已知主机] 验证主机身份。
 func (e *ESSH) E连接服务器(服务器IP地址 string, 端口 int, 用户名 string, 密码 string) error {
-	config := &ssh.ClientConfig{
-		User: 用户名,
-		Auth: []ssh.AuthMethod{
-			ssh.Password(密码),
-		},
-		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
+	return e.connect(服务器IP地址, 端口, 用户名, 密码, ssh.InsecureIgnoreHostKey())
+}
+
+// connect 只在拨号成功后保存连接，避免重复连接时覆盖尚未释放的客户端。
+func (e *ESSH) connect(host string, port int, user, password string, verify ssh.HostKeyCallback) error {
+	if e.client != nil {
+		return errors.New("请先关闭已有连接")
 	}
-	var err error
-	e.client, err = ssh.Dial("tcp", fmt.Sprintf("%s:%d", 服务器IP地址, 端口), config)
+	address := net.JoinHostPort(strings.Trim(host, "[]"), strconv.Itoa(port))
+	deadline := time.Now().Add(15 * time.Second)
+	conn, err := (&net.Dialer{Deadline: deadline}).Dial("tcp", address)
 	if err != nil {
 		return err
 	}
-	return err
+	if err = conn.SetDeadline(deadline); err != nil {
+		conn.Close()
+		return err
+	}
+	session, chans, requests, err := ssh.NewClientConn(conn, address, &ssh.ClientConfig{
+		User: user, Auth: []ssh.AuthMethod{ssh.Password(password)}, HostKeyCallback: verify,
+	})
+	if err != nil {
+		return err
+	}
+	if err = conn.SetDeadline(time.Time{}); err != nil {
+		session.Close()
+		return err
+	}
+	e.client = ssh.NewClient(session, chans, requests)
+	return nil
 }
 
-// E执行命令 在已有连接上创建独立会话，成功时返回去掉首尾空白的标准输出与错误输出。会话或执行失败时返回空串和错误。
+// session 为单次操作建立独立会话。连接前或关闭后调用均返回错误。
+func (e *ESSH) session() (*ssh.Session, error) {
+	if e.client == nil {
+		return nil, net.ErrClosed
+	}
+	return e.client.NewSession()
+}
+
+// E执行命令 创建独立会话，成功时返回去掉首尾空白的合并输出。会话或执行失败时返回空串和错误。
 func (e *ESSH) E执行命令(命令 string) (string, error) {
-	session, err := e.client.NewSession()
+	session, err := e.session()
 	if err != nil {
 		return "", err
 	}
 	defer session.Close()
-
-	output, err := session.CombinedOutput(命令)
+	data, err := session.CombinedOutput(命令)
 	if err != nil {
 		return "", err
 	}
-	return strings.TrimSpace(string(output)), nil
+	return strings.TrimSpace(string(data)), nil
 }
 
-// E执行命令2 在已有连接上启动会话，用独立的 goroutine 将标准输出逐行传入非 nil 回调。回调返回 false 时尝试关闭会话。
-//
-// 返回会话等待结果。最后一次回调可能晚于函数返回，调用方应自行同步并避免并发读写共享数据。
+// E执行命令2 依次将标准输出的每行交给回调，返回前完成所有回调。回调不能等待本函数返回。
+// 回调返回 false 时尝试关闭会话，并返回会话等待结果。换行符不包含在回调参数中。
 func (e *ESSH) E执行命令2(命令 string, fn func(回调信息 string) bool) error {
-	session, err := e.client.NewSession()
+	if fn == nil {
+		return errors.New("缺少输出回调")
+	}
+	session, err := e.session()
 	if err != nil {
 		return err
 	}
 	defer session.Close()
-
-	stdoutPipe, err := session.StdoutPipe()
+	output, err := session.StdoutPipe()
 	if err != nil {
 		return err
 	}
-
-	err = session.Start(命令)
-	if err != nil {
+	if err = session.Start(命令); err != nil {
 		return err
 	}
-
-	// 创建协程来处理输出
-	go func() {
-		scanner := bufio.NewScanner(stdoutPipe)
-		for scanner.Scan() {
-			if !fn(scanner.Text()) { // 如果回调函数返回 false，则停止执行
-				session.Close() // 尝试关闭会话来停止命令
-				return
-			}
+	reader := bufio.NewReader(output)
+	for {
+		line, err := reader.ReadString('\n')
+		if line != "" && !fn(strings.TrimSuffix(strings.TrimSuffix(line, "\n"), "\r")) {
+			session.Close()
+			break
 		}
-	}()
-
-	return session.Wait() // 等待命令执行完成或被中断
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return session.Wait()
 }
 
-// E关闭 先尝试关闭已建立的 SFTP 会话，再返回 SSH 连接的关闭结果。必须在连接成功后调用。
+// E关闭 释放 SFTP 和 SSH 连接。重复关闭返回 nil，实例可重新连接。
 func (e *ESSH) E关闭() error {
 	if e.sftpClient != nil {
 		e.sftpClient.Close()
+		e.sftpClient = nil
 	}
-	return e.client.Close()
+	if e.client == nil {
+		return nil
+	}
+	client := e.client
+	e.client = nil
+	return client.Close()
 }
 
-// _sftpConn 在已有 SSH 连接上延迟创建并复用 SFTP 客户端，初始化错误返回给上层。
-func (e *ESSH) _sftpConn() error {
-	if e.sftpClient == nil {
-		var err error
-		e.sftpClient, err = sftp.NewClient(e.client)
-		if err != nil {
-			return err
-		}
+// sftpConn 在已建立的 SSH 连接上创建并复用 SFTP 客户端。
+func (e *ESSH) sftpConn() error {
+	if e.client == nil {
+		return net.ErrClosed
 	}
-	return nil
+	if e.sftpClient != nil {
+		return nil
+	}
+	var err error
+	e.sftpClient, err = sftp.NewClient(e.client)
+	return err
 }
 
-// E上传文件 通过 SFTP 将本地文件写到远端目标，已有目标可能被覆盖。父目录缺失时只尝试创建一级。
-//
-// 非空文件每写完一块就按整数百分比调用 fn，回调不能为 nil。传输中断时目标可能只包含部分内容。
+// E上传文件 按本地文件的内容覆盖远端普通文件。父目录缺失时尝试创建一级。
+// 非空文件按块报告整数百分比，成功关闭后报告一次 100。fn 可以为 nil，中途出错可能留下部分内容。
 func (e *ESSH) E上传文件(本地文件 string, 远程文件 string, fn func(进度 int)) error {
-	err := e._sftpConn()
-	if err != nil {
-		return err
-	}
-
-	localFile, err := os.Open(本地文件)
-	if err != nil {
-		return err
-	}
-	defer localFile.Close()
-
-	//检查远程文件夹是否存在
-	fdir := gofile.E文件取父目录(远程文件)
-	_, err = e.sftpClient.Stat(fdir)
-	if err != nil {
-		//文件夹不存在
-		err = e.sftpClient.Mkdir(fdir)
-		if err != nil {
-			return err
-		}
-	}
-	remoteFile, err := e.sftpClient.Create(远程文件)
-	if err != nil {
-		return err
-	}
-	defer remoteFile.Close()
-
-	stat, err := localFile.Stat()
-	if err != nil {
-		return err
-	}
-
-	buffer := make([]byte, 1024)
-	bytesRead := 0
-	totalBytesRead := 0
-	for {
-		n, err := localFile.Read(buffer)
-		if n == 0 {
-			break
-		}
-		if err != nil {
-			return err
-		}
-		bytesRead += n
-		_, err = remoteFile.Write(buffer[:n])
-		if err != nil {
-			return err
-		}
-		totalBytesRead += n
-		progress := int(float32(totalBytesRead) / float32(stat.Size()) * 100)
-		fn(progress)
-	}
-	return nil
+	return e.copyFile(本地文件, 远程文件, true, fn)
 }
 
-// E下载文件 通过 SFTP 下载远端文件到本地路径，创建或截断目标文件。父目录须已存在。
-//
-// fn 必须非 nil，进度以整数百分比表示。传输结束后还会调用一次 fn(100)，可能重复报告完成。
+// E下载文件 将远端普通文件下载到本地文件。父目录须已存在，失败可能留下部分内容。
+// 成功关闭目标后仅报告一次 100，包括空文件。无需进度时 fn 可为 nil。
 func (e *ESSH) E下载文件(远程文件 string, 本地文件 string, fn func(进度 int)) error {
-	err := e._sftpConn()
-	if err != nil {
-		return err
-	}
-	sftp, err := sftp.NewClient(e.client)
-	if err != nil {
-		return err
-	}
-	defer sftp.Close()
-
-	remoteFile, err := sftp.Open(远程文件)
-	if err != nil {
-		return err
-	}
-	defer remoteFile.Close()
-
-	stat, err := remoteFile.Stat()
-	if err != nil {
-		return err
-	}
-
-	localFile, err := os.Create(本地文件)
-	if err != nil {
-		return err
-	}
-	defer localFile.Close()
-
-	buffer := make([]byte, 1024)
-	totalBytesRead := 0
-	for {
-		n, err := remoteFile.Read(buffer)
-		if err != nil && err != io.EOF {
-			return err
-		}
-		if n == 0 {
-			break
-		}
-
-		_, err = localFile.Write(buffer[:n])
-		if err != nil {
-			return err
-		}
-		totalBytesRead += n
-		progress := int(float64(totalBytesRead) / float64(stat.Size()) * 100)
-		fn(progress)
-	}
-
-	// 确保在文件传输完成时报告100%
-	fn(100)
-
-	return nil
+	return e.copyFile(远程文件, 本地文件, false, fn)
 }
 
-// E取文件列表 通过 SFTP 读取远端目录的直接子项名称，包含文件和目录，不含父路径。连接或读取失败时返回错误。
-func (e *ESSH) E取文件列表(远程文件夹 string) ([]string, error) {
-	err := e._sftpConn()
+// copyFile 在截断目标前先确认源文件可读且为普通文件。上传和下载共用校验与进度处理。
+func (e *ESSH) copyFile(from, to string, upload bool, fn func(int)) error {
+	if err := e.sftpConn(); err != nil {
+		return err
+	}
+	var src fs.File
+	var err error
+	if upload {
+		src, err = os.Open(from)
+	} else {
+		src, err = e.sftpClient.Open(from)
+	}
 	if err != nil {
+		return err
+	}
+	defer src.Close()
+	info, err := src.Stat()
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() || info.Size() < 0 {
+		return errors.New("传输需要长度已知的普通文件")
+	}
+	var dst io.WriteCloser
+	if upload {
+		dir := path.Dir(to)
+		if _, err := e.sftpClient.Stat(dir); os.IsNotExist(err) {
+			if err := e.sftpClient.Mkdir(dir); err != nil {
+				return err
+			}
+		} else if err != nil {
+			return err
+		}
+		dst, err = e.sftpClient.Create(to)
+		if info.Size() == 0 {
+			fn = nil
+		}
+	} else {
+		dst, err = os.Create(to)
+	}
+	if err != nil {
+		return err
+	}
+	return transfer(dst, src, info.Size(), fn)
+}
+
+// progress 将已传输字节换算成向下取整的百分比。前提为 0 ≤ copied < size，双字长乘法避免溢出。
+func progress(copied, size int64) int {
+	hi, lo := bits.Mul64(uint64(copied), 100)
+	q, _ := bits.Div64(hi, lo, uint64(size))
+	return int(q)
+}
+
+// transfer 先写出本轮读到的有效数据，再检查结束或错误。只有字节数一致且关闭成功才报告完成。
+func transfer(dst io.WriteCloser, src io.Reader, size int64, fn func(int)) (err error) {
+	block := 1024
+	if size >= 128<<10 {
+		block = 32 << 10
+	}
+	buf := make([]byte, block)
+	var copied int64
+	complete := false
+	defer func() {
+		if closeErr := dst.Close(); err == nil {
+			err = closeErr
+		}
+		if complete && err == nil && fn != nil {
+			fn(100)
+		}
+	}()
+	for {
+		n, readErr := src.Read(buf)
+		if n > 0 {
+			if int64(n) > size-copied {
+				return errors.New("源文件长度增加")
+			}
+			wrote, writeErr := dst.Write(buf[:n])
+			if writeErr != nil {
+				return writeErr
+			}
+			if wrote != n {
+				return io.ErrShortWrite
+			}
+			copied += int64(n)
+			if fn != nil && copied < size {
+				fn(progress(copied, size))
+			}
+		}
+		if readErr == io.EOF {
+			if copied != size {
+				return fmt.Errorf("预期传输 %d 字节，实际 %d 字节", size, copied)
+			}
+			complete = true
+			return nil
+		}
+		if readErr != nil {
+			return readErr
+		}
+		if n == 0 {
+			return io.ErrNoProgress
+		}
+	}
+}
+
+// E取文件列表 返回远端目录的直接子项名称，失败时返回错误。
+func (e *ESSH) E取文件列表(远程文件夹 string) ([]string, error) {
+	if err := e.sftpConn(); err != nil {
 		return nil, err
 	}
 	files, err := e.sftpClient.ReadDir(远程文件夹)
 	if err != nil {
 		return nil, err
 	}
-
-	var fileList []string
-	for _, file := range files {
-		fileList = append(fileList, file.Name())
+	var names []string
+	for _, f := range files {
+		names = append(names, f.Name())
 	}
-	return fileList, nil
+	return names, nil
 }
