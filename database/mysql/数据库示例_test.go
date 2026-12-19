@@ -197,7 +197,7 @@ func ExampleMysql数据库操作类_CountRaw() {
 	// 1
 }
 
-// 在包内示例的内存库中开启后回滚一个空事务。普通读写不会自动加入事务。
+// 在包内示例的内存库中开启后回滚一个空事务。同一实例的后续读写会加入该事务。
 func ExampleMysql数据库操作类_E开始事务() {
 	db := exampleDB()
 	defer db.E关闭数据库()
@@ -212,37 +212,53 @@ func ExampleMysql数据库操作类_E开始事务() {
 	// 已回滚
 }
 
-// 在包内示例的内存库中提交一个空事务。普通读写不会自动加入事务。
+// 在事务内插入一件商品，提交后重新查询商品总数。
 func ExampleMysql数据库操作类_E提交事务() {
 	db := exampleDB()
 	defer db.E关闭数据库()
 	if err := db.E开始事务(); err != nil {
 		panic(err)
 	}
+	if _, err := db.E插入("INSERT INTO items (name) VALUES (:name)", H{"name": "梨"}); err != nil {
+		_ = db.E回滚事务()
+		panic(err)
+	}
 	if err := db.E提交事务(); err != nil {
 		panic(err)
 	}
-	fmt.Println("已提交")
+	n, err := db.CountRaw("SELECT COUNT(*) FROM items", nil)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(n)
 	// Output:
-	// 已提交
+	// 2
 }
 
-// 在包内示例的内存库中回滚一个空事务。普通读写不会自动加入事务。
+// 在事务内插入一件商品，回滚后重新查询商品总数。
 func ExampleMysql数据库操作类_E回滚事务() {
 	db := exampleDB()
 	defer db.E关闭数据库()
 	if err := db.E开始事务(); err != nil {
 		panic(err)
 	}
+	if _, err := db.E插入("INSERT INTO items (name) VALUES (:name)", H{"name": "梨"}); err != nil {
+		_ = db.E回滚事务()
+		panic(err)
+	}
 	if err := db.E回滚事务(); err != nil {
 		panic(err)
 	}
-	fmt.Println("已回滚")
+	n, err := db.CountRaw("SELECT COUNT(*) FROM items", nil)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(n)
 	// Output:
-	// 已回滚
+	// 1
 }
 
-// 在包内示例的内存库中开启后回滚一个空事务。普通读写不会自动加入事务。
+// 在包内示例的内存库中开启后回滚一个空事务。同一实例的后续读写会加入该事务。
 func ExampleMysql数据库操作类_BeginTransaction() {
 	db := exampleDB()
 	defer db.E关闭数据库()
@@ -257,7 +273,7 @@ func ExampleMysql数据库操作类_BeginTransaction() {
 	// 已回滚
 }
 
-// 在包内示例的内存库中提交一个空事务。普通读写不会自动加入事务。
+// 在包内示例的内存库中提交一个空事务。同一实例的后续读写会加入该事务。
 func ExampleMysql数据库操作类_CommitTransaction() {
 	db := exampleDB()
 	defer db.E关闭数据库()
@@ -272,7 +288,7 @@ func ExampleMysql数据库操作类_CommitTransaction() {
 	// 已提交
 }
 
-// 在包内示例的内存库中回滚一个空事务。普通读写不会自动加入事务。
+// 在包内示例的内存库中回滚一个空事务。同一实例的后续读写会加入该事务。
 func ExampleMysql数据库操作类_RollbackTransaction() {
 	db := exampleDB()
 	defer db.E关闭数据库()
@@ -327,8 +343,6 @@ func ExampleMySQLQueryBuilder_Get() {
 	}
 	fmt.Println(v[0]["name"], v[0]["qty"])
 	// Output:
-	// query SELECT name, qty FROM items WHERE qty > ?
-	// args [1]
 	// 茶 2
 }
 
@@ -343,8 +357,6 @@ func ExampleMySQLQueryBuilder_First() {
 	}
 	fmt.Println(v["name"])
 	// Output:
-	// query SELECT name FROM items ORDER BY qty DESC LIMIT 0,1
-	// args []
 	// 茶
 }
 
@@ -359,8 +371,6 @@ func ExampleMySQLQueryBuilder_Count() {
 	}
 	fmt.Println(v)
 	// Output:
-	// query SELECT count(*) as count FROM items WHERE qty > ?
-	// args [0]
 	// 1
 }
 
@@ -375,8 +385,6 @@ func ExampleMySQLQueryBuilder_GetInt() {
 	}
 	fmt.Println(v)
 	// Output:
-	// query SELECT COUNT(*) FROM items
-	// args []
 	// 1
 }
 
@@ -391,7 +399,6 @@ func ExampleMySQLQueryBuilder_Delete() {
 	}
 	fmt.Println(v)
 	// Output:
-	// query DELETE FROM items WHERE name = ? args [茶]
 	// 1
 }
 
@@ -406,7 +413,6 @@ func ExampleMySQLQueryBuilder_Insert() {
 	}
 	fmt.Println(v)
 	// Output:
-	// INSERT INSERT INTO items (name) VALUES (?)
 	// 2
 }
 
@@ -421,7 +427,5 @@ func ExampleMySQLQueryBuilder_Update() {
 	}
 	fmt.Println(v)
 	// Output:
-	// UPDATE UPDATE items SET qty = ? WHERE name = ?
-	// args [4 茶]
 	// 1
 }

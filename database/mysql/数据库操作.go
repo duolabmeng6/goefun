@@ -1,7 +1,7 @@
 // Package mysql 封装 MySQL 命名参数、位置参数、计数和查询构建。
 //
 // 应将外部输入作为参数值绑定，只使用受控的表名、列名和 SQL 片段。
-// 部分方法输出语句及参数。事务适用范围见 [Mysql数据库操作类.BeginTransaction]。
+// 事务适用范围见 [Mysql数据库操作类.BeginTransaction]。
 package mysql
 
 import (
@@ -9,15 +9,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/elliotchance/orderedmap/v2"
-	_ "github.com/go-sql-driver/mysql"
+	driver "github.com/go-sql-driver/mysql"
 	"github.com/jmoiron/sqlx"
-
-	"github.com/duolabmeng6/goefun/v3/text"
 )
 
 // DatabaseOperator 描述数据库读写、计数及事务操作。其查询签名与当前 MySQL 封装不同。
@@ -69,8 +68,11 @@ func NewMysql数据库操作类() *Mysql数据库操作类 {
 	return &Mysql数据库操作类{}
 }
 
-// E关闭数据库 关闭已建立的数据库连接池。未连接时无操作，关闭失败时会 panic。
+// E关闭数据库 回滚未结束的事务并关闭已建立的数据库连接池。未连接时无操作，关闭失败时会 panic。
 func (op *Mysql数据库操作类) E关闭数据库() {
+	if op.tx != nil {
+		_ = op.RollbackTransaction()
+	}
 	if op.db != nil {
 		err := op.db.Close()
 		if err != nil {
@@ -104,7 +106,7 @@ func (op *Mysql数据库操作类) E删除(删除语句 string, 参数 map[strin
 	return op.Delete(删除语句, 参数)
 }
 
-// E开始事务 打开并保存一个事务。当前普通读写方法仍使用连接池，详见 [Mysql数据库操作类.BeginTransaction]。
+// E开始事务 开始同一实例的读写事务。事务期间请独占该实例，详见 [Mysql数据库操作类.BeginTransaction]。
 func (op *Mysql数据库操作类) E开始事务() error {
 	return op.BeginTransaction()
 }
@@ -123,15 +125,24 @@ func (op *Mysql数据库操作类) E回滚事务() error {
 //
 // 数据源名称可能包含凭据，请从受控配置获取。读取日期时间字段时需要驱动能返回相应的时间类型。
 func (op *Mysql数据库操作类) Connect(datasourceName string) error {
-	var err error
-	op.db, err = sqlx.Connect("mysql", datasourceName)
+	if op.tx != nil {
+		return errors.New("事务期间不能重新连接")
+	}
+	db, err := sqlx.Connect("mysql", datasourceName)
 	if err != nil {
 		return err
 	}
 
 	//分析datasourceName的数据获取数据库的名称 gotest
 	//获取第一个/的位置
-	op.dbName = text.StrCut(datasourceName, "/$?")
+	if op.db != nil {
+		_ = op.db.Close()
+	}
+	op.db = db
+	cfg, err := driver.ParseDSN(datasourceName)
+	if err == nil {
+		op.dbName = cfg.DBName
+	}
 
 	return nil
 }
@@ -142,7 +153,7 @@ func LIMIT(Page interface{}, PerPage interface{}) string {
 	page, _ := strconv.ParseInt(fmt.Sprintf("%v", Page), 10, 64)
 	perPage, _ := strconv.ParseInt(fmt.Sprintf("%v", PerPage), 10, 64)
 
-	return fmt.Sprintf(" LIMIT %d,%d", (page-1)*perPage, PerPage)
+	return fmt.Sprintf(" LIMIT %d,%d", (page-1)*perPage, perPage)
 }
 
 // OrderBY 以列名和方向交替排列的参数生成带前导空格的 ORDER BY 片段。仅使用经允许的列名与排序方向。
@@ -159,353 +170,212 @@ func OrderBY(参数 ...interface{}) string {
 
 }
 
+// bind 为命名参数和位置参数选择同一个执行目标。活动事务存在期间不能转回连接池。
+func (op *Mysql数据库操作类) bind(query string, args any) (sqlx.Ext, string, []any, error) {
+	if op == nil || op.db == nil {
+		return nil, "", nil, errors.New("数据库未连接")
+	}
+	var db sqlx.Ext = op.db
+	if op.tx != nil {
+		db = op.tx
+	}
+	if named, ok := args.(map[string]any); ok {
+		sqlText, values, err := db.BindNamed(query, named)
+		return db, sqlText, values, err
+	}
+	values, ok := args.([]any)
+	if !ok {
+		return nil, "", nil, errors.New("期望命名参数映射或位置参数切片")
+	}
+	return db, query, values, nil
+}
+
+// rows 绑定参数并发起查询。调用者负责关闭结果集。
+func (op *Mysql数据库操作类) rows(query string, args any) (*sql.Rows, error) {
+	db, statement, values, err := op.bind(query, args)
+	if err != nil {
+		return nil, err
+	}
+	return db.Query(statement, values...)
+}
+
 // QueryRaw 执行使用问号占位符的查询，按参数顺序绑定值，返回以列名为键的行切片。
 //
-// 常见数值和布尔列返回 Go 值。未识别的列类型会输出提示并尝试按字符串读取，部分 NULL 值可能导致扫描错误。
+// 数值、布尔和二进制列返回 Go 值。日期时间按 RFC3339Nano 输出，空日期为 nil。
+// 未识别的列按字符串读取。不能赋给相应类型的 NULL 会返回扫描错误。
 func (op *Mysql数据库操作类) QueryRaw(queryStr string, args []interface{}) ([]map[string]interface{}, error) {
-	stmt, err := op.db.Prepare(queryStr)
+	rows, err := op.rows(queryStr, args)
 	if err != nil {
 		return nil, err
 	}
-	defer stmt.Close()
-	rows, err := stmt.Query(args...)
-	if err != nil {
-		return nil, err
-	}
+	return scanRows(rows, false)
+}
 
-	columns, err := rows.Columns()
+// Query 执行带命名参数的查询。文本列返回字符串，数值、布尔和二进制列按原约定返回独立指针。
+// DATE 输出年月日，其他日期时间按 RFC3339Nano 输出。需要直接取得数值时可使用 [Mysql数据库操作类.QueryRaw]。
+func (op *Mysql数据库操作类) Query(queryStr string, args map[string]interface{}) ([]map[string]interface{}, error) {
+	rows, err := op.rows(queryStr, args)
 	if err != nil {
 		return nil, err
 	}
+	return scanRows(rows, true)
+}
 
-	columnTypes, err := rows.ColumnTypes()
+// scanRows 按列类型选择扫描目标，分别保留命名和位置参数查询的返回类型。
+// 命名查询向调用方交付的指针不能在读取下一行时复用。
+func scanRows(rows *sql.Rows, named bool) ([]map[string]any, error) {
+	defer rows.Close()
+	columns, err := rows.ColumnTypes()
 	if err != nil {
 		return nil, err
 	}
-
-	results := make([]map[string]interface{}, 0)
-	values := make([]interface{}, len(columns))
-	for i, columnType := range columnTypes {
-		switch columnType.DatabaseTypeName() {
-		case "INT", "BIGINT", "UNSIGNED INT", "UNSIGNED BIGINT":
-			values[i] = new(int)
-		case "FLOAT", "DOUBLE", "DECIMAL", "NUMERIC":
-			values[i] = new(float64)
-		case "DATE", "DATETIME", "TIMESTAMP":
-			values[i] = new(sql.NullTime)
-		case "TEXT", "VARCHAR":
-			values[i] = new(string)
-		case "BIT":
-			values[i] = new(bool)
-		case "BLOB":
-			values[i] = &[]byte{}
-		default:
-			//打印未能处理的数据类型
-			fmt.Println(errors.New("Query 未能正确处理的数据类型: " + columnType.DatabaseTypeName()))
-			values[i] = new(string)
-		}
-	}
+	result := make([]map[string]any, 0)
+	cells := make([]any, len(columns))
 	for rows.Next() {
-		err := rows.Scan(values...)
-		if err != nil {
+		for i, c := range columns {
+			if !named && cells[i] != nil {
+				continue
+			}
+			switch c.DatabaseTypeName() {
+			case "INT", "BIGINT", "UNSIGNED INT", "UNSIGNED BIGINT":
+				cells[i] = new(int)
+			case "FLOAT", "DOUBLE", "DECIMAL", "NUMERIC":
+				cells[i] = new(float64)
+			case "DATE", "DATETIME", "TIMESTAMP":
+				if named {
+					cells[i] = new(time.Time)
+				} else {
+					cells[i] = new(sql.NullTime)
+				}
+			case "BIT":
+				cells[i] = new(bool)
+			case "BLOB":
+				cells[i] = new([]byte)
+			default:
+				cells[i] = new(string)
+			}
+		}
+		if err = rows.Scan(cells...); err != nil {
 			return nil, err
 		}
-
-		result := make(map[string]interface{})
-		for i, value := range values {
-			switch v := value.(type) {
-			case int, float64, bool, []byte:
-				result[columns[i]] = v
-			case string:
-				result[columns[i]] = v
-			case time.Time:
-				if columnTypes[i].DatabaseTypeName() == "DATE" {
-					result[columns[i]] = v.Format("2006-01-02")
-				} else {
-					result[columns[i]] = v.Format(time.RFC3339Nano)
-				}
-			case sql.NullTime:
-				if v.Valid {
-					result[columns[i]] = v.Time.Format(time.RFC3339Nano)
-				} else {
-					result[columns[i]] = nil
-				}
-			case *int:
-				if v != nil {
-					result[columns[i]] = *v
-				} else {
-					result[columns[i]] = nil
-				}
-			case *float64:
-				if v != nil {
-					result[columns[i]] = *v
-				} else {
-					result[columns[i]] = nil
-				}
-			case *bool:
-				if v != nil {
-					result[columns[i]] = *v
-				} else {
-					result[columns[i]] = nil
-				}
-			case *[]byte:
-				if v != nil {
-					result[columns[i]] = *v
-				} else {
-					result[columns[i]] = nil
-				}
+		row := make(map[string]any, len(columns))
+		for i, dest := range cells {
+			col := columns[i]
+			var value any
+			switch v := dest.(type) {
 			case *string:
-				if v != nil {
-					result[columns[i]] = *v
-				} else {
-					result[columns[i]] = nil
-				}
+				value = *v
 			case *time.Time:
-				if v != nil {
-					if columnTypes[i].DatabaseTypeName() == "DATE" {
-						result[columns[i]] = v.Format("2006-01-02")
-					} else {
-						result[columns[i]] = v.Format(time.RFC3339Nano)
-					}
+				if col.DatabaseTypeName() == "DATE" {
+					value = v.Format("2006-01-02")
 				} else {
-					result[columns[i]] = nil
+					value = v.Format(time.RFC3339Nano)
 				}
 			case *sql.NullTime:
-				if v != nil {
-					if v.Valid {
-						result[columns[i]] = v.Time.Format(time.RFC3339Nano)
-					} else {
-						result[columns[i]] = nil
-					}
+				if v.Valid {
+					value = v.Time.Format(time.RFC3339Nano)
+				}
+			default:
+				if named {
+					value = dest
 				} else {
-					result[columns[i]] = nil
+					value = reflect.ValueOf(dest).Elem().Interface()
 				}
 			}
+			row[col.Name()] = value
 		}
-
-		results = append(results, result)
+		result = append(result, row)
 	}
-
-	if rows.Err() != nil {
-		return nil, rows.Err()
+	if err = rows.Err(); err != nil {
+		return nil, err
 	}
-
-	return results, nil
+	return result, nil
 }
 
-// Query 执行带命名参数的查询，按列名返回每行数据。绑定参数或扫描失败时返回错误。
-//
-// 文本列返回字符串。部分数值、布尔和二进制列保留扫描指针，多行结果可能共享同一指针。需要这些列时可参阅 [Mysql数据库操作类.QueryRaw]。
-func (op *Mysql数据库操作类) Query(queryStr string, args map[string]interface{}) ([]map[string]interface{}, error) {
-	rows, err := op.db.NamedQuery(queryStr, args)
+// execute 先检查执行错误，再向驱动请求插入编号或受影响行数。
+func (op *Mysql数据库操作类) execute(query string, args any, insert bool) (int64, error) {
+	db, statement, values, err := op.bind(query, args)
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
-	defer rows.Close()
-
-	columns, err := rows.Columns()
+	res, err := db.Exec(statement, values...)
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
-
-	columnTypes, err := rows.ColumnTypes()
-	if err != nil {
-		return nil, err
+	if insert {
+		return res.LastInsertId()
 	}
-
-	results := make([]map[string]interface{}, 0)
-	values := make([]interface{}, len(columns))
-	for i, columnType := range columnTypes {
-		switch columnType.DatabaseTypeName() {
-		case "INT", "BIGINT", "UNSIGNED INT", "UNSIGNED BIGINT":
-			values[i] = new(int)
-		case "FLOAT", "DOUBLE", "DECIMAL", "NUMERIC":
-			values[i] = new(float64)
-		case "DATE", "DATETIME", "TIMESTAMP":
-			values[i] = new(time.Time)
-		case "TEXT", "VARCHAR":
-			values[i] = new(string)
-		case "BIT":
-			values[i] = new(bool)
-		case "BLOB":
-			values[i] = &[]byte{}
-		default:
-			//打印未能处理的数据类型
-			fmt.Println(errors.New("Query 未能正确处理的数据类型: " + columnType.DatabaseTypeName()))
-			values[i] = new(string)
-		}
-	}
-
-	for rows.Next() {
-		err := rows.Scan(values...)
-		if err != nil {
-			return nil, err
-		}
-
-		result := make(map[string]interface{})
-		for i, value := range values {
-			switch v := value.(type) {
-			case *int, *float64, *bool, *[]byte:
-				result[columns[i]] = v
-			case *string:
-				result[columns[i]] = *v
-			case *time.Time:
-				if columnTypes[i].DatabaseTypeName() == "DATE" {
-					result[columns[i]] = v.Format("2006-01-02")
-				} else {
-					result[columns[i]] = v.Format(time.RFC3339Nano)
-				}
-			}
-		}
-		results = append(results, result)
-	}
-
-	if rows.Err() != nil {
-		return nil, rows.Err()
-	}
-	//
-	//jsonData, err := json.Marshal(results)
-	//if err != nil {
-	//	return nil, err
-	//}
-
-	return results, nil
+	return res.RowsAffected()
 }
 
-// Insert 执行带命名参数的 INSERT，返回驱动报告的最后插入 ID。准备、执行或读取 ID 失败时返回错误。
+// Insert 执行带命名参数的 INSERT，返回驱动报告的最后插入 ID。绑定、执行或读取 ID 失败时返回错误。
 func (op *Mysql数据库操作类) Insert(queryStr string, args map[string]interface{}) (int64, error) {
-	stmt, err := op.db.PrepareNamed(queryStr)
-	if err != nil {
-		return 0, err
-	}
-	defer stmt.Close()
-
-	res, err := stmt.Exec(args)
-	if err != nil {
-		return 0, err
-	}
-
-	id, err := res.LastInsertId()
-	if err != nil {
-		return 0, err
-	}
-
-	return id, nil
+	return op.execute(queryStr, args, true)
 }
 
 // Update 执行带命名参数的更新，返回受影响的行数和错误。缺少限制条件可能更新整表。
 func (op *Mysql数据库操作类) Update(queryStr string, args map[string]interface{}) (int64, error) {
-	res, err := op.db.NamedExec(queryStr, args)
-	if err != nil {
-		return 0, err
-	}
-
-	affected, err := res.RowsAffected()
-	if err != nil {
-		return 0, err
-	}
-	return affected, nil
+	return op.execute(queryStr, args, false)
 }
 
 // Delete 执行带命名参数的删除，返回受影响的行数和错误。缺少限制条件可能删除整表。
 func (op *Mysql数据库操作类) Delete(queryStr string, args map[string]interface{}) (int64, error) {
-	res, err := op.db.NamedExec(queryStr, args)
-	if err != nil {
-		return 0, err
-	}
-
-	affected, err := res.RowsAffected()
-	if err != nil {
-		return 0, err
-	}
-	return affected, nil
+	return op.execute(queryStr, args, false)
 }
 
 // ExecRaw 依次绑定问号占位符的参数，执行语句并返回受影响的行数或错误。
 func (op *Mysql数据库操作类) ExecRaw(queryStr string, args []interface{}) (int64, error) {
-	stmt, err := op.db.Prepare(queryStr)
-	if err != nil {
-		return 0, err
-	}
-	defer stmt.Close()
-	res, err := stmt.Exec(args...)
-
-	affected, err := res.RowsAffected()
-	if err != nil {
-		return 0, err
-	}
-	return affected, nil
+	return op.execute(queryStr, args, false)
 }
 
 // Count 对带命名参数的计数语句读取单列 int64 结果。语句必须含 COUNT(，不区分大小写。无行时返回 0，多行时取最后一行。
 func (op *Mysql数据库操作类) Count(queryStr string, args map[string]interface{}) (int64, error) {
-	// 检查查询语句中是否有 COUNT 函数
-	if !strings.Contains(strings.ToUpper(queryStr), "COUNT(") {
-		return 0, errors.New("你的查询语句缺少 COUNT 函数")
-	}
-	rows, err := op.db.NamedQuery(queryStr, args)
-	if err != nil {
-		return 0, err
-	}
-	defer rows.Close()
-
-	count := int64(0)
-	for rows.Next() {
-		err := rows.Scan(&count)
-		if err != nil {
-			return 0, err
-		}
-	}
-
-	if rows.Err() != nil {
-		return 0, rows.Err()
-	}
-
-	return count, nil
+	return op.countRows(queryStr, args)
 }
 
 // CountRaw 对问号占位符的计数语句按顺序绑定参数，读取最后一行的单列计数。语句不含 COUNT( 时返回错误。
 func (op *Mysql数据库操作类) CountRaw(queryStr string, args []interface{}) (int64, error) {
-	// 检查查询语句中是否有 COUNT 函数
-	if !strings.Contains(strings.ToUpper(queryStr), "COUNT(") {
+	return op.countRows(queryStr, args)
+}
+
+// countRows 复用两种占位符的计数语义，不返回中途读取失败的部分结果。
+func (op *Mysql数据库操作类) countRows(query string, args any) (int64, error) {
+	if !strings.Contains(strings.ToUpper(query), "COUNT(") {
 		return 0, errors.New("你的查询语句缺少 COUNT 函数")
 	}
-	stmt, err := op.db.Prepare(queryStr)
-	if err != nil {
-		return 0, err
-	}
-	defer stmt.Close()
-	rows, err := stmt.Query(args...)
+	rows, err := op.rows(query, args)
 	if err != nil {
 		return 0, err
 	}
 	defer rows.Close()
-
-	count := int64(0)
+	var count int64
 	for rows.Next() {
-		err := rows.Scan(&count)
-		if err != nil {
+		if err = rows.Scan(&count); err != nil {
 			return 0, err
 		}
 	}
-
-	if rows.Err() != nil {
-		return 0, rows.Err()
+	if err = rows.Err(); err != nil {
+		return 0, err
 	}
-
 	return count, nil
 }
 
-// BeginTransaction 在已连接的数据库上创建一个事务并保存其句柄。请在下一次调用前提交或回滚。
+// BeginTransaction 在已连接的数据库上创建事务。已有事务时返回错误并保留原事务。
 //
-// 普通查询、写入及构建器仍然使用连接池，不会自动加入该事务。请勿依赖此方法使这些调用具备原子性。
+// 同一实例的查询、写入、计数和查询构建器均使用该事务，直到提交或回滚。
+// 事务期间请独占此实例，避免把其他请求的写入包含在内。
 func (op *Mysql数据库操作类) BeginTransaction() error {
-	tx, err := op.db.Beginx()
-	if err != nil {
-		return err
+	if op.db == nil {
+		return errors.New("数据库未连接")
 	}
-	op.tx = tx
-	return nil
+	if op.tx != nil {
+		return errors.New("已有活动事务")
+	}
+	tx, err := op.db.Beginx()
+	if err == nil {
+		op.tx = tx
+	}
+	return err
 }
 
 // CommitTransaction 提交所保存的事务并清除句柄。没有事务或提交失败时返回错误。
@@ -513,12 +383,9 @@ func (op *Mysql数据库操作类) CommitTransaction() error {
 	if op.tx == nil {
 		return errors.New("Transaction not found")
 	}
-	err := op.tx.Commit()
+	tx := op.tx
 	op.tx = nil
-	if err != nil {
-		return err
-	}
-	return nil
+	return tx.Commit()
 }
 
 // RollbackTransaction 回滚所保存的事务并清除句柄。没有事务或回滚失败时返回错误。
@@ -526,136 +393,56 @@ func (op *Mysql数据库操作类) RollbackTransaction() error {
 	if op.tx == nil {
 		return errors.New("Transaction not found")
 	}
-	err := op.tx.Rollback()
+	tx := op.tx
 	op.tx = nil
-	if err != nil {
-		return err
-	}
-	return nil
+	return tx.Rollback()
 }
 
-// GetTableInfo 查询当前库指定表的列名、数据类型与注释，按数据库返回顺序写入有序映射。
-//
-// 表名直接拼入查询并输出，仅接受受信任的表名。查询或读取失败返回错误。
+// GetTableInfo 以参数绑定当前库名和表名，按数据库返回顺序读取列名、数据类型与注释。
 func (op *Mysql数据库操作类) GetTableInfo(table string) (*orderedmap.OrderedMap[string, map[string]interface{}], error) {
-	//获取mysql数据库的表结构和备注
-	query := fmt.Sprintf("SELECT COLUMN_NAME, DATA_TYPE, COLUMN_COMMENT FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = '%s' AND TABLE_NAME = '%s'", op.dbName, table)
-	println(query)
-	rows, err := op.db.Query(query)
+	rows, err := op.rows("SELECT COLUMN_NAME, DATA_TYPE, COLUMN_COMMENT FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?", []any{op.dbName, table})
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-
-	columns := orderedmap.NewOrderedMap[string, map[string]interface{}]()
+	columns := orderedmap.NewOrderedMap[string, map[string]any]()
 	for rows.Next() {
 		var column, dataType, comment string
-		err := rows.Scan(&column, &dataType, &comment)
-		if err != nil {
+		if err = rows.Scan(&column, &dataType, &comment); err != nil {
 			return nil, err
 		}
-		columns.Set(column, map[string]interface{}{
-			"dataType": dataType,
-			"comment":  comment,
-		})
+		columns.Set(column, map[string]any{"dataType": dataType, "comment": comment})
 	}
-	return columns, nil
+	return columns, rows.Err()
 }
 
-// GetAllTableName 查询当前数据库的表名列表。顺序由数据库决定，查询或扫描失败时返回错误。
+// GetAllTableName 查询当前数据库的表名列表。顺序由数据库决定。
 func (op *Mysql数据库操作类) GetAllTableName() ([]string, error) {
-	// 获取mysql数据库中的所有表名称 返回 tableName
-	query := fmt.Sprintf("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = '%s'", op.dbName)
-	println(query)
-	rows, err := op.db.Query(query)
+	rows, err := op.rows("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = ?", []any{op.dbName})
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-
 	tables := make([]string, 0)
 	for rows.Next() {
-		var TABLE_NAME string
-		err := rows.Scan(&TABLE_NAME)
-		if err != nil {
+		var name string
+		if err = rows.Scan(&name); err != nil {
 			return nil, err
 		}
-		tables = append(tables, TABLE_NAME)
+		tables = append(tables, name)
 	}
-	return tables, nil
+	return tables, rows.Err()
 }
 
-// queryAndReturnJSON 执行可信的查询语句并将各行按列名编码为 JSON 数组。扫描或编码错误直接返回。
+// queryAndReturnJSON 将完整查询结果按命名查询的列类型规则编码为 JSON。
 func queryAndReturnJSON(db *sql.DB, query string) ([]byte, error) {
 	rows, err := db.Query(query)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	columns, err := rows.Columns()
+	result, err := scanRows(rows, true)
 	if err != nil {
 		return nil, err
 	}
-
-	columnTypes, err := rows.ColumnTypes()
-	if err != nil {
-		return nil, err
-	}
-
-	results := make([]map[string]interface{}, 0)
-	values := make([]interface{}, len(columns))
-	for i, columnType := range columnTypes {
-		switch columnType.DatabaseTypeName() {
-		case "INT", "BIGINT":
-			values[i] = new(int)
-		case "FLOAT", "DOUBLE", "DECIMAL", "NUMERIC":
-			values[i] = new(float64)
-		case "DATE", "DATETIME":
-			values[i] = new(time.Time)
-		case "TEXT", "VARCHAR":
-			values[i] = new(string)
-		case "BIT":
-			values[i] = new(bool)
-		case "BLOB":
-			values[i] = &[]byte{}
-		default:
-			values[i] = new(string)
-		}
-	}
-
-	for rows.Next() {
-		err := rows.Scan(values...)
-		if err != nil {
-			return nil, err
-		}
-
-		result := make(map[string]interface{})
-		for i, value := range values {
-			switch v := value.(type) {
-			case *int, *float64, *bool, *[]byte:
-				result[columns[i]] = v
-			case *string:
-				result[columns[i]] = *v
-			case *time.Time:
-				if columnTypes[i].DatabaseTypeName() == "DATE" {
-					result[columns[i]] = v.Format("2006-01-02")
-				} else {
-					result[columns[i]] = v.Format(time.RFC3339Nano)
-				}
-			}
-		}
-		results = append(results, result)
-	}
-
-	if rows.Err() != nil {
-		return nil, rows.Err()
-	}
-
-	jsonData, err := json.Marshal(results)
-	if err != nil {
-		return nil, err
-	}
-
-	return jsonData, nil
+	return json.Marshal(result)
 }

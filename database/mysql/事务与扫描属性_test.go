@@ -1,0 +1,183 @@
+package mysql
+
+import (
+	"fmt"
+	"reflect"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+// Test扫描独立属性 同一类型的每行数据必须独立，命名与位置参数查询在解引用后等价。
+func Test扫描独立属性(t *testing.T) {
+	db := testDB(t)
+	if _, err := db.db.Exec("CREATE TABLE cells (n INT, x DOUBLE, ok BIT, b BLOB, name TEXT)"); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 64; i++ {
+		if _, err := db.db.Exec("INSERT INTO cells VALUES(?,?,?,?,?)", i, float64(i)/4, i%2, []byte{byte(i), 1}, fmt.Sprint(i)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	raw, err := db.QueryRaw("SELECT * FROM cells WHERE n>=? ORDER BY n", []any{0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	named, err := db.E查询("SELECT * FROM cells WHERE n>=:min ORDER BY n", H{"min": 0})
+	if err != nil || len(named) != 64 || len(raw) != 64 {
+		t.Fatalf("行数 %d/%d，错误 %v", len(named), len(raw), err)
+	}
+	for i, row := range named {
+		want := H{"n": i, "x": float64(i) / 4, "ok": i%2 == 1, "b": []byte{byte(i), 1}, "name": fmt.Sprint(i)}
+		for key, expected := range want {
+			v := reflect.ValueOf(row[key])
+			if key != "name" {
+				if v.Kind() != reflect.Pointer || v.IsNil() {
+					t.Fatalf("行 %d 列 %s 类型 %T", i, key, row[key])
+				}
+				v = v.Elem()
+			}
+			if !reflect.DeepEqual(v.Interface(), expected) || !reflect.DeepEqual(raw[i][key], expected) {
+				t.Fatalf("行 %d 列 %s，命名 %v，位置 %v，期望 %v", i, key, v, raw[i][key], expected)
+			}
+		}
+	}
+	*named[0]["n"].(*int) = 1000
+	(*named[0]["b"].(*[]byte))[0] = 255
+	if *named[1]["n"].(*int) != 1 || (*named[1]["b"].(*[]byte))[0] != 1 {
+		t.Fatal("修改一行影响了其他行")
+	}
+}
+
+// Test执行错误属性 约束失败、空写入和缺少绑定的语句均不能产生额外记录。
+func Test执行错误属性(t *testing.T) {
+	db := testDB(t)
+	qb := NewMySQL查询构建器(db).From("items")
+	for _, name := range []string{"茶", "梨", "甲乙"} {
+		if name != "茶" {
+			if _, err := qb.Insert(H{"name": name}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := db.ExecRaw("INSERT INTO items (name) VALUES (?)", []any{name}); err == nil {
+			t.Fatal("应返回唯一性错误")
+		}
+		if n, err := db.Count("SELECT COUNT(*) FROM items WHERE name=:name", H{"name": name}); err != nil || n != 1 {
+			t.Fatal(n, err)
+		}
+	}
+	if _, err := qb.Insert(nil); err == nil {
+		t.Fatal("接受空插入")
+	}
+	if _, err := db.E更新("UPDATE items SET qty=:unknown", nil); err == nil {
+		t.Fatal("接受缺失参数")
+	}
+}
+
+// Test事务路径属性 连接池限制为一个连接。命名、位置、中文命令和构建器在事务内观察到同一状态，提交或回滚后与模型一致。
+func Test事务路径属性(t *testing.T) {
+	db := testDB(t)
+	if NewMysql数据库操作类().BeginTransaction() == nil {
+		t.Fatal("未连接时接受事务")
+	}
+	qb := NewMySQL查询构建器(db)
+	expected := map[string]int{"茶": 2}
+	for i := 0; i < 36; i++ {
+		name := fmt.Sprintf("项%d", i)
+		if err := db.E开始事务(); err != nil {
+			t.Fatal(err)
+		}
+		if db.BeginTransaction() == nil || db.Connect("not-a-dsn") == nil {
+			t.Fatal("事务被新事务或连接覆盖")
+		}
+		if i%2 == 0 {
+			if _, err := db.E插入("INSERT INTO items (name,qty) VALUES (:name,:qty)", H{"name": name, "qty": i}); err != nil {
+				t.Fatal(err)
+			}
+		} else if _, err := qb.From("items").Insert(H{"name": name, "qty": i}); err != nil {
+			t.Fatal(err)
+		}
+		if n, err := qb.From("items").Where("name", "=", name).Update(H{"qty": i + 1}); n != 1 || err != nil {
+			t.Fatal(n, err)
+		}
+		rows, err := db.Query("SELECT qty FROM items WHERE name=:name", H{"name": name})
+		if err != nil || len(rows) != 1 || *rows[0]["qty"].(*int) != i+1 {
+			t.Fatal(i, rows, err)
+		}
+		if n, err := db.ExecRaw("UPDATE items SET qty=qty+1 WHERE name=?", []any{name}); err != nil || n != 1 {
+			t.Fatal(n, err)
+		}
+		if n, err := db.E更新("UPDATE items SET qty=qty+1 WHERE name=:name", H{"name": name}); err != nil || n != 1 {
+			t.Fatal(n, err)
+		}
+		if item, err := qb.First(); err != nil || item["qty"] != i+3 {
+			t.Fatal(item, err)
+		}
+		if n, err := qb.From("items").Count(); err != nil || int(n) != len(expected)+1 {
+			t.Fatal(n, err)
+		}
+		if _, err := db.GetAllTableName(); err != nil {
+			t.Fatal(err)
+		}
+		if info, err := db.GetTableInfo("items"); err != nil || info.Len() != 1 {
+			t.Fatal("元数据未通过事务查询", err)
+		}
+		if i%3 == 0 {
+			if i%2 == 0 {
+				_, err = db.E删除("DELETE FROM items WHERE name=:name", H{"name": name})
+			} else {
+				_, err = qb.From("items").Where("name", "=", name).Delete()
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		if i%4 <= 1 {
+			if err := db.E提交事务(); err != nil {
+				t.Fatal(err)
+			}
+			if i%3 != 0 {
+				expected[name] = i + 3
+			}
+		} else if err := db.E回滚事务(); err != nil {
+			t.Fatal(err)
+		}
+		if db.tx != nil || db.CommitTransaction() == nil || db.RollbackTransaction() == nil {
+			t.Fatal("结束后仍有事务")
+		}
+		all, err := db.QueryRaw("SELECT name,qty FROM items", nil)
+		if err != nil || len(all) != len(expected) {
+			t.Fatal(i, len(all), len(expected), err)
+		}
+		for _, row := range all {
+			key := row["name"].(string)
+			if qty, ok := expected[key]; !ok || qty != row["qty"] {
+				t.Fatal(i, row, expected)
+			}
+		}
+	}
+}
+
+// Test分页与条件绑定属性 数字字符串与整数等价，查询参数按 AND 组、OR 组排列，分页不影响计数。
+func Test分页与条件绑定属性(t *testing.T) {
+	db := testDB(t)
+	for page := 1; page <= 20; page++ {
+		for n := 1; n <= 20; n++ {
+			expected := fmt.Sprintf(" LIMIT %d,%d", (page-1)*n, n)
+			if LIMIT(strconv.Itoa(page), strconv.Itoa(n)) != expected || LIMIT(page, n) != expected {
+				t.Fatal(page, n)
+			}
+			q := NewMySQL查询构建器(db).From("items").OrWhere("name", "=", "茶").Where("qty", ">", 1).Paginate(int64(n), int64(page))
+			before, args := q.ToSQL()
+			if !strings.HasSuffix(before, expected) || !reflect.DeepEqual(args, []any{1, "茶"}) {
+				t.Fatal(before, args)
+			}
+			args[0] = 0
+			count, err := q.Count()
+			after, fresh := q.ToSQL()
+			if count != 1 || err != nil || after != before || fresh[0] != 1 {
+				t.Fatal(count, err, after, fresh)
+			}
+		}
+	}
+}
