@@ -15,7 +15,7 @@ func (e *eucKR) String() string {
 // Feed 检查下一个字节是否符合 euc-kr 的编码序列并更新状态，返回 false 时应排除此候选。
 func (e *eucKR) Feed(x byte) bool {
 	if e.byte == 0 {
-		if x >= 0x00 && x <= 0x7F {
+		if x <= 0x7F {
 			return true
 		}
 		if x >= 0xA1 && x <= 0xFE {

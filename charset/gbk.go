@@ -15,7 +15,7 @@ func (g *gbk) String() string {
 // Feed 检查下一个字节是否符合 gbk 的编码序列并更新状态，返回 false 时应排除此候选。
 func (g *gbk) Feed(x byte) (ans bool) {
 	if g.byte == 0 {
-		if x >= 0x00 && x <= 0x7F {
+		if x <= 0x7F {
 			return true
 		}
 		if x >= 0x81 && x <= 0xFE {
@@ -50,7 +50,7 @@ func (g *gb18030) String() string {
 func (g *gb18030) Feed(x byte) bool {
 	switch g.byte {
 	case 0:
-		if x >= 0x00 && x <= 0x7F {
+		if x <= 0x7F {
 			return true
 		}
 		if x >= 0x81 && x <= 0xFE {

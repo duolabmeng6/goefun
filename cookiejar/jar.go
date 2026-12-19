@@ -258,11 +258,7 @@ func canonicalHost(host string) (string, error) {
 			return "", err
 		}
 	}
-	if strings.HasSuffix(host, ".") {
-		// Strip trailing dot from fully qualified domain names.
-		host = host[:len(host)-1]
-	}
-	return toASCII(host)
+	return toASCII(strings.TrimSuffix(host, "."))
 }
 
 // hasPort 根据冒号和 IPv6 方括号判断主机字符串是否带端口。

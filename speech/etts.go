@@ -3,11 +3,11 @@ package speech
 
 import (
 	"os"
+	"strings"
 
 	"github.com/hajimehoshi/go-mp3"
 	"github.com/longbai/edgetts"
 
-	gofile "github.com/duolabmeng6/goefun/v3/file"
 	"github.com/duolabmeng6/goefun/v3/identifier"
 )
 
@@ -55,12 +55,9 @@ func NewETTS(E存放目录 string) *ETTS {
 	if E存放目录 == "" {
 		e.E存放目录 = "./tmp"
 	}
-	if gofile.E文件是否存在(e.E存放目录) == false {
-		gofile.E创建目录(e.E存放目录)
-	}
-	//检查最后一个字符是否为/
-	if e.E存放目录[len(e.E存放目录)-1:] != "/" {
-		e.E存放目录 = e.E存放目录 + "/"
+	_ = os.Mkdir(e.E存放目录, os.ModePerm)
+	if !strings.HasSuffix(e.E存放目录, "/") {
+		e.E存放目录 += "/"
 	}
 
 	return e
@@ -107,7 +104,5 @@ func E取MP3时间(文件路径 string) (int, error) {
 
 	length := decoder.Length()
 	duration := float64(length) / float64(decoder.SampleRate()*4) // 4 = 2 channels * 2 bytes per sample
-	//转换为毫秒
-	durationInt := int(duration * 1000)
-	return durationInt, nil
+	return int(duration * 1000), nil
 }
