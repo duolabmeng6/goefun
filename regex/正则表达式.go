@@ -28,7 +28,8 @@ func (this *E正则表达式) E创建(正则表达式文本 string, 被搜索的
 	this.正则表达式文本 = 正则表达式文本
 	this.被搜索的文本 = 被搜索的文本
 
-	this.r = regexp.MustCompile(正则表达式文本) //` `表示使用原生字符串
+	this.r = nil
+	this.r = regexp.MustCompile(正则表达式文本)
 	this.res = this.r.FindAllStringSubmatch(被搜索的文本, -1)
 	this.Count = len(this.res)
 	if this.Count == 0 {
@@ -75,8 +76,12 @@ func (this *E正则表达式) GetResult() [][]string {
 }
 
 // E替换 在原始搜索文本中替换全部匹配并返回新文本。替换串可用 $1 等引用捕获组，不改变已有匹配结果。
+//
+// 零值按空表达式和空文本处理。若 [E正则表达式.E创建] 因语法错误触发 panic，请重新创建成功后再替换，否则仍会 panic。
 func (this *E正则表达式) E替换(用作替换的文本 string) string {
-	r, _ := regexp.Compile(this.正则表达式文本)
-	str := r.ReplaceAllString(this.被搜索的文本, 用作替换的文本)
-	return str
+	r := this.r
+	if r == nil {
+		r, _ = regexp.Compile(this.正则表达式文本)
+	}
+	return r.ReplaceAllString(this.被搜索的文本, 用作替换的文本)
 }
