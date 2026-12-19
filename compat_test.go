@@ -1,4 +1,4 @@
-package ecore_test
+package goefun_test
 
 import (
 	"testing"

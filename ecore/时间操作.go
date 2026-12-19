@@ -1,333 +1,208 @@
 package ecore
 
 import (
-    "fmt"
-    "github.com/gogf/gf/v2/os/gtime"
-    "time"
+	"fmt"
+	"github.com/gogf/gf/v2/os/gtime"
+	"time"
 )
 
-//A simple extension for Time based on PHP's Carbon library. https://github.com/uniplaces/carbon
+// 日期操作的设计参考 https://github.com/uniplaces/carbon 。
 
-//到时间
-//增减时间
-//取时间间隔
-//取某月天数
-//时间到文本
-//取时间部分
-//取年份-
-//取月份-
-//取日-
-//取星期几
-//取小时
-//取分钟
-//取秒
-//指定时间
-//取现行时间
-//置现行时间
-//取日期
-//取时间
-
-// E日期时间型 日期时间类型，提供日期时间的相关操作
+// E日期时间型 保存日期和时间。调用各方法前须确保 Time 字段非 nil。
 type E日期时间型 struct {
-    Time *gtime.Time
+	Time *gtime.Time
 }
 
-// New日期时间型 创建一个新的日期时间对象，初始值为当前时间
-//
-// 返回值：
-//   *E日期时间型 - 日期时间对象指针
+// New日期时间型 创建记录当前本地时间的日期对象。
 func New日期时间型() *E日期时间型 {
-    return &E日期时间型{Time: gtime.Now()}
+	return &E日期时间型{Time: gtime.Now()}
 }
 
-// E取星期几 获取当前日期是星期几（1-7，1表示星期一）
-//
-// 返回值：
-//   int64 - 星期几
+// E取星期几 返回 ISO 星期序号，星期一为 1，星期日为 7。
 func (this *E日期时间型) E取星期几() int64 {
-    return E到整数(this.Time.Format("N"))
+	return E到整数(this.Time.Format("N"))
 }
 
-// E取月天数 获取当前月份的天数
-//
-// 返回值：
-//   int64 - 月份天数
+// E取月天数 返回当前对象所在月份的天数，考虑闰年。
 func (this *E日期时间型) E取月天数() int64 {
-    return E到整数(this.Time.Format("t"))
+	return E到整数(this.Time.Format("t"))
 }
 
-// E取年份 获取年份
-//
-// 返回值：
-//   int64 - 年份
+// E取年份 返回公历年份。
 func (this *E日期时间型) E取年份() int64 {
-    return E到整数(this.Time.Format("Y"))
+	return E到整数(this.Time.Format("Y"))
 }
 
-// E取月份 获取月份（1-12）
-//
-// 返回值：
-//   int64 - 月份
+// E取月份 返回月份序号，范围为 1 到 12。
 func (this *E日期时间型) E取月份() int64 {
-    return E到整数(this.Time.Format("m"))
+	return E到整数(this.Time.Format("m"))
 }
 
-// E取日 获取日期（1-31）
-//
-// 返回值：
-//   int64 - 日期
+// E取日 返回月份中的日期，从 1 开始。
 func (this *E日期时间型) E取日() int64 {
-    return E到整数(this.Time.Format("d"))
+	return E到整数(this.Time.Format("d"))
 }
 
-// E取小时 获取小时（0-23）
-//
-// 返回值：
-//   int64 - 小时
+// E取小时 按 24 小时制返回小时数，范围为 0 到 23。
 func (this *E日期时间型) E取小时() int64 {
-    return E到整数(this.Time.Format("H"))
+	return E到整数(this.Time.Format("H"))
 }
 
-// E取分钟 获取分钟（0-59）
-//
-// 返回值：
-//   int64 - 分钟
+// E取分钟 返回当前小时内的分钟数，范围为 0 到 59。
 func (this *E日期时间型) E取分钟() int64 {
-    return E到整数(this.Time.Format("i"))
+	return E到整数(this.Time.Format("i"))
 }
 
-// E取秒 获取秒（0-59）
-//
-// 返回值：
-//   int64 - 秒
+// E取秒 返回当前分钟内的秒数，范围为 0 到 59。
 func (this *E日期时间型) E取秒() int64 {
-    return E到整数(this.Time.Format("s"))
+	return E到整数(this.Time.Format("s"))
 }
 
-// E取毫秒 获取毫秒
-//
-// 返回值：
-//   int64 - 毫秒
+// E取毫秒 返回当前秒内的毫秒数，范围为 0 到 999。
 func (this *E日期时间型) E取毫秒() int64 {
-    return E到整数(this.Time.Millisecond())
+	return E到整数(this.Time.Millisecond())
 }
 
-// E取微秒 获取微秒
-//
-// 返回值：
-//   int64 - 微秒
+// E取微秒 返回当前秒内的微秒数，范围为 0 到 999999。
 func (this *E日期时间型) E取微秒() int64 {
-    return E到整数(this.Time.Microsecond())
+	return E到整数(this.Time.Microsecond())
 }
 
-// E取纳秒 获取纳秒
-//
-// 返回值：
-//   int64 - 纳秒
+// E取纳秒 返回当前秒内的纳秒数，范围为 0 到 999999999。
 func (this *E日期时间型) E取纳秒() int64 {
-    return E到整数(this.Time.Nanosecond())
+	return E到整数(this.Time.Nanosecond())
 }
 
-// E取时间戳 获取Unix时间戳（秒）
-//
-// 返回值：
-//   int64 - Unix时间戳
+// E取时间戳 返回从 Unix 纪元起算的秒数。
 func (this *E日期时间型) E取时间戳() int64 {
-    return this.Time.Timestamp()
+	return this.Time.Timestamp()
 }
 
-// E取时间戳毫秒 获取Unix时间戳（毫秒）
-//
-// 返回值：
-//   int64 - Unix时间戳（毫秒）
+// E取时间戳毫秒 返回从 Unix 纪元起算的毫秒数。
 func (this *E日期时间型) E取时间戳毫秒() int64 {
-    return this.Time.TimestampMilli()
+	return this.Time.TimestampMilli()
 }
 
-// E取时间戳微秒 获取Unix时间戳（微秒）
-//
-// 返回值：
-//   int64 - Unix时间戳（微秒）
+// E取时间戳微秒 返回从 Unix 纪元起算的微秒数。
 func (this *E日期时间型) E取时间戳微秒() int64 {
-    return this.Time.TimestampMicro()
+	return this.Time.TimestampMicro()
 }
 
-// E取时间戳纳秒 获取Unix时间戳（纳秒）
-//
-// 返回值：
-//   int64 - Unix时间戳（纳秒）
+// E取时间戳纳秒 返回从 Unix 纪元起算的纳秒数，日期须在 int64 可表示的范围内。
 func (this *E日期时间型) E取时间戳纳秒() int64 {
-    return this.Time.TimestampNano()
+	return this.Time.TimestampNano()
 }
 
-// E时间到文本 将日期时间转换为文本格式
-//
-// 参数：
-//   format string - 格式化字符串，默认为"Y-m-d H:i:s"
-//
-// 返回值：
-//   string - 格式化后的时间文本
+// E时间到文本 使用 GoFrame 日期格式生成文本。空格式等同于 Y-m-d H:i:s，其中 i 表示分钟。
 func (this *E日期时间型) E时间到文本(format string) string {
-    if format == "" {
-        format = "Y-m-d H:i:s"
-    }
-    return this.Time.Format(format)
+	if format == "" {
+		format = "Y-m-d H:i:s"
+	}
+	return this.Time.Format(format)
 }
 
-// E增减日期 增加或减少日期
-//
-// 参数：
-//   年 int - 要增加的年数（可为负数）
-//   月 int - 要增加的月数（可为负数）
-//   日 int - 要增加的天数（可为负数）
-//
-// 返回值：
-//   *E日期时间型 - 日期时间对象本身，支持链式调用
+// E增减日期 在接收者上增减指定的年、月和日并返回接收者。负值表示往前推移，跨月会按日历归一化。
 func (this *E日期时间型) E增减日期(年 int, 月 int, 日 int) *E日期时间型 {
-    this.Time = this.Time.AddDate(年, 月, 日)
-    return this
+	this.Time = this.Time.AddDate(年, 月, 日)
+	return this
 }
 
-// E增减时间 增加或减少时间
+// E增减时间 接收时、分、秒的增量并返回接收者。
 //
-// 参数：
-//   时 int - 要增加的小时数（可为负数）
-//   分 int - 要增加的分钟数（可为负数）
-//   秒 int - 要增加的秒数（可为负数）
-//
-// 返回值：
-//   *E日期时间型 - 日期时间对象本身，支持链式调用
+// 当前实现忽略底层计算返回的新时间，因此对象的时间值保持不变。需要偏移时请显式计算目标时间。
 func (this *E日期时间型) E增减时间(时 int, 分 int, 秒 int) *E日期时间型 {
-    if 时 != 0 {
-        this.Time.AddStr(E到文本(时) + "h")
-    }
-    if 分 != 0 {
-        this.Time.AddStr(E到文本(分) + "m")
-    }
-    if 秒 != 0 {
-        this.Time.AddStr(E到文本(秒) + "s")
-    }
-    return this
+	if 时 != 0 {
+		this.Time.AddStr(E到文本(时) + "h")
+	}
+	if 分 != 0 {
+		this.Time.AddStr(E到文本(分) + "m")
+	}
+	if 秒 != 0 {
+		this.Time.AddStr(E到文本(秒) + "s")
+	}
+	return this
 }
 
-// E大于 判断当前时间是否在指定时间之后
-//
-// 参数：
-//   time *E日期时间型 - 要比较的日期时间
-//
-// 返回值：
-//   bool - 是返回true，否则返回false
+// E大于 报告接收者表示的时刻是否晚于参数，两个时间对象均须有效。
 func (this *E日期时间型) E大于(time *E日期时间型) bool {
-    return this.Time.After(time.Time)
+	return this.Time.After(time.Time)
 }
 
-// E小于 判断当前时间是否在指定时间之前
-//
-// 参数：
-//   time *E日期时间型 - 要比较的日期时间
-//
-// 返回值：
-//   bool - 是返回true，否则返回false
+// E小于 报告接收者表示的时刻是否早于参数，两个时间对象均须有效。
 func (this *E日期时间型) E小于(time *E日期时间型) bool {
-    return this.Time.Before(time.Time)
+	return this.Time.Before(time.Time)
 }
 
-// E等于 判断当前时间是否与指定时间相等
-//
-// 参数：
-//   time *E日期时间型 - 要比较的日期时间
-//
-// 返回值：
-//   bool - 相等返回true，否则返回false
+// E等于 报告两个有效日期对象是否表示同一时刻。
 func (this *E日期时间型) E等于(time *E日期时间型) bool {
-    return this.Time.Equal(time.Time)
+	return this.Time.Equal(time.Time)
 }
 
-// E到友好时间
-// 返回当前时间和调用对象时间的友好时间差异。
-// 如果调用对象的时间晚于当前时间，则返回时间差异的可读格式：
-// n分钟后，n个月后，或者很久以后。
-// 如果调用对象的时间早于当前时间，则返回时间差异的可读格式：
-// n分钟前，n个月前，或者很久以前。
-// @return  时间差异的友好可读格式
+// E到友好时间 返回相对于当前时间的中文描述。
+//
+// 按整秒、分钟、小时、天或每 30 天一个月计算。相差至少 365 天时返回“很久以前”或“很久以后”。
 func (this *E日期时间型) E到友好时间() string {
-    t := this.Time.Time
-    now := time.Now()
-    duration := now.Sub(t)
-    if duration < 0 {
-        duration = -duration
-        if duration < time.Minute {
-            return fmt.Sprintf("%d 秒后", int(duration.Seconds()))
-        } else if duration < time.Hour {
-            return fmt.Sprintf("%d 分钟后", int(duration.Minutes()))
-        } else if duration < time.Hour*24 {
-            return fmt.Sprintf("%d 小时后", int(duration.Hours()))
-        } else if duration < time.Hour*24*30 {
-            return fmt.Sprintf("%d 天后", int(duration.Hours()/24))
-        } else if duration < time.Hour*24*365 {
-            return fmt.Sprintf("%d 个月后", int(duration.Hours()/24/30))
-        } else {
-            return "很久以后"
-        }
-    } else {
-        if duration < time.Minute {
-            return fmt.Sprintf("%d 秒前", int(duration.Seconds()))
-        } else if duration < time.Hour {
-            return fmt.Sprintf("%d 分钟前", int(duration.Minutes()))
-        } else if duration < time.Hour*24 {
-            return fmt.Sprintf("%d 小时前", int(duration.Hours()))
-        } else if duration < time.Hour*24*30 {
-            return fmt.Sprintf("%d 天前", int(duration.Hours()/24))
-        } else if duration < time.Hour*24*365 {
-            return fmt.Sprintf("%d 个月前", int(duration.Hours()/24/30))
-        } else {
-            return "很久以前"
-        }
-    }
+	t := this.Time.Time
+	now := time.Now()
+	duration := now.Sub(t)
+	if duration < 0 {
+		duration = -duration
+		if duration < time.Minute {
+			return fmt.Sprintf("%d 秒后", int(duration.Seconds()))
+		} else if duration < time.Hour {
+			return fmt.Sprintf("%d 分钟后", int(duration.Minutes()))
+		} else if duration < time.Hour*24 {
+			return fmt.Sprintf("%d 小时后", int(duration.Hours()))
+		} else if duration < time.Hour*24*30 {
+			return fmt.Sprintf("%d 天后", int(duration.Hours()/24))
+		} else if duration < time.Hour*24*365 {
+			return fmt.Sprintf("%d 个月后", int(duration.Hours()/24/30))
+		} else {
+			return "很久以后"
+		}
+	} else {
+		if duration < time.Minute {
+			return fmt.Sprintf("%d 秒前", int(duration.Seconds()))
+		} else if duration < time.Hour {
+			return fmt.Sprintf("%d 分钟前", int(duration.Minutes()))
+		} else if duration < time.Hour*24 {
+			return fmt.Sprintf("%d 小时前", int(duration.Hours()))
+		} else if duration < time.Hour*24*30 {
+			return fmt.Sprintf("%d 天前", int(duration.Hours()/24))
+		} else if duration < time.Hour*24*365 {
+			return fmt.Sprintf("%d 个月前", int(duration.Hours()/24/30))
+		} else {
+			return "很久以前"
+		}
+	}
 }
 
-// E取现行时间 获取当前系统时间
-//
-// 返回值：
-//   *E日期时间型 - 当前时间的日期时间对象
+// E取现行时间 返回记录调用时刻的本地日期时间对象。
 func E取现行时间() *E日期时间型 {
-    this := new(E日期时间型)
-    this.Time = gtime.Now()
-    return this
+	this := new(E日期时间型)
+	this.Time = gtime.Now()
+	return this
 }
 
-// E到时间 将文本转换为日期时间对象
-//
-// 参数：
-//   s string - 时间文本，如"2023-01-01 12:00:00"
-//
-// 返回值：
-//   *E日期时间型 - 日期时间对象
+// E到时间 解析日期时间文本。解析失败时仍返回对象，但其 Time 字段为 nil，使用前应检查该字段。
 func E到时间(s string) *E日期时间型 {
-    this := new(E日期时间型)
-    if t, err := gtime.StrToTime(s); err == nil {
-        this.Time = t
-    }
-    return this
+	this := new(E日期时间型)
+	if t, err := gtime.StrToTime(s); err == nil {
+		this.Time = t
+	}
+	return this
 }
 
-// E到时间从时间戳 将Unix时间戳转换为日期时间对象
+// E到时间从时间戳 将时间戳转成日期对象。0 返回零值时间，其他不超过十亿的值按 Unix 秒解析。
 //
-// 参数：
-//   s int64 - Unix时间戳
-//
-// 返回值：
-//   *E日期时间型 - 日期时间对象
+// 较大的正值由 GoFrame 按位数推断精度，常用的十位秒值和十三位毫秒值均可使用。
 func E到时间从时间戳(s int64) *E日期时间型 {
-    this := new(E日期时间型)
-    this.Time = gtime.NewFromTimeStamp(s)
-    return this
+	this := new(E日期时间型)
+	this.Time = gtime.NewFromTimeStamp(s)
+	return this
 }
 
-// E取时间戳 获取当前系统的时间戳（秒）
-//
-// 返回值：
-//   int64 - Unix时间戳
+// E取时间戳 返回当前 Unix 时间戳，单位为秒。
 func E取时间戳() int64 {
-    return gtime.Now().Timestamp()
+	return gtime.Now().Timestamp()
 }

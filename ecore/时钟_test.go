@@ -5,6 +5,7 @@ import (
 	"time"
 )
 
+// TestNew时钟 验证单次回调、周期回调和节流函数在超时前完成。
 func TestNew时钟(t *testing.T) {
 	clock := New时钟()
 	once, interval, throttled := make(chan struct{}), make(chan struct{}), make(chan struct{})

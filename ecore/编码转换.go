@@ -8,20 +8,12 @@ import (
 	"golang.org/x/text/encoding/simplifiedchinese"
 )
 
-// Base64编码
-//
-// 将数据编码到Base64。
-//
-// 参数<1>的名称为“编码数据”，类型为“字节集（bin）”。要编码的字节集数据。
+// Base64编码 按标准 Base64 编码字节切片，必要时在末尾添加等号填充。
 func Base64编码(data []byte) string {
 	return gbase64.EncodeToString(data)
 }
 
-// Base64解码
-//
-// 解码Base64文本到数据。
-//
-// 参数<1>的名称为“解码内容”，类型为“文本型（text）”。要解码的文本数据。
+// Base64解码 将 Base64 文本还原为字符串。忽略解码错误，结果可能为空或不完整。
 func Base64解码(data string) string {
 	str, _ := gbase64.DecodeToString(data)
 	return str
@@ -37,32 +29,30 @@ func Base64解码(data string) string {
 //参数<1>的名称为“HTML文本”，类型为“文本型（text）”。待解码的HTML文本。
 //
 
-// URL编码
-//
-// 编码URL内容。
-//
-// 参数<1>的名称为“编码文本”，类型为“文本型（text）”。要进行URL编码的文本内容。
+// URL编码 转义单个 URL 查询参数值。空格编码为加号，原有加号编码为 %2B。
 func URL编码(str string) string {
 	return gurl.Encode(str)
 }
 
-// URL解码
-//
-// 解码URL内容。
-//
-// 参数<1>的名称为“解码文本”，类型为“文本型（text）”。要进行URL编码的文本内容。
+// URL解码 还原 URL 查询值中的百分号转义和加号，转义格式错误时返回空串。
 func URL解码(str string) string {
 	s, _ := gurl.Decode(str)
 	return s
 }
 
-// component -1: all; 1: scheme; 2: host; 4: port; 8: user; 16: pass; 32: path; 64: query; 128: fragment. See http://php.net/manual/en/function.parse-url.php.
+// URL解析 将 URL 拆分为由 component 位掩码指定的字段。解析失败时返回 nil。
+//
+// 传 -1 选择全部字段。可按位或组合 scheme 1、host 2、port 4、user 8、pass 16、path 32、query 64 和 fragment 128。
 func URL解析(str string, component int) map[string]string {
 	s, _ := gurl.ParseURL(str, component)
 	return s
 }
 
-// E文本编码转换("测试一下","gbk","utf-8")
+// E文本编码转换 按来源编码解码输入，再交给目标编码的解码器处理。
+//
+// 来源为空时尝试检测，检测结果与目标相同或不在 gbk、utf-8 中时返回原文本。未知编码可能导致 panic。
+//
+// 需要将 UTF-8 编码成 GBK 时请使用 [E编码_utf8到gbk]。
 func E文本编码转换(str interface{}, 来源编码 string, 目标编码 string) string {
 	if 来源编码 == "" {
 		来源编码 = E编码_检测(E到文本(str))
@@ -81,23 +71,29 @@ func E文本编码转换(str interface{}, 来源编码 string, 目标编码 stri
 	return E到文本(resBytes)
 }
 
+// E编码_是否为gbk 报告检测器是否把数据识别为 GBK。短文本和多种编码都有效的内容可能被误判。
 func E编码_是否为gbk(data []byte) bool {
 	return E编码_检测(data) == "gbk"
 }
+
+// E编码_是否为utf8 报告检测器是否把数据识别为 UTF-8，结果受样本内容影响。
 func E编码_是否为utf8(data []byte) bool {
 	return E编码_检测(data) == "utf-8"
 }
 
+// E编码_utf8到gbk 将 UTF-8 文本编码为存放 GBK 字节的字符串。忽略编码错误，遇到无法表示的字符时可能丢失数据。
 func E编码_utf8到gbk(str string) string {
 	gbkData, _ := simplifiedchinese.GBK.NewEncoder().Bytes([]byte(str)) //使用官方库将utf-8转换为gbk
 	return string(gbkData)
 }
 
+// E编码_gbk到utf8 把字符串中的 GBK 字节解码为 UTF-8 文本。忽略解码错误，非法序列可能变为替换字符。
 func E编码_gbk到utf8(str string) string {
 	gbkData, _ := simplifiedchinese.GBK.NewDecoder().Bytes([]byte(str))
 	return string(gbkData)
 }
 
+// E编码_检测 根据输入字节推测字符编码，返回检测器选出的名称。短样本的结果可能不准确。
 func E编码_检测(s interface{}) string {
 	return chardet.Mostlike(E到字节集(s))
 }
