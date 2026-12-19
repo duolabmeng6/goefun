@@ -43,12 +43,13 @@ def suite(names):
     for group, label, size in (
         ("core", "第四轮", 42), ("array", "数组第一轮", 40),
         ("offset", "长文定位", 18), ("replace", "中文替换", 14),
+        ("replace", "短词折叠", 19),
     ):
         frozen = (root / (label + "优化前.txt")).read_text(encoding="utf-8").splitlines()
         expected = {row.split()[0][9:] for row in frozen if row.startswith("Benchmark")}
         if len(names) == size and names == expected:
             return group
-    raise ValueError("需要完整的 42 项核心、40 项数组、18 项长文截取、14 项替换或 3 项订单用例")
+    raise ValueError("需要完整的 42 项核心、40 项数组、18 项长文截取、14 或 19 项替换或 3 项订单用例")
 
 
 def read(path):

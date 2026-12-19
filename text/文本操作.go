@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/duolabmeng6/goefun/v3/convert"
 	"github.com/duolabmeng6/goefun/v3/random"
@@ -100,13 +101,20 @@ func E子文本替换(欲被替换的文本, 欲被替换的子文本, 用作替
 		start = 进行替换的起始位置 - 1
 	}
 	part := 欲被替换的文本[start:]
-	// 正则会拒绝无效的 UTF-8 查找串，并让 U+FFFD 匹配原文中的无效字节。
-	needsRegexp := func(r rune) bool {
-		return r == unicode.ReplacementChar || unicode.SimpleFold(r) != r
-	}
+	literal := 是否区分大小写
 	// strings.Replace 即使限次也会先统计所有匹配。超过 1 MiB 的查找串仍由正则检查大小。
-	if 是否区分大小写 || (替换进行的次数 < 0 && len(欲被替换的子文本) <= 1<<20 &&
-		strings.IndexFunc(欲被替换的子文本, needsRegexp) < 0) {
+	if !literal && 替换进行的次数 < 0 && len(欲被替换的子文本) <= 1<<20 {
+		// 正则会拒绝无效的 UTF-8 查找串，并让 U+FFFD 匹配原文中的无效字节。
+		first := strings.IndexFunc(欲被替换的子文本, func(r rune) bool {
+			return r == unicode.ReplacementChar || unicode.SimpleFold(r) != r
+		})
+		// 正则能利用固定前缀跳过不匹配的文本。
+		if first == 0 && len(欲被替换的子文本) <= 32 && utf8.ValidString(欲被替换的子文本) {
+			return 折叠替换(欲被替换的文本, 欲被替换的子文本, 用作替换的子文本, start)
+		}
+		literal = first < 0
+	}
+	if literal {
 		return 欲被替换的文本[:start] + strings.Replace(part, 欲被替换的子文本, 用作替换的子文本, 替换进行的次数)
 	}
 	re, err := regexp.Compile("(?i)" + regexp.QuoteMeta(欲被替换的子文本))
@@ -122,6 +130,38 @@ func E子文本替换(欲被替换的文本, 欲被替换的子文本, 用作替
 		last = m[1]
 	}
 	result.WriteString(part[last:])
+	return result.String()
+}
+
+// 折叠替换 从字节偏移 start 开始按码点数匹配，old 须为非空的有效 UTF-8 字符串。
+func 折叠替换(s, old, next string, start int) string {
+	width := utf8.RuneCountInString(old)
+	var result strings.Builder
+	at, last, count := start, 0, 0
+	for end := start; end < len(s); {
+		_, size := utf8.DecodeRuneInString(s[end:])
+		end += size
+		count++
+		if count < width {
+			continue
+		}
+		if !strings.EqualFold(s[at:end], old) {
+			_, step := utf8.DecodeRuneInString(s[at:])
+			at += step
+			count--
+			continue
+		}
+		if last == 0 && len(next) >= end-at {
+			result.Grow(len(s))
+		}
+		result.WriteString(s[last:at])
+		result.WriteString(next)
+		last, at, count = end, end, 0
+	}
+	if last == 0 {
+		return s
+	}
+	result.WriteString(s[last:])
 	return result.String()
 }
 

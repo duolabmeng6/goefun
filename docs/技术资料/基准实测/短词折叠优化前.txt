@@ -1,0 +1,171 @@
+go: go1.27.5
+flags: -mod=readonly
+benchtime: 160ms
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark子文本替换/单条                       	 1385136	       140.3 ns/op	      48 B/op	       1 allocs/op
+Benchmark子文本替换/标点                       	  168082	      1093 ns/op	     848 B/op	      17 allocs/op
+Benchmark子文本替换/中文批量                     	     528	    636188 ns/op	  196608 B/op	       1 allocs/op
+Benchmark子文本替换/中文未命中                             	    3922	     43150 ns/op	       0 B/op	       0 allocs/op
+Benchmark子文本替换/中文限次                              	    6770	     24204 ns/op	  198115 B/op	      24 allocs/op
+Benchmark子文本替换/指定起点                              	     483	    386971 ns/op	  393216 B/op	       2 allocs/op
+Benchmark子文本替换/区分大小写                             	     444	    418576 ns/op	  196608 B/op	       1 allocs/op
+Benchmark子文本替换/大小写折叠                             	      21	   8761324 ns/op	 2213638 B/op	   16440 allocs/op
+Benchmark子文本替换/字母限次                              	   25195	      6817 ns/op	   50114 B/op	      17 allocs/op
+Benchmark子文本替换/字母未命中                             	     181	   1127615 ns/op	   50499 B/op	      16 allocs/op
+Benchmark子文本替换/宽度不同                              	  132613	      1265 ns/op	    1024 B/op	      19 allocs/op
+Benchmark子文本替换/替代字符                              	  165117	      1195 ns/op	    1024 B/op	      19 allocs/op
+Benchmark子文本替换/无效查找串                             	 1770350	       196.5 ns/op	     165 B/op	       3 allocs/op
+Benchmark子文本替换/读文件后替换                            	     369	    529931 ns/op	  598392 B/op	       7 allocs/op
+Benchmark子文本替换/固定前缀未命中                           	    7275	     26299 ns/op	  197988 B/op	      18 allocs/op
+Benchmark子文本替换/长共同前缀32                           	      26	   9885531 ns/op	   20109 B/op	      21 allocs/op
+Benchmark子文本替换/长共同前缀33                           	      19	   9683126 ns/op	   20367 B/op	      22 allocs/op
+Benchmark子文本替换/仅末尾命中                             	      62	   3193238 ns/op	  451543 B/op	      17 allocs/op
+Benchmark子文本替换/读文件后折叠                            	      30	  10889160 ns/op	 2320506 B/op	   16446 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark子文本替换/单条                       	 1347510	       135.2 ns/op	      48 B/op	       1 allocs/op
+Benchmark子文本替换/标点                       	  194118	       909.5 ns/op	     848 B/op	      17 allocs/op
+Benchmark子文本替换/中文批量                     	     507	    389189 ns/op	  196608 B/op	       1 allocs/op
+Benchmark子文本替换/中文未命中                             	    5986	     32744 ns/op	       0 B/op	       0 allocs/op
+Benchmark子文本替换/中文限次                              	    6763	     25560 ns/op	  198115 B/op	      24 allocs/op
+Benchmark子文本替换/指定起点                              	     445	    492330 ns/op	  393216 B/op	       2 allocs/op
+Benchmark子文本替换/区分大小写                             	     475	    371245 ns/op	  196608 B/op	       1 allocs/op
+Benchmark子文本替换/大小写折叠                             	      27	  13699723 ns/op	 2213641 B/op	   16440 allocs/op
+Benchmark子文本替换/字母限次                              	   25850	      7115 ns/op	   50114 B/op	      17 allocs/op
+Benchmark子文本替换/字母未命中                             	     154	   1085200 ns/op	   50499 B/op	      16 allocs/op
+Benchmark子文本替换/宽度不同                              	  134721	      1367 ns/op	    1024 B/op	      19 allocs/op
+Benchmark子文本替换/替代字符                              	  137652	      1320 ns/op	    1024 B/op	      19 allocs/op
+Benchmark子文本替换/无效查找串                             	 1514744	       119.9 ns/op	     165 B/op	       3 allocs/op
+Benchmark子文本替换/读文件后替换                            	     423	    482426 ns/op	  598392 B/op	       7 allocs/op
+Benchmark子文本替换/固定前缀未命中                           	    6596	     28678 ns/op	  197987 B/op	      18 allocs/op
+Benchmark子文本替换/长共同前缀32                           	      28	   6682335 ns/op	   20108 B/op	      21 allocs/op
+Benchmark子文本替换/长共同前缀33                           	      27	   9170013 ns/op	   20365 B/op	      22 allocs/op
+Benchmark子文本替换/仅末尾命中                             	      49	   3602193 ns/op	  451543 B/op	      17 allocs/op
+Benchmark子文本替换/读文件后折叠                            	      26	   6904464 ns/op	 2320525 B/op	   16446 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark子文本替换/单条                       	 1304140	       140.4 ns/op	      48 B/op	       1 allocs/op
+Benchmark子文本替换/标点                       	  200307	       988.1 ns/op	     848 B/op	      17 allocs/op
+Benchmark子文本替换/中文批量                     	     493	    382449 ns/op	  196608 B/op	       1 allocs/op
+Benchmark子文本替换/中文未命中                             	    5761	     35597 ns/op	       0 B/op	       0 allocs/op
+Benchmark子文本替换/中文限次                              	    6252	     28310 ns/op	  198115 B/op	      24 allocs/op
+Benchmark子文本替换/指定起点                              	     468	    622613 ns/op	  393216 B/op	       2 allocs/op
+Benchmark子文本替换/区分大小写                             	     465	    402034 ns/op	  196608 B/op	       1 allocs/op
+Benchmark子文本替换/大小写折叠                             	      27	   6696981 ns/op	 2213637 B/op	   16440 allocs/op
+Benchmark子文本替换/字母限次                              	   27358	      7205 ns/op	   50114 B/op	      17 allocs/op
+Benchmark子文本替换/字母未命中                             	     168	   1092189 ns/op	   50500 B/op	      16 allocs/op
+Benchmark子文本替换/宽度不同                              	  146398	      1245 ns/op	    1024 B/op	      19 allocs/op
+Benchmark子文本替换/替代字符                              	  148346	      1198 ns/op	    1024 B/op	      19 allocs/op
+Benchmark子文本替换/无效查找串                             	 1691392	       117.8 ns/op	     165 B/op	       3 allocs/op
+Benchmark子文本替换/读文件后替换                            	     306	    718277 ns/op	  598392 B/op	       7 allocs/op
+Benchmark子文本替换/固定前缀未命中                           	    7796	     23825 ns/op	  197987 B/op	      18 allocs/op
+Benchmark子文本替换/长共同前缀32                           	      31	   6286760 ns/op	   20108 B/op	      21 allocs/op
+Benchmark子文本替换/长共同前缀33                           	      30	   6532617 ns/op	   20364 B/op	      22 allocs/op
+Benchmark子文本替换/仅末尾命中                             	      81	   3120696 ns/op	  451543 B/op	      17 allocs/op
+Benchmark子文本替换/读文件后折叠                            	      31	   6313180 ns/op	 2320505 B/op	   16446 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark子文本替换/单条                       	 1297831	       139.1 ns/op	      48 B/op	       1 allocs/op
+Benchmark子文本替换/标点                       	  192913	       916.9 ns/op	     848 B/op	      17 allocs/op
+Benchmark子文本替换/中文批量                     	     525	    362027 ns/op	  196608 B/op	       1 allocs/op
+Benchmark子文本替换/中文未命中                             	    6453	     30763 ns/op	       0 B/op	       0 allocs/op
+Benchmark子文本替换/中文限次                              	    8402	     23793 ns/op	  198115 B/op	      24 allocs/op
+Benchmark子文本替换/指定起点                              	     448	    380593 ns/op	  393216 B/op	       2 allocs/op
+Benchmark子文本替换/区分大小写                             	     526	    361127 ns/op	  196608 B/op	       1 allocs/op
+Benchmark子文本替换/大小写折叠                             	      28	   6132913 ns/op	 2213635 B/op	   16440 allocs/op
+Benchmark子文本替换/字母限次                              	   29803	      6782 ns/op	   50114 B/op	      17 allocs/op
+Benchmark子文本替换/字母未命中                             	     168	   1055236 ns/op	   50500 B/op	      16 allocs/op
+Benchmark子文本替换/宽度不同                              	  142263	      1250 ns/op	    1024 B/op	      19 allocs/op
+Benchmark子文本替换/替代字符                              	  147710	      1231 ns/op	    1024 B/op	      19 allocs/op
+Benchmark子文本替换/无效查找串                             	 1776799	       102.7 ns/op	     165 B/op	       3 allocs/op
+Benchmark子文本替换/读文件后替换                            	     459	    768058 ns/op	  598392 B/op	       7 allocs/op
+Benchmark子文本替换/固定前缀未命中                           	    7465	     25094 ns/op	  197988 B/op	      18 allocs/op
+Benchmark子文本替换/长共同前缀32                           	      28	   6351508 ns/op	   20108 B/op	      21 allocs/op
+Benchmark子文本替换/长共同前缀33                           	      26	   6612456 ns/op	   20365 B/op	      22 allocs/op
+Benchmark子文本替换/仅末尾命中                             	      64	   2868688 ns/op	  451542 B/op	      17 allocs/op
+Benchmark子文本替换/读文件后折叠                            	      28	   6328216 ns/op	 2320514 B/op	   16446 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark子文本替换/单条                       	 1399809	       127.9 ns/op	      48 B/op	       1 allocs/op
+Benchmark子文本替换/标点                       	  197637	       894.2 ns/op	     848 B/op	      17 allocs/op
+Benchmark子文本替换/中文批量                     	     517	    444730 ns/op	  196608 B/op	       1 allocs/op
+Benchmark子文本替换/中文未命中                             	    6433	     30324 ns/op	       0 B/op	       0 allocs/op
+Benchmark子文本替换/中文限次                              	    8986	     21142 ns/op	  198115 B/op	      24 allocs/op
+Benchmark子文本替换/指定起点                              	     512	    412305 ns/op	  393216 B/op	       2 allocs/op
+Benchmark子文本替换/区分大小写                             	     510	    382325 ns/op	  196608 B/op	       1 allocs/op
+Benchmark子文本替换/大小写折叠                             	      28	   6470382 ns/op	 2213630 B/op	   16440 allocs/op
+Benchmark子文本替换/字母限次                              	   27685	      6783 ns/op	   50114 B/op	      17 allocs/op
+Benchmark子文本替换/字母未命中                             	     182	   1169176 ns/op	   50499 B/op	      16 allocs/op
+Benchmark子文本替换/宽度不同                              	  129810	      1325 ns/op	    1024 B/op	      19 allocs/op
+Benchmark子文本替换/替代字符                              	  139827	      1538 ns/op	    1024 B/op	      19 allocs/op
+Benchmark子文本替换/无效查找串                             	 1819800	       108.4 ns/op	     165 B/op	       3 allocs/op
+Benchmark子文本替换/读文件后替换                            	     444	    458198 ns/op	  598392 B/op	       7 allocs/op
+Benchmark子文本替换/固定前缀未命中                           	    5360	     30167 ns/op	  197987 B/op	      18 allocs/op
+Benchmark子文本替换/长共同前缀32                           	      27	   6602971 ns/op	   20109 B/op	      21 allocs/op
+Benchmark子文本替换/长共同前缀33                           	      28	   6794867 ns/op	   20364 B/op	      22 allocs/op
+Benchmark子文本替换/仅末尾命中                             	      81	   3038649 ns/op	  451543 B/op	      17 allocs/op
+Benchmark子文本替换/读文件后折叠                            	      28	   6527571 ns/op	 2320522 B/op	   16446 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark子文本替换/单条                       	 1000000	       163.2 ns/op	      48 B/op	       1 allocs/op
+Benchmark子文本替换/标点                       	  193231	      1904 ns/op	     848 B/op	      17 allocs/op
+Benchmark子文本替换/中文批量                     	     290	   1012990 ns/op	  196608 B/op	       1 allocs/op
+Benchmark子文本替换/中文未命中                             	    5029	     46144 ns/op	       0 B/op	       0 allocs/op
+Benchmark子文本替换/中文限次                              	    7471	     21718 ns/op	  198115 B/op	      24 allocs/op
+Benchmark子文本替换/指定起点                              	     493	    636134 ns/op	  393216 B/op	       2 allocs/op
+Benchmark子文本替换/区分大小写                             	     499	    370130 ns/op	  196608 B/op	       1 allocs/op
+Benchmark子文本替换/大小写折叠                             	      24	   7078613 ns/op	 2213632 B/op	   16440 allocs/op
+Benchmark子文本替换/字母限次                              	   26378	      8185 ns/op	   50114 B/op	      17 allocs/op
+Benchmark子文本替换/字母未命中                             	     163	   1266916 ns/op	   50499 B/op	      16 allocs/op
+Benchmark子文本替换/宽度不同                              	  150061	      1949 ns/op	    1024 B/op	      19 allocs/op
+Benchmark子文本替换/替代字符                              	  142918	      1960 ns/op	    1024 B/op	      19 allocs/op
+Benchmark子文本替换/无效查找串                             	 1000000	       295.6 ns/op	     165 B/op	       3 allocs/op
+Benchmark子文本替换/读文件后替换                            	     223	   1150157 ns/op	  598417 B/op	       7 allocs/op
+Benchmark子文本替换/固定前缀未命中                           	    6385	     45807 ns/op	  197987 B/op	      18 allocs/op
+Benchmark子文本替换/长共同前缀32                           	      18	   9797423 ns/op	   20111 B/op	      21 allocs/op
+Benchmark子文本替换/长共同前缀33                           	      28	   6424941 ns/op	   20364 B/op	      22 allocs/op
+Benchmark子文本替换/仅末尾命中                             	      90	   3213129 ns/op	  451540 B/op	      17 allocs/op
+Benchmark子文本替换/读文件后折叠                            	      30	   8468865 ns/op	 2320511 B/op	   16446 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark子文本替换/单条                       	 1000000	       185.3 ns/op	      48 B/op	       1 allocs/op
+Benchmark子文本替换/标点                       	  227709	       840.3 ns/op	     848 B/op	      17 allocs/op
+Benchmark子文本替换/中文批量                     	     547	    347697 ns/op	  196608 B/op	       1 allocs/op
+Benchmark子文本替换/中文未命中                             	    6229	     29890 ns/op	       0 B/op	       0 allocs/op
+Benchmark子文本替换/中文限次                              	    8724	     22230 ns/op	  198115 B/op	      24 allocs/op
+Benchmark子文本替换/指定起点                              	     528	    374543 ns/op	  393216 B/op	       2 allocs/op
+Benchmark子文本替换/区分大小写                             	     517	    342473 ns/op	  196608 B/op	       1 allocs/op
+Benchmark子文本替换/大小写折叠                             	      28	   6224193 ns/op	 2213636 B/op	   16440 allocs/op
+Benchmark子文本替换/字母限次                              	   28887	      9643 ns/op	   50114 B/op	      17 allocs/op
+Benchmark子文本替换/字母未命中                             	     189	   1004023 ns/op	   50499 B/op	      16 allocs/op
+Benchmark子文本替换/宽度不同                              	  139192	      1204 ns/op	    1024 B/op	      19 allocs/op
+Benchmark子文本替换/替代字符                              	  158025	      1145 ns/op	    1024 B/op	      19 allocs/op
+Benchmark子文本替换/无效查找串                             	 1989309	        97.69 ns/op	     165 B/op	       3 allocs/op
+Benchmark子文本替换/读文件后替换                            	     444	    479639 ns/op	  598392 B/op	       7 allocs/op
+Benchmark子文本替换/固定前缀未命中                           	    7310	     23049 ns/op	  197987 B/op	      18 allocs/op
+Benchmark子文本替换/长共同前缀32                           	      28	   6253205 ns/op	   20108 B/op	      21 allocs/op
+Benchmark子文本替换/长共同前缀33                           	      28	   6864370 ns/op	   20364 B/op	      22 allocs/op
+Benchmark子文本替换/仅末尾命中                             	      40	   4923492 ns/op	  451543 B/op	      17 allocs/op
+Benchmark子文本替换/读文件后折叠                            	      27	   6234440 ns/op	 2320512 B/op	   16446 allocs/op
+PASS

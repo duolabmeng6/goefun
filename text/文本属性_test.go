@@ -193,6 +193,26 @@ func Test子文本折叠属性(t *testing.T) {
 	}
 }
 
+// Test折叠匹配边界 核对变宽等价字符、重叠候选及固定前缀前后的匹配位置。
+func Test折叠匹配边界(t *testing.T) {
+	for _, pattern := range []string{
+		"Go", "Kſ", "ΣΣ", "订单KO", "�K", "S�", "K🌿", "aa", "aba",
+		strings.Repeat("k", 31), strings.Repeat("k", 32), strings.Repeat("k", 33),
+	} {
+		for _, body := range []string{"GOgo", "KsKs", "σςσΣΣ", "订单ko", "\xffKſ\xff", "k🌿", "aaababa", strings.Repeat("K", 65)} {
+			s := "前" + body + pattern + body + "尾"
+			for _, start := range []int{0, 2, 4, len(body) + 4, len(s)} {
+				for _, next := range []string{"", "$1", "新增字段"} {
+					want := 替换参考(s, pattern, next, start, -1, false)
+					if got := text.E子文本替换(s, pattern, next, start, -1, false); got != want {
+						t.Fatalf("输入 %q 查找 %q 起点 %d 替换 %q，得到 %q，期望 %q", s, pattern, start, next, got, want)
+					}
+				}
+			}
+		}
+	}
+}
+
 // Test逐字分割属性 穷举所有双字节输入，逐项核对码点，确保每个损坏字节各占一项。
 func Test逐字分割属性(t *testing.T) {
 	check := func(s string) {

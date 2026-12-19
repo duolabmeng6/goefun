@@ -16,10 +16,7 @@ func Benchmark子文本替换(b *testing.B) {
 	const count = 4096
 	batch, renamed := strings.Repeat(line, count), strings.Repeat(changed, count)
 	letters := strings.Repeat("Go gO go GO\n", count)
-	path := filepath.Join(b.TempDir(), "记录.txt")
-	if err := os.WriteFile(path, []byte(batch), 0600); err != nil {
-		b.Fatal(err)
-	}
+	prefix := strings.Repeat("a", 16384)
 	for _, tc := range []struct {
 		name, s, old, next  string
 		start, n            int
@@ -40,7 +37,19 @@ func Benchmark子文本替换(b *testing.B) {
 		{"替代字符", "甲\xff\xfe\uFFFD乙", "\uFFFD", "?", 1, -1, false, false, "甲???乙"},
 		{"无效查找串", "甲\xff乙", "\xff", "?", 1, -1, false, false, "甲\xff乙"},
 		{"读文件后替换", batch, "取件码", "订单号", 1, -1, false, true, renamed},
+		{"固定前缀未命中", batch, "订单KO", "X", 1, -1, false, false, batch},
+		{"长共同前缀32", prefix, strings.Repeat("A", 31) + "B", "X", 1, -1, false, false, prefix},
+		{"长共同前缀33", prefix, strings.Repeat("A", 32) + "B", "X", 1, -1, false, false, prefix},
+		{"仅末尾命中", batch + "gO", "go", "$1", 1, -1, false, false, batch + "$1"},
+		{"读文件后折叠", letters, "go", "$1", 1, -1, false, true, strings.Repeat("$1 $1 $1 $1\n", count)},
 	} {
+		var path string
+		if tc.fromFile {
+			path = filepath.Join(b.TempDir(), "记录.txt")
+			if err := os.WriteFile(path, []byte(tc.s), 0600); err != nil {
+				b.Fatal(err)
+			}
+		}
 		b.Run(tc.name, func(b *testing.B) {
 			for i := 0; i < b.N; i++ {
 				v := tc.s
