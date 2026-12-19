@@ -19,6 +19,55 @@ func 随机文本(字符表 string, 长度 int) string {
 	return out.String()
 }
 
+// 最长公共片段 返回最长连续匹配在两串中的字节起点和长度。
+// 同长时优先第一串起点较早的匹配，再优先第二串起点较早的匹配。
+func 最长公共片段(a, b string) (left, right, size int) {
+	swapped := len(a) > len(b)
+	if swapped {
+		a, b = b, a
+	}
+	for groupStart, need := 0, 1; groupStart <= len(a)-need; {
+		anchor, anchorEnd := groupStart+(need-1)/2, groupStart+need
+		for hit := 0; ; hit++ {
+			offset := strings.Index(b[hit:], a[anchor:anchorEnd])
+			if offset < 0 {
+				break
+			}
+			hit += offset
+			x, y := anchor, hit
+			for x > groupStart && y > 0 && a[x-1] == b[y-1] {
+				x--
+				y--
+			}
+			length := anchorEnd - x
+			for length < len(a)-x && length < len(b)-y && a[x+length] == b[y+length] {
+				length++
+			}
+			atGroupStart := x == groupStart
+			if swapped {
+				x, y = y, x
+			}
+			if length > size || length == size && (x < left || x == left && y < right) {
+				left, right, size = x, y, length
+				anchorEnd = groupStart + length
+				if atGroupStart {
+					if anchorEnd == len(a) {
+						return
+					}
+					anchorEnd++
+				}
+			}
+		}
+		groupStart = anchor + 1
+		need = size + 1
+		canImproveTie := swapped && left > 0
+		if canImproveTie {
+			need = size
+		}
+	}
+	return
+}
+
 // 相同字节数 取最长公共连续片段，再分别匹配它左侧和右侧的剩余内容。
 // 使用显式栈避免大量零散匹配造成调用栈递归过深。
 func 相同字节数(first, second string) int {
@@ -36,25 +85,7 @@ func 相同字节数(first, second string) int {
 		if len(a) == 0 || len(b) == 0 {
 			continue
 		}
-		// 只保留上一行的匹配长度。相同长度优先较早的第一串位置，其次为第二串位置。
-		row := make([]int, len(b)+1)
-		left, right, size := 0, 0, 0
-		for i := 0; i < len(a); i++ {
-			previous := 0
-			for j := 0; j < len(b); j++ {
-				current := row[j+1]
-				row[j+1] = 0
-				if a[i] == b[j] {
-					row[j+1] = previous + 1
-					if row[j+1] > size {
-						size = row[j+1]
-						left = i + 1 - size
-						right = j + 1 - size
-					}
-				}
-				previous = current
-			}
-		}
+		left, right, size := 最长公共片段(a, b)
 		if size == 0 {
 			continue
 		}

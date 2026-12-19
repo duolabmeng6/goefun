@@ -1,0 +1,136 @@
+go: go1.27.5
+flags: -mod=readonly
+benchtime: 160ms
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark相似文本/空串                     	25686686	         7.036 ns/op	       0 B/op	       0 allocs/op
+Benchmark相似文本/短句                     	  346011	       568.9 ns/op	     192 B/op	       1 allocs/op
+Benchmark相似文本/短句无交集                           	 2035288	        94.98 ns/op	      64 B/op	       1 allocs/op
+Benchmark相似文本/相同原文                            	 2826324	        66.48 ns/op	       0 B/op	       0 allocs/op
+Benchmark相似文本/末尾修改                            	       7	  24445157 ns/op	   49152 B/op	       1 allocs/op
+Benchmark相似文本/中间修改                            	       6	  31485400 ns/op	   70912 B/op	       2 allocs/op
+Benchmark相似文本/首行插入                            	       7	  26644368 ns/op	   49152 B/op	       1 allocs/op
+Benchmark相似文本/长串无交集                           	      13	  14540970 ns/op	   40960 B/op	       1 allocs/op
+Benchmark相似文本/交替错位                            	      33	   5244413 ns/op	   18432 B/op	       1 allocs/op
+Benchmark相似文本/重复长前缀                           	      34	   4830639 ns/op	   27904 B/op	       2 allocs/op
+Benchmark相似文本/分散修改                            	     100	   2228392 ns/op	   75552 B/op	      54 allocs/op
+Benchmark相似文本/任意字节                            	     178	   1069344 ns/op	   33552 B/op	      12 allocs/op
+Benchmark相似文本/首串较短                            	   21722	      8732 ns/op	   49152 B/op	       1 allocs/op
+Benchmark相似文本/次串较短                            	   18452	     11288 ns/op	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark相似文本/空串                     	25151200	         6.902 ns/op	       0 B/op	       0 allocs/op
+Benchmark相似文本/短句                     	  325318	       718.2 ns/op	     192 B/op	       1 allocs/op
+Benchmark相似文本/短句无交集                           	 3127341	        60.40 ns/op	      64 B/op	       1 allocs/op
+Benchmark相似文本/相同原文                            	 2871770	        70.63 ns/op	       0 B/op	       0 allocs/op
+Benchmark相似文本/末尾修改                            	       7	  24340891 ns/op	   49152 B/op	       1 allocs/op
+Benchmark相似文本/中间修改                            	       6	  38685550 ns/op	   70912 B/op	       2 allocs/op
+Benchmark相似文本/首行插入                            	       7	  24385604 ns/op	   49152 B/op	       1 allocs/op
+Benchmark相似文本/长串无交集                           	      13	  14371644 ns/op	   40960 B/op	       1 allocs/op
+Benchmark相似文本/交替错位                            	      46	   3799860 ns/op	   18432 B/op	       1 allocs/op
+Benchmark相似文本/重复长前缀                           	      40	   4689710 ns/op	   27904 B/op	       2 allocs/op
+Benchmark相似文本/分散修改                            	     100	   2084888 ns/op	   75552 B/op	      54 allocs/op
+Benchmark相似文本/任意字节                            	     176	   1027907 ns/op	   33552 B/op	      12 allocs/op
+Benchmark相似文本/首串较短                            	   24424	      9397 ns/op	   49152 B/op	       1 allocs/op
+Benchmark相似文本/次串较短                            	   21807	      9166 ns/op	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark相似文本/空串                     	26156362	         7.915 ns/op	       0 B/op	       0 allocs/op
+Benchmark相似文本/短句                     	  341935	       511.5 ns/op	     192 B/op	       1 allocs/op
+Benchmark相似文本/短句无交集                           	 2940582	        62.96 ns/op	      64 B/op	       1 allocs/op
+Benchmark相似文本/相同原文                            	 2723700	        75.45 ns/op	       0 B/op	       0 allocs/op
+Benchmark相似文本/末尾修改                            	       7	  30065256 ns/op	   49152 B/op	       1 allocs/op
+Benchmark相似文本/中间修改                            	       6	  30902350 ns/op	   70912 B/op	       2 allocs/op
+Benchmark相似文本/首行插入                            	       7	  24506298 ns/op	   49152 B/op	       1 allocs/op
+Benchmark相似文本/长串无交集                           	      12	  15448727 ns/op	   40960 B/op	       1 allocs/op
+Benchmark相似文本/交替错位                            	      48	   3848063 ns/op	   18432 B/op	       1 allocs/op
+Benchmark相似文本/重复长前缀                           	      39	   4823132 ns/op	   27904 B/op	       2 allocs/op
+Benchmark相似文本/分散修改                            	     100	   1740463 ns/op	   75552 B/op	      54 allocs/op
+Benchmark相似文本/任意字节                            	     184	   1178500 ns/op	   33552 B/op	      12 allocs/op
+Benchmark相似文本/首串较短                            	   23436	      8558 ns/op	   49152 B/op	       1 allocs/op
+Benchmark相似文本/次串较短                            	   19165	     10679 ns/op	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark相似文本/空串                     	26109344	         6.939 ns/op	       0 B/op	       0 allocs/op
+Benchmark相似文本/短句                     	  352060	       598.1 ns/op	     192 B/op	       1 allocs/op
+Benchmark相似文本/短句无交集                           	 2300780	        90.62 ns/op	      64 B/op	       1 allocs/op
+Benchmark相似文本/相同原文                            	 2844051	        68.04 ns/op	       0 B/op	       0 allocs/op
+Benchmark相似文本/末尾修改                            	       7	  32445583 ns/op	   49152 B/op	       1 allocs/op
+Benchmark相似文本/中间修改                            	       6	  31226241 ns/op	   70912 B/op	       2 allocs/op
+Benchmark相似文本/首行插入                            	       7	  25293288 ns/op	   49152 B/op	       1 allocs/op
+Benchmark相似文本/长串无交集                           	      12	  14216733 ns/op	   40960 B/op	       1 allocs/op
+Benchmark相似文本/交替错位                            	      46	   3863980 ns/op	   18432 B/op	       1 allocs/op
+Benchmark相似文本/重复长前缀                           	      38	   4793647 ns/op	   27904 B/op	       2 allocs/op
+Benchmark相似文本/分散修改                            	     100	   1749324 ns/op	   75552 B/op	      54 allocs/op
+Benchmark相似文本/任意字节                            	     182	   1025449 ns/op	   33552 B/op	      12 allocs/op
+Benchmark相似文本/首串较短                            	   24999	     11779 ns/op	   49152 B/op	       1 allocs/op
+Benchmark相似文本/次串较短                            	   20812	      9194 ns/op	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark相似文本/空串                     	28683360	         6.742 ns/op	       0 B/op	       0 allocs/op
+Benchmark相似文本/短句                     	  315550	       523.6 ns/op	     192 B/op	       1 allocs/op
+Benchmark相似文本/短句无交集                           	 2994267	        63.31 ns/op	      64 B/op	       1 allocs/op
+Benchmark相似文本/相同原文                            	 2269228	        88.69 ns/op	       0 B/op	       0 allocs/op
+Benchmark相似文本/末尾修改                            	       7	  24827760 ns/op	   49152 B/op	       1 allocs/op
+Benchmark相似文本/中间修改                            	       6	  38513267 ns/op	   70912 B/op	       2 allocs/op
+Benchmark相似文本/首行插入                            	       7	  28231859 ns/op	   49152 B/op	       1 allocs/op
+Benchmark相似文本/长串无交集                           	      12	  14989863 ns/op	   40960 B/op	       1 allocs/op
+Benchmark相似文本/交替错位                            	      44	   4841469 ns/op	   18432 B/op	       1 allocs/op
+Benchmark相似文本/重复长前缀                           	      39	   5618462 ns/op	   27904 B/op	       2 allocs/op
+Benchmark相似文本/分散修改                            	     100	   1770118 ns/op	   75552 B/op	      54 allocs/op
+Benchmark相似文本/任意字节                            	     171	   1032171 ns/op	   33552 B/op	      12 allocs/op
+Benchmark相似文本/首串较短                            	   23940	      7997 ns/op	   49152 B/op	       1 allocs/op
+Benchmark相似文本/次串较短                            	   14337	     11614 ns/op	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark相似文本/空串                     	26623602	         6.646 ns/op	       0 B/op	       0 allocs/op
+Benchmark相似文本/短句                     	  349771	       498.5 ns/op	     192 B/op	       1 allocs/op
+Benchmark相似文本/短句无交集                           	 3106292	        62.12 ns/op	      64 B/op	       1 allocs/op
+Benchmark相似文本/相同原文                            	 2793674	        68.28 ns/op	       0 B/op	       0 allocs/op
+Benchmark相似文本/末尾修改                            	       7	  25000901 ns/op	   49152 B/op	       1 allocs/op
+Benchmark相似文本/中间修改                            	       6	  31477742 ns/op	   70912 B/op	       2 allocs/op
+Benchmark相似文本/首行插入                            	       7	  25362039 ns/op	   49152 B/op	       1 allocs/op
+Benchmark相似文本/长串无交集                           	      12	  19131550 ns/op	   40960 B/op	       1 allocs/op
+Benchmark相似文本/交替错位                            	      49	   4163507 ns/op	   18432 B/op	       1 allocs/op
+Benchmark相似文本/重复长前缀                           	      39	   4790125 ns/op	   27904 B/op	       2 allocs/op
+Benchmark相似文本/分散修改                            	     100	   1803768 ns/op	   75552 B/op	      54 allocs/op
+Benchmark相似文本/任意字节                            	     186	   1052905 ns/op	   33552 B/op	      12 allocs/op
+Benchmark相似文本/首串较短                            	   23798	     12335 ns/op	   49152 B/op	       1 allocs/op
+Benchmark相似文本/次串较短                            	   16712	     10623 ns/op	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark相似文本/空串                     	26728798	         8.449 ns/op	       0 B/op	       0 allocs/op
+Benchmark相似文本/短句                     	  340708	       511.7 ns/op	     192 B/op	       1 allocs/op
+Benchmark相似文本/短句无交集                           	 3004466	        64.70 ns/op	      64 B/op	       1 allocs/op
+Benchmark相似文本/相同原文                            	 2801115	        81.91 ns/op	       0 B/op	       0 allocs/op
+Benchmark相似文本/末尾修改                            	       7	  31932900 ns/op	   49152 B/op	       1 allocs/op
+Benchmark相似文本/中间修改                            	       5	  33234779 ns/op	   70912 B/op	       2 allocs/op
+Benchmark相似文本/首行插入                            	       6	  27675490 ns/op	   49152 B/op	       1 allocs/op
+Benchmark相似文本/长串无交集                           	      12	  15442681 ns/op	   40960 B/op	       1 allocs/op
+Benchmark相似文本/交替错位                            	      49	   4686450 ns/op	   18432 B/op	       1 allocs/op
+Benchmark相似文本/重复长前缀                           	      42	   4763104 ns/op	   27904 B/op	       2 allocs/op
+Benchmark相似文本/分散修改                            	     100	   1722899 ns/op	   75552 B/op	      54 allocs/op
+Benchmark相似文本/任意字节                            	     189	   1002008 ns/op	   33552 B/op	      12 allocs/op
+Benchmark相似文本/首串较短                            	   18349	     10577 ns/op	   49152 B/op	       1 allocs/op
+Benchmark相似文本/次串较短                            	   21582	      9577 ns/op	       0 B/op	       0 allocs/op
+PASS
