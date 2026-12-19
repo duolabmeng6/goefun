@@ -1,16 +1,16 @@
-package etool_test
+package keyvalue_test
 
 import (
 	"fmt"
 	"os"
 	"path/filepath"
 
-	"github.com/duolabmeng6/goefun/v3/etool"
+	"github.com/duolabmeng6/goefun/v3/keyvalue"
 )
 
 // 创建键值表并写入一个字段。
 func ExampleNewJson() {
-	table := etool.NewJson()
+	table := keyvalue.NewJson()
 	table.Set("姓名", "小林")
 	fmt.Println(table.GetString("姓名"))
 	// Output:
@@ -19,7 +19,7 @@ func ExampleNewJson() {
 
 // 创建键值表并写入一个字段。
 func ExampleNew存取键值表() {
-	table := etool.New存取键值表()
+	table := keyvalue.New存取键值表()
 	table.Set("姓名", "小林")
 	fmt.Println(table.GetString("姓名"))
 	// Output:
@@ -28,7 +28,7 @@ func ExampleNew存取键值表() {
 
 // 得到一个空对象。
 func ExampleEJson_Init() {
-	var table etool.EJson
+	var table keyvalue.EJson
 	table.Init()
 	fmt.Println(table.ToJson(false))
 	// Output:
@@ -37,7 +37,7 @@ func ExampleEJson_Init() {
 
 // 得到一个空对象。
 func ExampleEJson_Clear() {
-	table := etool.NewJson()
+	table := keyvalue.NewJson()
 	table.Set("x", 1)
 	table.Clear()
 	fmt.Println(table.ToJson(false))
@@ -47,7 +47,7 @@ func ExampleEJson_Clear() {
 
 // 删除嵌套对象中的一个键。
 func ExampleEJson_Del() {
-	table := etool.NewJson()
+	table := keyvalue.NewJson()
 	table.Set("user.name", "甲")
 	if err := table.Del("user.name"); err != nil {
 		panic(err)
@@ -59,7 +59,7 @@ func ExampleEJson_Del() {
 
 // 删除嵌套对象中的一个键。
 func ExampleEJson_E删除() {
-	table := etool.NewJson()
+	table := keyvalue.NewJson()
 	table.Set("user.name", "甲")
 	if err := table.E删除("user.name"); err != nil {
 		panic(err)
@@ -71,7 +71,7 @@ func ExampleEJson_E删除() {
 
 // 用点路径读取名称。
 func ExampleEJson_GetString() {
-	table := etool.NewJson()
+	table := keyvalue.NewJson()
 	table.Set("data.name", "甲")
 	fmt.Println(table.GetString("data.name"))
 	// Output:
@@ -80,7 +80,7 @@ func ExampleEJson_GetString() {
 
 // 用点路径读取名称。
 func ExampleEJson_E取文本() {
-	table := etool.NewJson()
+	table := keyvalue.NewJson()
 	table.Set("data.name", "甲")
 	fmt.Println(table.E取文本("data.name"))
 	// Output:
@@ -89,7 +89,7 @@ func ExampleEJson_E取文本() {
 
 // 用点路径读取数字文本并转为整数。
 func ExampleEJson_GetInt() {
-	table := etool.NewJson()
+	table := keyvalue.NewJson()
 	table.Set("data.count", "42")
 	fmt.Println(table.GetInt("data.count"))
 	// Output:
@@ -98,7 +98,7 @@ func ExampleEJson_GetInt() {
 
 // 用点路径读取数字文本并转为整数。
 func ExampleEJson_E取值() {
-	table := etool.NewJson()
+	table := keyvalue.NewJson()
 	table.Set("data.count", "42")
 	fmt.Println(table.E取值("data.count"))
 	// Output:
@@ -107,7 +107,7 @@ func ExampleEJson_E取值() {
 
 // 用点路径读取开关状态。
 func ExampleEJson_GetBool() {
-	table := etool.NewJson()
+	table := keyvalue.NewJson()
 	table.Set("data.ok", true)
 	fmt.Println(table.GetBool("data.ok"))
 	// Output:
@@ -116,7 +116,7 @@ func ExampleEJson_GetBool() {
 
 // 用点路径读取开关状态。
 func ExampleEJson_E取逻辑值() {
-	table := etool.NewJson()
+	table := keyvalue.NewJson()
 	table.Set("data.ok", true)
 	fmt.Println(table.E取逻辑值("data.ok"))
 	// Output:
@@ -125,7 +125,7 @@ func ExampleEJson_E取逻辑值() {
 
 // 设置两级键值。
 func ExampleEJson_Set() {
-	table := etool.NewJson()
+	table := keyvalue.NewJson()
 	table.Set("user.id", 7)
 	fmt.Println(table.ToJson(false))
 	// Output:
@@ -134,7 +134,7 @@ func ExampleEJson_Set() {
 
 // 依次追加两个元素。
 func ExampleEJson_SetArray() {
-	table := etool.NewJson()
+	table := keyvalue.NewJson()
 	table.SetArray("items", "甲")
 	table.SetArray("items", "乙")
 	fmt.Println(table.ToJson(false))
@@ -144,7 +144,7 @@ func ExampleEJson_SetArray() {
 
 // 通过类型断言读取底层对象。
 func ExampleEJson_Data() {
-	table := etool.NewJson()
+	table := keyvalue.NewJson()
 	table.Set("a", "甲")
 	obj, ok := table.Data().(map[string]any)
 	fmt.Println(ok, obj["a"])
@@ -154,7 +154,7 @@ func ExampleEJson_Data() {
 
 // 检查返回的失败标志再读取字段。
 func ExampleEJson_LoadFromJsonString() {
-	table := etool.NewJson()
+	table := keyvalue.NewJson()
 	if table.LoadFromJsonString(`{"n":3}`) {
 		panic("解析失败")
 	}
@@ -165,7 +165,7 @@ func ExampleEJson_LoadFromJsonString() {
 
 // 读取临时配置文件。
 func ExampleEJson_LoadFromJsonFile() {
-	table := etool.NewJson()
+	table := keyvalue.NewJson()
 	dir, err := os.MkdirTemp("", "goefun-")
 	if err != nil {
 		panic(err)
@@ -185,7 +185,7 @@ func ExampleEJson_LoadFromJsonFile() {
 
 // 生成紧凑的 JSON 对象。
 func ExampleEJson_ToJson() {
-	table := etool.NewJson()
+	table := keyvalue.NewJson()
 	table.Set("ok", true)
 	fmt.Println(table.ToJson(false))
 	// Output:
@@ -194,7 +194,7 @@ func ExampleEJson_ToJson() {
 
 // 生成紧凑的 JSON 对象。
 func ExampleEJson_E到JSON() {
-	table := etool.NewJson()
+	table := keyvalue.NewJson()
 	table.Set("ok", true)
 	fmt.Println(table.E到JSON(false))
 	// Output:
@@ -203,7 +203,7 @@ func ExampleEJson_E到JSON() {
 
 // 统计数组成员数量。
 func ExampleEJson_GetArrayCount() {
-	table := etool.NewJson()
+	table := keyvalue.NewJson()
 	table.SetArray("items", "甲")
 	table.SetArray("items", "乙")
 	fmt.Println(table.GetArrayCount("items"))
@@ -213,7 +213,7 @@ func ExampleEJson_GetArrayCount() {
 
 // 依次读取数组内容。
 func ExampleEJson_GetArrayAllData() {
-	table := etool.NewJson()
+	table := keyvalue.NewJson()
 	table.SetArray("items", "甲")
 	table.SetArray("items", "乙")
 	for _, item := range table.GetArrayAllData("items") {

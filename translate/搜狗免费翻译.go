@@ -1,8 +1,9 @@
 package translate
 
 import (
-	"github.com/duolabmeng6/goefun/v3/core"
 	"net/url"
+
+	gotext "github.com/duolabmeng6/goefun/v3/text"
 )
 
 // 搜狗免费翻译 保存搜狗免费翻译所需的设置及语言映射。
@@ -255,7 +256,7 @@ func (b *搜狗免费翻译) E翻译(text, from, to string) (string, error) {
 	}
 	//println(返回文本)
 
-	翻译结果 := core.StrCut(返回文本, `"dit":"$"`)
+	翻译结果 := gotext.StrCut(返回文本, `"dit":"$"`)
 
 	return 翻译结果, nil
 }

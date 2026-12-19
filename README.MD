@@ -58,7 +58,7 @@ func main() {
 | 在 UTF-8 与 GBK 之间转换 | [encoding](encoding/) | `E文本编码转换`、`E编码_gbk到utf8` |
 | [逐行读取、定位、插入与删除](docs/使用教程/文件读写.md) | [file](file/) | `E打开文件`、`E读入一行`、`E插入文本` |
 | 发送 HTTP 请求，读取响应状态 | [httpclient](httpclient/) | `NewHttp`、`Get`、`E取状态码` |
-| 操作键值表和队列 | [etool](etool/) | `New存取键值表`、`New存取队列` |
+| 操作键值表和队列 | [keyvalue](keyvalue/)、[queue](queue/) | `New存取键值表`、`New存取队列` |
 | 解析 JSON、YAML 和 TOML | [jsondoc](jsondoc/) | `NewEJson`、`E加载`、`E取值` |
 | 压缩和解压文件 | [zipfile](zipfile/) | `Zip压缩到文件`、`Zip解压从文件` |
 | 读写 SQLite 数据库 | [database/sqlite](database/sqlite/) | `NewESqlite`、`E打开数据库`、`E执行查询SQL` |

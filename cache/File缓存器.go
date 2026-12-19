@@ -4,8 +4,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/duolabmeng6/goefun/v3/core"
 	"sync"
+
+	"github.com/duolabmeng6/goefun/v3/datetime"
+	"github.com/duolabmeng6/goefun/v3/file"
 )
 
 // File缓存器 用本地文件保存 JSON 记录。
@@ -31,14 +33,14 @@ func (fc *File缓存器) Set(key string, value interface{}, 倒计时秒数 int6
 	缓存数据 := &缓存数据{
 		DataType: fmt.Sprintf("%T", value),
 		Data:     value,
-		EndTime:  core.E取时间戳() + 倒计时秒数,
+		EndTime:  datetime.E取时间戳() + 倒计时秒数,
 	}
 	// 缓存数据 转换为json保存
 	内容, err := json.Marshal(缓存数据)
 	if err != nil {
 		return err
 	}
-	err = core.E写到文件(文件路径, 内容)
+	err = file.E写到文件(文件路径, 内容)
 	if err != nil {
 		return err
 	}
@@ -51,7 +53,7 @@ func (fc *File缓存器) Get(key string) (interface{}, error) {
 	defer fc.互斥锁.Unlock()
 
 	文件路径 := fc.存储路径 + key
-	内容 := core.E读入文件(文件路径)
+	内容 := file.E读入文件(文件路径)
 	if len(内容) == 0 {
 		return nil, errors.New("缓存不存在")
 	}
@@ -61,9 +63,9 @@ func (fc *File缓存器) Get(key string) (interface{}, error) {
 		return nil, err
 	}
 	//检查 缓存数据.EndTime 是否过期
-	if 缓存数据.EndTime < core.E取时间戳() {
+	if 缓存数据.EndTime < datetime.E取时间戳() {
 		//log.Fatalln("缓存已过期", 文件路径)
-		_ = core.E删除文件(文件路径)
+		_ = file.E删除文件(文件路径)
 		return nil, errors.New(("缓存已过期"))
 	}
 
@@ -77,5 +79,5 @@ func (fc *File缓存器) Del(key string) error {
 
 	文件路径 := fc.存储路径 + key
 
-	return core.E删除文件(文件路径)
+	return file.E删除文件(文件路径)
 }

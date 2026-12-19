@@ -4,10 +4,11 @@ import (
 	"crypto/md5"
 	"encoding/hex"
 	"errors"
-	"github.com/duolabmeng6/goefun/v3/core"
-	"github.com/duolabmeng6/goefun/v3/jsondoc"
 	"net/url"
 	"strconv"
+
+	"github.com/duolabmeng6/goefun/v3/jsondoc"
+	"github.com/duolabmeng6/goefun/v3/random"
 )
 
 // 百度翻译 保存百度翻译所需的设置及语言映射。
@@ -96,7 +97,7 @@ func (b *百度翻译) E翻译(text, from, to string) (string, error) {
 	q := text
 	fromLang := from
 	toLang := to
-	salt := core.E取随机数(32768, 65536)
+	salt := random.E取随机数(32768, 65536)
 	sign := b.AppID + q + strconv.Itoa(salt) + b.Key
 	hash := md5.Sum([]byte(sign))
 	sign = hex.EncodeToString(hash[:])

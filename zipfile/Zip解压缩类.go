@@ -1,8 +1,9 @@
 package zipfile
 
 import (
-	. "github.com/duolabmeng6/goefun/v3/core"
 	"io"
+
+	"github.com/duolabmeng6/goefun/v3/file"
 
 	"github.com/gogf/gf/v2/encoding/gcompress"
 )
@@ -11,13 +12,13 @@ import (
 //
 // 可选前缀用于包内路径。函数先在系统临时目录写入，最后移动文件。返回值不包含关闭或移动错误，应核实目标文件。
 func Zip压缩到文件(压缩包路径, 目标目录 string, 路径前缀 ...string) error {
-	writer, 临时文件, err := E取临时文件名("")
+	writer, 临时文件, err := file.E取临时文件名("")
 	if err != nil {
 		return err
 	}
 	err = gcompress.ZipPathWriter(压缩包路径, writer, 路径前缀...)
 	writer.Close()
-	E移动文件(临时文件, 目标目录)
+	file.E移动文件(临时文件, 目标目录)
 	return err
 }
 

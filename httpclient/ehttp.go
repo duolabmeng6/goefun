@@ -20,9 +20,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/duolabmeng6/goefun/v3/clock"
+	"github.com/duolabmeng6/goefun/v3/console"
+	"github.com/duolabmeng6/goefun/v3/convert"
 	"github.com/duolabmeng6/goefun/v3/cookiejar"
-	. "github.com/duolabmeng6/goefun/v3/core"
 	"github.com/duolabmeng6/goefun/v3/encoding"
+	gofile "github.com/duolabmeng6/goefun/v3/file"
+	"github.com/duolabmeng6/goefun/v3/random"
+	"github.com/duolabmeng6/goefun/v3/text"
 )
 
 // Ehttp 保存一次会话的请求设置和最近响应。使用 [NewHttp] 创建，不宜并发共用。
@@ -79,7 +84,7 @@ func (this *Ehttp) reset() *Ehttp {
 func (this *Ehttp) Get(url string, v ...interface{}) (string, error) {
 	var 附加头信息 string
 	if len(v) > 1 {
-		附加头信息 = E到文本(v[0])
+		附加头信息 = convert.E到文本(v[0])
 	}
 
 	body, err := this.E访问(
@@ -98,7 +103,7 @@ func (this *Ehttp) Get(url string, v ...interface{}) (string, error) {
 func (this *Ehttp) GetByte(url string, v ...interface{}) ([]byte, error) {
 	var 附加头信息 string
 	if len(v) > 1 {
-		附加头信息 = E到文本(v[0])
+		附加头信息 = convert.E到文本(v[0])
 	}
 
 	body, err := this.E访问(
@@ -125,7 +130,7 @@ func (this *Ehttp) PostByte(url string, s interface{}, headers ...interface{}) (
 			提交数据 = string(marshal)
 		} else {
 			var mapData map[string]interface{}
-			E到结构体(s, &mapData)
+			convert.E到结构体(s, &mapData)
 			lines := make([]string, 0)
 			for k, v := range mapData {
 				lines = append(lines, fmt.Sprintf("%s=%v", k, v))
@@ -157,7 +162,7 @@ func (this *Ehttp) _附加协议头处理(v ...interface{}) string {
 		}
 		if itemType.Kind() == reflect.Map {
 			var mapData map[string]interface{}
-			E到结构体(item, &mapData)
+			convert.E到结构体(item, &mapData)
 			lines := make([]string, 0)
 			for k, v := range mapData {
 				lines = append(lines, fmt.Sprintf("%s: %v", k, v))
@@ -182,7 +187,7 @@ func (this *Ehttp) PostFile(url string, s interface{}, headers ...interface{}) (
 	附加头信息 := this._附加协议头处理(headers...)
 	访问方法 := "POST"
 	发送文本 := ""
-	t := New时间统计类()
+	t := clock.New时间统计类()
 
 	var req *http.Request
 	var err error
@@ -193,7 +198,7 @@ func (this *Ehttp) PostFile(url string, s interface{}, headers ...interface{}) (
 	writer := multipart.NewWriter(buffer)
 	// 分析s中的数据
 	var mapData map[string]interface{}
-	E到结构体(s, &mapData)
+	convert.E到结构体(s, &mapData)
 	for k, v := range mapData {
 		//加入 form-data
 		if reflect.TypeOf(v).Kind() == reflect.String {
@@ -215,10 +220,10 @@ func (this *Ehttp) PostFile(url string, s interface{}, headers ...interface{}) (
 		"\r\n" +
 		文件上传头信息
 
-	arr := E分割文本(_整理头信息, "\n")
+	arr := text.E分割文本(_整理头信息, "\n")
 	for _, v := range arr {
-		kk := E删首尾空(StrCut(v, "$:"))
-		vv := E删首尾空(StrCut(v, ":$"))
+		kk := text.E删首尾空(text.StrCut(v, "$:"))
+		vv := text.E删首尾空(text.StrCut(v, ":$"))
 		if kk == "" {
 			continue
 		}
@@ -230,36 +235,36 @@ func (this *Ehttp) PostFile(url string, s interface{}, headers ...interface{}) (
 	//client := &http.Client{}
 	resp, err := this.client.Do(req)
 	if err != nil {
-		E调试输出格式化("%s %s error:%s Time:%s ms \n", 访问方法, url, err.Error(), t.E取毫秒())
+		console.E调试输出格式化("%s %s error:%s Time:%s ms \n", 访问方法, url, err.Error(), t.E取毫秒())
 
 		return []byte{}, err
 	}
 
 	this.状态码 = resp.StatusCode
-	//E调试输出(this)
+	//console.E调试输出(this)
 	defer resp.Body.Close()
 
 	content, err := io.ReadAll(resp.Body)
-	//E调试输出(E到文本(content))
+	//console.E调试输出(convert.E到文本(content))
 
 	this.Response = resp
 
 	//重定向的操作
 	if this.E重定向方式 != 0 && (resp.StatusCode == 302 || resp.StatusCode == 301) {
 		this.Location = resp.Header.Get("Location")
-		E调试输出格式化("%s %s StatusCode:%d Time:%s ms \nLocation: %s\n", 访问方法, url, resp.StatusCode, t.E取毫秒(), this.Location)
+		console.E调试输出格式化("%s %s StatusCode:%d Time:%s ms \nLocation: %s\n", 访问方法, url, resp.StatusCode, t.E取毫秒(), this.Location)
 		//自动处理重定向消息
 		if this.E重定向方式 == 2 {
 			return this.E访问(this.Location, "GET", 发送文本, 附加头信息)
 		}
 	} else {
-		E调试输出格式化("%s %s StatusCode:%d Time:%s ms \n", 访问方法, url, resp.StatusCode, t.E取毫秒())
+		console.E调试输出格式化("%s %s StatusCode:%d Time:%s ms \n", 访问方法, url, resp.StatusCode, t.E取毫秒())
 	}
 
-	//if E判断文本(resp.Header.Get("Content-Type"),"UTF-8") {
+	//if text.E判断文本(resp.Header.Get("Content-Type"),"UTF-8") {
 	//
 	//}else{
-	//	content = E到字节集(encoding.E文本编码转换(content, "", "utf-8"))
+	//	content = convert.E到字节集(encoding.E文本编码转换(content, "", "utf-8"))
 	//}
 
 	this.cookie_save()
@@ -275,7 +280,7 @@ func (this *Ehttp) PostFile(url string, s interface{}, headers ...interface{}) (
 func (this *Ehttp) E访问(url string, 访问方法 string, 发送文本 string, 附加头信息 string) ([]byte, error) {
 	this.setObj()
 
-	t := New时间统计类()
+	t := clock.New时间统计类()
 
 	var req *http.Request
 	var err error
@@ -289,16 +294,16 @@ func (this *Ehttp) E访问(url string, 访问方法 string, 发送文本 string,
 			// File uploading request.
 			buffer := new(bytes.Buffer)
 			writer := multipart.NewWriter(buffer)
-			for _, item := range E分割文本(发送文本, "&") {
-				array := E分割文本(item, "=")
+			for _, item := range text.E分割文本(发送文本, "&") {
+				array := text.E分割文本(item, "=")
 				if len(array[1]) > 6 && array[1][0:6] == "@file:" {
 					path := array[1][6:]
-					if !E文件是否存在(path) {
-						E调试输出格式化("%s %s error:%s Time:%s ms \n", 访问方法, url, E格式化文本(`"%s" 没有找到文件`, path), t.E取毫秒())
+					if !gofile.E文件是否存在(path) {
+						console.E调试输出格式化("%s %s error:%s Time:%s ms \n", 访问方法, url, text.E格式化文本(`"%s" 没有找到文件`, path), t.E取毫秒())
 
-						return nil, errors.New(E格式化文本(`"%s" 没有找到文件`, path))
+						return nil, errors.New(text.E格式化文本(`"%s" 没有找到文件`, path))
 					}
-					name := E文件取文件名(path, true)
+					name := gofile.E文件取文件名(path, true)
 					if file, err := writer.CreateFormFile(array[0], name); err == nil {
 						if f, err := os.Open(path); err == nil {
 							defer f.Close()
@@ -338,11 +343,11 @@ func (this *Ehttp) E访问(url string, 访问方法 string, 发送文本 string,
 		附加头信息 +
 		文件上传头信息
 
-	arr := E分割文本(_整理头信息, "\n")
+	arr := text.E分割文本(_整理头信息, "\n")
 
 	for _, v := range arr {
-		kk := E删首尾空(StrCut(v, "$:"))
-		vv := E删首尾空(StrCut(v, ":$"))
+		kk := text.E删首尾空(text.StrCut(v, "$:"))
+		vv := text.E删首尾空(text.StrCut(v, ":$"))
 		if kk == "" {
 			continue
 		}
@@ -355,36 +360,36 @@ func (this *Ehttp) E访问(url string, 访问方法 string, 发送文本 string,
 	//client := &http.Client{}
 	resp, err := this.client.Do(req)
 	if err != nil {
-		E调试输出格式化("%s %s error:%s Time:%s ms \n", 访问方法, url, err.Error(), t.E取毫秒())
+		console.E调试输出格式化("%s %s error:%s Time:%s ms \n", 访问方法, url, err.Error(), t.E取毫秒())
 
 		return []byte{}, err
 	}
 
 	this.状态码 = resp.StatusCode
-	//E调试输出(this)
+	//console.E调试输出(this)
 	defer resp.Body.Close()
 
 	content, err := io.ReadAll(resp.Body)
-	//E调试输出(E到文本(content))
+	//console.E调试输出(convert.E到文本(content))
 
 	this.Response = resp
 
 	//重定向的操作
 	if this.E重定向方式 != 0 && (resp.StatusCode == 302 || resp.StatusCode == 301) {
 		this.Location = resp.Header.Get("Location")
-		E调试输出格式化("%s %s StatusCode:%d Time:%s ms \nLocation: %s\n", 访问方法, url, resp.StatusCode, t.E取毫秒(), this.Location)
+		console.E调试输出格式化("%s %s StatusCode:%d Time:%s ms \nLocation: %s\n", 访问方法, url, resp.StatusCode, t.E取毫秒(), this.Location)
 		//自动处理重定向消息
 		if this.E重定向方式 == 2 {
 			return this.E访问(this.Location, "GET", 发送文本, 附加头信息)
 		}
 	} else {
-		E调试输出格式化("%s %s StatusCode:%d Time:%s ms \n", 访问方法, url, resp.StatusCode, t.E取毫秒())
+		console.E调试输出格式化("%s %s StatusCode:%d Time:%s ms \n", 访问方法, url, resp.StatusCode, t.E取毫秒())
 	}
 
-	if E判断文本(resp.Header.Get("Content-Type"), "UTF-8") {
+	if text.E判断文本(resp.Header.Get("Content-Type"), "UTF-8") {
 
 	} else {
-		content = E到字节集(encoding.E文本编码转换(content, "", "utf-8"))
+		content = convert.E到字节集(encoding.E文本编码转换(content, "", "utf-8"))
 	}
 
 	this.cookie_save()
@@ -429,7 +434,7 @@ func (this *Ehttp) E取所有头信息() string {
 	str := ""
 	for k, v := range this.Response.Header {
 		//E调试输出P(k,v)
-		str = str + E格式化文本("%v: %v\r\n", k, v[0])
+		str = str + text.E格式化文本("%v: %v\r\n", k, v[0])
 	}
 	return str
 }
@@ -535,7 +540,7 @@ func (this *Ehttp) SetTimeOut(超时时间 int) *Ehttp {
 
 // E取伪造代理ip头信息 返回带随机 IPv4 文本的 X-Forwarded-For 头字符串，不发送请求。此类头不能作为可信身份依据。
 func (this *Ehttp) E取伪造代理ip头信息() string {
-	return "X-Forwarded-For: " + E取随机ip()
+	return "X-Forwarded-For: " + random.E取随机ip()
 }
 
 // SetGlobalHeaders 用换行分隔的头文本替换实例的全局请求头。传空串可清除。
@@ -570,7 +575,7 @@ func (this *Ehttp) cookie_load() *Ehttp {
 	if this.cookieFilePath == "" {
 		return this
 	}
-	cdata := E读入文件(this.cookieFilePath)
+	cdata := gofile.E读入文件(this.cookieFilePath)
 	this.Cookies.JsonDeserialize(cdata)
 	return this
 }
@@ -584,6 +589,6 @@ func (this *Ehttp) cookie_save() *Ehttp {
 	if len(cdata) == 2 {
 		return this
 	}
-	E写到文件(this.cookieFilePath, cdata)
+	gofile.E写到文件(this.cookieFilePath, cdata)
 	return this
 }

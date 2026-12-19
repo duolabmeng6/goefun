@@ -2,11 +2,13 @@
 package speech
 
 import (
-	"github.com/duolabmeng6/goefun/v3/core"
-	"github.com/duolabmeng6/goefun/v3/etool"
+	"os"
+
 	"github.com/hajimehoshi/go-mp3"
 	"github.com/longbai/edgetts"
-	"os"
+
+	gofile "github.com/duolabmeng6/goefun/v3/file"
+	"github.com/duolabmeng6/goefun/v3/identifier"
 )
 
 // ETTSI 保留语音操作的接口声明。创建和合成的返回类型与当前 ETTS 方法不同。
@@ -53,8 +55,8 @@ func NewETTS(E存放目录 string) *ETTS {
 	if E存放目录 == "" {
 		e.E存放目录 = "./tmp"
 	}
-	if core.E文件是否存在(e.E存放目录) == false {
-		core.E创建目录(e.E存放目录)
+	if gofile.E文件是否存在(e.E存放目录) == false {
+		gofile.E创建目录(e.E存放目录)
 	}
 	//检查最后一个字符是否为/
 	if e.E存放目录[len(e.E存放目录)-1:] != "/" {
@@ -77,7 +79,7 @@ var textToMP3 = edgetts.TextToMp3
 //
 // 语音服务需要网络，依赖库可能记录合成文本。调用方负责清理生成的文件。
 func (e *ETTS) E文本转语音(文本 string) (string, error) {
-	随机文件名 := e.E存放目录 + etool.E取UUID() + ".mp3"
+	随机文件名 := e.E存放目录 + identifier.E取UUID() + ".mp3"
 	err := textToMP3(e.TTS, 文本, e.E当前音色, 随机文件名)
 	if err != nil {
 		return "", err

@@ -4,8 +4,9 @@
 package cache
 
 import (
-	"github.com/duolabmeng6/goefun/v3/core"
 	"github.com/gogf/gf/v2/encoding/gbase64"
+
+	"github.com/duolabmeng6/goefun/v3/convert"
 )
 
 // E缓存类 包装缓存后端，提供常用类型的读取方法。
@@ -59,13 +60,13 @@ func (c *E缓存类) GetString(key string) string {
 	return value.(string)
 }
 
-// GetInt 将命中的值按 core 规则转换为 int64。读取失败时返回 0。
+// GetInt 将命中的值按 convert 规则转换为 int64。读取失败时返回 0。
 func (c *E缓存类) GetInt(key string) int64 {
 	value, err := c.缓存.Get(key)
 	if err != nil {
 		return 0
 	}
-	return core.E到整数(value)
+	return convert.E到整数(value)
 }
 
 // GetBool 读取布尔值，后端返回错误时得到 false。命中非 bool 类型会 panic。

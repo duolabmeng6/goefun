@@ -1,8 +1,9 @@
-package etool
+package ip
 
 import (
-	"github.com/duolabmeng6/goefun/v3/core"
 	"github.com/duolabmeng6/goefun/v3/httpclient"
+	"github.com/duolabmeng6/goefun/v3/keyvalue"
+	"github.com/duolabmeng6/goefun/v3/text"
 )
 
 // queryIP 在调用时使用新建客户端执行请求。测试可单独替换请求步骤，避免访问公网。
@@ -17,7 +18,7 @@ func E获取本机ip() string {
 	if err != nil {
 		return ""
 	}
-	return core.StrCut(ret, `{ip:"$"}`)
+	return text.StrCut(ret, `{ip:"$"}`)
 }
 
 // E获取ip信息 向外部服务查询一个 IP 地址，把国家、地区、城市和运营商用空格连接。
@@ -29,9 +30,9 @@ func E获取ip信息(ip string) string {
 	if err != nil {
 		return ""
 	}
-	json := New存取键值表()
+	json := keyvalue.New存取键值表()
 	json.LoadFromJsonString(ret)
-	return core.E格式化文本("%s %s %s %s",
+	return text.E格式化文本("%s %s %s %s",
 		json.GetString("data.country"),
 		json.GetString("data.region"),
 		json.GetString("data.city"),

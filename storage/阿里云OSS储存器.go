@@ -2,12 +2,15 @@ package storage
 
 import (
 	"bytes"
-	"github.com/aliyun/aliyun-oss-go-sdk/oss"
-	"github.com/duolabmeng6/goefun/v3/core"
 	"io"
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/aliyun/aliyun-oss-go-sdk/oss"
+
+	"github.com/duolabmeng6/goefun/v3/convert"
+	"github.com/duolabmeng6/goefun/v3/text"
 )
 
 // 阿里云OSS储存器 负责带路径前缀的对象存储操作。
@@ -36,7 +39,7 @@ func New阿里云OSS储存器(阿里云OSS储存器配置 阿里云OSS储存器�
 		panic(err)
 	}
 	//检查路径后缀是否有 / 如果没有则加上
-	if core.E取文本右边(阿里云OSS储存器配置.PathPrefix, 1) != "/" {
+	if text.E取文本右边(阿里云OSS储存器配置.PathPrefix, 1) != "/" {
 		阿里云OSS储存器配置.PathPrefix = 阿里云OSS储存器配置.PathPrefix + "/"
 	}
 
@@ -57,7 +60,7 @@ func (fc *阿里云OSS储存器) Put(key string, data interface{}) error {
 		return err
 	}
 	// 上传文件。
-	数据 := core.E到字节集(data)
+	数据 := convert.E到字节集(data)
 	err = bucket.PutObject(fc.阿里云OSS储存器配置.PathPrefix+key, bytes.NewReader(数据))
 	if err != nil {
 		return err

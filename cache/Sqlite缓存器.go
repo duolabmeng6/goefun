@@ -4,10 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/duolabmeng6/goefun/v3/core"
+	"sync"
+
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
-	"sync"
+
+	"github.com/duolabmeng6/goefun/v3/datetime"
 )
 
 // Sqlite缓存器 使用 SQLite 的 cache 表保存 JSON。
@@ -55,7 +57,7 @@ func (fc *Sqlite缓存器) Set(key string, value interface{}, 倒计时秒数 in
 	缓存数据 := &缓存数据{
 		DataType: fmt.Sprintf("%T", value),
 		Data:     value,
-		EndTime:  core.E取时间戳() + 倒计时秒数,
+		EndTime:  datetime.E取时间戳() + 倒计时秒数,
 	}
 	内容, _ := json.Marshal(缓存数据)
 	// 如果key存在则更新
@@ -92,7 +94,7 @@ func (fc *Sqlite缓存器) Get(key string) (interface{}, error) {
 		return nil, err
 	}
 	//检查 缓存数据.EndTime 是否过期
-	if 缓存数据.EndTime < core.E取时间戳() {
+	if 缓存数据.EndTime < datetime.E取时间戳() {
 		fc.db.Delete(&cacheTable{}, "key = ?", key)
 
 		return nil, errors.New("缓存已过期")

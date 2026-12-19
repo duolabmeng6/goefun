@@ -5,8 +5,9 @@ package stream
 
 import (
 	"errors"
+
 	"github.com/duolabmeng6/goefun/v3/cache"
-	"github.com/duolabmeng6/goefun/v3/core"
+	"github.com/duolabmeng6/goefun/v3/convert"
 	"github.com/duolabmeng6/goefun/v3/httpclient"
 	"github.com/duolabmeng6/goefun/v3/jsondoc"
 )
@@ -21,7 +22,7 @@ func E钉钉取Token(appkey string, appsecret string) string {
 	ec := cache.NewFile缓存器("./cache/")
 	get, err := ec.Get(appkey + appsecret)
 	if err == nil {
-		return core.E到文本(get)
+		return convert.E到文本(get)
 	}
 	h := httpclient.NewHttp()
 	ret, err := h.Get(dingtalkAPI + "/gettoken?appkey=" + appkey + "&appsecret=" + appsecret)

@@ -1,7 +1,8 @@
-package etool
+package keyvalue
 
 import (
-	"github.com/duolabmeng6/goefun/v3/core"
+	"github.com/duolabmeng6/goefun/v3/convert"
+	"github.com/duolabmeng6/goefun/v3/file"
 	"github.com/duolabmeng6/goefun/v3/jsondata"
 )
 
@@ -53,7 +54,7 @@ func (this *EJson) GetString(key string) string {
 	if this.Json.ExistsP(key) {
 		//str := this.Json.Path(key).Data().(string)
 
-		return core.E到文本(this.Json.Path(key).Data())
+		return convert.E到文本(this.Json.Path(key).Data())
 	}
 	return ""
 }
@@ -66,7 +67,7 @@ func (this *EJson) E取文本(key string) string {
 // GetInt 按点路径取值并转为 int64，缺少路径时返回 0。
 func (this *EJson) GetInt(key string) int64 {
 	if this.Json.ExistsP(key) {
-		value := core.E到整数(this.Json.Path(key).Data())
+		value := convert.E到整数(this.Json.Path(key).Data())
 		return value
 	}
 	return 0
@@ -111,7 +112,7 @@ func (this *EJson) Data() interface{} {
 //
 // 返回 true 表示解析失败，false 表示成功。函数忽略文件读取错误，失败后应重新初始化再写入。
 func (this *EJson) LoadFromJsonFile(filepath string) bool {
-	data := core.E读入文件(filepath)
+	data := file.E读入文件(filepath)
 	//fmt.Printf(string(data))
 	var err error
 	this.Json, err = jsondata.ParseJSON(data)
@@ -122,7 +123,7 @@ func (this *EJson) LoadFromJsonFile(filepath string) bool {
 // LoadFromJsonString 解析 JSON 文本并替换当前内容。返回 true 表示失败，false 表示成功。
 func (this *EJson) LoadFromJsonString(data string) bool {
 	var err error
-	this.Json, err = jsondata.ParseJSON(core.E到字节集(data))
+	this.Json, err = jsondata.ParseJSON(convert.E到字节集(data))
 	//fmt.Print(err)
 	return err != nil
 }

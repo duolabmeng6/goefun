@@ -4,14 +4,17 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"github.com/duolabmeng6/goefun/v3/core"
-	"github.com/qiniu/go-sdk/v7/auth"
-	"github.com/qiniu/go-sdk/v7/storage"
 	"io"
 	"net/http"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/qiniu/go-sdk/v7/auth"
+	"github.com/qiniu/go-sdk/v7/storage"
+
+	"github.com/duolabmeng6/goefun/v3/convert"
+	"github.com/duolabmeng6/goefun/v3/text"
 )
 
 // 七牛KODO储存器 负责带路径前缀的对象存储操作。
@@ -37,7 +40,7 @@ type 七牛KODO储存器配置 struct {
 func New七牛KODO储存器(七牛KODO储存器配置 七牛KODO储存器配置) *七牛KODO储存器 {
 
 	//检查路径后缀是否有 / 如果没有则加上
-	if core.E取文本右边(七牛KODO储存器配置.PathPrefix, 1) != "/" {
+	if text.E取文本右边(七牛KODO储存器配置.PathPrefix, 1) != "/" {
 		七牛KODO储存器配置.PathPrefix = 七牛KODO储存器配置.PathPrefix + "/"
 	}
 
@@ -63,7 +66,7 @@ func (fc *七牛KODO储存器) Put(key string, data interface{}) error {
 	defer fc.互斥锁.Unlock()
 
 	key = fc.七牛KODO储存器配置.PathPrefix + key
-	数据 := core.E到字节集(data)
+	数据 := convert.E到字节集(data)
 
 	formUploader := storage.NewFormUploaderEx(fc.七牛KODO储存器配置.StorageConfig, nil)
 	ret := storage.PutRet{}

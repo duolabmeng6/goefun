@@ -6,12 +6,14 @@ package ssh
 import (
 	"bufio"
 	"fmt"
-	"github.com/duolabmeng6/goefun/v3/core"
-	"github.com/pkg/sftp"
-	"golang.org/x/crypto/ssh"
 	"io"
 	"os"
 	"strings"
+
+	"github.com/pkg/sftp"
+	"golang.org/x/crypto/ssh"
+
+	gofile "github.com/duolabmeng6/goefun/v3/file"
 )
 
 // ESSHI 定义 SSH 会话和 SFTP 传输的调用约定。
@@ -158,7 +160,7 @@ func (e *ESSH) E上传文件(本地文件 string, 远程文件 string, fn func(�
 	defer localFile.Close()
 
 	//检查远程文件夹是否存在
-	fdir := core.E文件取父目录(远程文件)
+	fdir := gofile.E文件取父目录(远程文件)
 	_, err = e.sftpClient.Stat(fdir)
 	if err != nil {
 		//文件夹不存在

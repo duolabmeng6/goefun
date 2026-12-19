@@ -233,7 +233,7 @@ func TestRunMissingEvidence(t *testing.T) {
 func TestCatalog(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "使用示例索引.md")
-	args := []string{"-strict", "-catalog", path, "../../..", "../../../core", "../../../etool"}
+	args := []string{"-strict", "-catalog", path, "../../..", "../../../core", "../../../ip"}
 	if err := run(&bytes.Buffer{}, args); err != nil {
 		t.Fatal(err)
 	}
@@ -242,7 +242,7 @@ func TestCatalog(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := string(contents)
-	for _, want := range []string{"[根包](#根包)", "[core](#core)", "[etool](#etool)", "[`ExampleE写到文件`]", "[`ExampleE获取本机ip`]"} {
+	for _, want := range []string{"[根包](#根包)", "[core](#core)", "[ip](#ip)", "[`ExampleE写到文件`]", "[`ExampleE获取本机ip`]"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("示例索引中缺少 %s", want)
 		}

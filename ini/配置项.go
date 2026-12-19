@@ -2,8 +2,10 @@ package ini
 
 import (
 	"fmt"
-	"github.com/duolabmeng6/goefun/v3/core"
+
 	"gopkg.in/ini.v1"
+
+	"github.com/duolabmeng6/goefun/v3/convert"
 )
 
 // E配置项 保存已解析的 INI 配置和后续加载选项。读写前应先成功加载配置。
@@ -56,7 +58,7 @@ func (this *E配置项) E加载配置项从内存(v string) bool {
 		IgnoreInlineComment:      true,
 		SpaceBeforeInlineComment: true,
 		Insensitive:              this.节名区分大小写,
-	}, core.E到字节集(v))
+	}, convert.E到字节集(v))
 
 	if err != nil {
 		fmt.Println("配置项加载失败:", err)

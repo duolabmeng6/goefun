@@ -4,10 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/duolabmeng6/goefun/v3/core"
-	"github.com/gomodule/redigo/redis"
 	"sync"
 	"time"
+
+	"github.com/gomodule/redigo/redis"
+
+	"github.com/duolabmeng6/goefun/v3/datetime"
 )
 
 // Redis缓存器 通过连接池读写具有过期时间的 Redis 键。
@@ -50,7 +52,7 @@ func (fc *Redis缓存器) Set(key string, value interface{}, 倒计时秒数 int
 	缓存数据 := &缓存数据{
 		DataType: fmt.Sprintf("%T", value),
 		Data:     value,
-		EndTime:  core.E取时间戳() + 倒计时秒数,
+		EndTime:  datetime.E取时间戳() + 倒计时秒数,
 	}
 	内容, _ := json.Marshal(缓存数据)
 	// 保存到数据库中
@@ -83,7 +85,7 @@ func (fc *Redis缓存器) Get(key string) (interface{}, error) {
 		return nil, err
 	}
 	//检查 缓存数据.EndTime 是否过期
-	if 缓存数据.EndTime < core.E取时间戳() {
+	if 缓存数据.EndTime < datetime.E取时间戳() {
 		// 删除数据库中的key
 		_, _ = conn.Do("DEL", key)
 

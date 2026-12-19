@@ -3,8 +3,9 @@ package cache
 import (
 	"errors"
 	"fmt"
-	"github.com/duolabmeng6/goefun/v3/core"
 	"sync"
+
+	"github.com/duolabmeng6/goefun/v3/datetime"
 )
 
 // Mem缓存器 保存当前进程内的 Go 值。
@@ -28,7 +29,7 @@ func (fc *Mem缓存器) Set(key string, value interface{}, 倒计时秒数 int64
 	缓存数据 := &缓存数据{
 		DataType: fmt.Sprintf("%T", value),
 		Data:     value,
-		EndTime:  core.E取时间戳() + 倒计时秒数,
+		EndTime:  datetime.E取时间戳() + 倒计时秒数,
 	}
 
 	fc.储存容器[key] = 缓存数据
@@ -46,7 +47,7 @@ func (fc *Mem缓存器) Get(key string) (interface{}, error) {
 		return nil, errors.New("缓存不存在")
 	}
 	//检查 缓存数据.EndTime 是否过期
-	if 缓存数据.EndTime < core.E取时间戳() {
+	if 缓存数据.EndTime < datetime.E取时间戳() {
 		delete(fc.储存容器, key)
 		return nil, errors.New("缓存已过期")
 	}

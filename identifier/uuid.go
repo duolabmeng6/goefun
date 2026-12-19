@@ -1,7 +1,6 @@
-package etool
+package identifier
 
 import (
-	_ "crypto/md5"
 	"github.com/gogf/guuid"
 	"github.com/teris-io/shortid"
 )

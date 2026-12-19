@@ -5,16 +5,19 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/duolabmeng6/goefun/v3/core"
-	"github.com/duolabmeng6/goefun/v3/ginhelper/errorx"
-	"github.com/gin-gonic/gin"
-	"github.com/gin-gonic/gin/binding"
-	"github.com/gogf/gf/v2/util/gvalid"
 	"log"
 	"reflect"
 	"runtime"
 	"strconv"
 	"strings"
+
+	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
+	"github.com/gogf/gf/v2/util/gvalid"
+
+	"github.com/duolabmeng6/goefun/v3/convert"
+	gofile "github.com/duolabmeng6/goefun/v3/file"
+	"github.com/duolabmeng6/goefun/v3/ginhelper/errorx"
 )
 
 // iauto 依次查找路径、查询、表单、Cookie、请求头和 JSON 中的非空值，全部缺失时使用默认值。
@@ -47,7 +50,7 @@ func iauto(c *gin.Context, 规则 string, 默认值 string) string {
 
 // ItoInt64 将 [I] 取得的文本按 core 的转换规则转为 int64。需要明确的格式错误时请先验证输入。
 func ItoInt64(c *gin.Context, 规则 string, 默认值 string) int64 {
-	return core.E到整数(I(c, 规则, 默认值))
+	return convert.E到整数(I(c, 规则, 默认值))
 }
 
 // IVerify 用 [I] 取值并应用 GoFrame 校验规则及错误消息。校验失败时仍返回取到的文本，并同时返回错误。
@@ -411,12 +414,12 @@ func E绑定静态文件目录(r *gin.Engine, 静态目录路径 string) {
 	var 目录名数组 []string
 	var 文件名数组 []string
 	// 检索目录
-	core.E目录枚举子目录(静态目录路径, &目录名数组, false, false)
+	gofile.E目录枚举子目录(静态目录路径, &目录名数组, false, false)
 	for _, 目录名 := range 目录名数组 {
 		r.Static("/"+目录名, 静态目录路径+"/"+目录名)
 	}
 	//静态文件
-	core.E文件枚举(静态目录路径, "", &文件名数组, false, false)
+	gofile.E文件枚举(静态目录路径, "", &文件名数组, false, false)
 	for _, 文件名 := range 文件名数组 {
 		r.StaticFile("/"+文件名, 静态目录路径+"/"+文件名)
 	}

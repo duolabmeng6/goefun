@@ -29,11 +29,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/duolabmeng6/goefun/v3/core"
 	"io"
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/duolabmeng6/goefun/v3/convert"
 )
 
 var (
@@ -132,7 +133,7 @@ func (g *Container) ToString() string {
 		return ""
 	}
 	//return g.object.(string)
-	return core.E到文本(g.object)
+	return convert.E到文本(g.object)
 }
 
 // ToInt 把当前的十进制字符串转成 int。接收者为 nil 时返回 -1，其他类型会导致 panic。忽略解析错误，语法无效时返回 0。
@@ -148,7 +149,7 @@ func (g *Container) ToInt() int {
 func (g *Container) GetString(key string) string {
 	if g.ExistsP(key) {
 		value := g.Path(key).Data()
-		return core.E到文本(value)
+		return convert.E到文本(value)
 	}
 	return ""
 }

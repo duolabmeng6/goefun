@@ -9,13 +9,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/duolabmeng6/goefun/v3/core"
-	"github.com/elliotchance/orderedmap/v2"
-	_ "github.com/go-sql-driver/mysql"
-	"github.com/jmoiron/sqlx"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/elliotchance/orderedmap/v2"
+	_ "github.com/go-sql-driver/mysql"
+	"github.com/jmoiron/sqlx"
+
+	"github.com/duolabmeng6/goefun/v3/text"
 )
 
 // DatabaseOperator 描述数据库读写、计数及事务操作。其查询签名与当前 MySQL 封装不同。
@@ -129,7 +131,7 @@ func (op *Mysql数据库操作类) Connect(datasourceName string) error {
 
 	//分析datasourceName的数据获取数据库的名称 gotest
 	//获取第一个/的位置
-	op.dbName = core.StrCut(datasourceName, "/$?")
+	op.dbName = text.StrCut(datasourceName, "/$?")
 
 	return nil
 }
