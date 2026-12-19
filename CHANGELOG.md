@@ -1,5 +1,23 @@
 # 版本记录
 
+## v2.0.1
+
+### 中文函数文档与可运行示例
+
+现在可以在 Go 文档里直接查看 707 个公开函数和方法的用法。试试 [E写到文件](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2@v2.0.1/ecore#example-E写到文件)，了解如何创建目录、覆盖旧文件并读回中文内容。
+
+- 全仓补齐中文注释，说明参数、返回值、边界条件和副作用。
+- [使用示例索引](https://github.com/duolabmeng6/goefun/blob/v2.0.1/docs/函数手册/使用示例索引.md)按包和场景列出 739 个示例，标明哪些需要在仓库内运行。
+- 729 个顶层单元测试和 739 个示例分别执行，持续集成检查文档关联和实际输出。
+
+从 v2.0.0 升级无需修改导入路径或调用代码。最低 Go 版本仍为 1.20。
+
+```sh
+go get github.com/duolabmeng6/goefun/v2@v2.0.1
+```
+
+[Go 文档](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2@v2.0.1) · [验证范围](https://github.com/duolabmeng6/goefun/blob/v2.0.1/docs/技术资料/函数文档质量报告.md) · [与 v2.0.0 比较](https://github.com/duolabmeng6/goefun/compare/v2.0.0...v2.0.1)
+
 ## v2.0.0
 
 ### 升级到 GoEfun v2
