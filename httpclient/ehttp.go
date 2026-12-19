@@ -1,39 +1,33 @@
 // Package httpclient 提供含请求头、Cookie 和代理设置的 HTTP 客户端。
 //
-// 客户端跳过 TLS 证书校验且会打印请求地址。仅在可信环境使用，避免发送敏感数据。
+// HTTPS 校验服务端证书。请求不会主动打印地址或响应。错误可能包含 URL，记录前请去除敏感字段。
 package httpclient
 
 import (
 	"bytes"
-	"crypto/tls"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"mime/multipart"
-	"net"
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/clock"
-	"github.com/duolabmeng6/goefun/v3/console"
-	"github.com/duolabmeng6/goefun/v3/convert"
 	"github.com/duolabmeng6/goefun/v3/cookiejar"
 	"github.com/duolabmeng6/goefun/v3/encoding"
-	gofile "github.com/duolabmeng6/goefun/v3/file"
 	"github.com/duolabmeng6/goefun/v3/random"
-	"github.com/duolabmeng6/goefun/v3/text"
 )
 
 // Ehttp 保存一次会话的请求设置和最近响应。使用 [NewHttp] 创建，不宜并发共用。
 type Ehttp struct {
 	client         *http.Client
-	transport      *http.Transport
+	config         transportConfig
 	Headers        http.Header
 	Timeout        int
 	Response       *http.Response
@@ -58,537 +52,427 @@ type Ehttp struct {
 	TimeOut int
 }
 
-// E设置本次不使用代理 暂时停用当前实例的代理，返回同一实例。正常读完响应并重置后恢复原代理配置。
-func (this *Ehttp) E设置本次不使用代理() *Ehttp {
-	this.E代理方式 = 1
-	return this
+// E设置本次不使用代理 暂时停用当前实例的代理，返回同一实例。请求结束后恢复原代理配置。
+func (c *Ehttp) E设置本次不使用代理() *Ehttp {
+	c.E代理方式 = 1
+	return c
 }
 
 // E设置超时时间 设置本次请求超时秒数并返回同一实例。与 [Ehttp.SetTimeOut] 相同。
-func (this *Ehttp) E设置超时时间(超时时间 int) *Ehttp {
-	this.TimeOut = 超时时间
-	return this
+func (c *Ehttp) E设置超时时间(超时时间 int) *Ehttp {
+	return c.SetTimeOut(超时时间)
 }
 
 // reset 在完成请求后恢复 15 秒超时、自动重定向和实例级代理，保留响应和 Cookie。
-func (this *Ehttp) reset() *Ehttp {
-	this.TimeOut = 15
-	this.E重定向方式 = 2
-	this.E代理方式 = 0
-	return this
+func (c *Ehttp) reset() *Ehttp {
+	c.TimeOut = 15
+	c.E重定向方式 = 2
+	c.E代理方式 = 0
+	return c
 }
 
 // Get 发送 GET 请求并将正文作为字符串返回。网络错误通过 error 返回，HTTP 状态请查 [Ehttp.E取状态码]。
 //
-// 只有提供至少两个可选参数时，第一个才作为附加请求头使用。建议用 [Ehttp.E设置全局头信息] 指定请求头。
-func (this *Ehttp) Get(url string, v ...interface{}) (string, error) {
-	var 附加头信息 string
-	if len(v) > 1 {
-		附加头信息 = convert.E到文本(v[0])
-	}
-
-	body, err := this.E访问(
-		url,
-		"GET",
-		"",
-		附加头信息,
-	)
-
-	return string(body), err
+// 为保留原有调用约定，只有至少两个可选参数时才使用第一项请求头。也可以用 [Ehttp.E设置全局头信息] 指定。
+func (c *Ehttp) Get(address string, v ...interface{}) (string, error) {
+	data, err := c.GetByte(address, v...)
+	return string(data), err
 }
 
 // GetByte 发送 GET 请求并返回正文和读取错误。与 [Ehttp.Get] 使用相同的可选参数规则。
-//
-// [Ehttp.E访问] 可能对响应转码，返回的字节可能与原始响应不同。
-func (this *Ehttp) GetByte(url string, v ...interface{}) ([]byte, error) {
-	var 附加头信息 string
+func (c *Ehttp) GetByte(address string, v ...interface{}) ([]byte, error) {
+	var extra string
 	if len(v) > 1 {
-		附加头信息 = convert.E到文本(v[0])
+		extra = headerText(v[0])
 	}
-
-	body, err := this.E访问(
-		url,
-		"GET",
-		"",
-		附加头信息,
-	)
-
-	return body, err
+	return c.E访问(address, http.MethodGet, "", extra)
 }
 
-// PostByte 提交非 nil 的字符串或映射，返回可能经过转码的正文和请求错误。
+// PostByte 提交字符串、字节切片或映射，返回可能经过转码的正文和请求错误。
 //
-// 请求头含有 “Content-Type: application/json” 时将映射编码为 JSON，否则用 & 连接未转义的键值对。附加头以最后一个字符串或映射为准。含有 @file: 的正文会触发 [Ehttp.E访问] 的本地文件读取逻辑，只能使用可信输入。
-func (this *Ehttp) PostByte(url string, s interface{}, headers ...interface{}) ([]byte, error) {
-	附加头信息 := this._附加协议头处理(headers...)
-	//检查 s 的类型如果是string 则直接使用 如果是map 则转换为string
-	提交数据 := ""
-	if reflect.TypeOf(s).Kind() == reflect.Map {
-		// 检查 附加头信息 和 全局头信息是否包含 Content-Type 如果是 json 则转换为json
-		if strings.Contains(附加头信息, "Content-Type: application/json") || strings.Contains(this.全局头信息, "Content-Type: application/json") {
-			marshal, _ := json.Marshal(s)
-			提交数据 = string(marshal)
-		} else {
-			var mapData map[string]interface{}
-			convert.E到结构体(s, &mapData)
-			lines := make([]string, 0)
-			for k, v := range mapData {
-				lines = append(lines, fmt.Sprintf("%s=%v", k, v))
+// 映射按 Content-Type 编为 JSON 或转义后的表单。字节切片原样发送，不解析文件标记。
+// 字符串沿用 [Ehttp.E访问] 的文件字段语法，只能传入可信正文。附加头以最后一个字符串或映射为准。
+func (c *Ehttp) PostByte(address string, s interface{}, headers ...interface{}) ([]byte, error) {
+	defer c.reset()
+	h := c.requestHeaders(headerText(headers...))
+	value := reflect.ValueOf(s)
+	switch value.Kind() {
+	case reflect.String:
+		return c.sendText(address, value.String(), h)
+	case reflect.Slice:
+		if value.Type().Elem().Kind() == reflect.Uint8 {
+			return c.send(address, http.MethodPost, bytes.NewReader(value.Bytes()), h, true)
+		}
+	case reflect.Map:
+		if isJSON(h) {
+			data, err := json.Marshal(s)
+			if err != nil {
+				return nil, err
 			}
-			提交数据 = strings.Join(lines, "&")
+			return c.send(address, http.MethodPost, bytes.NewReader(data), h, true)
 		}
-	}
-	if reflect.TypeOf(s).Kind() == reflect.String {
-		提交数据 = s.(string)
-	}
-
-	body, err := this.E访问(
-		url,
-		"POST",
-		提交数据,
-		附加头信息,
-	)
-
-	return body, err
-}
-
-// _附加协议头处理 将最后一组字符串或映射转换为换行分隔的请求头。参数不能为 nil。
-func (this *Ehttp) _附加协议头处理(v ...interface{}) string {
-	var 附加头信息 string
-	for _, item := range v {
-		itemType := reflect.TypeOf(item)
-		if itemType.Kind() == reflect.String {
-			附加头信息 = item.(string)
+		fields, err := formFields(s)
+		if err != nil {
+			return nil, err
 		}
-		if itemType.Kind() == reflect.Map {
-			var mapData map[string]interface{}
-			convert.E到结构体(item, &mapData)
-			lines := make([]string, 0)
-			for k, v := range mapData {
-				lines = append(lines, fmt.Sprintf("%s: %v", k, v))
-			}
-			附加头信息 = strings.Join(lines, "\n")
+		values := url.Values{}
+		for k, v := range fields {
+			values.Set(k, fmt.Sprint(v))
 		}
+		return c.send(address, http.MethodPost, strings.NewReader(values.Encode()), h, true)
 	}
-	return 附加头信息
+	return nil, fmt.Errorf("不支持的请求正文类型 %T", s)
 }
 
 // Post 以 [Ehttp.PostByte] 的规则发送 POST 请求，将响应按字符串返回。请求失败时检查 error。
-func (this *Ehttp) Post(url string, s interface{}, headers ...interface{}) (string, error) {
-	body, err := this.PostByte(url, s, headers...)
-	return string(body), err
+func (c *Ehttp) Post(address string, s interface{}, headers ...interface{}) (string, error) {
+	data, err := c.PostByte(address, s, headers...)
+	return string(data), err
 }
 
 // PostFile 用 multipart/form-data 提交映射中的字符串字段，返回原始正文和错误。
-//
-// 字段值不能为 nil。此方法把文件路径当作普通文本发送。上传文件内容请使用 [Ehttp.E访问] 的文件字段语法。
-func (this *Ehttp) PostFile(url string, s interface{}, headers ...interface{}) ([]byte, error) {
-	this.setObj()
-	附加头信息 := this._附加协议头处理(headers...)
-	访问方法 := "POST"
-	发送文本 := ""
-	t := clock.New时间统计类()
-
-	var req *http.Request
-	var err error
-	var 文件上传头信息 string
-	文件上传头信息 = ""
-
-	buffer := new(bytes.Buffer)
-	writer := multipart.NewWriter(buffer)
-	// 分析s中的数据
-	var mapData map[string]interface{}
-	convert.E到结构体(s, &mapData)
-	for k, v := range mapData {
-		//加入 form-data
-		if reflect.TypeOf(v).Kind() == reflect.String {
-			writer.WriteField(k, v.(string))
-		}
-	}
-	writer.Close()
-
-	if req, err = http.NewRequest("POST", url, buffer); err != nil {
+// 非文本字段会被忽略。文件路径作为普通文本发送，上传文件内容见 [Ehttp.E访问]。
+func (c *Ehttp) PostFile(address string, s interface{}, headers ...interface{}) ([]byte, error) {
+	defer c.reset()
+	fields, err := formFields(s)
+	if err != nil {
 		return nil, err
 	}
-
-	文件上传头信息 = "Content-Type:" + writer.FormDataContentType()
-	填充来源地址 := "Referer:" + url
-	_整理头信息 := this.默认头信息 + "\r\n" +
-		填充来源地址 + "\r\n" +
-		this.全局头信息 + "\r\n" +
-		附加头信息 +
-		"\r\n" +
-		文件上传头信息
-
-	arr := text.E分割文本(_整理头信息, "\n")
-	for _, v := range arr {
-		kk := text.E删首尾空(text.StrCut(v, "$:"))
-		vv := text.E删首尾空(text.StrCut(v, ":$"))
-		if kk == "" {
-			continue
+	var buffer bytes.Buffer
+	w := multipart.NewWriter(&buffer)
+	for k, v := range fields {
+		if r := reflect.ValueOf(v); r.Kind() == reflect.String {
+			if err = w.WriteField(k, r.String()); err != nil {
+				return nil, err
+			}
 		}
-		req.Header.Set(kk, vv)
 	}
-	//让程序自动处理gzip
-	req.Header.Del("Accept-Encoding")
-
-	//client := &http.Client{}
-	resp, err := this.client.Do(req)
-	if err != nil {
-		console.E调试输出格式化("%s %s error:%s Time:%s ms \n", 访问方法, url, err.Error(), t.E取毫秒())
-
-		return []byte{}, err
+	if err = w.Close(); err != nil {
+		return nil, err
 	}
-
-	this.状态码 = resp.StatusCode
-	//console.E调试输出(this)
-	defer resp.Body.Close()
-
-	content, err := io.ReadAll(resp.Body)
-	//console.E调试输出(convert.E到文本(content))
-
-	this.Response = resp
-
-	//重定向的操作
-	if this.E重定向方式 != 0 && (resp.StatusCode == 302 || resp.StatusCode == 301) {
-		this.Location = resp.Header.Get("Location")
-		console.E调试输出格式化("%s %s StatusCode:%d Time:%s ms \nLocation: %s\n", 访问方法, url, resp.StatusCode, t.E取毫秒(), this.Location)
-		//自动处理重定向消息
-		if this.E重定向方式 == 2 {
-			return this.E访问(this.Location, "GET", 发送文本, 附加头信息)
-		}
-	} else {
-		console.E调试输出格式化("%s %s StatusCode:%d Time:%s ms \n", 访问方法, url, resp.StatusCode, t.E取毫秒())
-	}
-
-	//if text.E判断文本(resp.Header.Get("Content-Type"),"UTF-8") {
-	//
-	//}else{
-	//	content = convert.E到字节集(encoding.E文本编码转换(content, "", "utf-8"))
-	//}
-
-	this.cookie_save()
-	this.reset()
-	return content, err
+	h := c.requestHeaders(headerText(headers...))
+	h.Set("Content-Type", w.FormDataContentType())
+	return c.send(address, http.MethodPost, &buffer, h, false)
 }
 
-// E访问 执行请求并返回响应正文和错误。访问方法仅在等于 “GET” 时发送 GET，其余按 POST 处理。
-//
-// 附加头按行分隔。含 @file: 的 POST 正文按 & 拆分，每段须形如 键=值，否则可能 panic。值为 @file:路径 时读取本地文件并上传，只能使用可信路径和正文。
-//
-// 响应类型未标注 UTF-8 时可能自动转码。状态码由 [Ehttp.E取状态码] 获取。读完响应通常会保存 Cookie 并重置临时设置。重定向方式为 2 时递归跟随 301 和 302，请避免循环地址。
-func (this *Ehttp) E访问(url string, 访问方法 string, 发送文本 string, 附加头信息 string) ([]byte, error) {
-	this.setObj()
+// formFields 将具名映射转换为表单字段，保留字符串的原始字节和整数精度。结构体按 JSON 标签取键名。
+func formFields(v any) (map[string]any, error) {
+	value := reflect.ValueOf(v)
+	if value.Kind() == reflect.Map && value.Type().Key().Kind() == reflect.String {
+		fields := make(map[string]any, value.Len())
+		iter := value.MapRange()
+		for iter.Next() {
+			item := iter.Value().Interface()
+			switch reflect.ValueOf(item).Kind() {
+			case reflect.Chan, reflect.Func, reflect.Complex64, reflect.Complex128, reflect.UnsafePointer:
+				return nil, fmt.Errorf("不支持的表单字段类型 %T", item)
+			}
+			fields[iter.Key().String()] = item
+		}
+		return fields, nil
+	}
+	data, err := json.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	var fields map[string]any
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.UseNumber()
+	err = dec.Decode(&fields)
+	return fields, err
+}
 
-	t := clock.New时间统计类()
-
-	var req *http.Request
-	var err error
-	var 文件上传头信息 string
-	文件上传头信息 = ""
-
-	if 访问方法 == "GET" {
-		req, err = http.NewRequest("GET", url, nil)
-	} else {
-		if strings.Contains(发送文本, "@file:") {
-			// File uploading request.
-			buffer := new(bytes.Buffer)
-			writer := multipart.NewWriter(buffer)
-			for _, item := range text.E分割文本(发送文本, "&") {
-				array := text.E分割文本(item, "=")
-				if len(array[1]) > 6 && array[1][0:6] == "@file:" {
-					path := array[1][6:]
-					if !gofile.E文件是否存在(path) {
-						console.E调试输出格式化("%s %s error:%s Time:%s ms \n", 访问方法, url, text.E格式化文本(`"%s" 没有找到文件`, path), t.E取毫秒())
-
-						return nil, errors.New(text.E格式化文本(`"%s" 没有找到文件`, path))
-					}
-					name := gofile.E文件取文件名(path, true)
-					if file, err := writer.CreateFormFile(array[0], name); err == nil {
-						if f, err := os.Open(path); err == nil {
-							defer f.Close()
-							if _, err = io.Copy(file, f); err != nil {
-								return nil, err
-							}
-						} else {
-							return nil, err
-						}
-					} else {
-						return nil, err
-					}
-				} else {
-					writer.WriteField(array[0], array[1])
+// headerText 按历史约定选择最后一项可用的请求头。映射中的换行不能生成额外字段。
+func headerText(items ...any) string {
+	for i := len(items) - 1; i >= 0; i-- {
+		v := reflect.ValueOf(items[i])
+		switch v.Kind() {
+		case reflect.String:
+			return v.String()
+		case reflect.Map:
+			fields, err := formFields(items[i])
+			if err != nil {
+				return ""
+			}
+			var out strings.Builder
+			for k, val := range fields {
+				s := fmt.Sprint(val)
+				if !strings.ContainsAny(k, ":\r\n") && !strings.ContainsAny(s, "\r\n") {
+					fmt.Fprintf(&out, "%s: %s\n", k, s)
 				}
 			}
-			writer.Close()
-			if req, err = http.NewRequest("POST", url, buffer); err != nil {
-				return nil, err
-			} else {
-				文件上传头信息 = "Content-Type:" + writer.FormDataContentType()
+			return out.String()
+		}
+	}
+	return ""
+}
+
+// requestHeaders 将默认头、全局头和附加头依次叠加，只在首个冒号处分隔。
+func (c *Ehttp) requestHeaders(extra string) http.Header {
+	h := make(http.Header)
+	for _, part := range []string{c.默认头信息, c.全局头信息, extra} {
+		for _, line := range strings.Split(part, "\n") {
+			key, value, ok := strings.Cut(line, ":")
+			if key = strings.TrimSpace(key); ok && key != "" {
+				h.Set(key, strings.TrimSpace(value))
 			}
+		}
+	}
+	h.Del("Accept-Encoding")
+	return h
+}
+
+// isJSON 判断最终的请求类型，忽略大小写和字符集参数。
+func isJSON(h http.Header) bool {
+	kind, _, _ := strings.Cut(h.Get("Content-Type"), ";")
+	return strings.EqualFold(strings.TrimSpace(kind), "application/json")
+}
+
+// E访问 执行请求并返回响应正文和错误。访问方法为 GET 时发送 GET，其余按 POST 处理。
+//
+// 非 JSON 字符串正文支持“字段=@file:路径”上传本地文件，字段间用 & 分隔。此格式只用于可信输入。
+// 普通二进制正文请传字节切片给 [Ehttp.PostByte]。响应未标注 UTF-8 时尝试转码。
+// 跳转方式为 2 时最多跟随 10 次 301 或 302。请求完成后重置临时超时、代理和重定向设置。
+func (c *Ehttp) E访问(address string, method string, body string, extra string) ([]byte, error) {
+	defer c.reset()
+	h := c.requestHeaders(extra)
+	if method == http.MethodGet {
+		return c.send(address, http.MethodGet, nil, h, true)
+	}
+	return c.sendText(address, body, h)
+}
+
+// sendText 仅处理明确的文件字段。普通文本和 JSON 中的标记内容按原文发送。
+func (c *Ehttp) sendText(address, body string, h http.Header) ([]byte, error) {
+	if isJSON(h) || !strings.Contains(body, "=@file:") {
+		return c.send(address, http.MethodPost, strings.NewReader(body), h, true)
+	}
+	var b bytes.Buffer
+	w := multipart.NewWriter(&b)
+	for _, item := range strings.Split(body, "&") {
+		name, value, ok := strings.Cut(item, "=")
+		if !ok || name == "" {
+			return nil, errors.New("文件表单缺少字段名或等号")
+		}
+		var err error
+		if path, ok := strings.CutPrefix(value, "@file:"); ok {
+			err = writeFile(w, name, path)
 		} else {
-			req, err = http.NewRequest("POST", url, strings.NewReader(发送文本))
+			err = w.WriteField(name, value)
 		}
-
-	}
-	if err != nil {
-		return []byte{}, err
-	}
-
-	填充来源地址 := "Referer:" + url
-
-	_整理头信息 := this.默认头信息 + "\r\n" +
-		填充来源地址 + "\r\n" +
-		this.全局头信息 + "\r\n" +
-		附加头信息 +
-		文件上传头信息
-
-	arr := text.E分割文本(_整理头信息, "\n")
-
-	for _, v := range arr {
-		kk := text.E删首尾空(text.StrCut(v, "$:"))
-		vv := text.E删首尾空(text.StrCut(v, ":$"))
-		if kk == "" {
-			continue
+		if err != nil {
+			return nil, err
 		}
-		req.Header.Set(kk, vv)
 	}
+	if err := w.Close(); err != nil {
+		return nil, err
+	}
+	h.Set("Content-Type", w.FormDataContentType())
+	return c.send(address, http.MethodPost, &b, h, true)
+}
 
-	//让程序自动处理gzip
-	req.Header.Del("Accept-Encoding")
-
-	//client := &http.Client{}
-	resp, err := this.client.Do(req)
+// writeFile 复制单个文件到表单，每个文件写完后立即释放句柄。
+func writeFile(w *multipart.Writer, name, path string) error {
+	f, err := os.Open(path)
 	if err != nil {
-		console.E调试输出格式化("%s %s error:%s Time:%s ms \n", 访问方法, url, err.Error(), t.E取毫秒())
-
-		return []byte{}, err
+		return err
 	}
+	defer f.Close()
+	part, err := w.CreateFormFile(name, filepath.Base(path))
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(part, f)
+	return err
+}
 
-	this.状态码 = resp.StatusCode
-	//console.E调试输出(this)
+// send 统一完成请求和响应处理。跨来源跳转不携带调用方附加头，Cookie 由 Jar 按目标地址选择。
+func (c *Ehttp) send(address, method string, body io.Reader, h http.Header, decode bool) ([]byte, error) {
+	c.Location = ""
+	req, err := http.NewRequest(method, address, body)
+	if err != nil {
+		return nil, err
+	}
+	req.Header = h
+	if _, ok := h["Referer"]; !ok {
+		h.Set("Referer", req.URL.Scheme+"://"+req.URL.Host+req.URL.EscapedPath())
+	}
+	resp, err := c.session().Do(req)
+	if err != nil {
+		return nil, err
+	}
 	defer resp.Body.Close()
-
-	content, err := io.ReadAll(resp.Body)
-	//console.E调试输出(convert.E到文本(content))
-
-	this.Response = resp
-
-	//重定向的操作
-	if this.E重定向方式 != 0 && (resp.StatusCode == 302 || resp.StatusCode == 301) {
-		this.Location = resp.Header.Get("Location")
-		console.E调试输出格式化("%s %s StatusCode:%d Time:%s ms \nLocation: %s\n", 访问方法, url, resp.StatusCode, t.E取毫秒(), this.Location)
-		//自动处理重定向消息
-		if this.E重定向方式 == 2 {
-			return this.E访问(this.Location, "GET", 发送文本, 附加头信息)
-		}
-	} else {
-		console.E调试输出格式化("%s %s StatusCode:%d Time:%s ms \n", 访问方法, url, resp.StatusCode, t.E取毫秒())
+	c.Response, c.状态码 = resp, resp.StatusCode
+	if c.E重定向方式 != 0 && (resp.StatusCode == 301 || resp.StatusCode == 302) {
+		c.Location = resp.Header.Get("Location")
 	}
-
-	if text.E判断文本(resp.Header.Get("Content-Type"), "UTF-8") {
-
-	} else {
-		content = convert.E到字节集(encoding.E文本编码转换(content, "", "utf-8"))
+	data, err := io.ReadAll(resp.Body)
+	c.cookie_save()
+	if decode && !strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "utf-8") {
+		data = []byte(encoding.E文本编码转换(string(data), "", "utf-8"))
 	}
-
-	this.cookie_save()
-	this.reset()
-	if this.状态码 == 0 {
-		return content, errors.New("访问失败")
-	}
-
-	return content, err
+	return data, err
 }
 
 // E访问失败 判断最近记录的状态码是否在 200 和 302 之外。请求前也返回 true，网络错误应另外检查。
-func (this *Ehttp) E访问失败() bool {
-	if this.状态码 == 200 {
-		return false
-	} else {
-		if this.状态码 == 302 {
-			return false
-		}
-	}
-	return true
-
-}
+func (c *Ehttp) E访问失败() bool { return c.状态码 != 200 && c.状态码 != 302 }
 
 // E取状态码 返回最近一次收到的 HTTP 状态码，尚无响应时返回 0。请求失败时可能保留先前的值。
-func (this *Ehttp) E取状态码() int {
-	return this.状态码
-}
+func (c *Ehttp) E取状态码() int { return c.状态码 }
 
-// GetLcation 读取最近响应中的 Location 头，缺少时返回空串。调用前须确保 Response 非 nil。
-func (this *Ehttp) GetLcation() string {
-	return this.Response.Header.Get("Location")
-}
+// GetLcation 读取最近响应中的 Location 头，缺少时返回空串。
+func (c *Ehttp) GetLcation() string { return c.E取头信息("Location") }
 
-// E取头信息 按不区分大小写的名称取最近响应头的首个值。缺失时返回空串，Response 为 nil 时会 panic。
-func (this *Ehttp) E取头信息(s string) string {
-	return this.Response.Header.Get(s)
-}
-
-// E取所有头信息 将最近响应的每种头的首个值拼成以回车换行结尾的多行文本，行序不固定。Response 必须非 nil。
-func (this *Ehttp) E取所有头信息() string {
-	str := ""
-	for k, v := range this.Response.Header {
-		//E调试输出P(k,v)
-		str = str + text.E格式化文本("%v: %v\r\n", k, v[0])
+// E取头信息 按不区分大小写的名称取最近响应头的首个值。缺失或暂无响应时返回空串。
+func (c *Ehttp) E取头信息(s string) string {
+	if c.Response == nil {
+		return ""
 	}
-	return str
+	return c.Response.Header.Get(s)
+}
+
+// E取所有头信息 将最近响应的每种头的首个值拼成以回车换行结尾的多行文本。暂无响应时返回空串。
+func (c *Ehttp) E取所有头信息() string {
+	if c.Response == nil {
+		return ""
+	}
+	var out strings.Builder
+	for k, v := range c.Response.Header {
+		if len(v) > 0 {
+			fmt.Fprintf(&out, "%s: %s\r\n", k, v[0])
+		}
+	}
+	return out.String()
 }
 
 // NewHttp 创建带独立 Cookie 容器和默认表单头的客户端。首次请求没有总超时，可先调用 [Ehttp.SetTimeOut]。
-//
-// 客户端会记录访问地址，且跳过 HTTPS 服务端证书校验。请仅在可信、隔离的环境中使用，不要在地址中放置凭据。
+// HTTPS 使用系统信任的证书。请通过不同实例隔离会话。
 func NewHttp() *Ehttp {
-	ehttp := new(Ehttp)
-	ehttp.client = &http.Client{}
-	ehttp.transport = &http.Transport{}
-	ehttp.Cookies, _ = cookiejar.New(nil)
-	ehttp.默认头信息 = `
-		Accept : */*
-		Accept-Language: zh-cn
-		User-Agent: Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/69.0.3497.100 Safari/537.36
-		Content-Type: application/x-www-form-urlencoded
-`
-	return ehttp
+	jar, _ := cookiejar.New(nil)
+	return &Ehttp{Cookies: jar, 默认头信息: `Accept: */*
+Accept-Language: zh-cn
+User-Agent: Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/69.0.3497.100 Safari/537.36
+Content-Type: application/x-www-form-urlencoded`}
 }
 
-// setObj 按当前代理、Cookie 和超时重建传输层，禁用自动跳转并由调用方处理重定向。当前实现不校验 TLS 证书。
-func (this *Ehttp) setObj() *Ehttp {
+// transportConfig 标识可共用连接池的代理配置，同一会话串行使用。
+type transportConfig struct{ proxy, auth string }
 
-	trans := &http.Transport{
-		DialContext: (&net.Dialer{
-			Timeout:   time.Duration(this.TimeOut) * time.Second,
-			KeepAlive: time.Duration(this.TimeOut) * time.Second,
-		}).DialContext,
-		MaxIdleConns:        0,
-		MaxIdleConnsPerHost: 100,
-		MaxConnsPerHost:     2,
-		IdleConnTimeout:     90 * time.Second,
-		//TLSHandshakeTimeout指定等待TLS握手完成的最长时间。零值表示不设置超时。
-		TLSHandshakeTimeout:   time.Duration(this.TimeOut) * time.Second,
-		TLSClientConfig:       &tls.Config{InsecureSkipVerify: true},
-		ExpectContinueTimeout: 1 * time.Second,
-		//ResponseHeaderTimeout指定在发送完请求（包括其可能的主体）之后，
-		//等待接收服务端的回复的头域的最大时间。零值表示不设置超时。
-		ResponseHeaderTimeout: time.Duration(this.TimeOut) * time.Second,
-		Proxy:                 nil,
-		ProxyConnectHeader:    nil,
-		//如果DisableKeepAlives为真，会禁止不同HTTP请求之间TCP连接的重用。
-		DisableKeepAlives:  false,
-		DisableCompression: false,
+// session 复用连接池。客户端总超时覆盖连接、跳转和读取，代理发生变化时关闭旧的空闲连接。
+func (c *Ehttp) session() *http.Client {
+	config := transportConfig{}
+	if c.E代理方式 != 1 && c.Proxy != "" {
+		config = transportConfig{c.Proxy, c.ProxyAuth}
 	}
-	//this.Proxy = "http://127.0.0.1:8888"
-
-	if this.E代理方式 == 1 || this.Proxy == "" {
-		trans.Proxy = nil
-	} else {
-		trans.Proxy = func(_ *http.Request) (*url.URL, error) {
-			return url.Parse(this.Proxy)
+	if c.client == nil || config != c.config {
+		if c.client != nil {
+			c.client.CloseIdleConnections()
 		}
-		if len(this.ProxyAuth) > 3 && strings.Index(this.ProxyAuth, ":") > -1 {
-			encodedAuth := base64.StdEncoding.EncodeToString([]byte(this.ProxyAuth))
-
-			trans.ProxyConnectHeader = http.Header{
-				"Proxy-Authorization": []string{"Basic " + encodedAuth},
+		tr := &http.Transport{MaxIdleConnsPerHost: 100, MaxConnsPerHost: 2, IdleConnTimeout: 90 * time.Second, ExpectContinueTimeout: time.Second}
+		if config.proxy != "" {
+			tr.Proxy = func(*http.Request) (*url.URL, error) { return url.Parse(config.proxy) }
+			if strings.Contains(config.auth, ":") {
+				token := base64.StdEncoding.EncodeToString([]byte(config.auth))
+				tr.ProxyConnectHeader = http.Header{"Proxy-Authorization": {"Basic " + token}}
 			}
-		} else {
-			trans.ProxyConnectHeader = nil
+		}
+		c.config = config
+		c.client = &http.Client{Transport: tr, CheckRedirect: c.redirect}
+	}
+	c.client.Jar = c.Cookies
+	c.client.Timeout = time.Duration(c.TimeOut) * time.Second
+	return c.client
+}
+
+// redirect 只跟随允许的状态码，限制整条请求链的跳转次数并隔离跨来源请求头。
+func (c *Ehttp) redirect(req *http.Request, via []*http.Request) error {
+	resp := req.Response
+	if c.E重定向方式 != 2 || resp == nil || resp.StatusCode != 301 && resp.StatusCode != 302 {
+		return http.ErrUseLastResponse
+	}
+	if len(via) > 10 {
+		return errors.New("重定向超过 10 次")
+	}
+	c.Location = resp.Header.Get("Location")
+	for _, previous := range via {
+		if previous.URL.Scheme != req.URL.Scheme || !strings.EqualFold(previous.URL.Host, req.URL.Host) {
+			req.Header = make(http.Header)
+			break
 		}
 	}
-
-	client := &http.Client{
-		Transport: trans,
-		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-		Jar:     this.Cookies,
-		Timeout: time.Duration(this.TimeOut) * time.Second,
-	}
-	this.client = client
-	this.transport = trans
-
-	return this
+	return nil
 }
 
 // SetProxy 为当前实例设置代理地址和可选的用户凭据。省略协议时使用 http，凭据格式为用户名和密码以冒号分隔。
-func (this *Ehttp) SetProxy(proxy string, proxyAuth string) *Ehttp {
-	//检查 前面是否带有 http:// 或者 https:// 如果没有则自动添加 socks5:// 则不自动添加
-	if strings.Index(proxy, "://") == -1 {
+func (c *Ehttp) SetProxy(proxy string, proxyAuth string) *Ehttp {
+	if proxy != "" && !strings.Contains(proxy, "://") {
 		proxy = "http://" + proxy
 	}
 
-	this.Proxy = proxy
-	this.ProxyAuth = proxyAuth
+	c.Proxy = proxy
+	c.ProxyAuth = proxyAuth
 
-	return this
+	return c
 }
 
 // E设置全局HTTP代理 为当前实例的后续请求设置代理。参数与 [Ehttp.SetProxy] 相同。
-func (this *Ehttp) E设置全局HTTP代理(proxy string, proxyAuth string) *Ehttp {
-	return this.SetProxy(proxy, proxyAuth)
+func (c *Ehttp) E设置全局HTTP代理(proxy string, proxyAuth string) *Ehttp {
+	return c.SetProxy(proxy, proxyAuth)
 }
 
-// SetTimeOut 按秒设置请求超时并返回当前实例。0 表示不设总超时，请求完成后通常会重置为 15 秒。
-func (this *Ehttp) SetTimeOut(超时时间 int) *Ehttp {
-	this.TimeOut = 超时时间
-	return this
+// SetTimeOut 按秒设置请求超时并返回当前实例。0 表示不设总超时，请求完成后重置为 15 秒。
+func (c *Ehttp) SetTimeOut(超时时间 int) *Ehttp {
+	c.TimeOut = 超时时间
+	return c
 }
 
 // E取伪造代理ip头信息 返回带随机 IPv4 文本的 X-Forwarded-For 头字符串，不发送请求。此类头不能作为可信身份依据。
-func (this *Ehttp) E取伪造代理ip头信息() string {
+func (c *Ehttp) E取伪造代理ip头信息() string {
 	return "X-Forwarded-For: " + random.E取随机ip()
 }
 
 // SetGlobalHeaders 用换行分隔的头文本替换实例的全局请求头。传空串可清除。
-func (this *Ehttp) SetGlobalHeaders(str string) *Ehttp {
-	this.全局头信息 = str
-	return this
+func (c *Ehttp) SetGlobalHeaders(str string) *Ehttp {
+	c.全局头信息 = str
+	return c
 }
 
-// E设置全局头信息 将字符串或映射设置为当前实例的请求头，覆盖原全局头。参数不能为 nil。
-func (this *Ehttp) E设置全局头信息(s interface{}) *Ehttp {
-	全局头信息 := this._附加协议头处理(s)
-
-	return this.SetGlobalHeaders(全局头信息)
+// E设置全局头信息 将字符串或映射设置为当前实例的请求头，覆盖原全局头。传入 nil 时清除。
+func (c *Ehttp) E设置全局头信息(s interface{}) *Ehttp {
+	return c.SetGlobalHeaders(headerText(s))
 }
 
 // E设置自动管理cookie 加载指定文件中的 Cookie 并在后续请求结束时尝试保存。参见 [Ehttp.SetAutoSaveCookie]。
-func (this *Ehttp) E设置自动管理cookie(cookie文件路径 string) *Ehttp {
-	return this.SetAutoSaveCookie(cookie文件路径)
+func (c *Ehttp) E设置自动管理cookie(cookie文件路径 string) *Ehttp {
+	return c.SetAutoSaveCookie(cookie文件路径)
 }
 
 // SetAutoSaveCookie 立即尝试从指定文件加载 Cookie，随后在读完响应时写回。传空串停用持久化。
 //
 // 文件中包含明文会话数据，应限制访问权限。读取、解析和写入错误不会返回给调用者。
-func (this *Ehttp) SetAutoSaveCookie(filepath string) *Ehttp {
-	this.cookieFilePath = filepath
-	this.cookie_load()
-	return this
+func (c *Ehttp) SetAutoSaveCookie(filepath string) *Ehttp {
+	c.cookieFilePath = filepath
+	c.cookie_load()
+	return c
 }
 
 // cookie_load 从非空路径读取已保存的 Cookie，忽略读取和反序列化错误。
-func (this *Ehttp) cookie_load() *Ehttp {
-	if this.cookieFilePath == "" {
-		return this
+func (c *Ehttp) cookie_load() *Ehttp {
+	if c.cookieFilePath == "" {
+		return c
 	}
-	cdata := gofile.E读入文件(this.cookieFilePath)
-	this.Cookies.JsonDeserialize(cdata)
-	return this
+	if cdata, err := os.ReadFile(c.cookieFilePath); err == nil {
+		_ = c.Cookies.JsonDeserialize(cdata)
+	}
+	return c
 }
 
-// cookie_save 将非空的 Cookie 集合序列化到已配置的文件，忽略写入错误。
-func (this *Ehttp) cookie_save() *Ehttp {
-	if this.cookieFilePath == "" {
-		return this
+// cookie_save 保存所有记录（含清空后的空对象），新文件只授予当前用户读写权限。
+func (c *Ehttp) cookie_save() {
+	if c.cookieFilePath == "" {
+		return
 	}
-	cdata, _ := this.Cookies.JsonSerialize()
-	if len(cdata) == 2 {
-		return this
+	if data, err := c.Cookies.JsonSerialize(); err == nil {
+		_ = os.WriteFile(c.cookieFilePath, data, 0600)
 	}
-	gofile.E写到文件(this.cookieFilePath, cdata)
-	return this
 }

@@ -10,21 +10,12 @@ import (
 	"sync/atomic"
 )
 
-// localAPI 让令牌和上传请求只到达本地服务，分离带随机端口的访问日志。
-// 修改包内地址和标准输出的过程只用于串行示例，结束后恢复两者。
-func localAPI(handler http.HandlerFunc) (io.Writer, func()) {
-	sink, err := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
-	if err != nil {
-		panic(err)
-	}
+// localAPI 将令牌和上传请求限定在本地回环服务，返回恢复地址和关闭服务的函数。
+func localAPI(handler http.HandlerFunc) func() {
 	server := httptest.NewServer(handler)
-	old, stdout := dingtalkAPI, os.Stdout
-	dingtalkAPI, os.Stdout = server.URL, sink
-	return stdout, func() {
-		dingtalkAPI, os.Stdout = old, stdout
-		sink.Close()
-		server.Close()
-	}
+	old := dingtalkAPI
+	dingtalkAPI = server.URL
+	return func() { dingtalkAPI = old; server.Close() }
 }
 
 // 在临时工作目录内模拟服务应答，核对本地缓存只触发一次请求。
@@ -47,7 +38,7 @@ func ExampleE钉钉取Token() {
 		}
 	}()
 	var hits atomic.Int32
-	out, restore := localAPI(func(w http.ResponseWriter, r *http.Request) {
+	restore := localAPI(func(w http.ResponseWriter, r *http.Request) {
 		hits.Add(1)
 		w.Header().Set("Content-Type", "application/json; charset=UTF-8")
 		io.WriteString(w, `{"access_token":"demo"}`)
@@ -55,7 +46,7 @@ func ExampleE钉钉取Token() {
 	defer restore()
 	first := E钉钉取Token("sample", "local")
 	second := E钉钉取Token("sample", "local")
-	fmt.Fprintln(out, first != "" && first == second, hits.Load())
+	fmt.Println(first != "" && first == second, hits.Load())
 	// Output:
 	// true 1
 }
@@ -71,7 +62,7 @@ func ExampleE钉钉上传文件() {
 	if err = os.WriteFile(file, []byte("本地样本"), 0600); err != nil {
 		panic(err)
 	}
-	out, restore := localAPI(func(w http.ResponseWriter, r *http.Request) {
+	restore := localAPI(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json; charset=UTF-8")
 		io.WriteString(w, `{"media_id":"item-1"}`)
 	})
@@ -80,7 +71,7 @@ func ExampleE钉钉上传文件() {
 	if err != nil {
 		panic(err)
 	}
-	fmt.Fprintln(out, id)
+	fmt.Println(id)
 	// Output:
 	// item-1
 }

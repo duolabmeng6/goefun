@@ -1,0 +1,183 @@
+package httpclient_test
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"testing"
+
+	"github.com/duolabmeng6/goefun/v3/httpclient"
+)
+
+// Test请求正文属性 用回环服务逐字节回读正文，覆盖具名映射、特殊字符、空值、JSON 和字节切片。
+func Test请求正文属性(t *testing.T) {
+	type form map[string]string
+	type label string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/octet-stream; charset=UTF-8")
+		if r.Header.Get("X-Topic") != "go" {
+			t.Error("缺少附加请求头")
+		}
+		io.Copy(w, r.Body)
+	}))
+	defer server.Close()
+	c := httpclient.NewHttp().SetTimeOut(2)
+	for _, s := range []string{"", "中文", "a+b=c&d", "a%20b", "x:y", "\n\r", "\x00\xff", "literal @file:example"} {
+		for _, data := range []any{[]byte(s), label(s)} {
+			got, err := c.PostByte(server.URL, data, form{"X-Topic": "go"})
+			if err != nil || !bytes.Equal(got, []byte(s)) {
+				t.Fatalf("类型 %T 发送 %q 收到 %q，错误 %v", data, s, got, err)
+			}
+		}
+		for _, data := range []any{form{"text": s}, map[string]any{"text": s}} {
+			got, err := c.Post(server.URL, data, nil, form{"X-Topic": "go"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			values, e := url.ParseQuery(got)
+			if e != nil || !reflect.DeepEqual(values, url.Values{"text": {s}}) {
+				t.Fatalf("表单 %q 解码得 %q，%v", s, values, e)
+			}
+			got, err = c.Post(server.URL, data, form{"X-Topic": "go", "content-type": "application/json; charset=UTF-8"})
+			expected, _ := json.Marshal(data)
+			if err != nil || got != string(expected) {
+				t.Fatalf("JSON %q 得到 %q，错误 %v", s, got, err)
+			}
+		}
+	}
+	const big int64 = 1<<55 + 3
+	if got, err := c.Post(server.URL, map[string]int64{"n": big}, "X-Topic: go"); err != nil || got != "n="+strconv.FormatInt(big, 10) {
+		t.Fatal("大整数失真", got, err)
+	}
+}
+
+// Test上传字段属性 检查等号、独立附加头、多字段与畸形输入，出错时不能发出部分请求。
+func Test上传字段属性(t *testing.T) {
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		w.Header().Set("Content-Type", "text/plain; charset=UTF-8")
+		f, h, err := r.FormFile("file")
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer f.Close()
+		data, err := io.ReadAll(f)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		fmt.Fprint(w, h.Filename, "|", string(data), "|", r.FormValue("name"), "|", r.Header.Get("X-Topic"))
+	}))
+	defer srv.Close()
+	path := filepath.Join(t.TempDir(), "a=b.txt")
+	if err := os.WriteFile(path, []byte("例子"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	c := httpclient.NewHttp().SetTimeOut(2)
+	for _, field := range []string{"a", "a=b", ""} {
+		body, err := c.Post(srv.URL, "name="+field+"&file=@file:"+path, "X-Topic: a:b")
+		if err != nil || body != "a=b.txt|例子|"+field+"|a:b" {
+			t.Fatalf("得到 %q，错误 %v", body, err)
+		}
+	}
+	for _, body := range []any{nil, "bad&file=@file:" + path, "file=@file:" + path + ".missing", map[string]any{"bad": func() {}}} {
+		if _, e := c.Post(srv.URL, body); e == nil {
+			t.Errorf("未拒绝 %T", body)
+		}
+	}
+	if calls.Load() != 3 {
+		t.Fatalf("服务收到 %d 次请求", calls.Load())
+	}
+}
+
+// Test跳转属性 301、302 允许相对路径和设置的跳转方式，其他响应保持原状态。跨来源不转发调用方请求头。
+func Test跳转属性(t *testing.T) {
+	dst := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-Local") != "" || r.Header.Get("Authorization") != "" || r.Header.Get("Referer") != "" {
+			t.Error("跨来源带有初始请求头")
+		}
+		w.Header().Set("Content-Type", "text/plain; charset=UTF-8")
+		fmt.Fprint(w, "other")
+	}))
+	defer dst.Close()
+	var loops atomic.Int32
+	src := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=UTF-8")
+		switch r.URL.Path {
+		case "/done":
+			fmt.Fprint(w, r.Method, " ", r.Header.Get("X-Local"))
+		case "/loop":
+			loops.Add(1)
+			http.Redirect(w, r, "/loop", 302)
+		case "/external":
+			http.Redirect(w, r, dst.URL, 302)
+		default:
+			code, _ := strconv.Atoi(strings.TrimPrefix(r.URL.Path, "/"))
+			http.Redirect(w, r, "/done", code)
+		}
+	}))
+	defer src.Close()
+	c := httpclient.NewHttp().SetGlobalHeaders("X-Local: yes\nAuthorization: local")
+	for _, code := range []int{301, 302, 303, 307, 308} {
+		for _, mode := range []int{0, 1, 2} {
+			c.E重定向方式 = mode
+			body, err := c.Post(src.URL+"/"+strconv.Itoa(code), "x=1")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if mode == 2 && code <= 302 {
+				if body != "GET yes" || c.E取状态码() != 200 || c.Location != "/done" {
+					t.Fatal(code, mode, body, c.Location)
+				}
+			} else if c.E取状态码() != code || ((mode == 1 && code <= 302) != (c.Location == "/done")) {
+				t.Fatal(code, mode, c.E取状态码(), c.Location)
+			}
+		}
+	}
+	if got, e := c.Get(src.URL + "/external?private=value"); e != nil || got != "other" {
+		t.Fatalf("跳转 %q %v", got, e)
+	}
+	if _, e := c.Get(src.URL + "/loop"); e == nil || loops.Load() > 11 {
+		t.Fatal("循环跳转没有上界", loops.Load(), e)
+	}
+}
+
+// Test会话隐私属性 自签名且未受信任的回环服务器不得建立会话，正常或失败请求均不输出完整地址。
+func Test会话隐私属性(t *testing.T) {
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) }))
+	server.Config.ErrorLog = log.New(io.Discard, "", 0)
+	server.StartTLS()
+	defer server.Close()
+	out, err := os.CreateTemp(t.TempDir(), "output")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer out.Close()
+	old := os.Stdout
+	defer func() { os.Stdout = old }()
+	os.Stdout = out
+	c := httpclient.NewHttp().SetTimeOut(3)
+	if _, err = c.Get(server.URL + "?example=private"); err == nil {
+		t.Error("接受了未受信任的证书")
+	}
+	if _, err = c.Get(echoURL(t) + "?example=private"); err != nil {
+		t.Fatal(err)
+	}
+	stat, err := out.Stat()
+	if err != nil || stat.Size() != 0 {
+		t.Fatal("请求向标准输出写入信息")
+	}
+}
