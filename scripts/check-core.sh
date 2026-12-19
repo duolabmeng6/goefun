@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# 从外部项目验证普通导入、点导入和领域包。清空缓存范围仅限本次临时目录。
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root=$PWD
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+export GOWORK=off GOPROXY=off GOMODCACHE="$tmp/empty" GOFLAGS="-mod=readonly"
+go build ./core
+go list -deps -f '{{if and (not .Standard) (not .Module.Main)}}{{.ImportPath}}{{end}}' ./core > "$tmp/deps"
+if [[ -s "$tmp/deps" ]]; then
+  echo "核心支持库引入了第三方依赖" >&2
+  cat "$tmp/deps" >&2
+  exit 1
+fi
+mkdir "$tmp/client"
+cp testdata/coreclient/*.go "$tmp/client"
+cd "$tmp/client"
+go mod init example.org/goefun-client
+go mod edit -go=1.20 -require=github.com/duolabmeng6/goefun/v3@v3.0.0 \
+  "-replace=github.com/duolabmeng6/goefun/v3=$root"
+go run . > "$tmp/out"
+printf '杭州 29 4\n' > "$tmp/want"
+diff -u "$tmp/want" "$tmp/out"
+test ! -s go.sum

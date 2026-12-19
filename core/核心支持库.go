@@ -1,7 +1,12 @@
 // Copyright 2023 The duolabmeng6 Authors. All rights reserved.
 // license that can be found in the LICENSE file.
 
-// Package core 提供中文文本处理、数值转换、日期时间和本地文件操作。
+// Package core 提供仅依赖 Go 标准库的中文命令，涵盖文本、数组、数值、日期、文件和系统操作。
+//
+// 普通导入后用 core.E取文本左边，点导入后可直接用 E取文本左边。
+// 按需导入 text、file 等领域包时，函数共享同一实现和状态。
+// [StrArray]、[E日期时间型]、[E时钟] 和 [E正则表达式] 是类型别名，
+// 具体方法和可运行示例见各自的类型定义。
 //
 // # 文本和数组
 //

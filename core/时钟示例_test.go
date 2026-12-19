@@ -24,49 +24,6 @@ func ExampleNew时钟() {
 }
 
 // 在首次周期回调中返回 false 停止。
-func ExampleE时钟_E创建() {
-	done := make(chan struct{})
-	core.New时钟().E创建(func() bool { close(done); return false }, 1)
-	select {
-	case <-done:
-		fmt.Println("完成")
-	case <-time.After(3 * time.Second):
-		panic("回调超时")
-	}
-	// Output:
-	// 完成
-}
-
-// 等到延迟回调完成。
-func ExampleE时钟_E创建执行一次() {
-	done := make(chan struct{})
-	core.New时钟().E创建执行一次(func() { close(done) }, 1)
-	select {
-	case <-done:
-		fmt.Println("完成")
-	case <-time.After(3 * time.Second):
-		panic("回调超时")
-	}
-	// Output:
-	// 完成
-}
-
-// 调用节流函数，首次立即执行。
-func ExampleE时钟_E时钟周期函数() {
-	done := make(chan struct{})
-	run := core.New时钟().E时钟周期函数(func() { close(done) }, 100)
-	run()
-	select {
-	case <-done:
-		fmt.Println("完成")
-	case <-time.After(3 * time.Second):
-		panic("回调超时")
-	}
-	// Output:
-	// 完成
-}
-
-// 在首次周期回调中返回 false 停止。
 func ExampleE时钟_创建() {
 	done := make(chan struct{})
 	core.E时钟_创建(func() bool { close(done); return false }, 1)

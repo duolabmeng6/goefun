@@ -19,15 +19,19 @@ const module = "github.com/duolabmeng6/goefun/v3/"
 
 // 只有可离线独立构建的标准库领域包才能列入这里。
 var domains = map[string]string{
-	"codec":   "编码转换.go",
-	"console": "控制台操作.go",
-	"convert": "类型转换.go",
-	"env":     "环境存取.go",
-	"file":    "文件读写.go",
-	"number":  "算数运算.go",
-	"process": "系统处理.go",
-	"random":  "随机数.go",
-	"text":    "文本操作.go",
+	"array":    "文本型数组.go",
+	"clock":    "时钟.go",
+	"codec":    "编码转换.go",
+	"console":  "控制台操作.go",
+	"convert":  "类型转换.go",
+	"datetime": "时间操作.go",
+	"env":      "环境存取.go",
+	"file":     "文件读写.go",
+	"number":   "算数运算.go",
+	"process":  "系统处理.go",
+	"random":   "随机数.go",
+	"regex":    "正则表达式.go",
+	"text":     "文本操作.go",
 }
 
 // main 在仓库根目录生成代码。传入 -check 时仅比较已有文件。

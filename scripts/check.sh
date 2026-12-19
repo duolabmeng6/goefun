@@ -26,15 +26,7 @@ go build ./...
 go vet ./...
 go mod verify
 export GOPROXY=off
-# 空模块缓存和关闭的代理可以发现未显式列出的传递依赖。
-pure=(./text ./convert ./file ./number ./random ./env ./process ./console ./codec)
-GOMODCACHE="$tmp/empty" go build "${pure[@]}"
-GOMODCACHE="$tmp/empty" go list -deps -f '{{if and (not .Standard) (not .Module.Main)}}{{.ImportPath}}{{end}}' "${pure[@]}" > "$tmp/deps"
-if [[ -s "$tmp/deps" ]]; then
-  echo "基础包引入了第三方依赖" >&2
-  cat "$tmp/deps" >&2
-  exit 1
-fi
+bash scripts/check-core.sh
 
 # 分开收集执行记录，避免示例的调用被当成单元测试证据。
 for suite in Test Example; do
