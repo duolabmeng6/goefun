@@ -1,0 +1,206 @@
+go: go1.27.5
+flags: -mod=readonly
+benchtime: 160ms
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark长片段/随机汉字/取左                           	     583	    330387 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/随机汉字/取右                           	     345	    554026 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/随机汉字/取中                           	    1026	    182221 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/随机汉字/删右                           	     339	    579235 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/中外文混排/取左                          	     386	    651868 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/中外文混排/取右                          	     278	    949257 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/中外文混排/取中                          	     684	    272727 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/中外文混排/删右                          	     271	    701765 ns/op	   32768 B/op	       1 allocs/op
+Benchmark长片段/英文字符/取左                           	    7164	     28380 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/英文字符/取右                           	    7126	     27254 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/英文字符/取中                           	   10000	     16741 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/英文字符/删右                           	    4616	     38199 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/带编号日志/取左                          	     740	    252411 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/带编号日志/取右                          	     477	    391471 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/带编号日志/取中                          	     985	    176968 ns/op	  163840 B/op	       1 allocs/op
+Benchmark长片段/带编号日志/删右                          	     476	    595937 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/末段改变/取左                           	     601	    324735 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/末段改变/取右                           	     318	    578323 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/末段改变/取中                           	    1036	    195102 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/末段改变/删右                           	     327	    574422 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/不完整编码/取左                          	     358	    525694 ns/op	  229376 B/op	       1 allocs/op
+Benchmark长片段/不完整编码/取右                          	     280	    715801 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/不完整编码/取中                          	     698	    319915 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/不完整编码/删右                          	     272	    712457 ns/op	   32768 B/op	       1 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark长片段/随机汉字/取左                           	     594	    321670 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/随机汉字/取右                           	     339	    590490 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/随机汉字/取中                           	     974	    196092 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/随机汉字/删右                           	     283	    581263 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/中外文混排/取左                          	     385	    498780 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/中外文混排/取右                          	     237	    995358 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/中外文混排/取中                          	     690	    273339 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/中外文混排/删右                          	     241	    709255 ns/op	   32768 B/op	       1 allocs/op
+Benchmark长片段/英文字符/取左                           	    6944	     27116 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/英文字符/取右                           	    6901	     27235 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/英文字符/取中                           	   10000	     16542 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/英文字符/删右                           	    5959	     35908 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/带编号日志/取左                          	     740	    253868 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/带编号日志/取右                          	     484	    530552 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/带编号日志/取中                          	    1018	    181785 ns/op	  163840 B/op	       1 allocs/op
+Benchmark长片段/带编号日志/删右                          	     452	    426904 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/末段改变/取左                           	     591	    342947 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/末段改变/取右                           	     319	    620275 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/末段改变/取中                           	     944	    204520 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/末段改变/删右                           	     304	    630729 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/不完整编码/取左                          	     345	    779043 ns/op	  229376 B/op	       1 allocs/op
+Benchmark长片段/不完整编码/取右                          	     244	    805436 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/不完整编码/取中                          	     678	    280861 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/不完整编码/删右                          	     259	    737316 ns/op	   32768 B/op	       1 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark长片段/随机汉字/取左                           	     604	    325638 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/随机汉字/取右                           	     309	    564896 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/随机汉字/取中                           	     992	    185460 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/随机汉字/删右                           	     315	    584512 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/中外文混排/取左                          	     362	    687719 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/中外文混排/取右                          	     266	    728173 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/中外文混排/取中                          	     661	    284088 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/中外文混排/删右                          	     256	    722058 ns/op	   32768 B/op	       1 allocs/op
+Benchmark长片段/英文字符/取左                           	    6190	     27774 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/英文字符/取右                           	    6594	     28777 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/英文字符/取中                           	   10000	     17844 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/英文字符/删右                           	    5457	     31629 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/带编号日志/取左                          	     718	    271053 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/带编号日志/取右                          	     489	    402628 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/带编号日志/取中                          	    1006	    182424 ns/op	  163840 B/op	       1 allocs/op
+Benchmark长片段/带编号日志/删右                          	     474	    404405 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/末段改变/取左                           	     589	    318367 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/末段改变/取右                           	     337	    582758 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/末段改变/取中                           	    1048	    193016 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/末段改变/删右                           	     301	   1002030 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/不完整编码/取左                          	     350	    529343 ns/op	  229376 B/op	       1 allocs/op
+Benchmark长片段/不完整编码/取右                          	     280	    708063 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/不完整编码/取中                          	     692	    273643 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/不完整编码/删右                          	     268	    713770 ns/op	   32768 B/op	       1 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark长片段/随机汉字/取左                           	     591	    327468 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/随机汉字/取右                           	     334	    569143 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/随机汉字/取中                           	    1024	    187485 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/随机汉字/删右                           	     320	    589037 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/中外文混排/取左                          	     374	    524482 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/中外文混排/取右                          	     276	    697143 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/中外文混排/取中                          	     696	    284201 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/中外文混排/删右                          	     265	   1171913 ns/op	   32768 B/op	       1 allocs/op
+Benchmark长片段/英文字符/取左                           	    7078	     27271 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/英文字符/取右                           	    7104	     27180 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/英文字符/取中                           	   10000	     16471 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/英文字符/删右                           	    5289	     31569 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/带编号日志/取左                          	     765	    267428 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/带编号日志/取右                          	     495	    390314 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/带编号日志/取中                          	     960	    184266 ns/op	  163840 B/op	       1 allocs/op
+Benchmark长片段/带编号日志/删右                          	     472	    410394 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/末段改变/取左                           	     579	    423266 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/末段改变/取右                           	     328	    580462 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/末段改变/取中                           	     998	    189463 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/末段改变/删右                           	     310	    703228 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/不完整编码/取左                          	     312	    550270 ns/op	  229376 B/op	       1 allocs/op
+Benchmark长片段/不完整编码/取右                          	     271	    716502 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/不完整编码/取中                          	     692	    276487 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/不完整编码/删右                          	     268	    754984 ns/op	   32768 B/op	       1 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark长片段/随机汉字/取左                           	     584	    328236 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/随机汉字/取右                           	     333	    576485 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/随机汉字/取中                           	    1028	    195631 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/随机汉字/删右                           	     332	    568499 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/中外文混排/取左                          	     390	    494231 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/中外文混排/取右                          	     283	    681174 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/中外文混排/取中                          	     703	    271071 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/中外文混排/删右                          	     268	    728122 ns/op	   32768 B/op	       1 allocs/op
+Benchmark长片段/英文字符/取左                           	    7021	     34149 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/英文字符/取右                           	    7167	     27981 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/英文字符/取中                           	   10000	     21080 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/英文字符/删右                           	    5847	     33812 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/带编号日志/取左                          	     674	    277455 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/带编号日志/取右                          	     440	    402877 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/带编号日志/取中                          	     957	    179217 ns/op	  163840 B/op	       1 allocs/op
+Benchmark长片段/带编号日志/删右                          	     457	    427371 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/末段改变/取左                           	     604	    328505 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/末段改变/取右                           	     292	    669145 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/末段改变/取中                           	    1024	    190256 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/末段改变/删右                           	     303	    590596 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/不完整编码/取左                          	     343	    541214 ns/op	  229376 B/op	       1 allocs/op
+Benchmark长片段/不完整编码/取右                          	     276	    708806 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/不完整编码/取中                          	     694	    277501 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/不完整编码/删右                          	     264	    733704 ns/op	   32768 B/op	       1 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark长片段/随机汉字/取左                           	     610	    320906 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/随机汉字/取右                           	     340	    558845 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/随机汉字/取中                           	    1015	    185273 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/随机汉字/删右                           	     331	    599868 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/中外文混排/取左                          	     360	    505025 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/中外文混排/取右                          	     278	    700281 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/中外文混排/取中                          	     705	    322541 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/中外文混排/删右                          	     247	    727320 ns/op	   32768 B/op	       1 allocs/op
+Benchmark长片段/英文字符/取左                           	    6177	     33655 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/英文字符/取右                           	    5643	     32723 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/英文字符/取中                           	    9555	     19220 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/英文字符/删右                           	    4153	     38905 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/带编号日志/取左                          	     723	    286013 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/带编号日志/取右                          	     429	    496569 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/带编号日志/取中                          	     946	    239630 ns/op	  163840 B/op	       1 allocs/op
+Benchmark长片段/带编号日志/删右                          	     426	    461773 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/末段改变/取左                           	     549	    390490 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/末段改变/取右                           	     325	    598168 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/末段改变/取中                           	     933	    198850 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/末段改变/删右                           	     314	    617728 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/不完整编码/取左                          	     312	    603756 ns/op	  229376 B/op	       1 allocs/op
+Benchmark长片段/不完整编码/取右                          	     255	    733076 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/不完整编码/取中                          	     652	    293331 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/不完整编码/删右                          	     247	    767381 ns/op	   32768 B/op	       1 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark长片段/随机汉字/取左                           	     597	    318852 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/随机汉字/取右                           	     328	    564136 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/随机汉字/取中                           	    1030	    185959 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/随机汉字/删右                           	     306	    627179 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/中外文混排/取左                          	     354	    506495 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/中外文混排/取右                          	     248	    712410 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/中外文混排/取中                          	     687	    276674 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/中外文混排/删右                          	     260	    717120 ns/op	   32768 B/op	       1 allocs/op
+Benchmark长片段/英文字符/取左                           	    7189	     27176 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/英文字符/取右                           	    7152	     29558 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/英文字符/取中                           	   10000	     17651 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/英文字符/删右                           	    5361	     34599 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/带编号日志/取左                          	     630	    272514 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/带编号日志/取右                          	     483	    410146 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/带编号日志/取中                          	    1045	    185495 ns/op	  163840 B/op	       1 allocs/op
+Benchmark长片段/带编号日志/删右                          	     434	    605055 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/末段改变/取左                           	     580	    339752 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/末段改变/取右                           	     327	    594594 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/末段改变/取中                           	     994	    196466 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/末段改变/删右                           	     310	    686669 ns/op	   40960 B/op	       1 allocs/op
+Benchmark长片段/不完整编码/取左                          	     357	    581575 ns/op	  229376 B/op	       1 allocs/op
+Benchmark长片段/不完整编码/取右                          	     261	    713450 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/不完整编码/取中                          	     710	    269696 ns/op	       0 B/op	       0 allocs/op
+Benchmark长片段/不完整编码/删右                          	     270	    745317 ns/op	   32768 B/op	       1 allocs/op
+PASS

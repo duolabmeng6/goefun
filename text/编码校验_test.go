@@ -33,36 +33,50 @@ func Test编码修复属性(t *testing.T) {
 	}
 	check(strings.Repeat("A", 66))
 	check(strings.Repeat("A", 67))
+	check(strings.Repeat("A", 256) + "END")
+	check(strings.Repeat("A", 256) + "🌱" + strings.Repeat("B", 63))
 	check(strings.Repeat("A", 63) + "🌱")
+	check(strings.Repeat("A", 318) + "\U0010ffff")
+	check(strings.Repeat("A", 319) + "\U0010ffff")
 	check(strings.Repeat("A", (1<<20)-1) + "🌱\xff" + strings.Repeat("B", 59) + "�\x80")
 	for _, s := range []string{strings.Repeat("\xff", 8192), strings.Repeat("甲", 3400) + "\x80\xff", "\xff" + strings.Repeat("a", 254) + "🌱", strings.Repeat("A", (1<<20)-1) + "🌱\x80"} {
 		check(s)
 	}
 }
 
-// 核对整块计数 按首字节归属累加有效编码宽度，验证跨块差值与尾部损坏数之和。
-func 核对整块计数(t *testing.T, s string, want int) {
+// 核对整块计数 用标准库按首字节归属分别统计续字节和合法起点，在所有平台核对跨批计数。
+func 核对整块计数(t *testing.T, s string, wantBad int) {
 	t.Helper()
 	offset := 0
-	diff, tail := 整块计数(s, func(part string, n int) int {
+	count, bad := 截取计数(s, func(part string, n int) uint64 {
 		if n <= 0 || n%64 != 0 || n > 1<<20 || n+3 > len(part) || part != s[offset:] {
 			t.Fatalf("%d 字节，偏移 %d，余下 %d 字节，批长 %d 不合法", len(s), offset, len(part), n)
 		}
 		offset += n
-		valid := 0
+		var extra, valid uint64
 		for i := 0; i < n; {
 			r, width := utf8.DecodeRuneInString(part[i:])
+			extra += uint64(width - 1)
 			if r != utf8.RuneError || width != 1 {
-				valid += width
+				valid++
 			}
 			i += width
 		}
-		return valid
+		pair := valid<<32 | extra
+		if 续字节数 != nil {
+			if got := 续字节数(part, n); got != extra {
+				t.Fatalf("%d 字节，续字节 %d，期望 %d", n, got, extra)
+			}
+			if got := 起点及续字节数(part, n); got != pair {
+				t.Fatalf("%d 字节，续字节 %d，合法起点 %d，期望 %d、%d", n, uint32(got), got>>32, extra, valid)
+			}
+		}
+		return pair
 	})
-	if tail != s[offset:] || len(tail) >= 67 {
-		t.Fatalf("%d 字节，已处理 %d 字节，尾部 %d 字节不符", len(s), offset, len(tail))
+	if len(s)-offset >= 67 {
+		t.Fatalf("%d 字节，已处理 %d 字节，仍有整块未处理", len(s), offset)
 	}
-	if got := diff + 损坏字节数(tail); got != want {
-		t.Fatalf("%d 字节，整块差值 %d，合计损坏 %d，期望 %d", len(s), diff, got, want)
+	if want := utf8.RuneCountInString(s); count != want || bad != wantBad {
+		t.Fatalf("%d 字节，码点 %d，损坏 %d，期望 %d、%d", len(s), count, bad, want, wantBad)
 	}
 }

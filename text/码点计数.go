@@ -39,30 +39,47 @@ func 周期计数(s string) int {
 }
 
 // 无向量实现或 CPU 不支持时保留 nil。只在包初始化阶段选择实现。
-var 续字节数 func(s string, n int) int
-var 有效字节数 func(s string, n int) int
+var 续字节数, 起点及续字节数 func(s string, n int) uint64
 var 跳过整块 func(s string, mark byte) int
 
-// 整块计数 从各批字节数中扣除 bulk 统计的续字节数或有效字节数，返回差值之和与未处理的尾部。
-func 整块计数(s string, bulk func(string, int) int) (int, string) {
-	count := 0
-	// 每个 64 字节块保留三个后继字节。每批至多处理 1 MiB，限制单次汇编调用时间。
+// 整块计数 返回整块字节数减去续字节数的差、可选的合法起点数和未处理的尾部。
+// 将第一项与尾部单独解码的码点数相加，得到全文码点数。
+// 每批结果的低 32 位为续字节数，高 32 位为合法起点数或零。
+func 整块计数(s string, bulk func(string, int) uint64) (int, int, string) {
+	count, valid := 0, 0
 	for len(s) >= 67 {
+		// 最后一块保留三个后继字节。每批至多 1 MiB，限制单次汇编调用时间。
 		n := (len(s) - 3) &^ 63
 		if n > 1<<20 {
 			n = 1 << 20
 		}
-		// 跨界的续字节在首字节所在批次扣除，差值可能为负。
-		// 仍前进 n 字节，下一批或尾部开头的续字节会补回多扣的部分。
-		count += n - bulk(s, n)
+		pair := bulk(s, n)
+		// 跨界的续字节在首字节所在批次扣除，下一批或尾部会补回多扣的数量。
+		count += n - int(uint32(pair))
+		valid += int(pair >> 32)
 		s = s[n:]
 	}
-	return count, s
+	return count, valid, s
+}
+
+// 截取计数 返回 s 的码点数和损坏字节数。bulk 为 nil 时逐个解码，否则须同时统计续字节和合法起点。
+func 截取计数(s string, bulk func(string, int) uint64) (int, int) {
+	count, valid := 0, 0
+	if bulk != nil {
+		count, valid, s = 整块计数(s, bulk)
+	}
+	for i, r := range s {
+		count++
+		if r != utf8.RuneError || strings.HasPrefix(s[i:], "\ufffd") {
+			valid++
+		}
+	}
+	return count, count - valid
 }
 
 // 有效编码 判断 s 是否为合法的 UTF-8。
 func 有效编码(s string) bool {
-	if 有效字节数 == nil || len(s) < 256 {
+	if 起点及续字节数 == nil || len(s) < 256 {
 		return utf8.ValidString(s)
 	}
 	return 损坏字节数(s) == 0
@@ -70,18 +87,14 @@ func 有效编码(s string) bool {
 
 // 损坏字节数 返回 s 中无法解码的字节数，合法编码的 U+FFFD 不计入。
 func 损坏字节数(s string) int {
-	bad := 0
-	if 有效字节数 != nil && len(s) >= 256 {
-		bad, s = 整块计数(s, 有效字节数)
-	}
-	if utf8.ValidString(s) {
+	if 起点及续字节数 != nil && len(s) >= 256 {
+		_, bad := 截取计数(s, 起点及续字节数)
 		return bad
 	}
-	for i, r := range s {
-		if r == utf8.RuneError && !strings.HasPrefix(s[i:], "\ufffd") {
-			bad++
-		}
+	if utf8.ValidString(s) {
+		return 0
 	}
+	_, bad := 截取计数(s, nil)
 	return bad
 }
 
@@ -98,7 +111,7 @@ func 码点数(s string) int {
 // 直接计数 不推断数据周期。未命中周期的余下部分也走这条路径。
 func 直接计数(s string) int {
 	if 续字节数 != nil && len(s) >= 256 {
-		count, tail := 整块计数(s, 续字节数)
+		count, _, tail := 整块计数(s, 续字节数)
 		return count + utf8.RuneCountInString(tail)
 	}
 

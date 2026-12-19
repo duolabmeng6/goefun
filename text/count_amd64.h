@@ -18,13 +18,14 @@ ascii:
 	ADDQ $256, SI
 	JMP ascii
 narrow:
-#ifdef VALIDATE
+#ifdef PAIR
 	MOVQ SI, DX
 	SUBQ s_base+0(FP), DX
+	SHLQ $32, DX
 #endif
 	CMPQ SI, CX
 	JNE general
-#ifdef VALIDATE
+#ifdef PAIR
 	MOVQ DX, ret+24(FP)
 #else
 	MOVQ $0, ret+24(FP)
@@ -45,7 +46,7 @@ general:
 	MOVL $0xf0, AX
 	VPBROADCASTB AX, Z13
 	VPXORD Z14, Z14, Z14
-#ifdef VALIDATE
+#ifdef PAIR
 	VMOVQ DX, X15
 	MOVL $1, AX
 	VPBROADCASTB AX, Z17
@@ -56,15 +57,14 @@ general:
 	VPXORD Z15, Z15, Z15
 #endif
 outer:
-#ifdef VALIDATE
-	MOVL $63, AX // 每通道最多累加 63×4=252。
-#else
 	MOVL $80, AX // 每通道最多累加 80×3=240。
-#endif
 	VPXORD Z5, Z5, Z5
+#ifdef PAIR
+	VPXORD Z7, Z7, Z7
+#endif
 inner:
 	VMOVDQU64 (SI), Z0
-#ifdef VALIDATE
+#ifdef PAIR
 	VPMOVB2M Z0, K4
 	KNOTQ K4, K4
 #endif
@@ -78,7 +78,7 @@ inner:
 	VPSUBB Z2, Z1, Z1
 	VPANDND Z1, Z10, Z1
 	VPANDD Z3, Z10, Z4
-#ifdef VALIDATE
+#ifdef PAIR
 	VPCMPUB $5, Z18, Z0, K1
 #else
 	VPCMPUB $5, Z11, Z0, K1
@@ -89,9 +89,9 @@ inner:
 	VMOVDQU8 Z16, K3, Z6
 	VPCMPUB $1, Z6, Z0, K1, K1
 	VPADDB Z4, Z5, K1, Z5
-#ifdef VALIDATE
+#ifdef PAIR
 	KORQ K4, K1, K4
-	VPADDB Z17, Z5, K4, Z5
+	VPADDB Z17, Z7, K4, Z7
 #endif
 	ADDQ $64, SI
 	CMPQ SI, CX
@@ -101,6 +101,12 @@ inner:
 flush:
 	// 先按八字节分组扩宽，最后将八个 64 位和归并。
 	VPSADBW Z14, Z5, Z5
+#ifdef PAIR
+	// 每批至多 1 MiB，低 32 位的续字节数不会进位到高 32 位的合法起点数。
+	VPSADBW Z14, Z7, Z7
+	VPSLLQ $32, Z7, Z7
+	VPORQ Z7, Z5, Z5
+#endif
 	VPADDQ Z5, Z15, Z15
 	CMPQ SI, CX
 	JNE outer

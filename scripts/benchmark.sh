@@ -15,7 +15,9 @@ case "${BENCHSET:-core}" in
   record) pattern='^Benchmark格式数据$'; baseline=b13e79d ;;
   fixed) pattern='^Benchmark定长文本$'; baseline=0c00417 ;;
   validate) pattern='^Benchmark长文校验$'; baseline=e2d56eb ;;
-  *) echo 'BENCHSET 只能为 core、array、orders、offset、replace、similar、record、fixed 或 validate' >&2; exit 2 ;;
+  slice) pattern='^Benchmark长片段$'; baseline=fddef27 ;;
+  slice-base) pattern='^Benchmark长片段$' ;;
+  *) echo 'BENCHSET 只能为 core、array、orders、offset、replace、similar、record、fixed、validate、slice 或 slice-base' >&2; exit 2 ;;
 esac
 export GOPROXY=off GOMAXPROCS=1 GOWORK=off GOFLAGS=-mod=readonly
 case "${PUREGO:-0}" in

@@ -36,11 +36,11 @@ unsupported:
 TEXT ·bulkCount(SB), NOSPLIT, $0-32
 #include "count_amd64.h"
 
-// bulkValid 统计以 s 前 n 个字节为起点的合法 UTF-8 序列所占的总字节数。
-TEXT ·bulkValid(SB), NOSPLIT, $0-32
-#define VALIDATE
+// bulkPair 同时统计合法起点和续字节，各用 32 位。
+TEXT ·bulkPair(SB), NOSPLIT, $0-32
+#define PAIR
 #include "count_amd64.h"
-#undef VALIDATE
+#undef PAIR
 
 // skipBlocks 排除不含末字节标记的前缀。调用方保证至少 320 字节。
 TEXT ·skipBlocks(SB), NOSPLIT, $0-32

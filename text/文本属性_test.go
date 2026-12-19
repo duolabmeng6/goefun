@@ -126,6 +126,8 @@ func Fuzz文本位置(f *testing.F) {
 	f.Add("aX\x80", "\xc2", 1, int64(1), true)
 	f.Add("A\x80\x80", "北🌱海", 0, int64(2), true)
 	f.Add(strings.Repeat("甲", 513)+"\xc2X\x80", "\x80\xc2", 514, int64(2), false)
+	f.Add("ABC🌱"+strings.Repeat("a", 2045), "a", 1, int64(2048), false)
+	f.Add(strings.Repeat("甲x\xff", 1500), "\xff", 512, int64(2049), false)
 	f.Fuzz(func(t *testing.T, s, sub string, start int, count int64, fold bool) {
 		if len(s) > 8192 || len(sub) > 128 {
 			return
@@ -681,5 +683,40 @@ func Benchmark逐字分割(b *testing.B) {
 				}
 			}
 		})
+	}
+}
+
+// Test长片段属性 从两端截取，逐个核对切口附近的完整编码、截断序列、损坏字节以及超长请求。
+func Test长片段属性(t *testing.T) {
+	check := func(s string, n int64) {
+		t.Helper()
+		r := []rune(s)
+		end := int64(len(r))
+		if n < end {
+			end = n
+		}
+		start := int64(len(r)) - end
+		if text.E取文本左边(s, n) != string(r[:end]) || text.E取文本右边(s, n) != string(r[start:]) || text.E文本删右边(s, n) != string(r[:start]) {
+			t.Fatalf("%d 字节取 %d 个码点或从末尾删除时与码点序列不符", len(s), n)
+		}
+		if text.E取文本中间("前"+s, 1, n) != string(r[:end]) {
+			t.Fatalf("%d 字节按非零偏移取 %d 个码点与期望不符", len(s), n)
+		}
+	}
+	for _, n := range []int{2047, 2048, 2049, 8192} {
+		check(strings.Repeat("A", n+1), int64(n))
+		for _, edge := range []string{"é", "猫", "🌱", "�", "\xc0\x80", "\xf0\xbf\xbf", "\x80\x80\x80\x80", "\xff"} {
+			for k := 0; k <= 4; k++ {
+				padding := strings.Repeat("a", n-k)
+				check("ABC"+edge+padding, int64(n))
+				check(padding+edge+"ABC", int64(n))
+			}
+		}
+	}
+	for _, unit := range []string{"a", "🌱", "甲xé🌱\xff", "\x80\xc2", "\xf4\x90\x80\x80"} {
+		s := strings.Repeat(unit, 10000)
+		for _, n := range []int64{2048, 8193, 10000, math.MaxInt32 + 1, math.MaxInt64} {
+			check(s, n)
+		}
 	}
 }

@@ -23,7 +23,7 @@ func E取文本右边(文本 string, 数目 int64) string {
 	if 数目 <= 0 {
 		return ""
 	}
-	start, bad := 尾部偏移(文本, 数目)
+	start, bad := 尾部偏移(文本, 数目, true)
 	return 截取片段(文本[start:], len(文本), bad)
 }
 
@@ -35,7 +35,7 @@ func E取文本中间(文本 string, 起始位置, 数目 int64) string {
 		return ""
 	}
 	first, _ := 字节偏移(文本, 起始位置)
-	end, _, bad := 前移(文本[first:], 数目)
+	end, _, bad := 前移(文本[first:], 数目, true)
 	return 截取片段(文本[first:first+end], len(文本), bad)
 }
 
@@ -102,36 +102,73 @@ func E倒找文本(文本, 子文本 string, 起始搜寻位置 int, 是否不�
 
 // 字节偏移 跳过至多 n 个码点。负数按零处理，到达末尾时区分恰好到达与越界。
 func 字节偏移(s string, n int64) (int, bool) {
-	offset := 0
-	for {
-		if n > int64(len(s)) {
-			return offset + len(s), false
-		}
-		if n < 512 {
-			i, ok, _ := 前移(s, n)
-			return offset + i, ok
-		}
-		// 前 n 字节至多有 n 个码点。切口遇到续字节时回退至首字节。
-		// 若连续四个都是续字节，就没有合法码点横跨原切口。
-		cut := int(n)
-		for j := cut; j < len(s) && j > cut-utf8.UTFMax; j-- {
-			if utf8.RuneStart(s[j]) {
-				cut = j
-				break
-			}
-		}
-		n -= int64(码点数(s[:cut]))
-		offset += cut
-		s = s[cut:]
+	if n <= 0 {
+		return 0, true
 	}
+	if n > int64(len(s)) {
+		return len(s), false
+	}
+	i, ok, _ := 前移(s, n, false)
+	return i, ok
 }
 
-// 前移 跳过至多 n 个码点，返回字节偏移、是否达到指定数量和跳过的损坏字节数。
-func 前移(s string, n int64) (int, bool, int) {
-	if n <= 0 {
-		return 0, true, 0
+// 分块截取 判断是否对 n 个码点分块定位。
+func 分块截取(n int64) bool {
+	return n >= 2048 && 起点及续字节数 != nil
+}
+
+// 分块定位 从指定方向逐块跳过码点，返回待处理文本、剩余请求和保留部分的损坏字节数。
+// 跳过全文且不保留时，正向只区分余量是否为零，反向忽略余量。
+func 分块定位(s string, n int64, 反向, 保留 bool) (string, int64, int) {
+	bad := 0
+	for n >= 512 && len(s) > 0 {
+		var part string
+		if n >= int64(len(s)) {
+			if !保留 && (反向 || n > int64(len(s))) {
+				return "", n, 0
+			}
+			part, s = s, ""
+		} else if 反向 {
+			cut := 后移切口(s, len(s)-int(n))
+			part, s = s[cut:], s[:cut]
+		} else {
+			// 若连续四个都是续字节，就没有合法码点横跨原切口。
+			cut := int(n)
+			for j := cut; j > cut-utf8.UTFMax; j-- {
+				if utf8.RuneStart(s[j]) {
+					cut = j
+					break
+				}
+			}
+			part, s = s[:cut], s[cut:]
+		}
+		if 保留 {
+			count, b := 截取计数(part, 起点及续字节数)
+			n -= int64(count)
+			bad += b
+		} else {
+			n -= int64(码点数(part))
+		}
 	}
+	return s, n, bad
+}
+
+// 后移切口 越过至多三个续字节，避免截断合法码点。从切口起须至少有三个字节。
+func 后移切口(s string, cut int) int {
+	limit := cut + utf8.UTFMax - 1
+	for cut < limit && !utf8.RuneStart(s[cut]) {
+		cut++
+	}
+	return cut
+}
+
+// 前移 跳过至多 n 个码点，返回字节偏移和是否达到指定数量。保留前缀时还返回其中的损坏字节数。
+func 前移(s string, n int64, 保留前缀 bool) (int, bool, int) {
 	i, bad := 0, 0
+	if n >= 512 && (!保留前缀 || 分块截取(n)) {
+		rest, left, b := 分块定位(s, n, false, 保留前缀)
+		i, n, bad = len(s)-len(rest), left, b
+	}
 	for n >= 8 && len(s)-i >= 8 && binary.LittleEndian.Uint64([]byte(s[i:i+8]))&0x8080808080808080 == 0 {
 		n -= 8
 		i += 8
@@ -151,9 +188,13 @@ func 前移(s string, n int64) (int, bool, int) {
 	return i, n == 0, bad
 }
 
-// 尾部偏移 从末尾跳过至多 n 个码点，返回字节偏移和跳过的损坏字节数。
-func 尾部偏移(s string, n int64) (int, int) {
-	end, bad := len(s), 0
+// 尾部偏移 从末尾跳过至多 n 个码点，返回字节偏移。保留尾部时还返回其中的损坏字节数。
+func 尾部偏移(s string, n int64, 保留尾部 bool) (int, int) {
+	bad := 0
+	if 分块截取(n) {
+		s, n, bad = 分块定位(s, n, true, 保留尾部)
+	}
+	end := len(s)
 	for n >= 8 && end >= 8 && binary.LittleEndian.Uint64([]byte(s[end-8:end]))&0x8080808080808080 == 0 {
 		n -= 8
 		end -= 8
@@ -206,10 +247,7 @@ func 修复码点(bad int, parts ...string) string {
 			const block = 4096 + 3
 			n := len(s)
 			if n > block+3 {
-				n = block
-				for n < block+3 && !utf8.RuneStart(s[n]) {
-					n++
-				}
+				n = 后移切口(s, block)
 			}
 			chunk := s[:n]
 			s = s[n:]
