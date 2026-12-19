@@ -1,21 +1,16 @@
 # GoEfun 易函数
 
-[![github stars](https://img.shields.io/github/stars/duolabmeng6/pyefun?style=social)](https://github.com/duolabmeng6/pyefun)
+GoEfun 为易语言开发者、Go 项目和 AI 编程助手提供中文函数。旧代码可继续使用 ecore。新项目仅需查找和截取文本时，可直接使用只依赖标准库的 etext。
 
-goefun 是用于golang的中文函数库，它提供了强大而易于使用的函数，它完整封装了易语言核心支持库的所有功能，同时提供简单易用的函数。
+- [按易语言命令查文本用法](docs/text.md) · [按 Go 包查公开接口](docs/API.md)
+- [模块审计与验证范围](docs/audit.md) · [生产依赖](docs/dependencies.md)
+- [使用技能](.agents/skills/goefun/SKILL.md) · [开发技能](.agents/skills/goefun-development/SKILL.md)
 
-# 特性
-
-- 可在Windows、Linux和Mac系统上完美运行
-- 兼容Go开发环境
-- 所有函数名和注释都使用中文
-- 封装了100+命令
-- 所有命令都经过100%测试，可放心使用
-- 提供了测试用例以方便查看和使用
-- 使用方便封装了大量文本处理函数
-
+开发版本见 .go-version，最低 Go 1.20。在仓库根目录运行 `go test ./etext` 快速验证。安装依赖后运行 `bash scripts/check.sh` 检查构建、静态分析和选定的离线测试。公网、数据库、云服务和本机系统集成用例需独立准备，验证范围见审计记录。
 
 ## 使用方法
+
+完整的离线示例见[文本手册](docs/text.md)。以下传统点导入示例涉及公网请求，服务可用性由第三方决定。
 
 ### 引入模块
 
@@ -31,9 +26,10 @@ import (
 func main() {
 	E调试输出("欢迎使用 go-efun")
 	http := NewHttp()
-	返回文本, 访问失败 := http.Get("https://www.taobao.com/help/getip.php")
-	if 访问失败 {
-		E调试输出("访问失败", 返回文本)
+	返回文本, err := http.Get("https://example.com/")
+	if err != nil {
+		E调试输出("访问失败", err)
+		return
 	}
 	E调试输出(返回文本)
 

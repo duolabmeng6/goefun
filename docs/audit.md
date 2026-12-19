@@ -44,3 +44,11 @@ Go 1.20.14 与 1.27.5 均通过 go build -mod=readonly ./... 和第一阶段测�
 Go 1.26.12 执行 go test -count=1 -v ./etext，通过 3 项（含 19 组表格输入与 1 个示例）。ecore 选择 TestLegacyText、TestTextCompatibility、TestE取文本开头、TestE寻找文本、TestE倒找文本及 Example 开头用例，通过 30 项，合计 0 失败、0 跳过。新旧入口的合法输入结果一致。原有 813 条声明没有变化，只增加 etext 六个函数。go list -deps 实测 etext 外部模块为 0，ecore 仍为 11。仅切换文件位置无法减少旧入口的依赖。
 
 旧版左右截取负长度、中间截取超过剩余长度或加法溢出时可能 panic。现分别返回空串、截到末尾，仅改变这些异常输入。负起点按 0、正向 1 起算、倒向 0 起算保持不变。回退时先还原 ecore/文本操作.go 的实现和依赖，再撤下新包与对应测试并重建索引。
+
+## 第四阶段 · 手册与技能
+
+按 [使用技能](../.agents/skills/goefun/SKILL.md) 手工走查需求“截取混排文本中的 Go，缺失时提示”。用 go doc ./etext E寻找文本 确认签名，从 docs/text.md 提取程序执行，输出两行 Go、未找到。Go 1.27.5 下 Example 1 项通过，0 失败、0 跳过。README 原示例把 error 当布尔值，已改为判断非空并编译通过，未请求公网。开发技能的入口见 [SKILL.md](../.agents/skills/goefun-development/SKILL.md)。
+
+参考 Go 官方模块布局和代码评审指南。另下载审阅了 [ECC golang-patterns](https://github.com/affaan-m/everything-claude-code/blob/f3b439f4c137b8eaca6c733514e3b00314cdb05e/skills/golang-patterns/SKILL.md)（同提交根目录为 MIT 许可）。其通用示例包含全仓测试、go mod tidy 和批量格式化，本仓库有真实外部服务用例，故未执行其命令或安装第三方技能。仓内两份技能为本项目编写，未验证外部客户端自动发现。
+
+Go 1.27 对类型别名的显示与 1.26 有差异，文档统一采用 Linux amd64、Go 1.27.5。两次生成后两份索引 SHA-256 一致。回退时可还原 README 和文档、移除本轮新增的技能目录，不影响 Go API。
