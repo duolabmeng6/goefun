@@ -98,6 +98,7 @@ func Fuzz文本位置(f *testing.F) {
 	f.Add("🍐AB甲", "ab", 1, int64(3), true)
 	f.Add("\xfe\xff", "�", 2, int64(math.MaxInt64), false)
 	f.Add("", "", 0, int64(-1), true)
+	f.Add(strings.Repeat("a", 511)+"猫Z", "Z", 512, int64(1), false)
 	f.Fuzz(func(t *testing.T, s, sub string, start int, count int64, fold bool) {
 		if len(s) > 8192 || len(sub) > 128 {
 			return
@@ -392,6 +393,28 @@ func Test截取块边界属性(t *testing.T) {
 			for _, width := range []int{0, 1, 7, 8, n - 1, n, n + 1, 2*n + 4} {
 				验证码点(t, s, "文", start, int64(width), false)
 			}
+		}
+	}
+}
+
+// Test长文偏移属性 将完整码点、截断序列和孤立续字节放在长前缀的切口两侧，核对截取及双向查找。
+func Test长文偏移属性(t *testing.T) {
+	for _, n := range []int{511, 512, 513, 8191, 8192, 8193} {
+		for k := 0; k < utf8.UTFMax; k++ {
+			prefix := strings.Repeat("a", n-k)
+			for _, edge := range []string{"é", "猫", "🌿", "\xe7\x8c", "\xed\xa0\x80", "\xf0\xbf\xbf", "\x80\x80\x80\x80", "\xff"} {
+				s := prefix + edge + "Z晴"
+				验证码点(t, s, "Z", n, 2, false)
+				验证码点(t, s, "", n+1, 1, false)
+			}
+		}
+	}
+	for _, unit := range []string{"🌿", "甲x\xffé", "\x80"} {
+		s := strings.Repeat(unit, 8192) + "Z"
+		n := utf8.RuneCountInString(s)
+		for _, start := range []int{n / 2, n - 1, n, n + 1, math.MaxInt} {
+			验证码点(t, s, "Z", start, 3, false)
+			验证码点(t, s, "", start, 1, false)
 		}
 	}
 }

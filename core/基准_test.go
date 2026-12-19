@@ -3,6 +3,8 @@ package core_test
 import (
 	"fmt"
 	"math/rand"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -127,8 +129,8 @@ func Benchmark核心读行(b *testing.B) {
 	}
 }
 
-// Benchmark文本对照 采用固定种子的非周期文本与接近周期的文本，单列报告，避免把重复段的收益外推到一般输入。
-func Benchmark文本对照(b *testing.B) {
+// 长文样本 使用固定种子生成相同的六种输入，供计数、查找和截取共用。
+func 长文样本() []struct{ name, s string } {
 	rng := rand.New(rand.NewSource(517))
 	var chinese, mixed, ascii, records strings.Builder
 	for i := 0; i < 96*1024; i++ {
@@ -152,11 +154,16 @@ func Benchmark文本对照(b *testing.B) {
 		}
 	}
 	prefix := strings.Repeat("同一条消息🌳", 16384)
-	for _, tc := range []struct{ name, s string }{
+	return []struct{ name, s string }{
 		{"随机汉字", chinese.String()}, {"中外文混排", mixed.String()}, {"英文字符", ascii.String()},
 		{"带编号日志", records.String()}, {"末段改变", prefix + "不同的内容" + prefix[:256]},
 		{"不完整编码", mixed.String()[:1033] + "\xff\xc0" + mixed.String()[1033:]},
-	} {
+	}
+}
+
+// Benchmark文本对照 采用固定种子的非周期文本与接近周期的文本，单列报告，避免把重复段的收益外推到一般输入。
+func Benchmark文本对照(b *testing.B) {
+	for _, tc := range 长文样本() {
 		s := tc.s + "END"
 		n := utf8.RuneCountInString(s)
 		b.Run(tc.name, func(b *testing.B) {
@@ -178,6 +185,43 @@ func Benchmark文本对照(b *testing.B) {
 					b.Fatalf("得到位置 %d，期望 %d", 基准整数, n-2)
 				}
 			})
+		})
+	}
+}
+
+// Benchmark长文截取 逐次核对十二个码点。比较开头和靠后的位置，另测读完整个文件后截取后段的总耗时。
+func Benchmark长文截取(b *testing.B) {
+	for _, tc := range 长文样本() {
+		b.Run(tc.name, func(b *testing.B) {
+			s := tc.s
+			path := filepath.Join(b.TempDir(), "原文.txt")
+			if err := os.WriteFile(path, []byte(s), 0600); err != nil {
+				b.Fatal(err)
+			}
+			r := []rune(s)
+			late := len(r) * 7 / 8
+			for _, pos := range []struct {
+				name     string
+				start    int
+				fromFile bool
+			}{
+				{"开头", 4, false},
+				{"后段", late, false},
+				{"读文件后截取", late, true},
+			} {
+				want := string(r[pos.start : pos.start+12])
+				b.Run(pos.name, func(b *testing.B) {
+					for i := 0; i < b.N; i++ {
+						data := s
+						if pos.fromFile {
+							data = core.E读入文本(path)
+						}
+						if got := core.E取文本中间(data, int64(pos.start), 12); got != want {
+							b.Fatalf("位置 %d 得到 %q，期望 %q", pos.start, got, want)
+						}
+					}
+				})
+			}
 		})
 	}
 }

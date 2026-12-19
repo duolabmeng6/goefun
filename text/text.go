@@ -102,11 +102,28 @@ func E倒找文本(文本, 子文本 string, 起始搜寻位置 int, 是否不�
 
 // 字节偏移 跳过至多 n 个码点。负数按零处理，到达末尾时区分恰好到达与越界。
 func 字节偏移(s string, n int64) (int, bool) {
-	if n > int64(len(s)) {
-		return len(s), false
+	offset := 0
+	for {
+		if n > int64(len(s)) {
+			return offset + len(s), false
+		}
+		if n < 512 {
+			i, ok, _ := 前移(s, n)
+			return offset + i, ok
+		}
+		// 前 n 字节至多有 n 个码点。切口遇到续字节时回退至首字节。
+		// 若连续四个都是续字节，就没有合法码点横跨原切口。
+		cut := int(n)
+		for j := cut; j < len(s) && j > cut-utf8.UTFMax; j-- {
+			if utf8.RuneStart(s[j]) {
+				cut = j
+				break
+			}
+		}
+		n -= int64(码点数(s[:cut]))
+		offset += cut
+		s = s[cut:]
 	}
-	i, ok, _ := 前移(s, n)
-	return i, ok
 }
 
 // 前移 同时检查选中范围内的损坏字节，避免在截取后再次验证整段 UTF-8。

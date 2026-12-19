@@ -9,7 +9,8 @@ case "${BENCHSET:-core}" in
   core) pattern='^(Benchmark核心|Benchmark文本对照)' ;;
   array) pattern='^Benchmark数组抽样$' ;;
   orders) pattern='^Benchmark订单$' ;;
-  *) echo 'BENCHSET 只能为 core、array 或 orders' >&2; exit 2 ;;
+  offset) pattern='^Benchmark长文截取$'; baseline=a37d6a2 ;;
+  *) echo 'BENCHSET 只能为 core、array、orders 或 offset' >&2; exit 2 ;;
 esac
 export GOPROXY=off GOMAXPROCS=1 GOWORK=off GOFLAGS=-mod=readonly
 case "${PUREGO:-0}" in

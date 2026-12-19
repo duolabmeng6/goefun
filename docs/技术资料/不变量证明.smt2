@@ -655,6 +655,19 @@
 (assert (distinct contribution (spec u0 u1 u2 u3)))
 (check-sat)
 (pop 1)
+
+; C23 用 P25 的合法序列定义。511 个 a 之后是猫 E7 8C AB，再接 Z。
+; 若在 E7 之后直接切开，前缀末尾和后缀开头都没有完整多字节码点。
+(echo "C23")
+(push 1)
+(define-fun allCount () Int (- 515 (bv2int (spec #xe7 #x8c #xab #x5a))))
+(define-fun splitCount () Int
+  (- 515 (bv2int (spec #xe7 #x00 #x00 #x00)) (bv2int (spec #x8c #xab #x5a #x00))
+         (bv2int (spec #xab #x5a #x00 #x00))))
+(assert (and (= allCount 513) (= splitCount 515) (distinct allCount splitCount)))
+(check-sat)
+(pop 1)
+
 (pop 1)
 
 ; P26 每列扣除 0 至 3，乘以重复的 01 后，最高字节就是全部扣除量，没有向下一列进位。
@@ -1530,5 +1543,47 @@
 (define-fun rightOrder () String (str.replace_all (str.replace_all "~01" "~1" ".") "~0" "~"))
 (define-fun wrongOrder () String (str.replace_all (str.replace_all "~01" "~0" "~") "~1" "."))
 (assert (and (= rightOrder "~1") (= wrongOrder ".") (distinct rightOrder wrongOrder)))
+(check-sat)
+(pop 1)
+
+; P63 设拟切点为 3。只回退到最近的非续字节，若四个全是续字节就保留 3。
+; 枚举任意长度为 2 至 4 的合法序列可能的起点。序列从非续字节开始，其余均为续字节。
+(echo "P63")
+(push 1)
+(declare-fun octet (Int) (_ BitVec 8))
+(define-fun tail ((i Int)) Bool (= (bvand (octet i) #xc0) #x80))
+(define-fun cut () Int
+  (ite (not (tail 3)) 3 (ite (not (tail 2)) 2 (ite (not (tail 1)) 1 (ite (not (tail 0)) 0 3)))))
+(declare-const start Int)
+(declare-const width Int)
+(assert (and (<= 2 width 4) (not (tail start)) (tail (+ start 1))
+             (=> (>= width 3) (tail (+ start 2))) (=> (= width 4) (tail (+ start 3)))))
+(check-sat)
+(assert (or (< cut 0) (> cut 3) (< start cut (+ start width))))
+(check-sat)
+(pop 1)
+
+; P64 在完整码点之间切分，前缀和后缀的每个码点各占 1 到 4 个字节。
+; 比较剩余码点而不是字节，保留恰好到达和越界的区别，检查进度与所有中间下标。
+(echo "P64")
+(push 1)
+(declare-const limit Int)
+(declare-const off Int)
+(declare-const size Int)
+(declare-const n Int)
+(declare-const cut Int)
+(declare-const first Int)
+(declare-const rest Int)
+(assert (or (= limit 2147483647) (= limit 9223372036854775807)))
+(assert (and (<= 0 off) (<= (+ off size) limit) (<= 512 n size) (<= (- n 3) cut n)
+             (<= first cut (* 4 first)) (<= rest (- size cut) (* 4 rest))))
+(define-fun left () Int (- n first))
+(check-sat)
+(assert (not (and (<= 1 cut size) (<= (+ off cut) limit) (<= 0 left) (< left n)
+                  (<= (* 4 left) (+ (* 3 n) 3))
+                  (= (<= n (+ first rest)) (<= left rest))
+                  (= (= n (+ first rest)) (= left rest))
+                  (=> (> left (- size cut)) (> n (+ first rest)))
+                  (= (+ (+ off cut) (- size cut)) (+ off size)))))
 (check-sat)
 (pop 1)

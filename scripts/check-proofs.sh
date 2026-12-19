@@ -23,7 +23,7 @@ function fail(msg) { print msg " " $0 > "/dev/stderr"; failed=1; exit 1 }
   expected="unsat"
 }
 END {
-  if (failed || pending || proofs!=62 || cases!=22) exit 1
+  if (failed || pending || proofs!=64 || cases!=23) exit 1
   for (i=1;i<=proofs;i++) if (!seen[sprintf("P%02d",i)]) exit 1
   for (i=1;i<=cases;i++) if (!seen[sprintf("C%02d",i)]) exit 1
   printf "已验证 %d 条模型性质和 %d 个反例\n", proofs, cases

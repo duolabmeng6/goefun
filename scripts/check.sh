@@ -31,9 +31,9 @@ go mod verify
 export GOPROXY=off
 bash scripts/check-core.sh
 bash scripts/check-deps.sh
-go test -run '^$' -bench '^(Benchmark核心|Benchmark文本对照|Benchmark数组抽样|Benchmark订单)' \
+go test -run '^$' -bench '^(Benchmark核心|Benchmark文本对照|Benchmark数组抽样|Benchmark订单|Benchmark长文截取)' \
   -cpu=1 -benchtime=1x ./core > "$tmp/bench" || { cat "$tmp/bench" >&2; exit 1; }
-test "$(grep -c '^Benchmark' "$tmp/bench")" -eq 85 || { cat "$tmp/bench" >&2; exit 1; }
+test "$(grep -c '^Benchmark' "$tmp/bench")" -eq 103 || { cat "$tmp/bench" >&2; exit 1; }
 if [[ $pinned == true ]] && command -v python3 >/dev/null; then
   python3 -B scripts/measure_test.py
 fi
@@ -41,7 +41,7 @@ fi
 # 日常检查重放模糊测试的种子样本，持续探索由开发时单独运行。
 go test -count=1 -run '^Fuzz' ./array ./convert ./text ./file ./charset ./jsondata
 # 向量可用的机器也要用相同的长文本输入验证纯 Go 路径。
-go test -tags=purego -count=1 -run '^Test(向量分界|长文本分组|搜索分块)属性$' ./text
+go test -tags=purego -count=1 -run '^Test(向量分界|长文本分组|搜索分块|长文偏移)属性$' ./text
 
 # 分开收集执行记录，避免示例的调用被当成单元测试证据。
 for suite in Test Example; do
