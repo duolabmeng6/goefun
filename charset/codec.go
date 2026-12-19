@@ -3,6 +3,8 @@ package charset
 import (
 	"bytes"
 	"errors"
+	"io"
+
 	"golang.org/x/text/encoding"
 	"golang.org/x/text/encoding/japanese"
 	"golang.org/x/text/encoding/korean"
@@ -10,7 +12,6 @@ import (
 	"golang.org/x/text/encoding/traditionalchinese"
 	"golang.org/x/text/encoding/unicode"
 	"golang.org/x/text/transform"
-	"io"
 )
 
 // ErrUnknown 表示未注册的编码名称。
@@ -36,62 +37,32 @@ var Codec = map[string]encoding.Encoding{
 //
 // codec 必须是 [Codec] 中的键，未知名称返回 [ErrUnknown]。只有 data 开头与编码匹配的字节顺序标记会被移除。
 func NewReader(r io.Reader, codec string, data []byte) (io.Reader, error) {
-	switch codec {
-	case "utf-16be":
-		if len(data) >= 2 && string(data[:2]) == "\xFE\xFF" {
-			data = data[2:]
-		}
-	case "utf-16le":
-		if len(data) >= 2 && string(data[:2]) == "\xFF\xFE" {
-			data = data[2:]
-		}
-	case "utf-8":
-		if len(data) >= 3 && string(data[:3]) == "\xEF\xBB\xBF" {
-			data = data[3:]
-		}
-	case "utf-32be":
-		if len(data) >= 4 && string(data[:4]) == "\x00\x00\xFE\xFF" {
-			data = data[4:]
-		}
-	case "utf-32le":
-		if len(data) >= 4 && string(data[:4]) == "\xFF\xFE\x00\x00" {
-			data = data[4:]
-		}
-	case "gb18030":
-		if len(data) >= 4 && string(data[:4]) == "\x84\x31\x95\x33" {
-			data = data[4:]
-		}
-	}
-	if c, ok := Codec[codec]; ok {
-		return transform.NewReader(io.MultiReader(bytes.NewReader(data), r), c.NewDecoder()), nil
-	} else {
+	c, ok := Codec[codec]
+	if !ok {
 		return nil, ErrUnknown
 	}
+	data = bytes.TrimPrefix(data, []byte(marker(codec)))
+	return transform.NewReader(io.MultiReader(bytes.NewReader(data), r), c.NewDecoder()), nil
 }
 
 // NeWriter 创建把 UTF-8 转为指定编码并写入 w 的写入器。codec 必须是 [Codec] 中的键，未知名称返回 [ErrUnknown]。
 //
-// bom 为 true 时先尝试写入支持的字节顺序标记，再查找编码器，写入标记的错误会被忽略。用完后应关闭返回的 [io.Closer] 以刷新缓冲区。
+// bom 为 true 时先写入支持的字节顺序标记，失败时返回写入错误。用完后应关闭返回的 [io.Closer] 以刷新缓冲区。
 func NeWriter(w io.Writer, codec string, bom bool) (io.Writer, error) {
-	if bom {
-		switch codec {
-		case "utf-16be":
-			w.Write([]byte("\xFE\xFF"))
-		case "utf-16le":
-			w.Write([]byte("\xFF\xFE"))
-		case "utf-8":
-			w.Write([]byte("\xEF\xBB\xBF"))
-		case "utf-32be":
-			w.Write([]byte("\x00\x00\xFE\xFF"))
-		case "utf-32le":
-			w.Write([]byte("\xFF\xFE\x00\x00"))
-		case "gb18030":
-			w.Write([]byte("\x84\x31\x95\x33"))
-		}
-	}
-	if c, ok := Codec[codec]; ok {
-		return transform.NewWriter(w, c.NewEncoder()), nil
-	} else {
+	c, ok := Codec[codec]
+	if !ok {
 		return nil, ErrUnknown
 	}
+	if bom {
+		if prefix := marker(codec); prefix != "" {
+			n, err := io.WriteString(w, prefix)
+			if err != nil {
+				return nil, err
+			}
+			if n != len(prefix) {
+				return nil, io.ErrShortWrite
+			}
+		}
+	}
+	return transform.NewWriter(w, c.NewEncoder()), nil
 }

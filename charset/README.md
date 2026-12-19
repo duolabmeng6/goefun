@@ -1,50 +1,19 @@
-chardet
-=======
+# 字符编码检测与转换
 
-detect text encoding, like python chardet, but for go
+`charset` 继承了 chardet 的字频和前缀规则，用于在来源编码未知时缩小候选范围。明确知道编码时可直接使用 `Codec`，或者使用 [encoding](../encoding) 提供的中文命令。
 
-本包用于探测文本的编码格式。
+- `Mostlike` 优先检查字节顺序标记，再从 Unicode 和 HZ-GB2312 中选择，未命中才比较其他候选。评分相同取首次出现的候选。
+- `Possible` 对全部可行候选按分数稳定排序。它与 `Mostlike` 使用的比较范围不同，首项未必一致。
+- `NewReader` 将预读字节与剩余输入拼接，去除预读开头与编码匹配的标记。
+- `NeWriter` 沿用历史拼写，支持写入标记。使用完毕后应通过 `io.Closer` 关闭以刷新缓冲区。未知编码返回 `ErrUnknown`，不会提前写入标记。
 
-支持探测的格式有：
-5种unicode格式：UTF8、大小端UTF16，大小端UTF32；
-4种中文格式：hz-gb2312、gbk、gb18030、big5；
-3种日文格式euc-jp、shift-jis、iso-2022-jp；
-1种日文格式euc-kr；
-不支持其他语种和编码格式的探测。
+| 检测类别 | 常规名称 | 识别标记时的历史名称 |
+| --- | --- | --- |
+| Unicode | `utf-8`、`utf-16be`、`utf-16le`、`utf-32be`、`utf-32le` | `utf8`、`utf16-be`、`utf16-le`、`utf32-be`、`utf32-le` |
+| 中文 | `hz-gb2312`、`gbk`、`gb18030`、`big5` | `gb18030` |
+| 日文 | `euc-jp`、`shift-jis`、`iso-2022-jp` | 无 |
+| 韩文 | `euc-kr` | 无 |
 
-本包有四个函数：
+`Codec` 默认接受常规名称中的 UTF-8、UTF-16 和中日韩编码。UTF-32 通过 `UTF32BE`、`UTF32LE` 的 `NewEncoder`、`NewDecoder` 使用。检测允许样本在字符中途结束，严格验证 UTF-8 可用标准库 `utf8.Valid`。
 
-	// 本函数返回文本最可能的编码格式
-    func Mostlike([]byte) string
-	
-	// 本函数返回文本所有可能的编码格式，可能性越高越靠前
-	func Possible([]byte) []string
-	
-	// 用于解码从r读取的文本
-	func NewReader(r io.Reader, codec string, data []byte) (io.Reader, error) 
-	
-	// 用于将文本编码后写入w
-	func NeWriter(w io.Writer, codec string, bom bool) (io.Writer, error)
-
-Mostlike函数如果无法探测到编码格式，会返回空字符串。
-如果发现该文本符合多个编码格式，会优先返回utf-8格式；
-否则会进一步检测字符分布，返回最匹配的。
-
-Possible函数会返回全部可能的编码格式，utf-8格式优先于其他unicode格式；
-会根据字符分布来排布各个格式，使可能性越高的越靠前。
-
-各编码格式对应字符串如下
-
-* **UTF8**  "utf-8"
-* **UTF16 Big-Ending** "utf-16be"
-* **UTF16 Little-Ending** "utf-16le"
-* **UTF32 Big-Ending** "utf-32be"
-* **UTF32 Little-Ending** "utf-32le"
-* **HZ-GB2312** "hz-gb2312"
-* **GBK** "gbk"
-* **GB18030** "gb18030"
-* **BIG5** "big5"
-* **Euc-Kr** "euc-kr"
-* **Euc-Jp** "euc-jp"
-* **Shift-Jis** "shift-jis"
-* **ISO-2022-JP** "iso-2022-jp"
+[可运行示例](字符编码示例_test.go)覆盖候选查询和读写。[属性测试](流式属性_test.go)覆盖分块、字节序、最低分候选、短写以及前缀状态转移。

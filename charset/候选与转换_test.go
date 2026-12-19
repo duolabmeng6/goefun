@@ -14,8 +14,8 @@ func Test文字样本(t *testing.T) {
 		name, sample string
 		d            detect
 	}{
-		{"utf-8", "文", &utf8{}}, {"utf-16be", "\x4e\x2d", &utf16BE{}}, {"utf-16le", "\x2d\x4e", &utf16LE{}},
-		{"utf-32be", "\x00\x00\x4e\x2d", &utf32BE{}}, {"utf-32le", "\x2d\x4e\x00\x00", &utf32LE{}},
+		{"utf-8", "文", &unicodePrefix{name: "utf-8"}}, {"utf-16be", "\x4e\x2d", &unicodePrefix{name: "utf-16be"}}, {"utf-16le", "\x2d\x4e", &unicodePrefix{name: "utf-16le"}},
+		{"utf-32be", "\x00\x00\x4e\x2d", &unicodePrefix{name: "utf-32be"}}, {"utf-32le", "\x2d\x4e\x00\x00", &unicodePrefix{name: "utf-32le"}},
 		{"gbk", "\xb5\xc4", &gbk{}}, {"big5", "\xaa\xba", &big5{}}, {"gb18030", "\x81\x30\x81\x30", &gb18030{}},
 		{"euc-jp", "\xa4\xce", &eucJP{}}, {"euc-kr", "\xc0\xcc", &eucKR{}}, {"shift-jis", "\x82\xcc", &shiftJIS{}},
 		{"iso-2022-jp", "\x1b$B\x24\x4e\x1b(B", &iso2022JP{}}, {"hz-gb2312", "~{5D~}", &hzgb2312{}},
@@ -30,7 +30,7 @@ func Test文字样本(t *testing.T) {
 			}
 		})
 	}
-	if got := check([]byte{0xff}, []detect{&utf8{}, &gbk{}}); got != nil {
+	if got := check([]byte{0xff}, []detect{&unicodePrefix{name: "utf-8"}, &gbk{}}); got != nil {
 		t.Errorf("非法序列仍有候选 %v", got)
 	}
 }

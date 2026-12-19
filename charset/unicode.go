@@ -1,208 +1,79 @@
 package charset
 
-// [\x00-\x7F]
-// [\xC0-\xDF][\x80-\xBF]
-// [\xE0-\xEF][\x80-\xBF]{2}
-// [\xF0-\xF7][\x80-\xBF]{3}
-type utf8 struct {
-	byte
+// unicodePrefix 实现候选前缀检测，允许样本在字符中途结束。
+// 这里只排除不匹配的候选，不验证整个字符串的 Unicode 合法性。
+type unicodePrefix struct {
+	name string
+	step byte
 }
 
-// String 返回检测器的编码名称 utf-8。
-func (u utf8) String() string {
-	return "utf-8"
-}
+// String 返回编码器查找所用的候选名称。
+func (u *unicodePrefix) String() string { return u.name }
 
-// Feed 检查下一个字节是否符合 utf-8 的编码序列并更新状态，返回 false 时应排除此候选。
-func (u *utf8) Feed(x byte) bool {
-	if u.byte == 0 {
-		if x >= 0x00 && x <= 0x7F {
-			return true
-		}
-		if x >= 0xC0 && x <= 0xDF {
-			u.byte = 1
-			return true
-		}
-		if x >= 0xE0 && x <= 0xEF {
-			u.byte = 2
-			return true
-		}
-		if x >= 0xF0 && x <= 0xF7 {
-			u.byte = 3
-			return true
-		}
-	} else {
-		if x >= 0x80 && x <= 0xBF {
-			u.byte -= 1
-			return true
-		}
-	}
-	return false
-}
+// Priority 为尚未被排除的 Unicode 候选返回固定分数 0。
+func (u *unicodePrefix) Priority() float64 { return 0 }
 
-// Priority 为仍符合 utf-8 格式的样本返回固定分数 0。
-func (u utf8) Priority() float64 {
-	return 0
-}
-
-// [\x00-\xD7\xE0-\xFF][\x00-\xFF]
-// [\xD8-\xDB][\x00-\xFF][\xDC-\DF][\x00-\xFF]
-type utf16BE struct {
-	byte
-}
-
-// String 返回检测器的编码名称 utf-16be。
-func (u utf16BE) String() string {
-	return "utf-16be"
-}
-
-// Feed 检查下一个字节是否符合 utf-16be 的编码序列并更新状态，返回 false 时应排除此候选。
-func (u *utf16BE) Feed(x byte) bool {
-	switch u.byte {
-	case 0:
-		if (x >= 0x00 && x <= 0xD7) || (x >= 0xE0 && x <= 0xFF) {
-			u.byte = 1
+// Feed 按当前字节位置和字节序推进状态，遇到不匹配的前缀返回 false。
+func (u *unicodePrefix) Feed(x byte) bool {
+	switch u.name {
+	case "utf-8":
+		if u.step != 0 {
+			if x&0xc0 != 0x80 {
+				return false
+			}
+			u.step--
 			return true
 		}
-		if x >= 0xD8 && x <= 0xDB {
-			u.byte = 2
+		// 延续原有前缀规则，严格的 UTF-8 校验由 unicode/utf8.Valid 完成。
+		switch {
+		case x < 0x80:
 			return true
+		case x < 0xc0 || x >= 0xf8:
+			return false
+		case x < 0xe0:
+			u.step = 1
+		case x < 0xf0:
+			u.step = 2
+		default:
+			u.step = 3
 		}
-	case 1:
-		u.byte = 0
-		return true
-	case 2:
-		u.byte = 3
-		return true
+	case "utf-16be", "utf-16le":
+		// 0、1 是普通码元的字节位置。高代理项之后用 2、3 检查配对。
+		var high byte
+		if u.name == "utf-16le" {
+			high = 1
+		}
+		switch u.step {
+		case 2:
+			u.step = 3
+		case 3:
+			if x < 0xdc || x > 0xdf {
+				return false
+			}
+			u.step = 1 - high
+		case high:
+			if x >= 0xdc && x <= 0xdf {
+				return false
+			}
+			if x >= 0xd8 && x <= 0xdb {
+				u.step = 2
+			} else {
+				u.step ^= 1
+			}
+		default:
+			u.step ^= 1
+		}
+	case "utf-32be", "utf-32le":
+		pos := u.step
+		if u.name == "utf-32le" {
+			pos = 3 - pos
+		}
+		if pos == 0 && x != 0 || pos == 1 && x > 0x1f {
+			return false
+		}
+		u.step = (u.step + 1) % 4
 	default:
-		if x >= 0xDC && x <= 0xDF {
-			u.byte = 1
-			return true
-		}
+		return false
 	}
-	return false
-}
-
-// Priority 为仍符合 utf-16be 格式的样本返回固定分数 0。
-func (u utf16BE) Priority() float64 {
-	return 0
-}
-
-// [\x00-\xFF][\x00-\xD7\xE0-\xFF]
-// [\x00-\xFF][\xD8-\xDB][\x00-\xFF][\xDC-\DF]
-type utf16LE struct {
-	byte
-}
-
-// String 返回检测器的编码名称 utf-16le。
-func (u utf16LE) String() string {
-	return "utf-16le"
-}
-
-// Feed 检查下一个字节是否符合 utf-16le 的编码序列并更新状态，返回 false 时应排除此候选。
-func (u *utf16LE) Feed(x byte) bool {
-	switch u.byte {
-	case 0:
-		u.byte = 1
-		return true
-	case 1:
-		if (x >= 0x00 && x <= 0xD7) || (x >= 0xE0 && x <= 0xFF) {
-			u.byte = 0
-			return true
-		}
-		if x >= 0xD8 && x <= 0xDB {
-			u.byte = 2
-			return true
-		}
-	case 2:
-		u.byte = 3
-		return true
-	default:
-		if x >= 0xDC && x <= 0xDF {
-			u.byte = 0
-			return true
-		}
-	}
-	return false
-}
-
-// Priority 为仍符合 utf-16le 格式的样本返回固定分数 0。
-func (u utf16LE) Priority() float64 {
-	return 0
-}
-
-// \x00[\x00-\x0F][\x00-\xFF]{2}
-type utf32BE struct {
-	byte
-}
-
-// String 返回检测器的编码名称 utf-32be。
-func (u utf32BE) String() string {
-	return "utf-32be"
-}
-
-// Feed 检查下一个字节是否符合 utf-32be 的编码序列并更新状态，返回 false 时应排除此候选。
-func (u *utf32BE) Feed(x byte) bool {
-	switch u.byte {
-	case 0:
-		if x == 0x00 {
-			u.byte = 1
-			return true
-		}
-	case 1:
-		if x >= 0x00 && x <= 0x1F {
-			u.byte = 2
-			return true
-		}
-	case 2:
-		u.byte = 3
-		return true
-	default:
-		u.byte = 0
-		return true
-	}
-	return false
-}
-
-// Priority 为仍符合 utf-32be 格式的样本返回固定分数 0。
-func (u utf32BE) Priority() float64 {
-	return 0
-}
-
-// [\x00-\xFF]{2}[\x00-\x0F]\x00
-type utf32LE struct {
-	byte
-}
-
-// String 返回检测器的编码名称 utf-32le。
-func (u utf32LE) String() string {
-	return "utf-32le"
-}
-
-// Feed 检查下一个字节是否符合 utf-32le 的编码序列并更新状态，返回 false 时应排除此候选。
-func (u *utf32LE) Feed(x byte) bool {
-	switch u.byte {
-	case 0:
-		u.byte = 1
-		return true
-	case 1:
-		u.byte = 2
-		return true
-	case 2:
-		if x >= 0x00 && x <= 0x1F {
-			u.byte = 3
-			return true
-		}
-	default:
-		if x == 0x00 {
-			u.byte = 0
-			return true
-		}
-	}
-	return false
-}
-
-// Priority 为仍符合 utf-32le 格式的样本返回固定分数 0。
-func (u utf32LE) Priority() float64 {
-	return 0
+	return true
 }
