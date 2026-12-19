@@ -30,3 +30,26 @@ func ExampleCodes() {
 	// Output:
 	// en auto
 }
+
+// TestPair 核对源语言和目标语言的转换顺序、空编码及未知区域的回退结果。
+func TestPair(t *testing.T) {
+	codes := map[string]string{"English": "custom-en", "Simplified Chinese": ""}
+	for _, tc := range []struct{ from, to, wantFrom, wantTo string }{
+		{"en_US", "zh_CN", "custom-en", ""},
+		{"zh_CN", "unknown", "", "unknown"},
+		{"unknown", "en_US", "unknown", "custom-en"},
+		{"en_us", "zh_CN", "en_us", ""},
+	} {
+		from, to := langmap.Pair(tc.from, tc.to, codes)
+		if from != tc.wantFrom || to != tc.wantTo {
+			t.Errorf("Pair(%q, %q) 得到 (%q, %q)，期望 (%q, %q)", tc.from, tc.to, from, to, tc.wantFrom, tc.wantTo)
+		}
+	}
+}
+
+// 将英语和简体中文的区域标识转换为服务所需的代码。
+func ExamplePair() {
+	fmt.Println(langmap.Pair("en_US", "zh_CN", langmap.Codes("auto")))
+	// Output:
+	// en zh
+}

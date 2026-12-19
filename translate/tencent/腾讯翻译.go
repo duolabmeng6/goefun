@@ -8,7 +8,6 @@ import (
 	tmt "github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/tmt/v20180321"
 
 	"github.com/duolabmeng6/goefun/v3/internal/langmap"
-	"github.com/duolabmeng6/goefun/v3/translate"
 )
 
 // E腾讯翻译 保存腾讯翻译所需的设置及语言映射。
@@ -37,9 +36,7 @@ func (b *E腾讯翻译) E翻译(text, from, to string) (string, error) {
 	if b.AppID == "" || b.Key == "" {
 		return "", errors.New("AppID 或者 Key 为空")
 	}
-	语言列表 := translate.New语言列表()
-	from = 语言列表.E从区域标识取接口标识(from, b.E语言转转换键值)
-	to = 语言列表.E从区域标识取接口标识(to, b.E语言转转换键值)
+	from, to = langmap.Pair(from, to, b.E语言转转换键值)
 
 	cfg := profile.NewClientProfile()
 	cfg.HttpProfile.Endpoint = "tmt.tencentcloudapi.com"

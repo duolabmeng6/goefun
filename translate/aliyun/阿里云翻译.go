@@ -9,7 +9,6 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 
 	"github.com/duolabmeng6/goefun/v3/internal/langmap"
-	"github.com/duolabmeng6/goefun/v3/translate"
 )
 
 // E阿里云翻译 保存阿里云翻译所需的设置及语言映射。
@@ -39,22 +38,12 @@ func (b *E阿里云翻译) E翻译(text, from, to string) (string, error) {
 		return "", errors.New("AppID 或者 Key 为空")
 	}
 
-	语言列表 := translate.New语言列表()
-	from = 语言列表.E从区域标识取接口标识(from, b.E语言转转换键值)
-	to = 语言列表.E从区域标识取接口标识(to, b.E语言转转换键值)
-
 	client, err := createClient(tea.String(b.AppID), tea.String(b.Key))
 	if err != nil {
 		return "", err
 	}
 
-	return translateGeneral(client, &alimt20181012.TranslateGeneralRequest{
-		TargetLanguage: tea.String(to),
-		SourceLanguage: tea.String(from),
-		SourceText:     tea.String(text),
-		Scene:          tea.String("general"),
-		FormatType:     tea.String("text"),
-	})
+	return b.translateGeneral(client, text, from, to)
 }
 
 // createClient 用提供的凭据和固定的机器翻译服务地址初始化阿里云客户端，返回 SDK 配置错误。
@@ -66,9 +55,16 @@ func createClient(accessKeyId, accessKeySecret *string) (*alimt20181012.Client, 
 	})
 }
 
-// translateGeneral 调用通用翻译接口。保留 SDK 错误，区分缺失的译文字段和空译文。
-func translateGeneral(client *alimt20181012.Client, request *alimt20181012.TranslateGeneralRequest) (string, error) {
-	resp, err := client.TranslateGeneral(request)
+// translateGeneral 转换源语言和目标语言的编码，调用通用翻译接口。保留 SDK 错误，区分缺失的译文字段和空译文。
+func (b *E阿里云翻译) translateGeneral(client *alimt20181012.Client, text, from, to string) (string, error) {
+	from, to = langmap.Pair(from, to, b.E语言转转换键值)
+	resp, err := client.TranslateGeneral(&alimt20181012.TranslateGeneralRequest{
+		TargetLanguage: tea.String(to),
+		SourceLanguage: tea.String(from),
+		SourceText:     tea.String(text),
+		Scene:          tea.String("general"),
+		FormatType:     tea.String("text"),
+	})
 	if err != nil {
 		return "", err
 	}

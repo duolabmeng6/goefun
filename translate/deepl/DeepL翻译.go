@@ -8,7 +8,6 @@ import (
 
 	"github.com/duolabmeng6/goefun/v3/internal/langmap"
 	"github.com/duolabmeng6/goefun/v3/internal/translatehttp"
-	"github.com/duolabmeng6/goefun/v3/translate"
 )
 
 // DeepL翻译 保存DeepL翻译所需的设置及语言映射。
@@ -33,9 +32,7 @@ func (b *DeepL翻译) E取初始化参数() []string {
 // E翻译 将区域标识映射为大写语言代码，与文本一起按表单格式编码并提交，返回首个译文。请求失败时返回错误。
 func (b *DeepL翻译) E翻译(text, from, to string) (string, error) {
 
-	语言列表 := translate.New语言列表()
-	from = 语言列表.E从区域标识取接口标识(from, b.E语言转转换键值)
-	to = 语言列表.E从区域标识取接口标识(to, b.E语言转转换键值)
+	from, to = langmap.Pair(from, to, b.E语言转转换键值)
 
 	eh := translatehttp.NewClient()
 	headers := map[string]string{

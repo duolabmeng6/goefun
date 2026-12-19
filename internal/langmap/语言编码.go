@@ -1,5 +1,14 @@
-// Package langmap 汇集使用同一组语言代码的翻译服务所需的对照表。
+// Package langmap 为翻译服务提供语言代码对照表和区域标识转换。
 package langmap
+
+import "github.com/duolabmeng6/goefun/v3/translate"
+
+// Pair 按服务的语言代码表依次转换源语言和目标语言的区域标识。
+// 匹配到的空编码有效，未匹配时保留原标识。
+func Pair(from, to string, codes map[string]string) (string, string) {
+	list := translate.New语言列表()
+	return list.E从区域标识取接口标识(from, codes), list.E从区域标识取接口标识(to, codes)
+}
 
 // Codes 返回一份独立的英文语言名称与接口代码映射，auto 指定该服务的自动检测值。
 func Codes(auto string) map[string]string {

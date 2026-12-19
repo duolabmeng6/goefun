@@ -11,8 +11,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/tidwall/gjson"
 
+	"github.com/duolabmeng6/goefun/v3/internal/langmap"
 	"github.com/duolabmeng6/goefun/v3/internal/translatehttp"
-	"github.com/duolabmeng6/goefun/v3/translate"
 )
 
 // E有道翻译 保存有道翻译所需的设置及语言映射。
@@ -75,9 +75,7 @@ func (b *E有道翻译) E翻译(text, from, to string) (string, error) {
 		return "", errors.New("AppID 或者 Key 为空")
 	}
 
-	语言列表 := translate.New语言列表()
-	from = 语言列表.E从区域标识取接口标识(from, b.E语言转转换键值)
-	to = 语言列表.E从区域标识取接口标识(to, b.E语言转转换键值)
+	from, to = langmap.Pair(from, to, b.E语言转转换键值)
 
 	data := url.Values{}
 	data.Set("from", from)

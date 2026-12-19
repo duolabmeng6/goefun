@@ -3,7 +3,7 @@ package system
 import (
 	"os/exec"
 
-	"github.com/duolabmeng6/goefun/v3/translate"
+	"github.com/duolabmeng6/goefun/v3/internal/langmap"
 )
 
 // E系统翻译 保存系统翻译所需的设置及语言映射。
@@ -56,9 +56,7 @@ end run`
 // E翻译 使用 macOS 的 osascript 和已安装的 Easydict-Translate-V1.2.0 快捷指令。
 // 缺少命令或快捷指令执行失败时返回错误。
 func (b *E系统翻译) E翻译(text, from, to string) (string, error) {
-	语言列表 := translate.New语言列表()
-	from = 语言列表.E从区域标识取接口标识(from, b.E语言转转换键值)
-	to = 语言列表.E从区域标识取接口标识(to, b.E语言转转换键值)
+	from, to = langmap.Pair(from, to, b.E语言转转换键值)
 
 	data, err := 执行翻译("text=" + text + "&from=" + from + "&to=" + to)
 	if err != nil {

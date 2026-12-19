@@ -8,7 +8,6 @@ import (
 
 	"github.com/duolabmeng6/goefun/v3/internal/langmap"
 	"github.com/duolabmeng6/goefun/v3/internal/translatehttp"
-	"github.com/duolabmeng6/goefun/v3/translate"
 )
 
 // E阿里云免费翻译 保存阿里云免费翻译所需的设置及语言映射。
@@ -31,9 +30,7 @@ func New阿里云免费翻译() *E阿里云免费翻译 {
 // E翻译 对文本和语言代码进行 URL 转义，提取响应中的译文并还原 HTML 实体。请求失败时返回错误。此网页接口不携带预设会话。
 func (b *E阿里云免费翻译) E翻译(text, from, to string) (string, error) {
 
-	语言列表 := translate.New语言列表()
-	from = 语言列表.E从区域标识取接口标识(from, b.E语言转转换键值)
-	to = 语言列表.E从区域标识取接口标识(to, b.E语言转转换键值)
+	from, to = langmap.Pair(from, to, b.E语言转转换键值)
 
 	query := url.Values{
 		"domain":  {"general"},

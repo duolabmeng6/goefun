@@ -10,7 +10,6 @@ import (
 
 	"github.com/duolabmeng6/goefun/v3/internal/langmap"
 	"github.com/duolabmeng6/goefun/v3/internal/translatehttp"
-	"github.com/duolabmeng6/goefun/v3/translate"
 )
 
 // E必应免费翻译 保存必应免费翻译所需的设置及语言映射。
@@ -33,9 +32,7 @@ func (b *E必应免费翻译) E取初始化参数() []string {
 // E翻译 先请求临时令牌，再提交翻译请求并读取首个译文。缺少令牌或请求失败时返回错误。
 func (b *E必应免费翻译) E翻译(text, from, to string) (string, error) {
 
-	语言列表 := translate.New语言列表()
-	from = 语言列表.E从区域标识取接口标识(from, b.E语言转转换键值)
-	to = 语言列表.E从区域标识取接口标识(to, b.E语言转转换键值)
+	from, to = langmap.Pair(from, to, b.E语言转转换键值)
 
 	eh := translatehttp.NewClient()
 	token, err := eh.Get("https://edge.microsoft.com/translate/auth")

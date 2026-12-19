@@ -10,7 +10,7 @@ import (
 
 	"github.com/volcengine/volc-sdk-golang/base"
 
-	"github.com/duolabmeng6/goefun/v3/translate"
+	"github.com/duolabmeng6/goefun/v3/internal/langmap"
 )
 
 // E火山翻译 保存火山翻译所需的设置及语言映射。
@@ -91,11 +91,7 @@ func (b *E火山翻译) E翻译(text, from, to string) (string, error) {
 		return "", errors.New("AppID 或者 Key 为空")
 	}
 
-	语言列表 := translate.New语言列表()
-	from = 语言列表.E从区域标识取接口标识(from, b.E语言转转换键值)
-	to = 语言列表.E从区域标识取接口标识(to, b.E语言转转换键值)
-
-	return translateText(newClient(b.AppID, b.Key), text, from, to)
+	return b.translateText(newClient(b.AppID, b.Key), text, from, to)
 }
 
 // newClient 配置火山翻译的 HTTPS 接口，用传入的凭据覆盖 SDK 自动读取的配置。
@@ -119,8 +115,9 @@ func newClient(id, key string) *base.Client {
 	return client
 }
 
-// translateText 提交单条文本，检查服务错误并区分缺失的译文字段和空译文。
-func translateText(client *base.Client, text, from, to string) (string, error) {
+// translateText 转换源语言和目标语言的编码后提交单条文本，检查服务错误并区分缺失的译文字段和空译文。
+func (b *E火山翻译) translateText(client *base.Client, text, from, to string) (string, error) {
+	from, to = langmap.Pair(from, to, b.E语言转转换键值)
 	body, err := json.Marshal(struct {
 		SourceLanguage string
 		TargetLanguage string

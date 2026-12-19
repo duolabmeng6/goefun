@@ -5,8 +5,8 @@ import (
 
 	"github.com/tidwall/gjson"
 
+	"github.com/duolabmeng6/goefun/v3/internal/langmap"
 	"github.com/duolabmeng6/goefun/v3/internal/translatehttp"
-	"github.com/duolabmeng6/goefun/v3/translate"
 )
 
 // E彩云小译 保存彩云小译所需的设置及语言映射。
@@ -40,9 +40,7 @@ func (b *E彩云小译) E翻译(text, from, to string) (string, error) {
 		return "", errors.New("Token 为空")
 	}
 
-	语言列表 := translate.New语言列表()
-	from = 语言列表.E从区域标识取接口标识(from, b.E语言转转换键值)
-	to = 语言列表.E从区域标识取接口标识(to, b.E语言转转换键值)
+	from, to = langmap.Pair(from, to, b.E语言转转换键值)
 
 	baseURL := "https://api.interpreter.caiyunai.com/v1/translator"
 	postData := map[string]interface{}{

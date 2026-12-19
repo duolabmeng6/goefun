@@ -10,7 +10,6 @@ import (
 
 	"github.com/duolabmeng6/goefun/v3/internal/langmap"
 	"github.com/duolabmeng6/goefun/v3/internal/translatehttp"
-	"github.com/duolabmeng6/goefun/v3/translate"
 )
 
 // DeepL免费翻译 保存DeepL免费翻译所需的设置及语言映射。
@@ -35,9 +34,7 @@ func (b *DeepL免费翻译) E取初始化参数() []string {
 // 接口依赖网页服务及现有 HTTP 封装的正文格式，返回空串时需额外核实。
 func (b *DeepL免费翻译) E翻译(text, from, to string) (string, error) {
 
-	语言列表 := translate.New语言列表()
-	from = 语言列表.E从区域标识取接口标识(from, b.E语言转转换键值)
-	to = 语言列表.E从区域标识取接口标识(to, b.E语言转转换键值)
+	from, to = langmap.Pair(from, to, b.E语言转转换键值)
 
 	eh := translatehttp.NewClient()
 
