@@ -21,7 +21,7 @@ require (
 	github.com/gogf/gf v1.12.3
 	github.com/gogf/gf/v2 v2.4.1
 	github.com/gogf/guuid v1.0.0
-	github.com/golang-jwt/jwt/v4 v4.5.0
+	github.com/golang-jwt/jwt/v4 v4.5.2
 	github.com/gomodule/redigo v2.0.0+incompatible
 	github.com/google/uuid v1.3.0
 	github.com/hajimehoshi/go-mp3 v0.3.4

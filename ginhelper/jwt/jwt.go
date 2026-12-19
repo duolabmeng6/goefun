@@ -4,9 +4,9 @@
 package jwt
 
 import (
-	"fmt"
-	"github.com/golang-jwt/jwt/v4"
 	"time"
+
+	"github.com/golang-jwt/jwt/v4"
 )
 
 // TokenExpireDuration 是生成令牌时使用的有效期。
@@ -21,31 +21,27 @@ type AuthClaim struct {
 
 // GenerateToken 使用包内固定示例密钥为用户 ID 创建有效期 24 小时的令牌。此实现只适合本地演示，签名错误不会返回给调用方。
 func GenerateToken(uid int64) (tokenStr string) {
-	var authClaim AuthClaim
-	authClaim.Uid = uid
-	authClaim.RegisteredClaims.ExpiresAt = jwt.NewNumericDate(time.Now().Add(TokenExpireDuration)) // 过期时间
-	//authClaim.RegisteredClaims.IssuedAt = jwt.NewNumericDate(time.Now())                           // 签发时间
-	//authClaim.RegisteredClaims.NotBefore = jwt.NewNumericDate(time.Now())                          // 生效时间
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, authClaim)
-	tokenString, _ := token.SignedString(hmacSampleSecret) //私钥加密
-	return tokenString
+	claim := AuthClaim{Uid: uid}
+	claim.ExpiresAt = jwt.NewNumericDate(time.Now().Add(TokenExpireDuration))
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claim)
+	signed, _ := token.SignedString(hmacSampleSecret)
+	return signed
 }
 
-// ParseToken 解析原始令牌文本，返回用户声明和有效标志。应先检查有效标志。
+// ParseToken 验证本地演示令牌并返回原始用户编号和到期声明。格式错误、声明不完整或已过期时返回零值和 false。
 //
-// 仅适合本地兼容演示。当前实现按 uid 填充返回的 ExpiresAt，不能据此判断到期时间。格式错误或字段类型不符时可能 panic。
+// 仅供同一演示环境的 [GenerateToken] 使用。固定示例密钥不能保护实际用户会话。
 func ParseToken(tokenString string) (auth AuthClaim, Valid bool) {
-	token, _ := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
-		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
-			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
-		}
-		return hmacSampleSecret, nil
-	})
-	Valid = token.Valid //token是否有效 true有效  false无效
-	claims, ok := token.Claims.(jwt.MapClaims)
-	if ok && token.Valid {
-		auth.Uid = int64(claims["uid"].(float64))
-		auth.ExpiresAt = jwt.NewNumericDate(time.Unix(int64(claims["uid"].(float64)), 0)) // 过期时间
+	// 指针区分合法的编号 0 与缺失字段，直接解析 int64 避免浮点舍入。
+	var claims struct {
+		Uid *int64 `json:"uid"`
+		jwt.RegisteredClaims
 	}
-	return
+	token, err := jwt.ParseWithClaims(tokenString, &claims, func(*jwt.Token) (any, error) {
+		return hmacSampleSecret, nil
+	}, jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}))
+	if err != nil || token == nil || !token.Valid || claims.Uid == nil || claims.ExpiresAt == nil {
+		return AuthClaim{}, false
+	}
+	return AuthClaim{Uid: *claims.Uid, RegisteredClaims: claims.RegisteredClaims}, true
 }
