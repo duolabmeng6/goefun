@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 )
 
 // translationSample 在内存中提供指定响应，并只保留验证所需的调用信息。
@@ -16,7 +17,16 @@ type translationSample struct {
 }
 
 // Get 记录查询地址。需要两次请求的服务先取得本地占位令牌。
-func (s *translationSample) Get(address string, _ ...interface{}) (string, error) {
+func (s *translationSample) Get(address string, headers ...interface{}) (string, error) {
+	for _, h := range headers {
+		if m, ok := h.(map[string]string); ok {
+			for key := range m {
+				if strings.EqualFold(key, "Cookie") {
+					return "", errors.New("翻译请求不应携带预设会话")
+				}
+			}
+		}
+	}
 	s.actions = append(s.actions, "GET")
 	s.request = address
 	if s.fail {

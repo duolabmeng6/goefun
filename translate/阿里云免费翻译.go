@@ -241,7 +241,7 @@ func New阿里云免费翻译() *阿里云免费翻译 {
 	}
 }
 
-// E翻译 对输入文本进行 URL 转义，提取响应中的译文并还原 HTML 实体。请求失败时返回错误，当前实现会打印响应。
+// E翻译 对输入文本进行 URL 转义，提取响应中的译文并还原 HTML 实体。请求失败时返回错误。此网页接口不携带预设会话。
 func (b *阿里云免费翻译) E翻译(text, from, to string) (string, error) {
 
 	语言列表 := New语言列表()
@@ -258,7 +258,6 @@ func (b *阿里云免费翻译) E翻译(text, from, to string) (string, error) {
 
 	headers := map[string]string{
 		"Host":            "translate.alibaba.com",
-		"Cookie":          "xman_us_f=x_l=1; xman_t=V6c1xatsl3xJqeIlbQ++JhI7Btqfg488sRpAoO/5Amt7JsaysHLnVdbDg3LLo7O6; acs_usuc_t=acs_rt=87ba93aba09f4703b0d8709b8873ca8c; acs_t=jlhH5HD3A+qW6FE5oN0ZUh/hPFB54QO9BW0GhyHc8Y+1+upx+iu1wenSF5t+HHAg; xman_f=NaoZ/ox90EPhyKabS/QZYOyauY+wntq5gPQIrco4qC/RWSX454dJwEfT64fwTBnms09wRIQayGfryUGc+Neg2UMBtn0dbR5xzNuNM7JgLvOE9vsD53HiDQ==; __itrace_wid=cfacd9a5-93a4-48ae-097e-3817f7932d5a; cna=jvWAHDS/rikCAcor6mg9NxST; xlly_s=1; tfstk=ciHVBQVX9R0SL5n9J82ZT2okCFeAZLFzTLr3iFsMIAXAZ7Pci37TqGbi4cjPSSf..; l=fBQEEB8RTq2QnCxhBOfZourza77TAIRfguPzaNbMi9fP_D5p5tKfB68wRvY9CnGVEsK653--PjLJB0LnBy49lTYhxJRVakp09dTnwpzHU; isg=BPX1ocu9-k7kRB7y4UMfO7XBBHevcqmE6vdiO3cammy7ThRAO8PiVX2ImBL4DsE8",
 		"accept":          "*/*",
 		"origin":          "https://translate.alibaba.com",
 		"user-agent":      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/110.0.0.0 Safari/537.36",
@@ -270,7 +269,6 @@ func (b *阿里云免费翻译) E翻译(text, from, to string) (string, error) {
 	if err2 != nil {
 		return "", err2
 	}
-	println(返回文本)
 
 	翻译结果 := jsondoc.Json解析文本(返回文本, "data.translateText")
 	翻译结果 = html.UnescapeString(翻译结果)
