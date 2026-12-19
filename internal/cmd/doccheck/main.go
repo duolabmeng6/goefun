@@ -18,6 +18,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 type source struct {
@@ -27,13 +29,15 @@ type source struct {
 }
 
 type stats struct {
-	functions, documented, public, examples, runnable, covered int
+	functions, documented, contracts, public, examples, runnable, tests, covered int
 }
 
 type block struct{ line, column int }
+type coverage map[string][]block
+
 type evidence struct {
-	passed map[string]bool
-	hits   map[string][]block
+	passed, tests     map[string]bool
+	hits, exampleHits coverage
 }
 
 var chinese = regexp.MustCompile(`\p{Han}`)
@@ -79,15 +83,78 @@ func receiver(x ast.Expr) string {
 	}
 }
 
-// hit 判断仅运行 Test 时是否有执行过的语句位于函数体中。
-func (e evidence) hit(path string, start, end token.Position) bool {
-	for _, b := range e.hits[path] {
+// hit 判断指定的覆盖率文件中是否有执行过的语句块起点位于函数体内。
+func (hits coverage) hit(path string, start, end token.Position) bool {
+	for _, b := range hits[path] {
 		if (b.line > start.Line || b.line == start.Line && b.column >= start.Column) &&
 			(b.line < end.Line || b.line == end.Line && b.column <= end.Column) {
 			return true
 		}
 	}
 	return false
+}
+
+// checkContracts 校验具名接口的方法注释。嵌入接口的方法以原声明为准。
+func checkContracts(f *ast.File, s *stats, problems *[]string) {
+	for _, d := range f.Decls {
+		decl, ok := d.(*ast.GenDecl)
+		if !ok || decl.Tok != token.TYPE {
+			continue
+		}
+		for _, spec := range decl.Specs {
+			typ := spec.(*ast.TypeSpec)
+			iface, ok := typ.Type.(*ast.InterfaceType)
+			if !ok {
+				continue
+			}
+			for _, m := range iface.Methods.List {
+				for _, name := range m.Names {
+					s.contracts++
+					if !validDoc(name.Name, m.Doc.Text()) {
+						*problems = append(*problems, "接口方法注释 "+typ.Name.Name+"."+name.Name)
+					}
+				}
+			}
+		}
+	}
+}
+
+// checkTests 核对测试、基准与辅助函数的中文说明，并按 Go 的名称规则检查顶层测试。
+func checkTests(f *ast.File, path string, tests map[string]bool, s *stats, problems *[]string) []*doc.Example {
+	examples := doc.Examples(f)
+	names := map[string]bool{}
+	for _, ex := range examples {
+		names["Example"+ex.Name] = true
+		if !chinese.MatchString(ex.Doc) {
+			*problems = append(*problems, "缺少中文场景 Example"+ex.Name)
+		}
+	}
+	for _, d := range f.Decls {
+		fn, ok := d.(*ast.FuncDecl)
+		if !ok {
+			continue
+		}
+		name := fn.Name.Name
+		if fn.Recv == nil && names[name] {
+			continue
+		}
+		if !validDoc(name, fn.Doc.Text()) {
+			*problems = append(*problems, "测试文件注释 "+name)
+		}
+		if fn.Recv != nil || !strings.HasPrefix(name, "Test") || name == "TestMain" {
+			continue
+		}
+		first, _ := utf8.DecodeRuneInString(strings.TrimPrefix(name, "Test"))
+		if unicode.IsLower(first) {
+			continue
+		}
+		if tests != nil && !tests[path+"."+name] {
+			*problems = append(*problems, "没有执行通过记录 "+name)
+			continue
+		}
+		s.tests++
+	}
+	return examples
 }
 
 // inspect 将源码声明与文档、输出断言、测试和覆盖率证据逐项对应。
@@ -106,9 +173,10 @@ func inspect(src source, e evidence) (stats, []string, error) {
 			}
 			files = append(files, f)
 			if strings.HasSuffix(name, "_test.go") {
-				examples = append(examples, doc.Examples(f)...)
+				examples = append(examples, checkTests(f, src.ImportPath, e.tests, &s, &problems)...)
 				continue
 			}
+			checkContracts(f, &s, &problems)
 			for _, d := range f.Decls {
 				if fn, ok := d.(*ast.FuncDecl); ok {
 					funcs = append(funcs, fn)
@@ -122,26 +190,16 @@ func inspect(src source, e evidence) (stats, []string, error) {
 	}
 	byName := associated(pkg)
 	runnable := map[string]bool{}
+	attached := map[string]string{}
 	for target, list := range byName {
 		for _, ex := range list {
-			if strings.TrimSpace(ex.Output) == "" {
-				continue
-			}
-			if e.passed != nil && !e.passed[src.ImportPath+".Example"+ex.Name] {
-				continue
-			}
-			runnable[target] = true
-		}
-	}
-	attached := map[string]bool{}
-	for _, list := range byName {
-		for _, ex := range list {
-			attached[ex.Name] = true
+			attached[ex.Name] = target
 		}
 	}
 	for _, ex := range examples {
+		target, ok := attached[ex.Name]
 		switch {
-		case !attached[ex.Name]:
+		case !ok:
 			problems = append(problems, "示例没有文档入口 Example"+ex.Name)
 		case strings.TrimSpace(ex.Output) == "":
 			problems = append(problems, "缺少可核对的输出 Example"+ex.Name)
@@ -149,6 +207,7 @@ func inspect(src source, e evidence) (stats, []string, error) {
 			problems = append(problems, "没有执行通过记录 Example"+ex.Name)
 		default:
 			s.runnable++
+			runnable[target] = true
 		}
 	}
 	for _, f := range funcs {
@@ -173,9 +232,16 @@ func inspect(src source, e evidence) (stats, []string, error) {
 				problems = append(problems, "缺少有效示例 "+name)
 			}
 		}
-		if e.hits != nil && f.Body != nil {
-			start, end := fs.Position(f.Body.Pos()), fs.Position(f.Body.End())
-			if e.hit(src.ImportPath+"/"+filepath.Base(start.Filename), start, end) {
+		if f.Body == nil {
+			continue
+		}
+		start, end := fs.Position(f.Body.Pos()), fs.Position(f.Body.End())
+		path := src.ImportPath + "/" + filepath.Base(start.Filename)
+		if public && e.exampleHits != nil && !e.exampleHits.hit(path, start, end) {
+			problems = append(problems, "示例未执行到 "+name)
+		}
+		if e.hits != nil {
+			if e.hits.hit(path, start, end) {
 				s.covered++
 			} else {
 				problems = append(problems, "测试未执行到 "+name)
@@ -185,7 +251,7 @@ func inspect(src source, e evidence) (stats, []string, error) {
 	return s, problems, nil
 }
 
-// readPass 只收录 go test -json 中实际通过的顶层示例。
+// readPass 收录 go test -json 中实际通过的顶层用例，拒绝失败或跳过的用例与子测试。
 func readPass(r io.Reader) (map[string]bool, error) {
 	passed := map[string]bool{}
 	dec := json.NewDecoder(r)
@@ -194,7 +260,10 @@ func readPass(r io.Reader) (map[string]bool, error) {
 		if err := dec.Decode(&ev); err != nil {
 			return nil, err
 		}
-		if ev.Action == "pass" && strings.HasPrefix(ev.Test, "Example") {
+		if ev.Action == "fail" || ev.Action == "skip" && ev.Test != "" {
+			return nil, fmt.Errorf("%s %s 检查未通过 (%s)", ev.Package, ev.Test, ev.Action)
+		}
+		if ev.Action == "pass" && ev.Test != "" && !strings.Contains(ev.Test, "/") {
 			passed[ev.Package+"."+ev.Test] = true
 		}
 	}
@@ -204,8 +273,8 @@ func readPass(r io.Reader) (map[string]bool, error) {
 var coverLine = regexp.MustCompile(`^(.+):([0-9]+)\.([0-9]+),[0-9]+\.[0-9]+ [0-9]+ ([0-9]+)$`)
 
 // readHits 按文件提取覆盖率报告中非零的语句块起点。
-func readHits(r io.Reader) (map[string][]block, error) {
-	hits := map[string][]block{}
+func readHits(r io.Reader) (coverage, error) {
+	hits := coverage{}
 	scanner := bufio.NewScanner(r)
 	for scanner.Scan() {
 		line := scanner.Text()
@@ -232,38 +301,49 @@ func readHits(r io.Reader) (map[string][]block, error) {
 	return hits, scanner.Err()
 }
 
+// load 读取可选的检查证据，未提供路径时返回零值，区别于空报告。
+func load[T any](path string, read func(io.Reader) (T, error)) (T, error) {
+	var empty T
+	if path == "" {
+		return empty, nil
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return empty, err
+	}
+	defer f.Close()
+	data, err := read(f)
+	if err != nil {
+		return empty, fmt.Errorf("%s: %w", path, err)
+	}
+	return data, nil
+}
+
 // run 根据 go list 选中的构建文件检查各包，并将静态清单与本次执行结果分开显示。
 func run(out io.Writer, args []string) error {
 	flags := flag.NewFlagSet("doccheck", flag.ContinueOnError)
 	events := flags.String("events", "", "示例运行的 go test -json 文件")
 	cover := flags.String("cover", "", "仅单元测试的覆盖率文件")
+	tests := flags.String("tests", "", "单元测试的 go test -json 文件")
+	exampleCover := flags.String("example-cover", "", "仅示例的覆盖率文件")
 	strict := flags.Bool("strict", false, "存在未达标项时返回错误")
 	verbose := flags.Bool("v", false, "输出逐项缺口")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
 	var e evidence
-	if *events != "" {
-		f, err := os.Open(*events)
-		if err != nil {
-			return err
-		}
-		defer f.Close()
-		e.passed, err = readPass(f)
-		if err != nil {
-			return err
-		}
+	var err error
+	if e.passed, err = load(*events, readPass); err != nil {
+		return err
 	}
-	if *cover != "" {
-		f, err := os.Open(*cover)
-		if err != nil {
-			return err
-		}
-		defer f.Close()
-		e.hits, err = readHits(f)
-		if err != nil {
-			return err
-		}
+	if e.tests, err = load(*tests, readPass); err != nil {
+		return err
+	}
+	if e.hits, err = load(*cover, readHits); err != nil {
+		return err
+	}
+	if e.exampleHits, err = load(*exampleCover, readHits); err != nil {
+		return err
 	}
 	patterns := flags.Args()
 	if len(patterns) == 0 {
@@ -278,8 +358,8 @@ func run(out io.Writer, args []string) error {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	var total stats
 	gaps := 0
-	fmt.Fprintln(out, "| 包 | 具名声明 | 中文注释 | 公开入口 | 有示例的入口 | 有效示例 | 测试触达 |")
-	fmt.Fprintln(out, "| --- | ---: | ---: | ---: | ---: | ---: | ---: |")
+	fmt.Fprintln(out, "| 包 | 具名声明 | 中文注释 | 接口方法 | 公开入口 | 有示例的入口 | 有效示例 | 顶层测试 | 测试触达 |")
+	fmt.Fprintln(out, "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
 	for dec.More() {
 		var src source
 		if err := dec.Decode(&src); err != nil {
@@ -302,6 +382,8 @@ func run(out io.Writer, args []string) error {
 		s.row(out, name, e.hits != nil)
 		total.functions += s.functions
 		total.documented += s.documented
+		total.contracts += s.contracts
+		total.tests += s.tests
 		total.public += s.public
 		total.examples += s.examples
 		total.runnable += s.runnable
@@ -323,7 +405,7 @@ func (s stats) row(w io.Writer, name string, measured bool) {
 	if measured {
 		covered = strconv.Itoa(s.covered)
 	}
-	fmt.Fprintf(w, "| %s | %d | %d | %d | %d | %d | %s |\n", name, s.functions, s.documented, s.public, s.examples, s.runnable, covered)
+	fmt.Fprintf(w, "| %s | %d | %d | %d | %d | %d | %d | %d | %s |\n", name, s.functions, s.documented, s.contracts, s.public, s.examples, s.runnable, s.tests, covered)
 }
 
 // main 将检查错误写入标准错误流，使脚本能据此中止。

@@ -37,15 +37,19 @@ func (l *List[T]) Size() int {return 0}
 func (l *List[T]) reset() {}
 `,
 		"list_test.go": `package list_test
+// 创建整数列表。
 func ExampleNew() {
  println(1)
  // Output: 1
 }
+// 观察空列表的长度。
 func ExampleList_Size_empty() {
  println(0)
  // Output: 0
 }
+// 演示缺少断言。
 func ExampleNew_compile() {}
+// 演示错误的命名。
 func ExampleAbsent(){
  println(9)
  // Output: 9
@@ -73,11 +77,19 @@ func ExampleAbsent(){
 // TestEvidence 确认只认通过的示例和有命中的语句块。
 func TestEvidence(t *testing.T) {
 	events := `{"Package":"p","Test":"ExampleX","Action":"pass"}
-{"Package":"p","Test":"ExampleY","Action":"skip"}
+{"Package":"p","Test":"TestY/child","Action":"pass"}
 {"Package":"q","Test":"TestX","Action":"pass"}`
 	passed, err := readPass(strings.NewReader(events))
-	if err != nil || len(passed) != 1 || !passed["p.ExampleX"] {
+	if err != nil || len(passed) != 2 || !passed["p.ExampleX"] || !passed["q.TestX"] {
 		t.Fatalf("解析结果 %v，错误 %v", passed, err)
+	}
+	for _, event := range []string{
+		`{"Package":"p","Test":"TestY/child","Action":"skip"}`,
+		`{"Package":"q","Test":"ExampleZ","Action":"fail"}`,
+	} {
+		if _, err := readPass(strings.NewReader(event)); err == nil {
+			t.Errorf("不应接受 %s", event)
+		}
 	}
 	if _, err := readPass(strings.NewReader("{")); err == nil {
 		t.Fatal("应拒绝损坏的 JSON")
@@ -111,7 +123,7 @@ func TestHit(t *testing.T) {
 	}{
 		{block{4, 7}, false}, {block{4, 8}, true}, {block{5, 1}, true}, {block{6, 2}, true}, {block{6, 3}, false},
 	} {
-		e := evidence{hits: map[string][]block{"p/file.go": {tc.b}}}
+		e := coverage{"p/file.go": {tc.b}}
 		if got := e.hit("p/file.go", start, end); got != tc.want {
 			t.Errorf("位置 %+v 命中 %t，期望 %t", tc.b, got, tc.want)
 		}
@@ -128,7 +140,7 @@ func TestDoccheckCommand(t *testing.T) {
 		t.Fatal(err)
 	}
 	args, stdout := os.Args, os.Stdout
-	defer func() { os.Args, os.Stdout = args, stdout; out.Close() }()
+	defer func() { os.Args, os.Stdout = args, stdout }()
 	os.Args, os.Stdout = []string{"doccheck", "-strict", "../../../etext"}, out
 	main()
 	os.Stdout = stdout
@@ -141,5 +153,77 @@ func TestDoccheckCommand(t *testing.T) {
 	}
 	if !bytes.Contains(b, []byte("| etext |")) || !bytes.Contains(b, []byte("| 合计 |")) {
 		t.Fatalf("输出缺少包或合计 %s", b)
+	}
+}
+
+// TestInspectGaps 区分接口、示例、辅助函数及测试各自的要求，禁止混用两次运行的覆盖率。
+func TestInspectGaps(t *testing.T) {
+	dir := t.TempDir()
+	for name, text := range map[string]string{
+		"demo.go": `package demo
+type Reader interface {
+ // Read 读取数据。
+ Read()
+ Close()
+}
+// Open 打开数据。
+func Open() int { return 1 }
+`,
+		"demo_test.go": `package demo
+func ExampleOpen() {
+ println(Open())
+ // Output: 1
+}
+// TestOpen 读取一个整数。
+func TestOpen() {}
+// TestMain 准备环境。
+func TestMain() {}
+// Testhelper 生成测试数据。
+func Testhelper() {}
+func missing() {}
+`,
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	src := source{Dir: dir, ImportPath: "demo", Name: "demo", GoFiles: []string{"demo.go"}, TestGoFiles: []string{"demo_test.go"}}
+	hit := coverage{"demo/demo.go": {{8, 17}}}
+	ev := evidence{passed: map[string]bool{"demo.ExampleOpen": true}, tests: map[string]bool{}, hits: hit, exampleHits: coverage{}}
+	got, problems, err := inspect(src, ev)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.contracts != 2 || got.covered != 1 || got.tests != 0 || got.runnable != 1 {
+		t.Errorf("统计错误 %+v", got)
+	}
+	missing := []string{"接口方法注释 Reader.Close", "缺少中文场景 ExampleOpen", "没有执行通过记录 TestOpen", "测试文件注释 missing", "示例未执行到 Open"}
+	if strings.Join(problems, "\n") != strings.Join(missing, "\n") {
+		t.Fatalf("缺口 %v，期望 %v", problems, missing)
+	}
+	ev.tests["demo.TestOpen"] = true
+	ev.hits, ev.exampleHits = coverage{}, hit
+	got, problems, err = inspect(src, ev)
+	if err != nil || got.tests != 1 || got.covered != 0 || len(problems) != 4 || problems[3] != "测试未执行到 Open" {
+		t.Fatalf("独立覆盖率统计 %+v，缺口 %v，错误 %v", got, problems, err)
+	}
+}
+
+// TestRunMissingEvidence 区分省略、空白、损坏和不存在的执行记录。
+func TestRunMissingEvidence(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "results")
+	for _, tc := range []struct{ option, content, want string }{
+		{"-tests", "", "文档或验证缺口"}, {"-events", "{", path}, {"-cover", "invalid", "覆盖率行"}, {"-example-cover", "", "文档或验证缺口"},
+	} {
+		if err := os.WriteFile(path, []byte(tc.content), 0600); err != nil {
+			t.Fatal(err)
+		}
+		err := run(&bytes.Buffer{}, []string{"-strict", tc.option, path, "../../../etext"})
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("选项 %s 得到 %v，期望包含 %s", tc.option, err, tc.want)
+		}
+	}
+	if _, err := load(path+".absent", readPass); !os.IsNotExist(err) {
+		t.Errorf("缺失文件得到 %v", err)
 	}
 }
