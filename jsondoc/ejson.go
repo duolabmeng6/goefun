@@ -6,13 +6,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/BurntSushi/toml"
-	"gopkg.in/ini.v1"
-	"gopkg.in/yaml.v2"
 	"reflect"
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/BurntSushi/toml"
+	"gopkg.in/ini.v1"
+	"gopkg.in/yaml.v2"
 )
 
 // EJsonI 约定配置加载、JSON 导出与字段访问操作。
@@ -43,7 +44,7 @@ type EJsonI interface {
 	E取值(pathKey string) (any, error)
 }
 
-// EJson 持有可按路径访问的对象。请通过 [NewEJson] 初始化。
+// EJson 持有可按路径访问的对象。零值可直接用 [EJson.E置值] 添加字段。
 type EJson struct {
 	EJsonI
 	data map[string]interface{}
@@ -58,9 +59,20 @@ func NewEJson() *EJson {
 
 // E加载 将 JSON 对象解码到当前映射中，语法或类型不符时返回错误。
 //
-// 已有且未被覆盖的键会保留。输入 null 会把内部映射置为 nil，之后应重新加载对象再写入。
+// 已有且未被覆盖的键会保留。输入 null 会清空对象。解码失败时原有数据不变。
 func (e *EJson) E加载(字符串 string) error {
-	return json.Unmarshal([]byte(字符串), &e.data)
+	var fields map[string]any
+	if err := json.Unmarshal([]byte(字符串), &fields); err != nil {
+		return err
+	}
+	if fields == nil || e.data == nil {
+		e.data = fields
+	} else {
+		for k, v := range fields {
+			e.data[k] = v
+		}
+	}
+	return nil
 }
 
 // E导出为JSON 将内部数据编码为紧凑的 JSON 文本。不能编码的值会导致返回错误。
@@ -71,75 +83,62 @@ func (e *EJson) E导出为JSON() (string, error) {
 
 // E置值 沿点分隔的对象路径设置值，空路径返回错误。
 //
-// 中间键缺失或不是字符串键映射时，会新建映射。写入时不解析数组下标，应先初始化对象。
+// 中间键缺失或不是字符串键映射时，会新建映射。写入时不解析数组下标。
 func (e *EJson) E置值(pathKey string, value any) error {
 	if pathKey == "" {
 		return errors.New("pathKey cannot be empty")
 	}
 
-	keys := strings.Split(pathKey, ".")
-	lastIndex := len(keys) - 1
-	currentMap := e.data
-
-	for i, key := range keys {
-		if i == lastIndex {
-			currentMap[key] = value
+	if e.data == nil {
+		e.data = make(map[string]any)
+	}
+	current := e.data
+	for {
+		key, rest, more := strings.Cut(pathKey, ".")
+		if !more {
+			current[key] = value
 			return nil
 		}
-
-		if nextMap, ok := currentMap[key].(map[string]interface{}); ok {
-			currentMap = nextMap
-		} else {
-			// Create a new map if the key does not exist
-			newMap := make(map[string]interface{})
-			currentMap[key] = newMap
-			currentMap = newMap
+		next, _ := current[key].(map[string]any)
+		if next == nil {
+			next = make(map[string]any)
+			current[key] = next
 		}
+		current, pathKey = next, rest
 	}
-
-	return nil
 }
+
+var arraySegment = regexp.MustCompile(`\[(\d+)\]`)
 
 // E取值 沿点分隔的路径读取对象或数组成员。下标从 0 开始，可写作 items.0 或 items[0]。
 //
 // 路径缺失、下标越界或中间值类型不支持继续访问时返回错误。
 func (e *EJson) E取值(pathKey string) (any, error) {
-	// 将 [0] 转换为 .0
-	re := regexp.MustCompile(`\[(\d+)\]`)
-	pathKey = re.ReplaceAllString(pathKey, ".$1")
-
-	keys := strings.Split(pathKey, ".")
-	var current interface{} = e.data
-
-	for _, key := range keys {
-		currentVal := reflect.ValueOf(current)
-
-		switch currentVal.Kind() {
-		case reflect.Slice, reflect.Array:
-			idx, err := strconv.Atoi(key)
-			if err != nil {
-				return nil, fmt.Errorf("invalid array index '%s'", key)
-			}
-			if idx < 0 || idx >= currentVal.Len() {
-				return nil, fmt.Errorf("array index '%d' out of range", idx)
-			}
-			current = currentVal.Index(idx).Interface()
-
-		case reflect.Map:
-			currentMap, ok := current.(map[string]interface{})
-			if !ok {
-				return nil, fmt.Errorf("not a map at '%s'", key)
-			}
-			current, ok = currentMap[key]
+	if strings.Contains(pathKey, "[") {
+		pathKey = arraySegment.ReplaceAllString(pathKey, ".$1")
+	}
+	var current any = e.data
+	for _, key := range strings.Split(pathKey, ".") {
+		if fields, ok := current.(map[string]any); ok {
+			current, ok = fields[key]
 			if !ok {
 				return nil, fmt.Errorf("key '%s' not found", key)
 			}
-
-		default:
+			continue
+		}
+		arr := reflect.ValueOf(current)
+		if arr.Kind() != reflect.Slice && arr.Kind() != reflect.Array {
 			return nil, fmt.Errorf("invalid type at '%s', expected map or array", key)
 		}
+		index, err := strconv.Atoi(key)
+		if err != nil {
+			return nil, fmt.Errorf("invalid array index '%s'", key)
+		}
+		if index < 0 || index >= arr.Len() {
+			return nil, fmt.Errorf("array index '%d' out of range", index)
+		}
+		current = arr.Index(index).Interface()
 	}
-
 	return current, nil
 }
 
@@ -162,13 +161,12 @@ func (e *EJson) E加载从env配置内容(env内容 string) error {
 			continue
 		}
 
-		parts := strings.SplitN(line, "=", 2)
-		if len(parts) != 2 {
+		key, value, ok := strings.Cut(line, "=")
+		if !ok {
 			return errors.New("env格式错误: " + line)
 		}
 
-		key := strings.TrimSpace(parts[0])
-		value := strings.TrimSpace(parts[1])
+		key, value = strings.TrimSpace(key), strings.TrimSpace(value)
 
 		// 简单处理值的引号
 		if strings.HasPrefix(value, "\"") && strings.HasSuffix(value, "\"") {

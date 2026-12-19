@@ -30,7 +30,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
+	"reflect"
 	"strconv"
 	"strings"
 
@@ -78,40 +80,30 @@ var (
 	ErrInvalidBuffer = errors.New("input buffer contained invalid JSON")
 )
 
-// JSONPointerToSlice 将以 / 开头的 JSON 指针拆成路径段，依次还原
-//
-// 1 表示的斜线和
-//
-// 0 表示的波浪号。空串或缺少前导斜线时返回错误。
+// JSONPointerToSlice 将以 / 开头的 JSON 指针拆成路径段，依次还原 ~1 表示的斜线和 ~0 表示的波浪号。
+// 空串或缺少前导斜线时返回错误。
 func JSONPointerToSlice(path string) ([]string, error) {
-	if len(path) < 1 {
+	if path == "" {
 		return nil, errors.New("failed to resolve JSON pointer: path must not be empty")
 	}
 	if path[0] != '/' {
 		return nil, errors.New("failed to resolve JSON pointer: path must begin with '/'")
 	}
-	hierarchy := strings.Split(path, "/")[1:]
-	for i, v := range hierarchy {
-		v = strings.Replace(v, "~1", "/", -1)
-		v = strings.Replace(v, "~0", "~", -1)
-		hierarchy[i] = v
-	}
-	return hierarchy, nil
+	return splitPath(path[1:], "/"), nil
 }
 
-// DotPathToSlice 以点号分隔路径段，将
-//
-// 1 还原为点号，将
-//
-// 0 还原为波浪号。保留空段。
+// DotPathToSlice 以点号分隔路径段，将 ~1 还原为点号，将 ~0 还原为波浪号。保留空段。
 func DotPathToSlice(path string) []string {
-	hierarchy := strings.Split(path, ".")
-	for i, v := range hierarchy {
-		v = strings.Replace(v, "~1", ".", -1)
-		v = strings.Replace(v, "~0", "~", -1)
-		hierarchy[i] = v
+	return splitPath(path, ".")
+}
+
+// splitPath 先分段再还原分隔符，最后还原波浪号，避免将 ~01 重复转义。
+func splitPath(path, separator string) []string {
+	parts := strings.Split(path, separator)
+	for i, part := range parts {
+		parts[i] = strings.ReplaceAll(strings.ReplaceAll(part, "~1", separator), "~0", "~")
 	}
-	return hierarchy
+	return parts
 }
 
 // Container 表示一个 JSON 节点，可在对象或数组中继续查找或修改值。
@@ -132,38 +124,39 @@ func (g *Container) ToString() string {
 	if g == nil {
 		return ""
 	}
-	//return g.object.(string)
 	return convert.E到文本(g.object)
 }
 
-// ToInt 把当前的十进制字符串转成 int。接收者为 nil 时返回 -1，其他类型会导致 panic。忽略解析错误，语法无效时返回 0。
+// ToInt 把十进制字符串或整数转成 int，接收者为 nil 时返回 -1。
+// 字符串沿用 [strconv.Atoi] 的返回值。其他类型或超出 int 范围的数值返回 0。
 func (g *Container) ToInt() int {
 	if g == nil {
 		return -1
 	}
-	int, _ := strconv.Atoi(g.object.(string))
-	return int
+	if s, ok := g.object.(string); ok {
+		n, _ := strconv.Atoi(s)
+		return n
+	}
+	if n := integer(g.object); n >= math.MinInt && n <= math.MaxInt {
+		return int(n)
+	}
+	return 0
 }
 
 // GetString 按点分路径读取并转换为文本。路径不存在时返回空串。
 func (g *Container) GetString(key string) string {
-	if g.ExistsP(key) {
-		value := g.Path(key).Data()
-		return convert.E到文本(value)
-	}
-	return ""
+	return g.Path(key).ToString()
 }
 
 // GetArrayAllData 返回点分路径下的所有子节点。数组沿用原顺序，对象顺序不固定。路径缺失或值为标量时返回 nil。
 func (g *Container) GetArrayAllData(s string) []*Container {
-	objects := g.Path(s).Children()
-	return objects
+	return g.Path(s).Children()
 }
 
 // GetArrayCount 返回点分路径处的数组长度。缺失或类型错误时返回 0，若需区分空数组请用 [Container.ArrayCountP]。
 func (g *Container) GetArrayCount(s string) int {
-	int, _ := g.ArrayCountP(s)
-	return int
+	n, _ := g.ArrayCountP(s)
+	return n
 }
 
 // E取文本 以点分路径取文本，路径不存在时返回空串。转换规则见 [Container.GetString]。
@@ -171,34 +164,64 @@ func (g *Container) E取文本(key string) string {
 	return g.GetString(key)
 }
 
-// GetInt 读取点分路径处的 int64 值，路径不存在时返回 0。
+// GetInt 读取点分路径处的整数。缺失、非整数或超出 int64 范围时返回 0。
 //
-// 只接受实际类型为 int64 的值，类型不符会 panic。[ParseJSON] 默认把数字解为 float64。
+// [ParseJSON] 默认以 float64 解码，可能损失超过 53 位的整数精度。
+// 需要精确保留十进制整数字面量时，请用 [ParseJSONDecoder] 并启用 [json.Decoder.UseNumber]。
 func (g *Container) GetInt(key string) int64 {
-	if g.ExistsP(key) {
-		value := g.Path(key).Data().(int64)
-		return value
+	return integer(g.Path(key).Data())
+}
+
+// integer 仅转换 int64 能表示的整数值。浮点上界为开区间，避免 MaxInt64 转浮点后向上舍入。
+func integer(value any) int64 {
+	if n, ok := value.(json.Number); ok {
+		if i, err := n.Int64(); err == nil {
+			return i
+		}
+		return 0
+	}
+	v := reflect.ValueOf(value)
+	switch v.Kind() {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return v.Int()
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+		if i := v.Uint(); i <= math.MaxInt64 {
+			return int64(i)
+		}
+	case reflect.Float32, reflect.Float64:
+		if f := v.Float(); f >= math.MinInt64 && f < 1<<63 && math.Trunc(f) == f {
+			return int64(f)
+		}
 	}
 	return 0
 }
 
-// E取值 以点分路径读取 int64，缺失时返回 0。值存在但类型不是 int64 时会 panic，参见 [Container.GetInt]。
+// E取值 以点分路径读取整数，转换及精度规则见 [Container.GetInt]。
 func (g *Container) E取值(key string) int64 {
 	return g.GetInt(key)
 }
 
-// GetBool 读取点分路径处的布尔值。路径缺失时返回 false，已有值类型不是 bool 时会 panic。
+// GetBool 读取点分路径处的布尔值。路径缺失或类型不符时返回 false。
 func (g *Container) GetBool(key string) bool {
-	if g.ExistsP(key) {
-		value := g.Path(key).Data().(bool)
-		return value
-	}
-	return false
+	value, _ := g.Path(key).Data().(bool)
+	return value
 }
 
 // E取逻辑值 按点分路径取布尔值，缺失时返回 false。类型限制见 [Container.GetBool]。
 func (g *Container) E取逻辑值(key string) bool {
 	return g.GetBool(key)
+}
+
+// arrayIndex 校验分段路径中的数组下标，读写使用相同边界。
+func arrayIndex(target int, pathSeg string, size int) (int, error) {
+	index, err := strconv.Atoi(pathSeg)
+	if err != nil {
+		return 0, fmt.Errorf("failed to resolve path segment '%v': found array but segment value '%v' could not be parsed into array index: %v", target, pathSeg, err)
+	}
+	if index < 0 || index >= size {
+		return 0, fmt.Errorf("failed to resolve path segment '%v': found array but index '%v' exceeded target array size of '%v'", target, pathSeg, size)
+	}
+	return index, nil
 }
 
 // searchStrict 依次解析对象键和非负数组下标，返回节点或定位错误。允许通配符时收集数组的匹配项，没有匹配项时返回两个 nil。
@@ -226,12 +249,9 @@ func (g *Container) searchStrict(allowWildcard bool, hierarchy ...string) (*Cont
 				}
 				return &Container{tmpArray}, nil
 			}
-			index, err := strconv.Atoi(pathSeg)
+			index, err := arrayIndex(target, pathSeg, len(marray))
 			if err != nil {
-				return nil, fmt.Errorf("failed to resolve path segment '%v': found array but segment value '%v' could not be parsed into array index: %v", target, pathSeg, err)
-			}
-			if len(marray) <= index {
-				return nil, fmt.Errorf("failed to resolve path segment '%v': found array but index '%v' exceeded target array size of '%v'", target, pathSeg, len(marray))
+				return nil, err
 			}
 			object = marray[index]
 		} else {
@@ -241,7 +261,7 @@ func (g *Container) searchStrict(allowWildcard bool, hierarchy ...string) (*Cont
 	return &Container{object}, nil
 }
 
-// Search 按路径段查找节点，未命中时返回 nil。数组下标从 0 开始，星号汇集匹配项。请勿传入负下标。
+// Search 按路径段查找节点，未命中时返回 nil。数组下标从 0 开始，星号汇集匹配项。负下标返回 nil。
 func (g *Container) Search(hierarchy ...string) *Container {
 	c, _ := g.searchStrict(true, hierarchy...)
 	return c
@@ -276,10 +296,10 @@ func (g *Container) ExistsP(path string) bool {
 	return g.Exists(DotPathToSlice(path)...)
 }
 
-// Index 返回从 0 开始的数组元素。非数组或下标达到长度时返回 nil，负下标会 panic。
+// Index 返回从 0 开始的数组元素。非数组或下标越界时返回 nil。
 func (g *Container) Index(index int) *Container {
 	if array, ok := g.Data().([]interface{}); ok {
-		if index >= len(array) {
+		if index < 0 || index >= len(array) {
 			return nil
 		}
 		return &Container{array[index]}
@@ -337,6 +357,9 @@ func (g *Container) Set(value interface{}, hierarchy ...string) (*Container, err
 	for target := 0; target < len(hierarchy); target++ {
 		pathSeg := hierarchy[target]
 		if mmap, ok := object.(map[string]interface{}); ok {
+			if mmap == nil {
+				return nil, ErrPathCollision
+			}
 			if target == len(hierarchy)-1 {
 				object = value
 				mmap[pathSeg] = object
@@ -359,12 +382,9 @@ func (g *Container) Set(value interface{}, hierarchy ...string) (*Container, err
 					return nil, err
 				}
 			} else {
-				index, err := strconv.Atoi(pathSeg)
+				index, err := arrayIndex(target, pathSeg, len(marray))
 				if err != nil {
-					return nil, fmt.Errorf("failed to resolve path segment '%v': found array but segment value '%v' could not be parsed into array index: %v", target, pathSeg, err)
-				}
-				if len(marray) <= index {
-					return nil, fmt.Errorf("failed to resolve path segment '%v': found array but index '%v' exceeded target array size of '%v'", target, pathSeg, len(marray))
+					return nil, err
 				}
 				if target == len(hierarchy)-1 {
 					object = value
@@ -385,10 +405,10 @@ func (g *Container) SetP(value interface{}, path string) (*Container, error) {
 	return g.Set(value, DotPathToSlice(path)...)
 }
 
-// SetIndex 将当前数组指定位置替换为新值并返回对应节点。下标从 0 开始，过大或非数组返回错误，负值会 panic。
+// SetIndex 将当前数组指定位置替换为新值并返回对应节点。下标从 0 开始，越界或非数组返回错误。
 func (g *Container) SetIndex(value interface{}, index int) (*Container, error) {
 	if array, ok := g.Data().([]interface{}); ok {
-		if index >= len(array) {
+		if index < 0 || index >= len(array) {
 			return nil, ErrOutOfBounds
 		}
 		array[index] = value
@@ -436,8 +456,11 @@ func (g *Container) ArrayI(index int) (*Container, error) {
 	return g.SetIndex([]interface{}{}, index)
 }
 
-// ArrayOfSize 在分段路径写入长度为 size 的数组，初值均为 nil。省略路径时替换根节点，size 为负时会 panic。
+// ArrayOfSize 在分段路径写入长度为 size 的数组，初值均为 nil。省略路径时替换根节点，size 为负时返回错误。
 func (g *Container) ArrayOfSize(size int, hierarchy ...string) (*Container, error) {
+	if size < 0 {
+		return nil, ErrOutOfBounds
+	}
 	a := make([]interface{}, size)
 	return g.Set(a, hierarchy...)
 }
@@ -449,6 +472,9 @@ func (g *Container) ArrayOfSizeP(size int, path string) (*Container, error) {
 
 // ArrayOfSizeI 用指定长度的数组替换当前数组中的一个元素。长度须非负，下标规则见 [Container.SetIndex]。
 func (g *Container) ArrayOfSizeI(size, index int) (*Container, error) {
+	if size < 0 {
+		return nil, ErrOutOfBounds
+	}
 	a := make([]interface{}, size)
 	return g.SetIndex(a, index)
 }
@@ -485,12 +511,10 @@ func (g *Container) Delete(hierarchy ...string) error {
 		if err != nil {
 			return fmt.Errorf("failed to parse array index '%v': %v", target, err)
 		}
-		if index >= len(array) {
+		if index < 0 || index >= len(array) {
 			return ErrOutOfBounds
 		}
-		array = append(array[:index], array[index+1:]...)
-		g.Set(array, hierarchy[:len(hierarchy)-1]...)
-		return nil
+		return g.ArrayRemove(index, hierarchy[:len(hierarchy)-1]...)
 	}
 	return ErrNotObjOrArray
 }
@@ -502,44 +526,34 @@ func (g *Container) DeleteP(path string) error {
 
 // MergeFn 将源对象递归并入当前对象。同名键的两端都是对象时继续递归，否则用回调返回值解决冲突。
 //
-// 回调依次接收原值和传入值，发生冲突时必须非 nil。源值不是对象时不做修改，写入失败时返回错误。
+// 回调依次接收原值和传入值，发生冲突时未提供回调会返回 [ErrPathCollision]。源值不是对象时不做修改，写入失败时返回错误。
 func (g *Container) MergeFn(source *Container, collisionFn func(destination, source interface{}) interface{}) error {
-	var recursiveFnc func(map[string]interface{}, []string) error
-	recursiveFnc = func(mmap map[string]interface{}, path []string) error {
-		for key, value := range mmap {
-			newPath := append(path, key)
-			if g.Exists(newPath...) {
-				existingData := g.Search(newPath...).Data()
-				switch t := value.(type) {
-				case map[string]interface{}:
-					switch existingVal := existingData.(type) {
-					case map[string]interface{}:
-						if err := recursiveFnc(t, newPath); err != nil {
-							return err
-						}
-					default:
-						if _, err := g.Set(collisionFn(existingVal, t), newPath...); err != nil {
-							return err
-						}
-					}
-				default:
-					if _, err := g.Set(collisionFn(existingData, t), newPath...); err != nil {
+	var merge func(map[string]any, []string) error
+	merge = func(fields map[string]any, path []string) error {
+		for key, value := range fields {
+			next := append(path, key)
+			if existing := g.Search(next...); existing != nil {
+				dst := existing.Data()
+				obj, srcIsMap := value.(map[string]any)
+				if _, dstIsMap := dst.(map[string]any); srcIsMap && dstIsMap {
+					if err := merge(obj, next); err != nil {
 						return err
 					}
+					continue
 				}
-			} else {
-				// path doesn't exist. So set the value
-				if _, err := g.Set(value, newPath...); err != nil {
-					return err
+				if collisionFn == nil {
+					return ErrPathCollision
 				}
+				value = collisionFn(dst, value)
+			}
+			if _, err := g.Set(value, next...); err != nil {
+				return err
 			}
 		}
 		return nil
 	}
-	if mmap, ok := source.Data().(map[string]interface{}); ok {
-		return recursiveFnc(mmap, []string{})
-	}
-	return nil
+	fields, _ := source.Data().(map[string]any)
+	return merge(fields, nil)
 }
 
 // Merge 合并源对象，递归处理同名对象，其他冲突值按原值在前的顺序组成数组并展开一层已有数组。自定义冲突处理见 [Container.MergeFn]。
@@ -562,20 +576,7 @@ func (g *Container) Merge(source *Container) error {
 
 // ArrayAppend 在路径对应的数组末尾追加单个值，省略路径操作根节点。已有非空标量会成为首项，切片作为一个整体追加。
 func (g *Container) ArrayAppend(value interface{}, hierarchy ...string) error {
-	if array, ok := g.Search(hierarchy...).Data().([]interface{}); ok {
-		array = append(array, value)
-		_, err := g.Set(array, hierarchy...)
-		return err
-	}
-
-	newArray := []interface{}{}
-	if d := g.Search(hierarchy...).Data(); d != nil {
-		newArray = append(newArray, d)
-	}
-	newArray = append(newArray, value)
-
-	_, err := g.Set(newArray, hierarchy...)
-	return err
+	return g.ArrayConcat([]any{value}, hierarchy...)
 }
 
 // ArrayAppendP 按点分路径追加一个元素，写入失败时返回错误。需要展开切片请用 [Container.ArrayConcatP]。
@@ -585,29 +586,17 @@ func (g *Container) ArrayAppendP(value interface{}, path string) error {
 
 // ArrayConcat 向分段路径的数组追加值，将 []interface{} 展开一层。已有非空标量保留为首项，写入失败时返回错误。
 func (g *Container) ArrayConcat(value interface{}, hierarchy ...string) error {
-	var array []interface{}
-	if d := g.Search(hierarchy...).Data(); d != nil {
-		if targetArray, ok := d.([]interface{}); !ok {
-			// If the data exists, and it is not a slice of interface,
-			// append it as the first element of our new array.
-			array = append(array, d)
-		} else {
-			// If the data exists, and it is a slice of interface,
-			// assign it to our variable.
-			array = targetArray
-		}
+	d := g.Search(hierarchy...).Data()
+	array, ok := d.([]any)
+	if !ok && d != nil {
+		array = []any{d}
 	}
-
-	switch v := value.(type) {
-	case []interface{}:
-		// If we have been given a slice of interface, expand it when appending.
-		array = append(array, v...)
-	default:
-		array = append(array, v)
+	if elements, ok := value.([]any); ok {
+		array = append(array, elements...)
+	} else {
+		array = append(array, value)
 	}
-
 	_, err := g.Set(array, hierarchy...)
-
 	return err
 }
 
@@ -680,12 +669,10 @@ func (g *Container) Bytes() []byte {
 	return []byte("null")
 }
 
-// BytesIndent 返回按前缀和缩进格式化的 JSON 字节，空值或编码失败时返回文本 null。接收者须非 nil。
+// BytesIndent 返回按前缀和缩进格式化的 JSON 字节，空值或编码失败时返回文本 null。
 func (g *Container) BytesIndent(prefix string, indent string) []byte {
-	if g.object != nil {
-		if bytes, err := json.MarshalIndent(g.Data(), prefix, indent); err == nil {
-			return bytes
-		}
+	if data, err := json.MarshalIndent(g.Data(), prefix, indent); err == nil {
+		return data
 	}
 	return []byte("null")
 }
@@ -695,7 +682,7 @@ func (g *Container) String() string {
 	return string(g.Bytes())
 }
 
-// StringIndent 返回按前缀和缩进格式化的 JSON 文本。接收者须非 nil，编码失败时返回 null。
+// StringIndent 返回按前缀和缩进格式化的 JSON 文本。编码失败时返回 null。
 func (g *Container) StringIndent(prefix string, indent string) string {
 	return string(g.BytesIndent(prefix, indent))
 }
@@ -769,31 +756,19 @@ func ParseJSONDecoder(decoder *json.Decoder) (*Container, error) {
 
 // ParseJSONFile 读取并解析指定路径的 JSON 文件。空路径返回 [ErrInvalidPath]，读取或解析失败返回对应错误。
 func ParseJSONFile(path string) (*Container, error) {
-	if len(path) > 0 {
-		cBytes, err := os.ReadFile(path)
-		if err != nil {
-			return nil, err
-		}
-
-		container, err := ParseJSON(cBytes)
-		if err != nil {
-			return nil, err
-		}
-
-		return container, nil
+	if path == "" {
+		return nil, ErrInvalidPath
 	}
-	return nil, ErrInvalidPath
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	return ParseJSON(data)
 }
 
 // ParseJSONBuffer 从输入流解码第一个 JSON 值并返回容器。解码失败时返回错误，不关闭输入流。
 func ParseJSONBuffer(buffer io.Reader) (*Container, error) {
-	var gabs Container
-	jsonDecoder := json.NewDecoder(buffer)
-	if err := jsonDecoder.Decode(&gabs.object); err != nil {
-		return nil, err
-	}
-
-	return &gabs, nil
+	return ParseJSONDecoder(json.NewDecoder(buffer))
 }
 
 // MarshalJSON 实现 [json.Marshaler]，返回底层值的 JSON 编码和可能的错误。

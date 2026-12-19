@@ -7,9 +7,9 @@ import (
 	errors2 "github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common/errors"
 	"github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common/profile"
 	tmt "github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/tmt/v20180321"
+	"github.com/tidwall/gjson"
 
 	"github.com/duolabmeng6/goefun/v3/internal/langmap"
-	"github.com/duolabmeng6/goefun/v3/jsondoc"
 	"github.com/duolabmeng6/goefun/v3/translate"
 )
 
@@ -73,7 +73,7 @@ func (b *E腾讯翻译) E翻译(text, from, to string) (string, error) {
 	}
 	// 输出json格式的字符串回包
 
-	翻译结果 := jsondoc.Json解析文本(response.ToJsonString(), "Response.TargetText")
+	翻译结果 := gjson.Get(response.ToJsonString(), "Response.TargetText").String()
 
 	return 翻译结果, nil
 }

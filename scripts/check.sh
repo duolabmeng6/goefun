@@ -30,7 +30,7 @@ bash scripts/check-core.sh
 bash scripts/check-deps.sh
 
 # 日常检查重放模糊测试的种子样本，持续探索由开发时单独运行。
-go test -count=1 -run '^Fuzz' ./text ./file ./charset
+go test -count=1 -run '^Fuzz' ./text ./file ./charset ./jsondata
 
 # 分开收集执行记录，避免示例的调用被当成单元测试证据。
 for suite in Test Example; do

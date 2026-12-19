@@ -7,9 +7,9 @@ import (
 	openapi "github.com/alibabacloud-go/darabonba-openapi/v2/client"
 	util "github.com/alibabacloud-go/tea-utils/v2/service"
 	"github.com/alibabacloud-go/tea/tea"
+	"github.com/tidwall/gjson"
 
 	"github.com/duolabmeng6/goefun/v3/internal/langmap"
-	"github.com/duolabmeng6/goefun/v3/jsondoc"
 	"github.com/duolabmeng6/goefun/v3/translate"
 )
 
@@ -87,7 +87,7 @@ func (b *E阿里云翻译) E翻译(text, from, to string) (string, error) {
 		}
 	}
 
-	翻译结果 := jsondoc.Json解析文本(ret.Body.String(), "Data.Translated")
+	翻译结果 := gjson.Get(ret.Body.String(), "Data.Translated").String()
 
 	return 翻译结果, nil
 }

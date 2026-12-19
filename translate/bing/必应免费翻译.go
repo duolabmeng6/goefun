@@ -4,9 +4,10 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/tidwall/gjson"
+
 	"github.com/duolabmeng6/goefun/v3/internal/langmap"
 	"github.com/duolabmeng6/goefun/v3/internal/translatehttp"
-	"github.com/duolabmeng6/goefun/v3/jsondoc"
 	"github.com/duolabmeng6/goefun/v3/translate"
 )
 
@@ -71,7 +72,7 @@ user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 		return "", err2
 	}
 
-	翻译结果 := jsondoc.Json解析文本(返回文本, "0.translations.0.text")
+	翻译结果 := gjson.Get(返回文本, "0.translations.0.text").String()
 
 	return 翻译结果, nil
 }

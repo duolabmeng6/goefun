@@ -368,3 +368,32 @@
 (assert (not (and (<= 1 quick 8) (= quick model))))
 (check-sat)
 (pop 1)
+
+; P17 以无界整数表示 Go 数组的长度、下标，比较时无需计算 index+1，避免回绕。
+(echo "P17")
+(push 1)
+(declare-const size Int)
+(declare-const index Int)
+(assert (>= size 0))
+(define-fun inRange () Bool (not (or (< index 0) (>= index size))))
+; 唯一可能的解是 left=index, right=size-index-1。代入后同时检查非负性与长度守恒。
+(define-fun left () Int index)
+(define-fun right () Int (- size index 1))
+(define-fun canSplit () Bool
+  (and (>= left 0) (>= right 0) (= size (+ left 1 right))))
+(check-sat)
+(assert (distinct inRange canSplit))
+(check-sat)
+(pop 1)
+
+; C03 只排除达到长度的下标，空数组也会放过 -1。
+(echo "C03")
+(push 1)
+(declare-const size Int)
+(declare-const index Int)
+(assert (= size 0))
+(assert (= index (- 1)))
+(assert (not (>= index size)))
+(assert (not (and (>= index 0) (< index size))))
+(check-sat)
+(pop 1)

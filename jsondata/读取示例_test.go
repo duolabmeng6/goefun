@@ -1,7 +1,9 @@
 package jsondata_test
 
 import (
+	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/duolabmeng6/goefun/v3/jsondata"
 )
@@ -54,6 +56,30 @@ func ExampleContainer_E取值() {
 	fmt.Println(doc.E取值("商品.数量"))
 	// Output:
 	// 8
+}
+
+// 从默认解码的 JSON 对象读取整数。
+func ExampleContainer_E取值_number() {
+	doc, err := jsondata.ParseJSON([]byte(`{"数量":8}`))
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(doc.E取值("数量"))
+	// Output:
+	// 8
+}
+
+// 用 UseNumber 保留超过 53 位的十进制整数字面量。
+func ExampleContainer_GetInt_large() {
+	dec := json.NewDecoder(strings.NewReader(`{"编号":9007199254740993}`))
+	dec.UseNumber()
+	doc, err := jsondata.ParseJSONDecoder(dec)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(doc.GetInt("编号"))
+	// Output:
+	// 9007199254740993
 }
 
 // 读取已启用的布尔开关。

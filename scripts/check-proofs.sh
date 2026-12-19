@@ -23,6 +23,6 @@ function fail(msg) { print msg " " $0 > "/dev/stderr"; failed=1; exit 1 }
   expected="unsat"
 }
 END {
-  if (failed || pending || proofs!=16 || cases!=2) exit 1
+  if (failed || pending || proofs!=17 || cases!=3) exit 1
   printf "已验证 %d 条模型性质和 %d 个反例\n", proofs, cases
 }'

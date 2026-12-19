@@ -6,9 +6,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tidwall/gjson"
+
 	"github.com/duolabmeng6/goefun/v3/internal/langmap"
 	"github.com/duolabmeng6/goefun/v3/internal/translatehttp"
-	"github.com/duolabmeng6/goefun/v3/jsondoc"
 	"github.com/duolabmeng6/goefun/v3/translate"
 )
 
@@ -79,6 +80,6 @@ func (b *DeepL免费翻译) E翻译(text, from, to string) (string, error) {
 		return "", err2
 	}
 
-	翻译结果 := jsondoc.Json解析文本(返回文本, "result.texts.0.text")
+	翻译结果 := gjson.Get(返回文本, "result.texts.0.text").String()
 	return 翻译结果, nil
 }

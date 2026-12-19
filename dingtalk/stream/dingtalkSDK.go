@@ -10,10 +10,11 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/tidwall/gjson"
+
 	filecache "github.com/duolabmeng6/goefun/v3/cache/file"
 	"github.com/duolabmeng6/goefun/v3/convert"
 	"github.com/duolabmeng6/goefun/v3/httpclient"
-	"github.com/duolabmeng6/goefun/v3/jsondoc"
 )
 
 // dingtalkAPI 保存令牌和媒体接口共用的服务地址，包内测试可使用回环服务。
@@ -35,7 +36,7 @@ func E钉钉取Token(appkey string, appsecret string) string {
 	if err != nil || h.E取状态码() != 200 {
 		return ""
 	}
-	access_token := jsondoc.Json解析文本(ret, "access_token")
+	access_token := gjson.Get(ret, "access_token").String()
 	if access_token != "" {
 		_ = ec.Set(key, access_token, 7100)
 	}
@@ -60,9 +61,9 @@ func E钉钉上传文件(token string, path string) (string, error) {
 		}
 		return "", err
 	}
-	media_id := jsondoc.Json解析文本(string(ret), "media_id")
+	media_id := gjson.Get(string(ret), "media_id").String()
 	if media_id == "" || h.E取状态码() != 200 {
-		message := jsondoc.Json解析文本(string(ret), "errmsg")
+		message := gjson.Get(string(ret), "errmsg").String()
 		if message == "" {
 			message = "未收到有效媒体标识"
 		}

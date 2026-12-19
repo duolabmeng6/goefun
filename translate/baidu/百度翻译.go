@@ -7,8 +7,9 @@ import (
 	"net/url"
 	"strconv"
 
+	"github.com/tidwall/gjson"
+
 	"github.com/duolabmeng6/goefun/v3/internal/translatehttp"
-	"github.com/duolabmeng6/goefun/v3/jsondoc"
 	"github.com/duolabmeng6/goefun/v3/random"
 	"github.com/duolabmeng6/goefun/v3/translate"
 )
@@ -123,7 +124,7 @@ func (b *E百度翻译) E翻译(text, from, to string) (string, error) {
 	if err2 != nil {
 		return "", errors.New("访问失败")
 	}
-	翻译结果 := jsondoc.Json解析文本(返回文本, "trans_result.0.dst")
+	翻译结果 := gjson.Get(返回文本, "trans_result.0.dst").String()
 
 	return 翻译结果, nil
 }

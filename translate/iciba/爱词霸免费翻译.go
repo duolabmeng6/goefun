@@ -6,9 +6,10 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/tidwall/gjson"
+
 	"github.com/duolabmeng6/goefun/v3/internal/langmap"
 	"github.com/duolabmeng6/goefun/v3/internal/translatehttp"
-	"github.com/duolabmeng6/goefun/v3/jsondoc"
 	"github.com/duolabmeng6/goefun/v3/translate"
 )
 
@@ -61,7 +62,7 @@ func (b *E爱词霸免费翻译) E翻译(text, from, to string) (string, error) 
 		return "", err2
 	}
 
-	翻译结果 := jsondoc.Json解析文本(返回文本, "content.out")
+	翻译结果 := gjson.Get(返回文本, "content.out").String()
 
 	return 翻译结果, nil
 }

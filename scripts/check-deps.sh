@@ -27,7 +27,10 @@ sqlite='gorm\.io/driver/sqlite|github\.com/mattn/go-sqlite3|modernc\.org/sqlite'
 check_isolation cache/mysql "$sqlite|$redis"
 check_isolation cache/sqlite "$mysql|$redis"
 check_isolation cache/redis "$mysql|$sqlite|gorm\.io/gorm"
-check_isolation dingtalk/stream "$mysql|$sqlite|$redis"
+# 阿里云凭据 SDK 自己使用 INI，其他适配器不应通过配置加载器引入它。
+formats='github\.com/BurntSushi/toml|gopkg\.in/yaml\.v2|github\.com/duolabmeng6/goefun/v3/jsondoc'
+config="$formats|gopkg\.in/ini\.v1"
+check_isolation dingtalk/stream "$mysql|$sqlite|$redis|$config"
 oss='github\.com/aliyun/aliyun-oss-go-sdk'
 qiniu='github\.com/qiniu/go-sdk'
 check_isolation storage/oss "$qiniu"
@@ -36,9 +39,9 @@ check_isolation storage/qiniu "$oss"
 ali='github\.com/alibabacloud-go'
 tencent='github\.com/tencentcloud/tencentcloud-sdk-go'
 volc='github\.com/volcengine/volc-sdk-golang'
-check_isolation translate/aliyun "$tencent|$volc"
-check_isolation translate/tencent "$ali|$volc"
-check_isolation translate/volcengine "$ali|$tencent"
+check_isolation translate/aliyun "$tencent|$volc|$formats"
+check_isolation translate/tencent "$ali|$volc|$config"
+check_isolation translate/volcengine "$ali|$tencent|$config"
 for provider in aliyunweb baidu bing caiyun deepl iciba openai sogou youdao; do
-  check_isolation "translate/$provider" "$ali|$tencent|$volc"
+  check_isolation "translate/$provider" "$ali|$tencent|$volc|$config"
 done

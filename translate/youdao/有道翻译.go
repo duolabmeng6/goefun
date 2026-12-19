@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/tidwall/gjson"
 
 	"github.com/duolabmeng6/goefun/v3/internal/translatehttp"
-	"github.com/duolabmeng6/goefun/v3/jsondoc"
 	"github.com/duolabmeng6/goefun/v3/translate"
 )
 
@@ -99,7 +99,7 @@ func (b *E有道翻译) E翻译(text, from, to string) (string, error) {
 		return "", errors.New("访问失败")
 	}
 	print(返回文本)
-	翻译结果 := jsondoc.Json解析文本(返回文本, "translation")
+	翻译结果 := gjson.Get(返回文本, "translation").String()
 
 	return 翻译结果, nil
 }
