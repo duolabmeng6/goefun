@@ -4,535 +4,424 @@
 package ecore
 
 import (
-    "bytes"
-    "io"
-    "log"
-    "net/http"
-    "os"
-    "path"
-    "path/filepath"
-    "strings"
+	"bytes"
+	"io"
+	"log"
+	"net/http"
+	"os"
+	"path"
+	"path/filepath"
+	"strings"
 )
 
-// E读入文件 从指定文件名读取数据并返回读取到的字节切片。
-// 如果读取失败，则返回一个空切片和错误信息。
+// E读入文件 读取文件的全部字节。打开失败时返回 nil，读取中途出错时可能只返回部分内容。
+//
+// 函数忽略读取错误。需要区分失败和空文件时请使用 [os.ReadFile]。
 func E读入文件(文件名 string) []byte {
-    var data []byte
-    data, _ = os.ReadFile(文件名)
-    return data
+	var data []byte
+	data, _ = os.ReadFile(文件名)
+	return data
 }
 
-// E读入文本 从指定文件名读取数据并返回读取到的文本
-// 如果读取失败，则返回一个空切片和错误信息。
+// E读入文本 将读到的文件字节直接转换成字符串，不进行编码转换。
+//
+// 打开失败和空文件都返回空串。函数忽略读取错误，读取中途出错可能返回部分文本。参见 [E读入文件]。
 func E读入文本(文件名 string) string {
-    var data []byte
-    data, _ = os.ReadFile(文件名)
-    return string(data)
+	var data []byte
+	data, _ = os.ReadFile(文件名)
+	return string(data)
 }
 
-// E写到文件 将指定的数据写入指定的文件中。如果写入成功，返回 nil。否则，返回错误信息。
+// E写到文件 将数据写入指定文件。文件不存在时创建，已存在时覆盖原内容。
+//
+// 父目录不存在时，函数会尝试创建所需的目录。写入成功返回 nil，失败返回错误。
+// 写入中途出错时，文件可能只包含部分数据。
+//
+// 要读取写入的文本，参见 [E读入文本]。要在文件末尾添加一行文本，参见 [E文件追加文本]。
 func E写到文件(文件名 string, 欲写入文件的数据 []byte) error {
-    父目录 := E文件取父目录(文件名)
-    if !E文件是否存在(父目录) {
-        E创建目录多级(父目录)
-    }
-    return os.WriteFile(文件名, 欲写入文件的数据, os.ModePerm)
+	父目录 := E文件取父目录(文件名)
+	if !E文件是否存在(父目录) {
+		E创建目录多级(父目录)
+	}
+	return os.WriteFile(文件名, 欲写入文件的数据, os.ModePerm)
 }
 
-// E取当前目录 返回当前程序运行的目录。
+// E取当前目录 返回进程当前工作目录的绝对路径。获取失败时记录日志并返回空串。
 func E取当前目录() string {
-    dir, err := os.Getwd()
-    if err != nil {
-        //提示错误 函数名 文件名 错误信息
-        log.Printf("func:%s file:%s err:%s", "E取当前目录", "文件操作.go", err)
-        return ""
-    }
-    return dir
+	dir, err := os.Getwd()
+	if err != nil {
+		//提示错误 函数名 文件名 错误信息
+		log.Printf("func:%s file:%s err:%s", "E取当前目录", "文件操作.go", err)
+		return ""
+	}
+	return dir
 }
 
-// E置当前目录 设置当前程序运行的目录。
+// E置当前目录 修改整个进程的工作目录，失败时返回错误。
+//
+// 其他协程的相对路径也会受到影响。临时切换时请先用 [E取当前目录] 保存原目录。
 func E置当前目录(目录 string) error {
-    return os.Chdir(目录)
+	return os.Chdir(目录)
 }
 
-// E创建目录 创建一个目录。如果创建成功，则返回 nil。否则，返回错误信息。
+// E创建目录 新建一层目录。目录已存在或父目录不存在时返回错误。多级创建请用 [E创建目录多级]。
 func E创建目录(欲创建的目录名称 string) error {
-    return os.Mkdir(欲创建的目录名称, os.ModePerm)
+	return os.Mkdir(欲创建的目录名称, os.ModePerm)
 }
 
-// E删除目录 删除指定目录名称
+// E删除目录 递归删除指定路径及其所有内容，目标不存在时返回 nil。
 //
-// 参数：
-// 欲删除的目录名称 string - 目录的路径名称
-//
-// 返回值：
-// error - 操作失败会返回一个非-nil的错误对象
+// 若路径指向文件，也会删除该文件。操作不可撤销，出错前可能已删除部分内容。
 func E删除目录(欲删除的目录名称 string) error {
-    return os.RemoveAll(欲删除的目录名称)
+	return os.RemoveAll(欲删除的目录名称)
 }
 
-// E复制文件 复制一个文件到另一个文件
+// E复制文件 将源文件内容写入目标文件，返回打开或复制时的错误。
 //
-// 参数：
-// 被复制的文件名 string - 要复制的文件路径名称
-// 复制到的文件名 string - 新文件路径名称
-//
-// 返回值：
-// error - 操作失败会返回一个非-nil的错误对象
+// 目标目录必须已存在。目标文件较长时，原文件末尾超出写入长度的内容会保留。
 func E复制文件(被复制的文件名 string, 复制到的文件名 string) error {
-    src, err := os.Open(被复制的文件名)
-    if err != nil {
-        return err
-    }
-    defer src.Close()
+	src, err := os.Open(被复制的文件名)
+	if err != nil {
+		return err
+	}
+	defer src.Close()
 
-    dst, err := os.OpenFile(复制到的文件名, os.O_WRONLY|os.O_CREATE, os.ModePerm)
-    if err != nil {
-        return err
-    }
-    defer dst.Close()
+	dst, err := os.OpenFile(复制到的文件名, os.O_WRONLY|os.O_CREATE, os.ModePerm)
+	if err != nil {
+		return err
+	}
+	defer dst.Close()
 
-    _, err = io.Copy(dst, src)
-    return err
+	_, err = io.Copy(dst, src)
+	return err
 }
 
-// E移动文件 将文件从一个位置移到另一个位置
-//
-// 被移动的文件 string 要被移动的文件的路径和文件名
-// 移动到的位置 string 文件的目标路径和文件名
-//
-// 返回错误信息 error 如果发生错误会返回错误信息 成功返回nil
+// E移动文件 通过 [os.Rename] 移动文件，目标目录必须已存在。跨文件系统移动可能失败。
 func E移动文件(被移动的文件 string, 移动到的位置 string) error {
-    return os.Rename(被移动的文件, 移动到的位置)
+	return os.Rename(被移动的文件, 移动到的位置)
 }
 
-// E删除文件 删除指定的文件
-// 欲删除的文件名 string 要删除的文件的路径和文件名
-// 返回错误信息 error 如果发生错误会返回错误信息 成功返回nil
+// E删除文件 删除单个文件或空目录。目标不存在、目录非空等情况下返回错误。
 func E删除文件(欲删除的文件名 string) error {
-    return os.Remove(欲删除的文件名)
+	return os.Remove(欲删除的文件名)
 }
 
-// E文件更名 重命名文件或目录
-// 欲更名的原文件或目录名 string 文件的当前路径和文件名
-// 欲更改为的现文件或目录名 string 文件的新路径和文件名
-// 返回错误信息 error 如果发生错误会返回错误信息 成功返回nil
+// E文件更名 通过 [os.Rename] 重命名文件或目录，失败时返回错误。目标已存在时的行为取决于操作系统。
 func E文件更名(欲更名的原文件或目录名 string, 欲更改为的现文件或目录名 string) error {
-    return os.Rename(欲更名的原文件或目录名, 欲更改为的现文件或目录名)
+	return os.Rename(欲更名的原文件或目录名, 欲更改为的现文件或目录名)
 }
 
-// E文件是否存在 检查文件是否存在
-// 欲测试的文件名称 string 要检查的文件的路径和文件名
-// 返回bool值 存在返回true 不存在返回false
+// E文件是否存在 报告能否取得指定文件或目录的状态。目标不存在或状态查询失败时返回 false。
 func E文件是否存在(欲测试的文件名称 string) bool {
-    if stat, err := os.Stat(欲测试的文件名称); stat != nil && !os.IsNotExist(err) {
-        return true
-    }
-    return false
+	if stat, err := os.Stat(欲测试的文件名称); stat != nil && !os.IsNotExist(err) {
+		return true
+	}
+	return false
 }
 
-// E取文件尺寸 获取文件的大小(字节)
-// 文件名 string 要获取大小的文件的路径和文件名
-// 返回文件大小 int64 成功返回文件大小 失败返回-1
+// E取文件尺寸 返回文件的字节数，获取状态失败时返回 -1。
 func E取文件尺寸(文件名 string) int64 {
-    f, err := os.Stat(文件名)
-    if err == nil {
-        return f.Size()
-    } else {
-        return -1
-    }
+	f, err := os.Stat(文件名)
+	if err == nil {
+		return f.Size()
+	} else {
+		return -1
+	}
 }
 
-// E取临时文件名 在指定目录中创建一个临时文件并返回其文件对象、完整路径及错误信息
-// 目录名 string 要在哪个目录下创建临时文件
-// 返回 *os.File 临时文件的文件对象
-// 返回 filepath 临时文件的完整路径
-// 返回 error 错误信息 成功时为nil
+// E取临时文件名 在指定目录创建并打开临时文件，目录为空时使用系统临时目录。
+//
+// 调用者负责关闭并删除文件。请用 f.Name() 取得实际路径，非空目录会被再次拼到第二个返回值前。
+//
+// 当前实现创建失败时会访问空文件指针并引发 panic。
 func E取临时文件名(目录名 string) (f *os.File, filepath string, err error) {
-    prefix := ""
-    f, err = os.CreateTemp(目录名, prefix)
-    filepath = 目录名 + f.Name()
-    return f, filepath, err
+	prefix := ""
+	f, err = os.CreateTemp(目录名, prefix)
+	filepath = 目录名 + f.Name()
+	return f, filepath, err
 }
 
-// E复制目录 复制一个目录到另一个目录
+// E复制目录 递归复制源目录的内容，并按需创建目标目录。首次遇到错误时停止，保留已复制的内容。
 //
-//    被复制的目录名称 string - 要复制的目录路径名称
-//    复制到的目录名称 string - 新目录路径名称
-//
-//    返回值： error - 操作失败会返回一个非-nil的错误对象
+// 目标目录应位于源目录之外。已有文件的覆盖规则见 [E复制文件]。
 func E复制目录(被复制的目录名称 string, 复制到的目录名称 string) error {
-    // 创建目标目录
-    if err := os.MkdirAll(复制到的目录名称, 0755); err != nil {
-        return err
-    }
-    // 遍历源目录
-    err := filepath.Walk(被复制的目录名称, func(path string, file os.FileInfo, err error) error {
-        if err != nil {
-            return err
-        }
-        // 获取源文件/目录相对路径
-        relPath, err := filepath.Rel(被复制的目录名称, path)
-        if err != nil {
-            return err
-        }
-        // 获取目标路径
-        dstPath := filepath.Join(复制到的目录名称, relPath)
-        // 如果是目录，创建目标目录
-        if file.IsDir() {
-            if err := os.MkdirAll(dstPath, file.Mode()); err != nil {
-                return err
-            }
-            return nil
-        }
-        // 复制文件
-        return E复制文件(path, dstPath)
-    })
-    return err
+	// 创建目标目录
+	if err := os.MkdirAll(复制到的目录名称, 0755); err != nil {
+		return err
+	}
+	// 遍历源目录
+	err := filepath.Walk(被复制的目录名称, func(path string, file os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		// 获取源文件/目录相对路径
+		relPath, err := filepath.Rel(被复制的目录名称, path)
+		if err != nil {
+			return err
+		}
+		// 获取目标路径
+		dstPath := filepath.Join(复制到的目录名称, relPath)
+		// 如果是目录，创建目标目录
+		if file.IsDir() {
+			if err := os.MkdirAll(dstPath, file.Mode()); err != nil {
+				return err
+			}
+			return nil
+		}
+		// 复制文件
+		return E复制文件(path, dstPath)
+	})
+	return err
 }
 
-// E路径合并 将多个路径元素合并为一个路径
-//
-// 参数：
-//   elem ...string - 路径元素
-//
-// 返回值：
-//   string - 合并后的路径
+// E路径合并 以斜线拼接并清理路径片段，忽略空片段。没有非空片段时返回空串。
 func E路径合并(elem ...string) string {
-    return path.Join(elem...)
+	return path.Join(elem...)
 }
 
-// E创建目录多级 递归创建多级目录
-//
-// 参数：
-//   欲创建的目录名称 string - 要创建的目录路径
-//
-// 返回值：
-//   error - 创建过程中的错误信息
+// E创建目录多级 新建路径中缺少的各级目录。目标已是目录时返回 nil，任一层为普通文件时返回错误。
 func E创建目录多级(欲创建的目录名称 string) error {
-    return os.MkdirAll(欲创建的目录名称, os.ModePerm)
+	return os.MkdirAll(欲创建的目录名称, os.ModePerm)
 }
 
-// E文件枚举
-// 参数<1>的名称为“欲寻找的目录”，类型为“文本型”。注明：文件目录。
+// E文件枚举 将匹配的文件追加到 files 指向的切片，读取目录失败时返回错误。
 //
-// 参数<2>的名称为“欲寻找的文件名”，类型为“文本型”。注明：如果寻找全部文件可以填入空白，.txt|.jpg找txt和jpg的文件
+// 文件名参数按竖线分隔多个区分大小写的后缀，例如 .txt|.jpg。全为空白时匹配所有文件。
 //
-// 参数<3>的名称为“文件数组”，类型为“文本型”，接收参数数据时采用参考传递方式，允许接收空参数数据，需要接收数组数据。注明：用于装载文件数组的变量；把寻找到的文件都放在这个数组里，并返回；。
-//
-// 参数<4>的名称为“是否带路径”，类型为“逻辑型”，允许接收空参数数据。注明：默认为假； 真=带目录路径，如C:\012.txt； 假=不带，如 012.txt；。
-//
-// 参数<6>的名称为“是否遍历子目录”，类型为“逻辑型”，允许接收空参数数据。注明：留空默认为假；为真时文件数组不主动清空。
+// 最后两个参数分别控制是否附带路径和是否递归。files 必须非 nil，已有条目不会被清空。
 func E文件枚举(欲寻找的目录 string, 欲寻找的文件名 string, files *[]string, 是否带路径 bool, 是否遍历子目录 bool) error {
-    var ok bool
-    欲寻找的文件名arr := strings.Split(欲寻找的文件名, "|")
-    l, err := os.ReadDir(欲寻找的目录)
-    if err != nil {
-        return err
-    }
-    //检查 欲寻找的目录 是否以 / 结尾 如果不是则加上
-    if !strings.HasSuffix(欲寻找的目录, "/") {
-        欲寻找的目录 = 欲寻找的目录 + "/"
-    }
+	var ok bool
+	欲寻找的文件名arr := strings.Split(欲寻找的文件名, "|")
+	l, err := os.ReadDir(欲寻找的目录)
+	if err != nil {
+		return err
+	}
+	//检查 欲寻找的目录 是否以 / 结尾 如果不是则加上
+	if !strings.HasSuffix(欲寻找的目录, "/") {
+		欲寻找的目录 = 欲寻找的目录 + "/"
+	}
 
-    for _, f := range l {
-        tmp := string(欲寻找的目录 + f.Name())
+	for _, f := range l {
+		tmp := string(欲寻找的目录 + f.Name())
 
-        if f.IsDir() {
-            if 是否遍历子目录 {
-                err = E文件枚举(tmp, 欲寻找的文件名, files, 是否带路径, 是否遍历子目录)
-                if err != nil {
-                    return err
-                }
-            }
-        } else {
-            ok = false
-            // 目标文件类型被指定
-            if !isAllEmpty(欲寻找的文件名arr) {
-                // 属于目标文件类型
-                if isInSuffix(欲寻找的文件名arr, f.Name()) {
-                    ok = true
+		if f.IsDir() {
+			if 是否遍历子目录 {
+				err = E文件枚举(tmp, 欲寻找的文件名, files, 是否带路径, 是否遍历子目录)
+				if err != nil {
+					return err
+				}
+			}
+		} else {
+			ok = false
+			// 目标文件类型被指定
+			if !isAllEmpty(欲寻找的文件名arr) {
+				// 属于目标文件类型
+				if isInSuffix(欲寻找的文件名arr, f.Name()) {
+					ok = true
 
-                }
-            } else { // 目标文件类型为空
-                ok = true
-            }
-            if ok {
-                if 是否带路径 {
-                    *files = append(*files, tmp)
-                } else {
-                    *files = append(*files, f.Name())
-                }
-            }
-        }
-    }
-    return err
+				}
+			} else { // 目标文件类型为空
+				ok = true
+			}
+			if ok {
+				if 是否带路径 {
+					*files = append(*files, tmp)
+				} else {
+					*files = append(*files, f.Name())
+				}
+			}
+		}
+	}
+	return err
 }
 
-// 判断数组各元素是否是空字符串或空格
+// isAllEmpty 判断所有后缀去掉首尾空白后是否都为空，空列表也返回 true。
 func isAllEmpty(list []string) (isEmpty bool) {
 
-    if len(list) == 0 {
-        return true
-    }
+	if len(list) == 0 {
+		return true
+	}
 
-    isEmpty = true
-    for _, f := range list {
+	isEmpty = true
+	for _, f := range list {
 
-        if strings.TrimSpace(f) != "" {
-            isEmpty = false
-            break
-        }
-    }
+		if strings.TrimSpace(f) != "" {
+			isEmpty = false
+			break
+		}
+	}
 
-    return isEmpty
+	return isEmpty
 }
 
-// 判断目标字符串的末尾是否含有数组中指定的字符串
+// isInSuffix 检查 s 是否以列表中任一非空白后缀结尾，匹配时保留后缀原有的空白。
 func isInSuffix(list []string, s string) (isIn bool) {
 
-    isIn = false
-    for _, f := range list {
+	isIn = false
+	for _, f := range list {
 
-        if strings.TrimSpace(f) != "" && strings.HasSuffix(s, f) {
-            isIn = true
-            break
-        }
-    }
+		if strings.TrimSpace(f) != "" && strings.HasSuffix(s, f) {
+			isIn = true
+			break
+		}
+	}
 
-    return isIn
+	return isIn
 }
 
-// E目录枚举子目录
-// 取一个文件夹下级子目录；成功返回子目录数量，失败返回0；通过是否枚举子目录参数，可以枚举所有的子目录
+// E目录枚举子目录 将下级目录名追加到非 nil 的切片指针所指的切片，读取目录失败时返回错误。
 //
-// 返回值类型：整数型
-//
-// 参数<1>的名称为“父文件夹路径”，类型为“文本型”。注明：如：D:\Program Files；目录分割符请用\，路径不以\结尾会自动添加。
-//
-// 参数<2>的名称为“子目录数组”，类型为“文本型”，接收参数数据时采用参考传递方式，允许接收空参数数据，需要接收数组数据。注明：用来装载返回的子目录路径；。
-//
-// 参数<3>的名称为“是否带路径”，类型为“逻辑型”，允许接收空参数数据。注明：可为空默认为真,假=不带，真=带;。
-//
-// 参数<4>的名称为“是否继续向下枚举”，类型为“逻辑型”，允许接收空参数数据。注明：为空，默认不枚举。
+// 最后两个参数分别控制是否附带父路径和是否递归。结果保留已有条目，不含普通文件。
 func E目录枚举子目录(父文件夹路径 string, 子目录数组 *[]string, 是否带路径 bool, 是否继续向下枚举 bool) error {
-    l, err := os.ReadDir(父文件夹路径)
-    if err != nil {
-        return err
-    }
-    separator := "/"
-    for _, f := range l {
-        tmp := string(父文件夹路径 + separator + f.Name())
+	l, err := os.ReadDir(父文件夹路径)
+	if err != nil {
+		return err
+	}
+	separator := "/"
+	for _, f := range l {
+		tmp := string(父文件夹路径 + separator + f.Name())
 
-        if f.IsDir() {
-            if 是否带路径 {
-                *子目录数组 = append(*子目录数组, tmp)
-            } else {
-                *子目录数组 = append(*子目录数组, f.Name())
-            }
-            if 是否继续向下枚举 {
-                err = E目录枚举子目录(tmp, 子目录数组, 是否带路径, 是否继续向下枚举)
-                if err != nil {
-                    return err
-                }
-            }
-        }
-    }
-    return err
+		if f.IsDir() {
+			if 是否带路径 {
+				*子目录数组 = append(*子目录数组, tmp)
+			} else {
+				*子目录数组 = append(*子目录数组, f.Name())
+			}
+			if 是否继续向下枚举 {
+				err = E目录枚举子目录(tmp, 子目录数组, 是否带路径, 是否继续向下枚举)
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return err
 }
 
-// E文件取文件名 从路径中提取文件名
-//
-// 参数：
-//   路径 string - 文件路径
-//   是否需要后缀 bool - 是否包含文件扩展名
-//
-// 返回值：
-//   string - 文件名
+// E文件取文件名 取本机路径的最后一段。第二个参数为 false 时移除最后一个扩展名。
 func E文件取文件名(路径 string, 是否需要后缀 bool) string {
-    if 是否需要后缀 {
-        return filepath.Base(路径)
-    }
-    return strings.TrimSuffix(filepath.Base(路径), filepath.Ext(路径))
+	if 是否需要后缀 {
+		return filepath.Base(路径)
+	}
+	return strings.TrimSuffix(filepath.Base(路径), filepath.Ext(路径))
 }
 
-// E文件路径合并处理 将多个路径元素合并为一个路径
-//
-// 参数：
-//   elem ...string - 路径元素
-//
-// 返回值：
-//   string - 合并后的路径
+// E文件路径合并处理 用斜线连接并清理各段路径。结果与 [E路径合并] 相同。
 func E文件路径合并处理(elem ...string) string {
-    return path.Join(elem...)
+	return path.Join(elem...)
 }
 
-// E文件取父目录 获取路径的父目录
-//
-// 参数：
-//   dirpath string - 路径
-//
-// 返回值：
-//   string - 父目录路径
+// E文件取父目录 返回斜线路径除最后一段外的目录。空路径或无目录部分时返回一个点号。
 func E文件取父目录(dirpath string) string {
-    return path.Dir(dirpath)
+	return path.Dir(dirpath)
 }
 
-// E文件取扩展名 获取文件的扩展名
-//
-// 参数：
-//   filepath string - 文件路径
-//
-// 返回值：
-//   string - 文件扩展名（包含点）
+// E文件取扩展名 返回最后一段路径中从末个点号开始的扩展名，包含点号。没有点号时返回空串。
 func E文件取扩展名(filepath string) string {
-    return path.Ext(filepath)
+	return path.Ext(filepath)
 }
 
-// E文件删除 删除指定的文件
-//
-// 参数：
-//   欲删除的文件名 string - 要删除的文件路径
-//
-// 返回值：
-//   bool - 删除成功返回true，否则返回false
+// E文件删除 删除文件或空目录，成功返回 true。需要错误详情时使用 [E删除文件]。
 func E文件删除(欲删除的文件名 string) bool {
-    return E删除文件(欲删除的文件名) == nil
+	return E删除文件(欲删除的文件名) == nil
 }
 
-// E文件写出 将数据写入文件，路径不存在时自动创建
-//
-// 参数：
-//   文件名 string - 目标文件路径
-//   欲写入文件的数据 interface{} - 要写入的数据
-//
-// 返回值：
-//   error - 写入过程中的错误信息
+// E文件写出 用 [E到字节集] 转换数据，尝试创建缺少的父目录并覆盖写入文件，返回写入错误。
 func E文件写出(文件名 string, 欲写入文件的数据 interface{}) error {
-    fpath := E文件取父目录(文件名)
-    if !E文件是否存在(fpath) {
-        E创建目录多级(fpath)
-    }
-    return os.WriteFile(文件名, E到字节集(欲写入文件的数据), os.ModePerm)
+	fpath := E文件取父目录(文件名)
+	if !E文件是否存在(fpath) {
+		E创建目录多级(fpath)
+	}
+	return os.WriteFile(文件名, E到字节集(欲写入文件的数据), os.ModePerm)
 }
 
-// E文件追加文本 向文件追加文本内容，路径不存在时自动创建
+// E文件追加文本 在文件末尾添加一段文本和 CRLF 换行符，返回写入错误。
 //
-// 参数：
-//   文件名 string - 目标文件路径
-//   欲追加的文本 string - 要追加的文本
-//
-// 返回值：
-//   error - 写入过程中的错误信息
+// 文件不存在时尝试创建父目录和文件。已有内容保持不变。
 func E文件追加文本(文件名 string, 欲追加的文本 string) error {
-    fpath := E文件取父目录(文件名)
-    if !E文件是否存在(fpath) {
-        E创建目录多级(fpath)
-    }
-    file, err := os.OpenFile(文件名, os.O_WRONLY|os.O_CREATE|os.O_APPEND, os.ModePerm)
-    defer file.Close()
+	fpath := E文件取父目录(文件名)
+	if !E文件是否存在(fpath) {
+		E创建目录多级(fpath)
+	}
+	file, err := os.OpenFile(文件名, os.O_WRONLY|os.O_CREATE|os.O_APPEND, os.ModePerm)
+	defer file.Close()
 
-    _, err = file.Write(E到字节集(欲追加的文本 + "\r\n"))
-    return err
+	_, err = file.Write(E到字节集(欲追加的文本 + "\r\n"))
+	return err
 }
 
-// E文件保存 智能保存文件，如果内容相同则不写入
+// E文件保存 将数据转为字节并与现有文件比较，内容不同时覆盖写入。
 //
-// 参数：
-//   文件名 string - 目标文件路径
-//   欲写入文件的数据 interface{} - 要写入的数据
-//
-// 返回值：
-//   error - 写入过程中的错误信息
+// 不存在时尝试创建。比较时忽略读取错误，写入错误由 [E文件写出] 返回。
 func E文件保存(文件名 string, 欲写入文件的数据 interface{}) error {
-    if E文件是否存在(文件名) {
-        data := E读入文件(文件名)
-        wdata := E到字节集(欲写入文件的数据)
-        if !bytes.Equal(data, wdata) {
-            //E调试输出("不相同写出")
-            return E文件写出(文件名, wdata)
-        }
-        //E调试输出("内容一样不写出")
-    } else {
-        //E调试输出("文件不存在写出")
-        return E文件写出(文件名, 欲写入文件的数据)
-    }
-    return nil
+	if E文件是否存在(文件名) {
+		data := E读入文件(文件名)
+		wdata := E到字节集(欲写入文件的数据)
+		if !bytes.Equal(data, wdata) {
+			//E调试输出("不相同写出")
+			return E文件写出(文件名, wdata)
+		}
+		//E调试输出("内容一样不写出")
+	} else {
+		//E调试输出("文件不存在写出")
+		return E文件写出(文件名, 欲写入文件的数据)
+	}
+	return nil
 }
 
-// E取文件Mime 获取文件的MIME类型
+// E取文件Mime 用文件开头最多 512 字节推测 MIME 类型，打开或读取失败时返回空串。
 //
-// 参数：
-//   文件路径 string - 文件路径
-//
-// 返回值：
-//   string - MIME类型
+// 不足 512 字节的部分以零填充，可能影响短文本的判定。
 func E取文件Mime(文件路径 string) string {
-    file, err := os.Open(文件路径)
-    if err != nil {
-        return ""
-    }
-    defer file.Close()
-    //获取文件MimeType
-    buffer := make([]byte, 512)
-    _, err = file.Read(buffer)
-    if err != nil {
-        return ""
-    }
-    return http.DetectContentType(buffer)
+	file, err := os.Open(文件路径)
+	if err != nil {
+		return ""
+	}
+	defer file.Close()
+	//获取文件MimeType
+	buffer := make([]byte, 512)
+	_, err = file.Read(buffer)
+	if err != nil {
+		return ""
+	}
+	return http.DetectContentType(buffer)
 }
 
-// E路径取目录 返回"路径"中除最后一个元素以外的所有元素(通常是路径的目录)
-// 如果路径为空, 本方法会返回".".
-// 如果路径完全由斜线后跟非斜线字符组成,本方法会返回"/".
-// 在其他任何情况下, 返回的路径都不会以"/"结尾.
+// E路径取目录 返回斜线路径除最后一个元素外的清理结果。空路径返回一个点号，根目录返回斜线。
 func E路径取目录(路径 string) string {
-    return path.Dir(路径)
+	return path.Dir(路径)
 }
 
-// E路径取基本部分 返回一个路径的最后一个元素, 不包含结尾的"/"字符
-// 如果"路径"是""返回".", 如果"路径"是"/"返回"/".
+// E路径取基本部分 忽略末尾的斜线后返回路径的最后一段。空路径返回一个点号，根目录返回斜线。
 func E路径取基本部分(路径 string) string {
-    return path.Base(路径)
+	return path.Base(路径)
 }
 
-// E路径连接 将任意数量的路径元素连接成一个路径, 并用斜线分隔
-// 空元素将被忽略, 结果是"清理()"过的.
-// 如果参数列表为空或所有元素都为空, 本方法返回空字符串.
+// E路径连接 忽略空片段，以斜线拼接并清理路径。没有非空片段时返回空串。
 func E路径连接(元素 ...string) string {
-    return path.Join(元素...)
+	return path.Join(元素...)
 }
 
-// E路径清理 返回与"路径"相当的最短路径名
-// 它会反复应用以下规则，直到无法进一步处理为止:
-// 1. 用一个斜线("/")替换多条斜线.
-// 2. 删除每个 "." 路径名元素(当前目录).
-// 3. 删除每个内部 ".." 元素(父目录)以及它前面的一个非 ".." 元素.
-// 4. 删除根路径开头的".."元素: 即在路径开头用"/"替换"/...".
+// E路径清理 按斜线路径规则合并重复分隔符，处理当前目录和上级目录标记。
 //
-// 返回的路径只有在它本身是"/" (根) 时才以斜线结束.
-// 如果处理结果为空字符串, 将返回".".
+// 空路径返回一个点号。只进行字符串运算，不访问文件系统或解析符号链接。
 func E路径清理(路径 string) string {
-    return path.Clean(路径)
+	return path.Clean(路径)
 }
 
-// E路径取扩展名 返回"路径"使用的文件扩展名.
-// 扩展名是"路径"中最后一个元素中最后一个点开头的后缀.
-// 如果最后一个元素没有点, 则为空字符串.
+// E路径取扩展名 取最后一个路径元素从末个点号开始的后缀，包含点号。没有扩展名时返回空串。
 func E路径取扩展名(路径 string) string {
-    return path.Ext(路径)
+	return path.Ext(路径)
 }
 
-// E路径是否为绝对路径 返回路径是否为绝对路径.
+// E路径是否为绝对路径 报告路径是否以斜线开头。不会将 Windows 盘符视为根目录。
 func E路径是否为绝对路径(路径 string) bool {
-    return path.IsAbs(路径)
+	return path.IsAbs(路径)
 }
 
-// E路径是否匹配 返回"名称"是否与"模式"匹配
-// 支持的模式语法:
-// '*' 匹配任何非"/"字符序列
-// '?' 匹配任何单个非"/"字符
-// '[abc]' 匹配字符'a'、'b'或'c'等.
+// E路径是否匹配 按 [path.Match] 的规则匹配整个名称。模式语法无效时可返回错误。
+//
+// 星号匹配零个或多个非斜线字符，问号匹配一个非斜线字符。
 func E路径是否匹配(模式, 名称 string) (bool, error) {
-    return path.Match(模式, 名称)
+	return path.Match(模式, 名称)
 }

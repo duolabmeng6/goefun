@@ -19,11 +19,12 @@ if [[ -s "$tmp/deps" ]]; then
 fi
 
 # 只从已经审查过的本地测试文件中选取用例，避免执行网络或系统集成测试。
-text_tests=$(sed -n 's/^func \(Test[^(]*\)(.*/\1/p' ecore/文本操作_test.go | paste -sd '|' -)
+text_tests=$(sed -n 's/^func \(Test[^(]*\)(.*/\1/p' ecore/{文本操作,文件操作,写到文件示例,路径操作}_test.go | paste -sd '|' -)
 test -n "$text_tests"
 go test -count=1 -v ./ecore -run "^(Example.*|TestLegacyText|TestTextCompatibility|TestNew时钟|$text_tests)$" > "$tmp/core.log" || { cat "$tmp/core.log"; exit 1; }
-go test -count=1 -v . ./etext ./src/gabs ./src/sizedwaitgroup > "$tmp/other.log" || { cat "$tmp/other.log"; exit 1; }
-for name in TestLegacyText TestTextCompatibility ExampleE取十六进制文本 ExampleE取八进制文本 ExampleE十六进制 ExampleE二进制 ExampleE日期时间型_E到友好时间; do
+go test -count=1 -v . ./etext ./internal/cmd/doccheck ./src/gabs ./src/sizedwaitgroup > "$tmp/other.log" || { cat "$tmp/other.log"; exit 1; }
+go run ./internal/cmd/doccheck -strict ./etext
+for name in TestE写到文件 ExampleE写到文件 TestLegacyText TestTextCompatibility ExampleE取十六进制文本 ExampleE取八进制文本 ExampleE十六进制 ExampleE二进制 ExampleE日期时间型_E到友好时间; do
   grep -q "^--- PASS: $name " "$tmp/core.log"
 done
 test "$(grep -c '^--- PASS: Example ' "$tmp/other.log")" -ge 2

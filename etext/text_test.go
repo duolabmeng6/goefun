@@ -8,6 +8,7 @@ import (
 	"github.com/duolabmeng6/goefun/v2/etext"
 )
 
+// TestSlice 验证混排文本、组合字符、无效编码和超大偏移下的截取结果。
 func TestSlice(t *testing.T) {
 	for _, tc := range []struct {
 		s                   string
@@ -34,6 +35,7 @@ func TestSlice(t *testing.T) {
 	}
 }
 
+// TestSearch 验证正向位置与倒向偏移的差异、空串、重复匹配及大小写。
 func TestSearch(t *testing.T) {
 	for _, tc := range []struct {
 		s, sub      string
@@ -60,6 +62,7 @@ func TestSearch(t *testing.T) {
 	}
 }
 
+// 用正向查找结果截取原文，并单独处理没有命中的情况。
 func Example() {
 	for _, s := range []string{"欢迎使用Go语言", "没有匹配"} {
 		pos := etext.E寻找文本(s, "Go", 1, false)
