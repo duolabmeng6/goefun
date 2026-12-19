@@ -9,7 +9,11 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
+
+var keyMatchRegex = regexp.MustCompile(`\"(\w+)\":`)
+var wordBarrierRegex = regexp.MustCompile(`(\w)([A-Z])`)
 
 // JsonSnakeCase 包装需要下划线字段名的值。
 type JsonSnakeCase struct {
@@ -18,9 +22,6 @@ type JsonSnakeCase struct {
 
 // MarshalJSON 将 Value 编码为 JSON，把匹配的 ASCII 字段名转成小写下划线形式。返回底层 JSON 编码错误。
 func (c JsonSnakeCase) MarshalJSON() ([]byte, error) {
-	// Regexp definitions
-	var keyMatchRegex = regexp.MustCompile(`\"(\w+)\":`)
-	var wordBarrierRegex = regexp.MustCompile(`(\w)([A-Z])`)
 	marshalled, err := json.Marshal(c.Value)
 	converted := keyMatchRegex.ReplaceAllFunc(
 		marshalled,
@@ -41,7 +42,6 @@ type JsonCamelCase struct {
 
 // MarshalJSON 将 Value 编码为 JSON，把匹配的 ASCII 字段名转成小驼峰形式。返回底层 JSON 编码错误。
 func (c JsonCamelCase) MarshalJSON() ([]byte, error) {
-	var keyMatchRegex = regexp.MustCompile(`\"(\w+)\":`)
 	marshalled, err := json.Marshal(c.Value)
 	converted := keyMatchRegex.ReplaceAllFunc(
 		marshalled,
@@ -78,20 +78,23 @@ func Case2Camel(name string) string {
 	return strings.Replace(name, " ", "", -1)
 }
 
-// Ucfirst 将首个英文字母大写，空串原样返回。要求首字符为单字节，非 ASCII 首字符可能产生无效 UTF-8。
-func Ucfirst(str string) string {
-	for i, v := range str {
-		return string(unicode.ToUpper(v)) + str[i+1:]
-	}
-	return ""
-}
+// Ucfirst 按 Unicode 规则大写首个码点，保留其余字节。空串原样返回。
+func Ucfirst(str string) string { return firstCase(str, unicode.ToUpper) }
 
-// Lcfirst 将首个英文字母小写，空串原样返回。要求首字符为单字节，非 ASCII 首字符可能产生无效 UTF-8。
-func Lcfirst(str string) string {
-	for i, v := range str {
-		return string(unicode.ToLower(v)) + str[i+1:]
+// Lcfirst 按 Unicode 规则小写首个码点，保留其余字节。空串原样返回。
+func Lcfirst(str string) string { return firstCase(str, unicode.ToLower) }
+
+// firstCase 按原始首个码点占用的字节数切分，防止写回后残留续字节。
+func firstCase(s string, convert func(rune) rune) string {
+	if s == "" {
+		return ""
 	}
-	return ""
+	r, n := utf8.DecodeRuneInString(s)
+	mapped := convert(r)
+	if mapped == r && (r != utf8.RuneError || n != 1) {
+		return s
+	}
+	return string(mapped) + s[n:]
 }
 
 // Buffer 在 [bytes.Buffer] 上提供链式追加操作。
