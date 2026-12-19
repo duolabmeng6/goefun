@@ -8,12 +8,13 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
-	"fmt"
-	"io"
+	"errors"
 	"net/http"
 	"net/url"
 	"strconv"
 	"time"
+
+	"github.com/duolabmeng6/goefun/v3/internal/dingapi"
 )
 
 // E钉钉机器人 持有一个群机器人的 Webhook 地址和密钥。
@@ -22,16 +23,12 @@ type E钉钉机器人 struct {
 	Secret     string
 }
 
-type response struct {
-	Code int `json:"errcode"`
-}
-
 // New钉钉机器人 保存 Webhook 地址和签名密钥，供后续发送使用。创建实例时不发请求。
 func New钉钉机器人(WebHookUrl, secret string) *E钉钉机器人 {
 	return &E钉钉机器人{WebHookUrl: WebHookUrl, Secret: secret}
 }
 
-// E发送文本消息 发送文本并检查服务端返回的 errcode。网络、读取、JSON 解析失败或 errcode 非零时返回错误。
+// E发送文本消息 发送文本并检查服务端返回的 errcode。仅 HTTP 200 且 errcode 为零时成功，请求限时 15 秒且不跟随跳转。
 //
 // atIdType 为 1 时 at 填手机号，为 2 时填用户 ID，为 3 时提醒所有人。其他值不指定提醒对象。
 func (t *E钉钉机器人) E发送文本消息(text string, atIdType int, at ...string) error {
@@ -40,7 +37,7 @@ func (t *E钉钉机器人) E发送文本消息(text string, atIdType int, at ...
 
 // E发送markdown消息 发送带标题的 Markdown 文本。提醒参数含义见 [E钉钉机器人.E发送文本消息]。
 //
-// 仅返回地址解析、编码、网络或读取错误。当前不核对 HTTP 状态和业务错误码，返回 nil 无法证明消息已送达。
+// 仅返回地址解析、编码、网络或读取错误。请求限时 15 秒，不跟随跳转。当前不核对 HTTP 状态和业务错误码，返回 nil 无法证明消息已送达。
 func (t *E钉钉机器人) E发送markdown消息(title, text string, atIdType int, at ...string) error {
 	return t.send("markdown", map[string]string{"title": title, "text": text}, atIdType, at)
 }
@@ -66,25 +63,20 @@ func (t *E钉钉机器人) send(kind string, content map[string]string, mode int
 	if err != nil {
 		return err
 	}
-	resp, err := http.Post(address, "application/json", bytes.NewReader(b))
+	req, err := http.NewRequest(http.MethodPost, address, bytes.NewReader(b))
 	if err != nil {
-		return err
+		return errors.New("钉钉 Webhook 地址无效")
 	}
-	defer resp.Body.Close()
+	req.Header.Set("Content-Type", "application/json")
 	if kind == "markdown" {
-		_, err = io.Copy(io.Discard, resp.Body)
+		return dingapi.Do(req, 15*time.Second, nil)
+	}
+	var result dingapi.Response
+	if err := dingapi.Do(req, 15*time.Second, &result); err != nil {
 		return err
 	}
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return err
-	}
-	var result response
-	if err := json.Unmarshal(body, &result); err != nil {
-		return err
-	}
-	if result.Code != 0 {
-		return fmt.Errorf("response error: %s", body)
+	if result.Code == "" {
+		return errors.New("未收到钉钉业务码")
 	}
 	return nil
 }
@@ -93,11 +85,11 @@ func (t *E钉钉机器人) send(kind string, content map[string]string, mode int
 func (t *E钉钉机器人) getURL() (string, error) {
 	u, err := url.Parse(t.WebHookUrl)
 	if err != nil {
-		return "", err
+		return "", errors.New("钉钉 Webhook 地址无效")
 	}
 	query, err := url.ParseQuery(u.RawQuery)
 	if err != nil {
-		return "", err
+		return "", errors.New("钉钉 Webhook 地址无效")
 	}
 	timestamp := strconv.FormatInt(time.Now().UnixMilli(), 10)
 	mac := hmac.New(sha256.New, []byte(t.Secret))

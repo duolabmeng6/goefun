@@ -30,7 +30,8 @@ check_isolation cache/redis "$mysql|$sqlite|gorm\.io/gorm"
 # 阿里云凭据 SDK 自己使用 INI，其他适配器不应通过配置加载器引入它。
 formats='github\.com/BurntSushi/toml|gopkg\.in/yaml\.v2|github\.com/duolabmeng6/goefun/v3/jsondoc'
 config="$formats|gopkg\.in/ini\.v1"
-check_isolation dingtalk/stream "$mysql|$sqlite|$redis|$config"
+check_isolation dingtalk/stream "$mysql|$sqlite|$redis|$config|github\.com/tidwall/gjson|$module/httpclient"
+check_isolation dingtalk/webhook 'github\.com/open-dingtalk/dingtalk-stream-sdk-go'
 oss='github\.com/aliyun/aliyun-oss-go-sdk'
 qiniu='github\.com/qiniu/go-sdk'
 check_isolation storage/oss "$qiniu"

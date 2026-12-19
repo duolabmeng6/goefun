@@ -891,3 +891,30 @@
 (assert (bvslt (bvmul (_ bv9223372037 64) (_ bv1000000000 64)) (_ bv0 64)))
 (check-sat)
 (pop 1)
+
+; P38 接口明确给定有效期，签发到缓存写入相距少于 99 秒，缓存保留到期当秒。
+(echo "P38")
+(push 1)
+(declare-const life Int)
+(declare-const delay Real)
+(declare-const writeTime Real)
+(declare-const readTime Real)
+(define-fun ttl () Int (ite (< life 7200) (- life 100) 7100))
+(assert (and (<= 1 life 9223372036854775807) (<= 0 delay) (< delay 99)
+             (>= writeTime delay) (>= readTime writeTime)
+             (<= writeTime 253402300799)))
+(check-sat)
+(assert (not (and
+  (= (> ttl 0) (> life 100)) (<= (- 99) ttl 7100)
+  (=> (and (> ttl 0) (<= (to_int readTime) (+ (to_int writeTime) ttl)))
+      (< readTime (+ (- writeTime delay) life))))))
+(check-sat)
+(pop 1)
+
+; C10 服务仅给一秒，旧版仍使用 7100 秒。两秒后本地命中，服务端已过期。
+(echo "C10")
+(push 1)
+(declare-const elapsed Int)
+(assert (and (= elapsed 2) (<= elapsed 7100) (>= elapsed 1)))
+(check-sat)
+(pop 1)

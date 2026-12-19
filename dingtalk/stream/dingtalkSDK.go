@@ -4,71 +4,113 @@
 package stream
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"io"
+	"mime/multipart"
+	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
-
-	"github.com/tidwall/gjson"
+	"time"
 
 	filecache "github.com/duolabmeng6/goefun/v3/cache/file"
-	"github.com/duolabmeng6/goefun/v3/convert"
-	"github.com/duolabmeng6/goefun/v3/httpclient"
+	"github.com/duolabmeng6/goefun/v3/internal/dingapi"
 )
 
 // dingtalkAPI 保存令牌和媒体接口共用的服务地址，包内测试可使用回环服务。
 var dingtalkAPI = "https://oapi.dingtalk.com"
 
-// E钉钉取Token 优先从工作目录下的 cache 读取访问令牌，未命中时请求服务并尝试缓存 7100 秒。请求失败返回空串。
+var tokenCache = filecache.NewFile缓存器("./cache/")
+
+// E钉钉取Token 优先读取工作目录的 cache。成功令牌最多缓存 7100 秒，已知有效期时预留 100 秒，失败返回空串。
 //
 // 缓存文件名使用请求参数的 SHA-256 摘要。文件内容包含明文令牌，必须使用受控目录。
 func E钉钉取Token(appkey string, appsecret string) string {
-	ec := filecache.NewFile缓存器("./cache/")
 	query := url.Values{"appkey": {appkey}, "appsecret": {appsecret}}.Encode()
 	key := fmt.Sprintf("dingtalk-%x", sha256.Sum256([]byte(query)))
-	get, err := ec.Get(key)
-	if err == nil {
-		return convert.E到文本(get)
+	if v, err := tokenCache.Get(key); err == nil {
+		if token, ok := v.(string); ok && token != "" {
+			return token
+		}
 	}
-	h := httpclient.NewHttp()
-	ret, err := h.SetTimeOut(15).Get(dingtalkAPI + "/gettoken?" + query)
-	if err != nil || h.E取状态码() != 200 {
+	req, err := http.NewRequest(http.MethodGet, dingtalkAPI+"/gettoken?"+query, nil)
+	if err != nil {
 		return ""
 	}
-	access_token := gjson.Get(ret, "access_token").String()
-	if access_token != "" {
-		_ = ec.Set(key, access_token, 7100)
+	var r dingapi.Response
+	if dingapi.Do(req, 15*time.Second, &r) != nil || r.Token == "" {
+		return ""
 	}
-
-	return access_token
+	var ttl int64 = 7100
+	if r.Seconds != "" {
+		seconds, err := r.Seconds.Int64()
+		if err != nil || seconds <= 0 {
+			return ""
+		}
+		if seconds < 7200 {
+			ttl = seconds - 100
+		}
+	}
+	if ttl > 0 {
+		_ = tokenCache.Set(key, r.Token, ttl)
+	}
+	return r.Token
 }
 
-// E钉钉上传文件 将可信的本地文件作为 multipart 表单上传，返回媒体标识。请求失败或响应缺少 media_id 时返回错误。
+// E钉钉上传文件 将本地普通文件作为 multipart 表单上传，返回媒体标识。请求或业务失败、缺少标识时返回错误。
 //
-// 请求参数按 URL 编码。上传路径沿用文件表单语法，不能包含 & 分隔符。
+// 文件内容从打开的文件流式读取。路径可以含有 & 和 =，文件名不能含回车或换行。
 func E钉钉上传文件(token string, path string) (string, error) {
-	h := httpclient.NewHttp()
-
-	if strings.Contains(path, "&") {
-		return "", errors.New("上传路径不能包含 &")
+	name := filepath.Base(path)
+	if strings.ContainsAny(name, "\r\n") {
+		return "", errors.New("文件名不能包含换行符")
 	}
-	ret, err := h.SetTimeOut(60).E访问(dingtalkAPI+"/media/upload?access_token="+url.QueryEscape(token), "POST", "type=file&media="+"@file:"+path, "")
+	f, err := os.Open(path)
 	if err != nil {
-		var requestErr *url.Error
-		if errors.As(err, &requestErr) {
-			return "", fmt.Errorf("钉钉上传失败，%w", requestErr.Err)
+		return "", err
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return "", err
+	}
+	if !info.Mode().IsRegular() {
+		return "", errors.New("仅支持上传普通文件")
+	}
+
+	// 只缓存两段表单边界，文件内容夹在中间。bytes.Buffer 的写操作不会返回错误。
+	var form bytes.Buffer
+	w := multipart.NewWriter(&form)
+	_ = w.WriteField("type", "file")
+	_, _ = w.CreateFormFile("media", name)
+	split := form.Len()
+	_ = w.Close()
+	data := form.Bytes()
+	body := io.MultiReader(bytes.NewReader(data[:split]), io.LimitReader(f, info.Size()), bytes.NewReader(data[split:]))
+	req, err := http.NewRequest(http.MethodPost, dingtalkAPI+"/media/upload?access_token="+url.QueryEscape(token), body)
+	if err != nil {
+		return "", errors.New("钉钉上传地址无效")
+	}
+	req.Header.Set("Content-Type", w.FormDataContentType())
+	req.ContentLength = int64(len(data)) + info.Size()
+	var r dingapi.Response
+	err = dingapi.Do(req, 60*time.Second, &r)
+	if err != nil || r.Media == "" {
+		msg := r.Message
+		if token != "" {
+			msg = strings.ReplaceAll(strings.ReplaceAll(msg, url.QueryEscape(token), "***"), token, "***")
+		}
+		if msg != "" {
+			return "", errors.New(msg)
+		}
+		if err == nil {
+			err = errors.New("未收到有效媒体标识")
 		}
 		return "", err
 	}
-	media_id := gjson.Get(string(ret), "media_id").String()
-	if media_id == "" || h.E取状态码() != 200 {
-		message := gjson.Get(string(ret), "errmsg").String()
-		if message == "" {
-			message = "未收到有效媒体标识"
-		}
-		return "", errors.New(message)
-	}
-
-	return media_id, nil
+	return r.Media, nil
 }

@@ -7,7 +7,6 @@ import (
 
 	"github.com/duolabmeng6/goefun/v3/dingtalk/stream"
 	"github.com/open-dingtalk/dingtalk-stream-sdk-go/chatbot"
-	"github.com/open-dingtalk/dingtalk-stream-sdk-go/logger"
 )
 
 // TestNewEDingtalkBot 多次构造得到独立的对象。
@@ -20,7 +19,6 @@ func TestNewEDingtalkBot(t *testing.T) {
 
 // TestEDingtalkBot_E创建机器人 未提供应用参数时在客户端校验阶段返回错误。
 func TestEDingtalkBot_E创建机器人(t *testing.T) {
-	defer logger.SetLogger(logger.GetLogger())
 	bot := stream.NewEDingtalkBot()
 	handler := func(context.Context, *chatbot.BotCallbackDataModel) ([]byte, error) { return nil, nil }
 	if err := bot.E创建机器人("", "", handler); err == nil || !strings.Contains(err.Error(), "AppCredentialConfigEmpty") {
