@@ -20,8 +20,7 @@ import (
 //
 // 函数忽略读取错误。需要区分失败和空文件时请使用 [os.ReadFile]。
 func E读入文件(文件名 string) []byte {
-	var data []byte
-	data, _ = os.ReadFile(文件名)
+	data, _ := os.ReadFile(文件名)
 	return data
 }
 
@@ -42,7 +41,6 @@ func E写到文件(文件名 string, 欲写入文件的数据 []byte) error {
 func E取当前目录() string {
 	dir, err := os.Getwd()
 	if err != nil {
-		//提示错误 函数名 文件名 错误信息
 		log.Printf("func:%s file:%s err:%s", "E取当前目录", "文件操作.go", err)
 		return ""
 	}
@@ -78,13 +76,15 @@ func E复制文件(被复制的文件名 string, 复制到的文件名 string) e
 	}
 	defer src.Close()
 
-	dst, err := os.OpenFile(复制到的文件名, os.O_WRONLY|os.O_CREATE, 0666)
+	srcInfo, err := src.Stat()
 	if err != nil {
 		return err
 	}
-	srcInfo, err := src.Stat()
+	if !srcInfo.Mode().IsRegular() {
+		return os.ErrInvalid
+	}
+	dst, err := os.OpenFile(复制到的文件名, os.O_WRONLY|os.O_CREATE, 0666)
 	if err != nil {
-		dst.Close()
 		return err
 	}
 	dstInfo, err := dst.Stat()
@@ -92,7 +92,7 @@ func E复制文件(被复制的文件名 string, 复制到的文件名 string) e
 		dst.Close()
 		return err
 	}
-	if !srcInfo.Mode().IsRegular() || !dstInfo.Mode().IsRegular() || os.SameFile(srcInfo, dstInfo) {
+	if !dstInfo.Mode().IsRegular() || os.SameFile(srcInfo, dstInfo) {
 		dst.Close()
 		return os.ErrInvalid
 	}
@@ -122,20 +122,17 @@ func E文件更名(欲更名的原文件或目录名 string, 欲更改为的现�
 
 // E文件是否存在 报告能否取得指定文件或目录的状态。目标不存在或状态查询失败时返回 false。
 func E文件是否存在(欲测试的文件名称 string) bool {
-	if stat, err := os.Stat(欲测试的文件名称); stat != nil && !os.IsNotExist(err) {
-		return true
-	}
-	return false
+	_, err := os.Stat(欲测试的文件名称)
+	return err == nil
 }
 
 // E取文件尺寸 返回文件的字节数，获取状态失败时返回 -1。
 func E取文件尺寸(文件名 string) int64 {
 	f, err := os.Stat(文件名)
-	if err == nil {
-		return f.Size()
-	} else {
+	if err != nil {
 		return -1
 	}
+	return f.Size()
 }
 
 // E取临时文件名 在指定目录创建并打开临时文件，目录为空时使用系统临时目录。
@@ -151,35 +148,70 @@ func E取临时文件名(目录名 string) (f *os.File, filepath string, err err
 
 // E复制目录 递归复制源目录的内容，并按需创建目标目录。首次遇到错误时停止，保留已复制的内容。
 //
-// 目标目录应位于源目录之外。已有文件的覆盖规则见 [E复制文件]。
+// 目标目录位于源目录内或与源目录相同时拒绝复制。已有文件的覆盖规则见 [E复制文件]。
+// 目录树和符号链接必须可信，复制期间不要更换路径指向。
 func E复制目录(被复制的目录名称 string, 复制到的目录名称 string) error {
-	// 创建目标目录
+	src, err := os.Lstat(被复制的目录名称)
+	if err != nil {
+		return err
+	}
+	if !src.IsDir() || 复制到的目录名称 == "" {
+		return os.ErrInvalid
+	}
+	复制到的目录名称 = filepath.Clean(复制到的目录名称)
+	if err := 检查目标目录(src, 复制到的目录名称); err != nil {
+		return err
+	}
 	if err := os.MkdirAll(复制到的目录名称, 0755); err != nil {
 		return err
 	}
-	// 遍历源目录
-	err := filepath.Walk(被复制的目录名称, func(path string, file os.FileInfo, err error) error {
+	return filepath.Walk(被复制的目录名称, func(name string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
-		// 获取源文件/目录相对路径
-		relPath, err := filepath.Rel(被复制的目录名称, path)
+		rel, err := filepath.Rel(被复制的目录名称, name)
 		if err != nil {
 			return err
 		}
-		// 获取目标路径
-		dstPath := filepath.Join(复制到的目录名称, relPath)
-		// 如果是目录，创建目标目录
-		if file.IsDir() {
-			if err := os.MkdirAll(dstPath, file.Mode()); err != nil {
-				return err
-			}
+		dst := filepath.Join(复制到的目录名称, rel)
+		if info.IsDir() {
+			return os.MkdirAll(dst, info.Mode())
+		}
+		return E复制文件(name, dst)
+	})
+}
+
+// 检查目标目录 沿目标已有部分的真实路径逐层核对文件身份，避免把复制出来的内容反复复制。
+func 检查目标目录(src os.FileInfo, target string) error {
+	dir, err := filepath.Abs(target)
+	if err != nil {
+		return err
+	}
+	for {
+		resolved, err := filepath.EvalSymlinks(dir)
+		if err == nil {
+			dir = resolved
+			break
+		}
+		if !os.IsNotExist(err) || dir == filepath.Dir(dir) {
+			return err
+		}
+		dir = filepath.Dir(dir)
+	}
+	for {
+		info, err := os.Stat(dir)
+		if err != nil {
+			return err
+		}
+		if os.SameFile(src, info) {
+			return os.ErrInvalid
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
 			return nil
 		}
-		// 复制文件
-		return E复制文件(path, dstPath)
-	})
-	return err
+		dir = parent
+	}
 }
 
 // E路径合并 以斜线拼接并清理路径片段，忽略空片段。没有非空片段时返回空串。
@@ -198,112 +230,61 @@ func E创建目录多级(欲创建的目录名称 string) error {
 //
 // 最后两个参数分别控制是否附带路径和是否递归。files 必须非 nil，已有条目不会被清空。
 func E文件枚举(欲寻找的目录 string, 欲寻找的文件名 string, files *[]string, 是否带路径 bool, 是否遍历子目录 bool) error {
-	var ok bool
-	欲寻找的文件名arr := strings.Split(欲寻找的文件名, "|")
-	l, err := os.ReadDir(欲寻找的目录)
-	if err != nil {
-		return err
-	}
-	//检查 欲寻找的目录 是否以 / 结尾 如果不是则加上
-	if !strings.HasSuffix(欲寻找的目录, "/") {
-		欲寻找的目录 = 欲寻找的目录 + "/"
-	}
-
-	for _, f := range l {
-		tmp := string(欲寻找的目录 + f.Name())
-
-		if f.IsDir() {
-			if 是否遍历子目录 {
-				err = E文件枚举(tmp, 欲寻找的文件名, files, 是否带路径, 是否遍历子目录)
-				if err != nil {
-					return err
-				}
-			}
-		} else {
-			ok = false
-			// 目标文件类型被指定
-			if !isAllEmpty(欲寻找的文件名arr) {
-				// 属于目标文件类型
-				if isInSuffix(欲寻找的文件名arr, f.Name()) {
-					ok = true
-
-				}
-			} else { // 目标文件类型为空
-				ok = true
-			}
-			if ok {
-				if 是否带路径 {
-					*files = append(*files, tmp)
-				} else {
-					*files = append(*files, f.Name())
-				}
-			}
+	suffixes := strings.Split(欲寻找的文件名, "|")
+	nonempty := suffixes[:0]
+	for _, suffix := range suffixes {
+		if strings.TrimSpace(suffix) != "" {
+			nonempty = append(nonempty, suffix)
 		}
 	}
-	return err
-}
-
-// isAllEmpty 判断所有后缀去掉首尾空白后是否都为空，空列表也返回 true。
-func isAllEmpty(list []string) (isEmpty bool) {
-
-	if len(list) == 0 {
-		return true
-	}
-
-	isEmpty = true
-	for _, f := range list {
-
-		if strings.TrimSpace(f) != "" {
-			isEmpty = false
-			break
-		}
-	}
-
-	return isEmpty
-}
-
-// isInSuffix 检查 s 是否以列表中任一非空白后缀结尾，匹配时保留后缀原有的空白。
-func isInSuffix(list []string, s string) (isIn bool) {
-
-	isIn = false
-	for _, f := range list {
-
-		if strings.TrimSpace(f) != "" && strings.HasSuffix(s, f) {
-			isIn = true
-			break
-		}
-	}
-
-	return isIn
+	return 枚举目录(欲寻找的目录, files, 是否带路径, 是否遍历子目录, false, nonempty)
 }
 
 // E目录枚举子目录 将下级目录名追加到非 nil 的切片指针所指的切片，读取目录失败时返回错误。
 //
 // 最后两个参数分别控制是否附带父路径和是否递归。结果保留已有条目，不含普通文件。
 func E目录枚举子目录(父文件夹路径 string, 子目录数组 *[]string, 是否带路径 bool, 是否继续向下枚举 bool) error {
-	l, err := os.ReadDir(父文件夹路径)
+	return 枚举目录(父文件夹路径, 子目录数组, 是否带路径, 是否继续向下枚举, true, nil)
+}
+
+// 枚举目录 以文件名顺序深度优先遍历。入口只解析一次过滤条件，递归时复用。
+func 枚举目录(dir string, out *[]string, full, recursive, dirs bool, suffixes []string) error {
+	if out == nil {
+		return os.ErrInvalid
+	}
+	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return err
 	}
-	separator := "/"
-	for _, f := range l {
-		tmp := string(父文件夹路径 + separator + f.Name())
-
-		if f.IsDir() {
-			if 是否带路径 {
-				*子目录数组 = append(*子目录数组, tmp)
-			} else {
-				*子目录数组 = append(*子目录数组, f.Name())
+	if dirs || !strings.HasSuffix(dir, "/") {
+		dir += "/"
+	}
+	for _, entry := range entries {
+		name := entry.Name()
+		location := dir + name
+		if entry.IsDir() == dirs && 后缀匹配(name, suffixes) {
+			if full {
+				name = location
 			}
-			if 是否继续向下枚举 {
-				err = E目录枚举子目录(tmp, 子目录数组, 是否带路径, 是否继续向下枚举)
-				if err != nil {
-					return err
-				}
+			*out = append(*out, name)
+		}
+		if recursive && entry.IsDir() {
+			if err := 枚举目录(location, out, full, true, dirs, suffixes); err != nil {
+				return err
 			}
 		}
 	}
-	return err
+	return nil
+}
+
+// 后缀匹配 使用原有的区分大小写规则，空列表允许任意文件名。
+func 后缀匹配(name string, suffixes []string) bool {
+	for _, suffix := range suffixes {
+		if strings.HasSuffix(name, suffix) {
+			return true
+		}
+	}
+	return len(suffixes) == 0
 }
 
 // E文件取文件名 取本机路径的最后一段。第二个参数为 false 时移除最后一个扩展名。
