@@ -19,44 +19,38 @@ type RWMutex struct {
 
 // New 创建可选启用的读写锁。省略参数时关闭加锁，只有首个参数为 true 时才启用。
 func New(safe ...bool) *RWMutex {
-	mu := new(RWMutex)
-	if len(safe) > 0 {
-		mu.safe = safe[0]
-	} else {
-		mu.safe = false
-	}
-	return mu
+	return &RWMutex{safe: len(safe) > 0 && safe[0]}
 }
 
-// IsSafe 报告创建时是否启用了内部读写锁。
+// IsSafe 报告创建时是否启用了内部读写锁。nil 与未启用等价。
 func (mu *RWMutex) IsSafe() bool {
-	return mu.safe
+	return mu != nil && mu.safe
 }
 
 // Lock 在启用锁时取得独占写锁，关闭时直接返回。
 func (mu *RWMutex) Lock() {
-	if mu.safe {
+	if mu.IsSafe() {
 		mu.RWMutex.Lock()
 	}
 }
 
 // Unlock 在启用锁时释放写锁，须与 [RWMutex.Lock] 配对。关闭时直接返回。
 func (mu *RWMutex) Unlock() {
-	if mu.safe {
+	if mu.IsSafe() {
 		mu.RWMutex.Unlock()
 	}
 }
 
 // RLock 在启用锁时取得共享读锁，关闭时直接返回。
 func (mu *RWMutex) RLock() {
-	if mu.safe {
+	if mu.IsSafe() {
 		mu.RWMutex.RLock()
 	}
 }
 
 // RUnlock 在启用锁时释放一次读锁，须与 [RWMutex.RLock] 配对。关闭时直接返回。
 func (mu *RWMutex) RUnlock() {
-	if mu.safe {
+	if mu.IsSafe() {
 		mu.RWMutex.RUnlock()
 	}
 }

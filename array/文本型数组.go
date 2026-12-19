@@ -1,7 +1,6 @@
 package array
 
 import (
-	"bytes"
 	"encoding/json"
 	"math"
 	"reflect"
@@ -14,7 +13,7 @@ import (
 	"github.com/duolabmeng6/goefun/v3/random"
 )
 
-// StrArray 保存有序字符串。请通过 [NewStrArray] 或 [New文本型数组] 初始化。
+// StrArray 保存有序字符串。零值为空且不启用锁。需要内部加锁时使用 [NewStrArray] 并传入 true 或使用 [New文本型数组]。
 //
 // 直接修改 Array 或共享的切片会绕过内部锁。需要在协程间共享时，
 // 请同步外部访问，尤其是组合操作和涉及底层切片的读写。
@@ -32,10 +31,7 @@ func NewStrArray(safe ...bool) *StrArray {
 //
 // 长度和容量必须非负，且容量不能小于长度。可选的锁开关默认关闭。
 func NewStrArraySize(size int, cap int, safe ...bool) *StrArray {
-	return &StrArray{
-		mu:    rwmutex.New(safe...),
-		Array: make([]string, size, cap),
-	}
+	return NewStrArrayFrom(make([]string, size, cap), safe...)
 }
 
 // NewStrArrayFrom 用现有切片建立文本数组，共用底层存储。
@@ -50,20 +46,14 @@ func NewStrArrayFrom(Array []string, safe ...bool) *StrArray {
 
 // NewStrArrayFromCopy 复制切片后建立文本数组，后续元素修改互不影响。可选的锁开关默认关闭。
 func NewStrArrayFromCopy(Array []string, safe ...bool) *StrArray {
-	newArray := make([]string, len(Array))
-	copy(newArray, Array)
-	return &StrArray{
-		mu:    rwmutex.New(safe...),
-		Array: newArray,
-	}
+	return NewStrArrayFrom(append([]string{}, Array...), safe...)
 }
 
 // Get 返回指定下标的元素。下标从 0 开始，越界时会 panic。
 func (a *StrArray) Get(index int) string {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
-	value := a.Array[index]
-	return value
+	return a.Array[index]
 }
 
 // Set 修改指定下标的元素并返回原数组对象。下标从 0 开始，越界时会 panic。
@@ -86,13 +76,7 @@ func (a *StrArray) SetArray(Array []string) *StrArray {
 func (a *StrArray) Replace(Array []string) *StrArray {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	max := len(Array)
-	if max > len(a.Array) {
-		max = len(a.Array)
-	}
-	for i := 0; i < max; i++ {
-		a.Array[i] = Array[i]
-	}
+	copy(a.Array, Array)
 	return a
 }
 
@@ -132,20 +116,17 @@ func (a *StrArray) SortFunc(less func(v1, v2 string) bool) *StrArray {
 func (a *StrArray) InsertBefore(index int, value string) *StrArray {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	rear := append([]string{}, a.Array[index:]...)
-	a.Array = append(a.Array[0:index], value)
-	a.Array = append(a.Array, rear...)
+	// 先验证下标再扩容。copy 对重叠的源和目标切片也按原顺序搬移。
+	rear := a.Array[index:]
+	a.Array = append(a.Array, "")
+	copy(a.Array[index+1:], rear)
+	a.Array[index] = value
 	return a
 }
 
 // InsertAfter 在指定下标后插入元素并返回原数组对象。下标从 0 开始，应指向已有元素。
 func (a *StrArray) InsertAfter(index int, value string) *StrArray {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	rear := append([]string{}, a.Array[index+1:]...)
-	a.Array = append(a.Array[0:index+1], value)
-	a.Array = append(a.Array, rear...)
-	return a
+	return a.InsertBefore(index+1, value)
 }
 
 // Remove 删除并返回指定下标的元素。下标从 0 开始，越界时返回空串。
@@ -155,21 +136,12 @@ func (a *StrArray) Remove(index int) string {
 	if index < 0 || index >= len(a.Array) {
 		return ""
 	}
-	// Determine Array boundaries when deleting to improve deletion efficiency。
-	if index == 0 {
-		value := a.Array[0]
-		a.Array = a.Array[1:]
-		return value
-	} else if index == len(a.Array)-1 {
-		value := a.Array[index]
-		a.Array = a.Array[:index]
-		return value
-	}
-	// If it is a non-boundary delete,
-	// it will involve the creation of an Array,
-	// then the deletion is less efficient.
 	value := a.Array[index]
-	a.Array = append(a.Array[:index], a.Array[index+1:]...)
+	if index == 0 {
+		a.Array = a.Array[1:]
+	} else {
+		a.Array = append(a.Array[:index], a.Array[index+1:]...)
+	}
 	return value
 }
 
@@ -177,13 +149,12 @@ func (a *StrArray) Remove(index int) string {
 func (a *StrArray) RemoveValue(value string) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	for i, x := range a.Array {
-		if x == value {
-			a.Array = append(a.Array[:i], a.Array[i+1:]...)
-			return true
-		}
+	i := a.search(value)
+	if i < 0 {
+		return false
 	}
-	return false
+	a.Array = append(a.Array[:i], a.Array[i+1:]...)
+	return true
 }
 
 // PushLeft 按参数顺序在数组头部加入元素并返回原数组对象。
@@ -196,10 +167,7 @@ func (a *StrArray) PushLeft(value ...string) *StrArray {
 
 // PushRight 将参数依次加入数组尾部并返回原数组对象。
 func (a *StrArray) PushRight(value ...string) *StrArray {
-	a.mu.Lock()
-	a.Array = append(a.Array, value...)
-	a.mu.Unlock()
-	return a
+	return a.Append(value...)
 }
 
 // PopLeft 移除并返回首个元素，空数组会 panic。
@@ -249,33 +217,35 @@ func (a *StrArray) PopRands(size int) []string {
 	return Array
 }
 
-// PopLefts 从头部移除并返回最多 size 项。数量应非负，结果可能共享底层存储。
+// PopLefts 从头部移除并返回最多 size 项。负数返回空切片，启用锁时返回副本。
 func (a *StrArray) PopLefts(size int) []string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	length := len(a.Array)
-	if size > length {
-		size = length
+	if size < 0 {
+		return []string{}
 	}
-	value := a.Array[0:size]
+	if size > len(a.Array) {
+		size = len(a.Array)
+	}
+	values := a.view(a.Array[:size])
 	a.Array = a.Array[size:]
-	return value
+	return values
 }
 
-// PopRights 从尾部移除并按原顺序返回最多 size 项。数量应非负。未启用锁时后续追加可能覆盖返回切片。
+// PopRights 从尾部移除并按原顺序返回最多 size 项。负数返回空切片。未启用锁时后续追加可能覆盖返回切片。
 func (a *StrArray) PopRights(size int) []string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	index := len(a.Array) - size
-	if index < 0 {
-		index = 0
+	if size < 0 {
+		return []string{}
 	}
-	value := a.Array[index:]
-	if a.mu.IsSafe() {
-		value = append([]string{}, value...)
+	if size > len(a.Array) {
+		size = len(a.Array)
 	}
-	a.Array = a.Array[:index]
-	return value
+	i := len(a.Array) - size
+	values := a.view(a.Array[i:])
+	a.Array = a.Array[:i]
+	return values
 }
 
 // Range 返回从 start 到 end 之前的元素。下标从 0 开始，省略终点时取到末尾。
@@ -284,24 +254,17 @@ func (a *StrArray) PopRights(size int) []string {
 func (a *StrArray) Range(start int, end ...int) []string {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
-	offsetEnd := len(a.Array)
-	if len(end) > 0 && end[0] < offsetEnd {
-		offsetEnd = end[0]
-	}
-	if offsetEnd < 0 || start > offsetEnd {
-		return nil
+	stop := len(a.Array)
+	if len(end) > 0 && end[0] < stop {
+		stop = end[0]
 	}
 	if start < 0 {
 		start = 0
 	}
-	Array := ([]string)(nil)
-	if a.mu.IsSafe() {
-		Array = make([]string, offsetEnd-start)
-		copy(Array, a.Array[start:offsetEnd])
-	} else {
-		Array = a.Array[start:offsetEnd]
+	if start > stop {
+		return nil
 	}
-	return Array
+	return a.view(a.Array[start:stop])
 }
 
 // SubSlice 从 offset 开始提取指定数量的元素，省略长度时取到末尾。
@@ -310,37 +273,26 @@ func (a *StrArray) Range(start int, end ...int) []string {
 func (a *StrArray) SubSlice(offset int, length ...int) []string {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
-	size := len(a.Array)
-	if len(length) > 0 {
-		size = length[0]
+	n := len(a.Array)
+	if offset < 0 {
+		offset += n
 	}
-	if offset > len(a.Array) {
+	if offset < 0 || offset > n {
 		return nil
 	}
-	if offset < 0 {
-		offset = len(a.Array) + offset
-		if offset < 0 {
-			return nil
+	end := n
+	if len(length) > 0 {
+		size := length[0]
+		if size < 0 {
+			if size < -offset {
+				return nil
+			}
+			end, offset = offset, offset+size
+		} else if size < n-offset {
+			end = offset + size
 		}
 	}
-	if size < 0 {
-		offset += size
-		size = -size
-		if offset < 0 {
-			return nil
-		}
-	}
-	if size > len(a.Array)-offset {
-		size = len(a.Array) - offset
-	}
-	end := offset + size
-	if a.mu.IsSafe() {
-		s := make([]string, size)
-		copy(s, a.Array[offset:])
-		return s
-	} else {
-		return a.Array[offset:end]
-	}
+	return a.view(a.Array[offset:end])
 }
 
 // Append 按顺序追加一个或多个元素并返回原数组对象。
@@ -354,23 +306,21 @@ func (a *StrArray) Append(value ...string) *StrArray {
 // Len 返回当前元素数量。
 func (a *StrArray) Len() int {
 	a.mu.RLock()
-	length := len(a.Array)
-	a.mu.RUnlock()
-	return length
+	defer a.mu.RUnlock()
+	return len(a.Array)
 }
 
 // Slice 返回全部元素。启用锁时返回副本，否则与数组共享底层存储。
 func (a *StrArray) Slice() []string {
-	Array := ([]string)(nil)
+	return a.Range(0)
+}
+
+// view 在持锁期间生成视图。启用锁时，不让返回值及其剩余容量暴露内部存储。
+func (a *StrArray) view(s []string) []string {
 	if a.mu.IsSafe() {
-		a.mu.RLock()
-		defer a.mu.RUnlock()
-		Array = make([]string, len(a.Array))
-		copy(Array, a.Array)
-	} else {
-		Array = a.Array
+		return append([]string{}, s...)
 	}
-	return Array
+	return s
 }
 
 // Interfaces 将每个字符串装入独立的接口切片，元素顺序保持不变。
@@ -387,10 +337,8 @@ func (a *StrArray) Interfaces() []interface{} {
 // Clone 复制当前元素并返回独立数组。副本保留原数组的内部锁设置。
 func (a *StrArray) Clone() (newArray *StrArray) {
 	a.mu.RLock()
-	Array := make([]string, len(a.Array))
-	copy(Array, a.Array)
-	a.mu.RUnlock()
-	return NewStrArrayFrom(Array, a.mu.IsSafe())
+	defer a.mu.RUnlock()
+	return NewStrArrayFromCopy(a.Array, a.mu.IsSafe())
 }
 
 // Clear 移除所有元素并返回原数组对象。
@@ -411,15 +359,18 @@ func (a *StrArray) Contains(value string) bool {
 // Search 返回首个完全匹配元素的下标，从 0 起算，找不到返回 -1。
 func (a *StrArray) Search(value string) int {
 	a.mu.RLock()
-	result := -1
-	for index, v := range a.Array {
-		if strings.Compare(v, value) == 0 {
-			result = index
-			break
+	defer a.mu.RUnlock()
+	return a.search(value)
+}
+
+// search 从前向后查找首个匹配。调用方已经取得读锁或写锁。
+func (a *StrArray) search(value string) int {
+	for i, x := range a.Array {
+		if x == value {
+			return i
 		}
 	}
-	a.mu.RUnlock()
-	return result
+	return -1
 }
 
 // Unique 按原顺序去重，保留每个字符串首次出现的位置。
@@ -462,61 +413,60 @@ func (a *StrArray) Fill(startIndex int, num int, value string) *StrArray {
 	if startIndex < 0 {
 		startIndex = 0
 	}
-	for i := startIndex; i < startIndex+num; i++ {
-		if i > len(a.Array)-1 {
-			a.Array = append(a.Array, value)
+	if startIndex > len(a.Array) {
+		startIndex = len(a.Array)
+	}
+	for i := 0; i < num; i++ {
+		if startIndex < len(a.Array) {
+			a.Array[startIndex] = value
 		} else {
-			a.Array[i] = value
+			a.Array = append(a.Array, value)
 		}
+		startIndex++
 	}
 	return a
 }
 
 // Chunk 按每组最多 size 项分组。size 小于 1 时返回 nil，未启用锁时与原数组共享底层存储。
 func (a *StrArray) Chunk(size int) [][]string {
-	if size < 1 {
-		return nil
-	}
 	a.mu.RLock()
 	defer a.mu.RUnlock()
-	length := len(a.Array)
-	chunks := int(math.Ceil(float64(length) / float64(size)))
-	var n [][]string
-	for i, end := 0, 0; chunks > 0; chunks-- {
-		end = (i + 1) * size
-		if end > length {
-			end = length
-		}
-		part := a.Array[i*size : end]
-		if a.mu.IsSafe() {
-			part = append([]string{}, part...)
-		}
-		n = append(n, part)
-		i++
+	if size < 1 || len(a.Array) == 0 {
+		return nil
 	}
-	return n
+	parts := make([][]string, 0, 1+(len(a.Array)-1)/size)
+	for rest := a.Array; len(rest) > 0; {
+		if len(rest) < size {
+			size = len(rest)
+		}
+		parts = append(parts, a.view(rest[:size]))
+		rest = rest[size:]
+	}
+	return parts
 }
 
-// Pad 将数组补足到 size 的绝对值。正数向右补，负数向左补，已有长度足够时不修改。
+// Pad 将数组补足到 size 的绝对值。正数向右补，负数向左补，已有长度足够或绝对值超出 int 范围时不修改。
 func (a *StrArray) Pad(size int, value string) *StrArray {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if size == 0 || (size > 0 && size < len(a.Array)) || (size < 0 && size > -len(a.Array)) {
+	if size == math.MinInt {
 		return a
 	}
-	n := size
-	if size < 0 {
-		n = -size
+	width := size
+	if width < 0 {
+		width = -width
 	}
-	n -= len(a.Array)
-	tmp := make([]string, n)
-	for i := 0; i < n; i++ {
-		tmp[i] = value
+	if width <= len(a.Array) {
+		return a
+	}
+	pad := make([]string, width-len(a.Array))
+	for i := range pad {
+		pad[i] = value
 	}
 	if size > 0 {
-		a.Array = append(a.Array, tmp...)
+		a.Array = append(a.Array, pad...)
 	} else {
-		a.Array = append(tmp, a.Array...)
+		a.Array = append(pad, a.Array...)
 	}
 	return a
 }
@@ -574,14 +524,7 @@ func (a *StrArray) Reverse() *StrArray {
 func (a *StrArray) Join(glue string) string {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
-	buffer := bytes.NewBuffer(nil)
-	for k, v := range a.Array {
-		buffer.WriteString(v)
-		if k != len(a.Array)-1 {
-			buffer.WriteString(glue)
-		}
-	}
-	return buffer.String()
+	return strings.Join(a.Array, glue)
 }
 
 // CountValues 统计每个字符串的出现次数，返回以字符串为键的映射。
@@ -645,45 +588,35 @@ func (a *StrArray) MarshalJSON() ([]byte, error) {
 	return json.Marshal(a.Array)
 }
 
-// UnmarshalJSON 从 JSON 读取字符串数组并更新接收者，格式错误时返回错误。可用于零值接收者。
+// UnmarshalJSON 从 JSON 读取字符串数组并更新接收者，解码失败时不修改原内容。可用于零值接收者。
 func (a *StrArray) UnmarshalJSON(b []byte) error {
-	if a.mu == nil {
-		a.mu = rwmutex.New()
-		a.Array = make([]string, 0)
-	}
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if err := json.Unmarshal(b, &a.Array); err != nil {
+	var values []string
+	if err := json.Unmarshal(b, &values); err != nil {
 		return err
 	}
+	a.SetArray(values)
 	return nil
 }
 
 // UnmarshalValue 将字符串和字节切片当作 JSON 解析，其他输入转换为字符串切片。解析失败时返回错误。
 func (a *StrArray) UnmarshalValue(value interface{}) error {
-	if a.mu == nil {
-		a.mu = rwmutex.New()
-	}
-	a.mu.Lock()
-	defer a.mu.Unlock()
 	switch value.(type) {
 	case string, []byte:
-		return json.Unmarshal(convert.E到字节集(value), &a.Array)
-	default:
-		v := reflect.ValueOf(value)
-		if !v.IsValid() {
-			a.Array = nil
-			return nil
-		}
-		if v.Kind() != reflect.Array && v.Kind() != reflect.Slice {
-			a.Array = []string{convert.E到文本(value)}
-			return nil
-		}
-		a.Array = make([]string, v.Len())
-		for i := range a.Array {
-			a.Array[i] = convert.E到文本(v.Index(i).Interface())
-		}
+		return a.UnmarshalJSON(convert.E到字节集(value))
 	}
+	v := reflect.ValueOf(value)
+	var values []string
+	switch v.Kind() {
+	case reflect.Array, reflect.Slice:
+		values = make([]string, v.Len())
+		for i := range values {
+			values[i] = convert.E到文本(v.Index(i).Interface())
+		}
+	case reflect.Invalid:
+	default:
+		values = []string{convert.E到文本(value)}
+	}
+	a.SetArray(values)
 	return nil
 }
 
