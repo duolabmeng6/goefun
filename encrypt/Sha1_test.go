@@ -4,12 +4,11 @@
 // If a copy of the MIT was not distributed with this file,
 // You can obtain one at https://github.com/gogf/gf.
 
-// go test *.go -bench=".*"
-
 package encrypt
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/gogf/gf/test/gtest"
@@ -21,6 +20,7 @@ type user struct {
 	age      int
 }
 
+// TestEncryptsha1 对照结构体和字符串的既有 SHA-1 摘要。
 func TestEncryptsha1(t *testing.T) {
 	gtest.Case(t, func() {
 		user := &user{
@@ -39,20 +39,17 @@ func TestEncryptsha1(t *testing.T) {
 	})
 }
 
+// TestEncryptFile 核对临时文件的 SHA-1 摘要和不存在路径的错误。
 func TestEncryptFile(t *testing.T) {
-	path := "test.text"
-	errPath := "err.text"
-	gtest.Case(t, func() {
-		result := "8b05d3ba24b8d2374b8f5149d9f3fbada14ea984"
-		file, err := os.Create(path)
-		defer os.Remove(path)
-		defer file.Close()
-		gtest.Assert(err, nil)
-		_, _ = file.Write([]byte("Hello Go Frame"))
-		encryptFile, _ := Sha1加密从文件(path)
-		gtest.AssertEQ(encryptFile, result)
-		// when the file is not exist,encrypt will return empty string
-		errEncrypt, _ := Sha1加密从文件(errPath)
-		gtest.AssertEQ(errEncrypt, "")
-	})
+	file := filepath.Join(t.TempDir(), "sample.txt")
+	if err := os.WriteFile(file, []byte("Hello Go Frame"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	sum, err := Sha1加密从文件(file)
+	if err != nil || sum != "8b05d3ba24b8d2374b8f5149d9f3fbada14ea984" {
+		t.Errorf("摘要 %s，错误 %v", sum, err)
+	}
+	if _, err := Sha1加密从文件(file + ".absent"); err == nil {
+		t.Errorf("文件缺失时应报错")
+	}
 }

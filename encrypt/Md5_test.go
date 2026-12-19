@@ -4,12 +4,11 @@
 // If a copy of the MIT was not distributed with this file,
 // You can obtain one at https://github.com/gogf/gf.
 
-// go test *.go -bench=".*"
-
 package encrypt
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/gogf/gf/crypto/gmd5"
@@ -28,6 +27,7 @@ type user2 struct {
 	age      int
 }
 
+// TestEncryptmd5 对照多种输入类型的既有 MD5 摘要。
 func TestEncryptmd5(t *testing.T) {
 	gtest.Case(t, func() {
 		encryptString, _ := Md5加密(s)
@@ -50,6 +50,7 @@ func TestEncryptmd5(t *testing.T) {
 	})
 }
 
+// TestEncryptString 校验底层字符串摘要与已知值一致。
 func TestEncryptString(t *testing.T) {
 	gtest.Case(t, func() {
 		encryptString, _ := gmd5.EncryptString(s)
@@ -57,21 +58,17 @@ func TestEncryptString(t *testing.T) {
 	})
 }
 
+// TestEncryptFilemd5 核对临时文件的 MD5 摘要和不存在路径的错误。
 func TestEncryptFilemd5(t *testing.T) {
-	path := "test.text"
-	errorPath := "err.txt"
-	result := "e6e6e1cd41895beebff16d5452dfce12"
-	gtest.Case(t, func() {
-		file, err := os.Create(path)
-		defer os.Remove(path)
-		defer file.Close()
-		gtest.Assert(err, nil)
-		_, _ = file.Write([]byte("Hello Go Frame"))
-		encryptFile, _ := Md5加密从文件(path)
-		gtest.AssertEQ(encryptFile, result)
-		// when the file is not exist,encrypt will return empty string
-		errEncrypt, _ := Md5加密从文件(errorPath)
-		gtest.AssertEQ(errEncrypt, "")
-	})
-
+	file := filepath.Join(t.TempDir(), "sample.txt")
+	if err := os.WriteFile(file, []byte("Hello Go Frame"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	sum, err := Md5加密从文件(file)
+	if err != nil || sum != "e6e6e1cd41895beebff16d5452dfce12" {
+		t.Errorf("摘要 %s，错误 %v", sum, err)
+	}
+	if _, err := Md5加密从文件(file + ".absent"); err == nil {
+		t.Errorf("文件缺失时应报错")
+	}
 }

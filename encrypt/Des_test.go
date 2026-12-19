@@ -20,6 +20,7 @@ var (
 	errPadding = 5
 )
 
+// TestDesECB 保留旧数据格式的往返和参数错误回归测试。
 func TestDesECB(t *testing.T) {
 	gtest.Case(t, func() {
 		key := []byte("11111111")
@@ -75,6 +76,7 @@ func TestDesECB(t *testing.T) {
 	})
 }
 
+// Test3DesECB 核对上游库三重 DES 的 ECB 兼容样本。
 func Test3DesECB(t *testing.T) {
 	gtest.Case(t, func() {
 		key := []byte("1111111111111234")
@@ -124,6 +126,7 @@ func Test3DesECB(t *testing.T) {
 	})
 }
 
+// TestDesCBC 核对上游库的 DES-CBC 兼容样本和参数错误。
 func TestDesCBC(t *testing.T) {
 	gtest.Case(t, func() {
 		key := []byte("11111111")
@@ -186,6 +189,7 @@ func TestDesCBC(t *testing.T) {
 	})
 }
 
+// Test3DesCBC 核对上游库三重 DES 的 CBC 兼容样本。
 func Test3DesCBC(t *testing.T) {
 	gtest.Case(t, func() {
 		key := []byte("1111111112345678")

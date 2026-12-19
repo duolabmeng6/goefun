@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// TestCrc32加密 对照字符串和字节切片的 IEEE 校验值。
 func TestCrc32加密(t *testing.T) {
 	gtest.Case(t, func() {
 		s := "pibigstar"

@@ -4,8 +4,6 @@
 // If a copy of the MIT was not distributed with this file,
 // You can obtain one at https://github.com/gogf/gf.
 
-// go test *.go -bench=".*"
-
 package encrypt
 
 import (
@@ -34,11 +32,12 @@ var (
 	key_err    = []byte("1234")
 	key_32_err = []byte("1234567891234567891234567891234 ")
 
-	// cfb模式blockSize补位长度, add by zseeker
+	// CFB 兼容样本的补零长度。
 	padding_size      = 16 - len(content)
 	content_16_cfb, _ = gbase64.DecodeString("oSmget3aBDT1nJnBp8u6kA==")
 )
 
+// TestEncrypt 对照三种合法密钥长度的 CBC 兼容样本。
 func TestEncrypt(t *testing.T) {
 	gtest.Case(t, func() {
 		data, err := Aes加密(content, key_16)
@@ -59,6 +58,7 @@ func TestEncrypt(t *testing.T) {
 	})
 }
 
+// TestDecrypt 核对既有 CBC 样本还原的字节内容。
 func TestDecrypt(t *testing.T) {
 	gtest.Case(t, func() {
 		decrypt, err := Aes解密([]byte(content_16), key_16)
@@ -86,6 +86,7 @@ func TestDecrypt(t *testing.T) {
 	})
 }
 
+// TestEncryptErr 验证加密拒绝非法密钥长度。
 func TestEncryptErr(t *testing.T) {
 	gtest.Case(t, func() {
 		// encrypt key error
@@ -94,6 +95,7 @@ func TestEncryptErr(t *testing.T) {
 	})
 }
 
+// TestDecryptErr 验证解密处理无效密钥和错误密文长度。
 func TestDecryptErr(t *testing.T) {
 	gtest.Case(t, func() {
 		// decrypt key error
@@ -111,6 +113,7 @@ func TestDecryptErr(t *testing.T) {
 	})
 }
 
+// TestPKCS5UnPaddingErr 保留底层库的填充参数错误回归测试。
 func TestPKCS5UnPaddingErr(t *testing.T) {
 	gtest.Case(t, func() {
 		// PKCS5UnPadding blockSize zero
@@ -131,6 +134,7 @@ func TestPKCS5UnPaddingErr(t *testing.T) {
 	})
 }
 
+// TestEncryptCFB 核对旧格式的补零长度和密文。
 func TestEncryptCFB(t *testing.T) {
 	gtest.Case(t, func() {
 		var padding int = 0
@@ -141,6 +145,7 @@ func TestEncryptCFB(t *testing.T) {
 	})
 }
 
+// TestDecryptCFB 核对旧格式去掉补零后的内容。
 func TestDecryptCFB(t *testing.T) {
 	gtest.Case(t, func() {
 		decrypt, err := AesCFB解密([]byte(content_16_cfb), key_16, padding_size, iv)
