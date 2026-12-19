@@ -11,10 +11,15 @@ import measure
 class BenchmarkData(unittest.TestCase):
     def test_history(self):
         folder = Path(__file__).resolve().parents[1] / "docs/技术资料/基准实测"
+        avx2 = {folder / "AVX2优化前.txt", folder / "AVX2基线.txt"}
         with redirect_stdout(io.StringIO()):
-            for path in folder.glob("*优化前.txt"):
+            for path in sorted(set(folder.glob("*优化前.txt")) | avx2):
                 with self.subTest(name=path.name):
-                    measure.compare(path, path.with_name(path.name.replace("前.txt", "后.txt")))
+                    if path in avx2:
+                        measure.compare(path, folder / "AVX2优化后.txt", count=9)
+                    else:
+                        after = path.with_name(path.name.replace("前.txt", "后.txt"))
+                        measure.compare(path, after, count=7)
 
     def test_invalid(self):
         header = "goos: linux\ngoarch: amd64\npkg: core\ncpu: model\n"
