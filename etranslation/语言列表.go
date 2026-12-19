@@ -6,10 +6,12 @@ import (
 	"sync"
 )
 
+// G语言列表 保存内置的区域与语言信息。实例由 [New语言列表] 共享。
 type G语言列表 struct {
 	E语言数组 []E语言列表结构
 }
 
+// E语言列表结构 保存语言名称、区域代码、显示符号和语音名称。
 type E语言列表结构 struct {
 	ChineseName      string `json:"chineseName"`
 	EnglishName      string `json:"englishName"`
@@ -428,6 +430,7 @@ var (
 	once     sync.Once
 )
 
+// New语言列表 首次调用时从内置 JSON 初始化语言列表，之后返回同一实例。请把共享数据视为只读。
 func New语言列表() *G语言列表 {
 	once.Do(func() {
 		instance = &G语言列表{}
@@ -436,15 +439,18 @@ func New语言列表() *G语言列表 {
 	return instance
 }
 
+// E获取全部语言 返回内置语言记录的原始切片。修改切片元素会影响其他调用者。
 func (c *G语言列表) E获取全部语言() []E语言列表结构 {
 	return c.E语言数组
 }
 
+// E语言列表数据 是用于选择语言的显示名称和区域标识对。
 type E语言列表数据 struct {
 	Name  string `json:"name"`
 	Value string `json:"value"`
 }
 
+// E取全部名称对照数组 按内置顺序生成新的选项列表，Name 由旗帜符号和中文名组成，Value 为区域标识。
 func (c *G语言列表) E取全部名称对照数组() []E语言列表数据 {
 	// 生成数组 [{name: '自动检测', value: 'auto'}]
 
@@ -460,17 +466,7 @@ func (c *G语言列表) E取全部名称对照数组() []E语言列表数据 {
 	return arr
 }
 
-// E从区域标识取接口标识 从 zh_CN 匹配 EnglishName 到 转换结构体 的值
-// 区域标识符 例如 zh_CN
-// 转换结构体 例如
-//
-//	E语言转换接口: map[string]string{
-//		"Auto":                "auto",
-//		"Simplified Chinese":  "zh",
-//		"Classical Chinese":   "wyw",
-//		"Traditional Chinese": "cht",
-//		"English":             "en",
-//		"Japanese":            "jp",
+// E从区域标识取接口标识 取第一个匹配区域标识的语言，按英文名称忽略大小写查找服务编码。映射为空或查找失败时返回原标识。
 func (c *G语言列表) E从区域标识取接口标识(区域标识符 string, 转换结构体 map[string]string) string {
 	语言名称 := ""
 	for _, 语言 := range c.E获取全部语言() {

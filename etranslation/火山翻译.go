@@ -9,13 +9,14 @@ import (
 	"time"
 )
 
-// 火山翻译结构体
+// 火山翻译 保存火山翻译所需的设置及语言映射。
 type 火山翻译 struct {
 	AppID    string
 	Key      string
 	E语言转转换键值 map[string]string
 }
 
+// New火山翻译 保存火山引擎访问配置与语言映射，构造时不连接服务。
 func New火山翻译(appID, key string) *火山翻译 {
 	return &火山翻译{
 		AppID: appID,
@@ -74,9 +75,13 @@ func New火山翻译(appID, key string) *火山翻译 {
 		},
 	}
 }
+
+// E取初始化参数 返回构造实例所需的参数名称，不含实际凭据。
 func (b *火山翻译) E取初始化参数() []string {
 	return []string{"AccessKey", "SecretKey"}
 }
+
+// E翻译 调用火山机器翻译服务并取第一项译文。凭据不完整或 SDK 请求失败时返回错误。
 func (b *火山翻译) E翻译(text, from, to string) (string, error) {
 	if b.AppID == "" || b.Key == "" {
 		return "", errors.New("AppID 或者 Key 为空")

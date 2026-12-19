@@ -2,18 +2,18 @@ package etranslation
 
 import (
 	"encoding/json"
-	"github.com/duolabmeng6/goefun/v2/ehttp"
 	"github.com/duolabmeng6/goefun/v2/model/ejson"
 	"math/rand"
 	"strings"
 	"time"
 )
 
-// DeepL免费翻译结构体
+// DeepL免费翻译 保存DeepL免费翻译所需的设置及语言映射。
 type DeepL免费翻译 struct {
 	E语言转转换键值 map[string]string
 }
 
+// NewDeepL免费翻译 创建无需提供初始化参数的 DeepL 网页翻译实例。
 func NewDeepL免费翻译() *DeepL免费翻译 {
 	return &DeepL免费翻译{
 		E语言转转换键值: map[string]string{
@@ -236,17 +236,22 @@ func NewDeepL免费翻译() *DeepL免费翻译 {
 		},
 	}
 }
+
+// E取初始化参数 返回空切片，表示此模块不需要初始化参数。
 func (b *DeepL免费翻译) E取初始化参数() []string {
 	return make([]string, 0)
 }
 
+// E翻译 根据区域标识构造网页翻译请求并读取首段译文。编码或请求失败时返回错误。
+//
+// 接口依赖网页服务及现有 HTTP 封装的正文格式，返回空串时需额外核实。
 func (b *DeepL免费翻译) E翻译(text, from, to string) (string, error) {
 
 	语言列表 := New语言列表()
 	from = 语言列表.E从区域标识取接口标识(from, b.E语言转转换键值)
 	to = 语言列表.E从区域标识取接口标识(to, b.E语言转转换键值)
 
-	eh := ehttp.NewHttp()
+	eh := newTranslationClient()
 
 	headers := map[string]string{
 		"accept":          "*/*",

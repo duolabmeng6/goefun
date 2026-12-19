@@ -1,17 +1,17 @@
 package etranslation
 
 import (
-	"github.com/duolabmeng6/goefun/v2/ehttp"
 	"github.com/duolabmeng6/goefun/v2/model/ejson"
 	"strings"
 )
 
-// DeepL翻译结构体
+// DeepL翻译 保存DeepL翻译所需的设置及语言映射。
 type DeepL翻译 struct {
 	E语言转转换键值 map[string]string
 	AuthKey  string
 }
 
+// NewDeepL翻译 保存 AuthKey 和语言映射，创建时不发请求。
 func NewDeepL翻译(AuthKey string) *DeepL翻译 {
 	return &DeepL翻译{
 		AuthKey: AuthKey,
@@ -235,17 +235,22 @@ func NewDeepL翻译(AuthKey string) *DeepL翻译 {
 		},
 	}
 }
+
+// E取初始化参数 返回构造实例所需的参数名称，不含实际凭据。
 func (b *DeepL翻译) E取初始化参数() []string {
 	return []string{"AuthKey"}
 }
 
+// E翻译 将区域标识映射为大写语言代码并提交文本，返回首个译文。请求失败时返回错误。
+//
+// 请求正文直接拼接字段，含表单特殊字符的文本需要特别核对。
 func (b *DeepL翻译) E翻译(text, from, to string) (string, error) {
 
 	语言列表 := New语言列表()
 	from = 语言列表.E从区域标识取接口标识(from, b.E语言转转换键值)
 	to = 语言列表.E从区域标识取接口标识(to, b.E语言转转换键值)
 
-	eh := ehttp.NewHttp()
+	eh := newTranslationClient()
 	headers := map[string]string{
 		"content-type":  "application/x-www-form-urlencoded",
 		"Authorization": "DeepL-Auth-Key " + b.AuthKey,

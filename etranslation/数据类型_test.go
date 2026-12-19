@@ -1,138 +1,161 @@
-package etranslation
+package etranslation_test
 
 import (
-	"fmt"
-	"github.com/duolabmeng6/goefun/v2/ecore"
-	"html"
+	"reflect"
+	"sort"
 	"testing"
+
+	"github.com/duolabmeng6/goefun/v2/etranslation"
 )
 
-func Test内容检测(t *testing.T) {
-	内容 := "こんにちは、私はかわいいです"
-	println(E内容语言类型检测(内容))
-	内容 = "大家好大家好大家好大家好"
-	println(E内容语言类型检测(内容))
-	内容 = "大家好 我是小可愛 今天我10歲了"
-	println(E内容语言类型检测(内容))
+// TestE内容语言类型检测 按字符集顺序处理混合语言、韩文和空文本。
+func TestE内容语言类型检测(t *testing.T) {
+	if got := etranslation.E内容语言类型检测("東京です"); got != "ja_JP" {
+		t.Errorf("得到 %v，期望 %v", got, "ja_JP")
+	}
+	if got := etranslation.E内容语言类型检测("汉字한"); got != "zh_CN" {
+		t.Errorf("得到 %v，期望 %v", got, "zh_CN")
+	}
+	if got := etranslation.E内容语言类型检测("안녕"); got != "ko_KR" {
+		t.Errorf("得到 %v，期望 %v", got, "ko_KR")
+	}
+	if got := etranslation.E内容语言类型检测(""); got != "en_US" {
+		t.Errorf("得到 %v，期望 %v", got, "en_US")
+	}
 }
 
-func Test内容2(t *testing.T) {
-	str := "Hello, everyone. I&#39;m a little cute. I&#39;m 10 years old today."
-	fmt.Println(html.UnescapeString(str))
+// TestE简写转中文 检查四种支持的区域代号及未识别值。
+func TestE简写转中文(t *testing.T) {
+	if got := etranslation.E简写转中文("zh_CN"); got != "中文" {
+		t.Errorf("得到 %v，期望 %v", got, "中文")
+	}
+	if got := etranslation.E简写转中文("ja_JP"); got != "日文" {
+		t.Errorf("得到 %v，期望 %v", got, "日文")
+	}
+	if got := etranslation.E简写转中文("en_US"); got != "英文" {
+		t.Errorf("得到 %v，期望 %v", got, "英文")
+	}
+	if got := etranslation.E简写转中文("ko_KR"); got != "韩文" {
+		t.Errorf("得到 %v，期望 %v", got, "韩文")
+	}
+	if got := etranslation.E简写转中文("other"); got != "英文" {
+		t.Errorf("得到 %v，期望 %v", got, "英文")
+	}
 }
 
+// TestNew语言列表 重复查询共享已初始化的语言列表。
+func TestNew语言列表(t *testing.T) {
+	list := etranslation.New语言列表()
+	if list != etranslation.New语言列表() || len(list.E获取全部语言()) == 0 {
+		t.Fatal("未取得共享语言列表")
+	}
+}
+
+// TestG语言列表_E获取全部语言 核对英文与日文记录，防止列表为空。
+func TestG语言列表_E获取全部语言(t *testing.T) {
+	list := etranslation.New语言列表()
+	found := map[string]string{}
+	for _, item := range list.E获取全部语言() {
+		found[item.EnglishName] = item.LocaleIdentifier
+	}
+	if found["English"] != "en_US" || found["Japanese"] != "ja_JP" {
+		t.Errorf("区域标识不匹配 %v", found)
+	}
+}
+
+// TestG语言列表_E取全部名称对照数组 逐项对照显示名称和区域代码，并检查结果互相独立。
+func TestG语言列表_E取全部名称对照数组(t *testing.T) {
+	list := etranslation.New语言列表()
+	all := list.E获取全部语言()
+	options := list.E取全部名称对照数组()
+	if len(options) != len(all) || len(all) == 0 {
+		t.Fatalf("列表长度 %d，选项 %d", len(all), len(options))
+	}
+	for i, item := range all {
+		if options[i].Name != item.FlagEmoji+item.ChineseName || options[i].Value != item.LocaleIdentifier {
+			t.Fatalf("选项 %d 不匹配", i)
+		}
+	}
+	options[0].Value = "changed"
+	if list.E取全部名称对照数组()[0].Value == "changed" {
+		t.Fatal("返回的选项应相互独立")
+	}
+}
+
+// TestG语言列表_E从区域标识取接口标识 忽略英文名称大小写，重复区域优先匹配首条，找不到则保留原值。
+func TestG语言列表_E从区域标识取接口标识(t *testing.T) {
+	list := etranslation.New语言列表()
+	mapping := map[string]string{"simplified chinese": "zh", "Classical Chinese": "wyw", "ENGLISH": "en"}
+	for input, want := range map[string]string{"zh_CN": "zh", "en_US": "en", "ko_KR": "ko_KR", "unknown": "unknown"} {
+		if got := list.E从区域标识取接口标识(input, mapping); got != want {
+			t.Errorf("%s 返回 %q，期望 %q", input, got, want)
+		}
+	}
+	if got := list.E从区域标识取接口标识("en_US", nil); got != "en_US" {
+		t.Errorf("得到 %v，期望 %v", got, "en_US")
+	}
+}
+
+// TestNew翻译 注册表之间相互独立。
 func TestNew翻译(t *testing.T) {
-	ecore.E加载环境变量_从文件("./.env")
-
-	翻译接口 := New翻译()
-	翻译接口.E注册服务("百度翻译", New百度翻译(ecore.Env("appid", ""), ecore.Env("secret", "")))
-	翻译接口.E注册服务("系统翻译", New系统翻译())
-	翻译接口.E注册服务("彩云小译", New彩云小译(ecore.Env("cyxy_token", "")))
-	翻译接口.E注册服务("有道翻译", New有道翻译(ecore.Env("yd_app_id", ""), ecore.Env("yd_SecretAccessKey", "")))
-	翻译接口.E注册服务("火山翻译", New火山翻译(ecore.Env("hs_AccessKeyID", ""), ecore.Env("hs_SecretAccessKey", "")))
-	翻译接口.E注册服务("腾讯翻译", New腾讯翻译(ecore.Env("tx_secretId", ""), ecore.Env("tx_secretKey", "")))
-	翻译接口.E注册服务("阿里云翻译", New阿里云翻译(ecore.Env("access_key_id", ""), ecore.Env("access_key_secret", "")))
-	翻译接口.E注册服务("必应免费翻译", New必应免费翻译())
-	翻译接口.E注册服务("搜狗免费翻译", New搜狗免费翻译())
-	翻译接口.E注册服务("爱词霸免费翻译", New爱词霸免费翻译())
-	翻译接口.E注册服务("DeepL免费翻译", NewDeepL免费翻译())
-	翻译接口.E注册服务("阿里云免费翻译", New阿里云免费翻译())
-	翻译接口.E注册服务("DeepL翻译", NewDeepL翻译(ecore.Env("deepl_auth_key", "")))
-	翻译接口.E注册服务("OpenAI翻译", NewOpenAI翻译("", ecore.Env("deepl_auth_key", "")))
-	//
-	//翻译模块列表 := 翻译接口.E列出翻译模块和初始化参数()
-	//for _, 模块 := range 翻译模块列表 {
-	//	println("模块:", 模块.Name, "模块参数:", 模块.Params)
-	//}
-	翻译结果, err := 翻译接口.E取翻译模块("DeepL翻译").E翻译("hello", "zh_CN", "en_US")
-	fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-	翻译结果, err = 翻译接口.E取翻译模块("DeepL翻译").E翻译("hello", "en_US", "zh_CN")
-	fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-
-	//
-	//翻译结果, err := 翻译接口.E取翻译模块("阿里云免费翻译").E翻译("大家好 我是小可愛 今天我10歲了", "zh_CN", "en_US")
-	//fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-	//翻译结果, err = 翻译接口.E取翻译模块("阿里云免费翻译").E翻译("大家好 我是小可愛 今天我10歲了", "en_US", "zh_CN")
-	//fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-
-	//翻译结果, err := 翻译接口.E取翻译模块("DeepL免费翻译").E翻译("hello", "zh_CN", "en_US")
-	//fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-	//翻译结果, err = 翻译接口.E取翻译模块("DeepL免费翻译").E翻译("hello", "en_US", "zh_CN")
-	//fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-
-	//翻译结果, err := 翻译接口.E取翻译模块("爱词霸免费翻译").E翻译("hello", "zh_CN", "en_US")
-	//fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-	//翻译结果, err = 翻译接口.E取翻译模块("爱词霸免费翻译").E翻译("hello", "en_US", "zh_CN")
-	//fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-
-	//翻译结果, err = 翻译接口.E取翻译模块("搜狗免费翻译").E翻译("苹果", "zh_CN", "en_US")
-	//fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-	//翻译结果, err = 翻译接口.E取翻译模块("搜狗免费翻译").E翻译("苹果", "en_US", "zh_CN")
-	//fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-
-	//翻译结果, err := 翻译接口.E取翻译模块("必应免费翻译").E翻译("hello", "zh_CN", "en_US")
-	//fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-	//翻译结果, err = 翻译接口.E取翻译模块("必应免费翻译").E翻译("hello", "en_US", "zh_CN")
-	//fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-
-	//翻译结果, err := 翻译接口.E取翻译模块("阿里云翻译").E翻译("hello", "zh_CN", "en_US")
-	//fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-	//翻译结果, err = 翻译接口.E取翻译模块("阿里云翻译").E翻译("hello", "en_US", "zh_CN")
-	//fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-
-	//翻译结果, err := 翻译接口.E取翻译模块("腾讯翻译").E翻译("hello", "zh_CN", "en_US")
-	//fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-	//翻译结果, err = 翻译接口.E取翻译模块("腾讯翻译").E翻译("hello", "en_US", "zh_CN")
-	//fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-
-	//翻译结果, err := 翻译接口.E取翻译模块("火山翻译").E翻译("hello", "zh_CN", "en_US")
-	//fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-	//翻译结果, err = 翻译接口.E取翻译模块("火山翻译").E翻译("hello", "en_US", "zh_CN")
-	//fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-
-	//翻译结果, err := 翻译接口.E取翻译模块("有道翻译").E翻译("hello", "zh_CN", "en_US")
-	//fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-	//翻译结果, err = 翻译接口.E取翻译模块("有道翻译").E翻译("hello", "en_US", "zh_CN")
-	//fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-
-	//翻译结果, err := 翻译接口.E取翻译模块("彩云小译").E翻译("hello", "zh_CN", "en_US")
-	//fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-	//翻译结果, err = 翻译接口.E取翻译模块("彩云小译").E翻译("hello", "en_US", "zh_CN")
-	//fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-
-	//翻译结果, err := 翻译接口.E取翻译模块("系统翻译").E翻译("hello", "zh_CN", "en_US")
-	//fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-	//翻译结果, err = 翻译接口.E取翻译模块("系统翻译").E翻译("hello", "en_US", "zh_CN")
-	//fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-	//
-	//翻译结果, err = 翻译接口.E取翻译模块("百度翻译").E翻译("hello", "zh_CN", "en_US")
-	//fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-	//翻译结果, err = 翻译接口.E取翻译模块("百度翻译").E翻译("hello", "en_US", "zh_CN")
-	//fmt.Println("翻译结果:", 翻译结果, "翻译出错:", err)
-
-	//语言列表 := New语言列表()
-
-	//ecore.E调试输出(语言列表.E取全部名称())
-
-	//翻译模块列表 := 翻译接口.E列出翻译模块()
-	//for _, 模块名称 := range 翻译模块列表 {
-	//	翻译结果, err := 翻译接口.E取翻译模块(模块名称).E翻译("hello", "auto", "auto")
-	//	if err != nil {
-	//		fmt.Printf("模块 %s 翻译出错: %v\n", 模块名称, err)
-	//	} else {
-	//		fmt.Printf("模块 %s 翻译结果: %s\n", 模块名称, 翻译结果)
-	//	}
-	//}
+	reg := etranslation.New翻译()
+	reg.E注册服务("demo", etranslation.NewDeepL翻译(""))
+	if etranslation.New翻译().E模块是否存在("demo") {
+		t.Fatal("不同注册表共享服务")
+	}
 }
 
-func TestOpenai(t *testing.T) {
-	ecore.E加载环境变量_从文件("./.env")
+// TestE翻译_E注册服务 同名注册覆盖已有模块。
+func TestE翻译_E注册服务(t *testing.T) {
+	reg := etranslation.New翻译()
+	reg.E注册服务("demo", etranslation.NewDeepL翻译(""))
+	replacement := etranslation.New系统翻译()
+	reg.E注册服务("demo", replacement)
+	if reg.E取翻译模块("demo") != replacement || len(reg.E列出翻译模块()) != 1 {
+		t.Fatal("同名注册没有替换")
+	}
+}
 
-	//str := "Hello, world!"
-	str := "こんにちは、世界!"
+// TestE翻译_E取翻译模块 核对已注册服务的对象身份，未注册名称返回 nil。
+func TestE翻译_E取翻译模块(t *testing.T) {
+	reg := etranslation.New翻译()
+	svc := etranslation.New系统翻译()
+	reg.E注册服务("local", svc)
+	if reg.E取翻译模块("local") != svc || reg.E取翻译模块("other") != nil {
+		t.Error("按名称查找错误")
+	}
+}
 
-	a := NewOpenAI翻译("", ecore.Env("openid_key", ""))
+// TestE翻译_E模块是否存在 只识别完全一致的注册名。
+func TestE翻译_E模块是否存在(t *testing.T) {
+	reg := etranslation.New翻译()
+	reg.E注册服务("demo", etranslation.NewDeepL翻译(""))
+	if got := reg.E模块是否存在("demo"); got != true {
+		t.Errorf("得到 %v，期望 %v", got, true)
+	}
+	if got := reg.E模块是否存在("Demo"); got != false {
+		t.Errorf("得到 %v，期望 %v", got, false)
+	}
+}
 
-	txt, _ := a.E翻译(str, "en_US", "zh_CN")
-	println("翻译结果:", txt)
+// TestE翻译_E列出翻译模块 无关注册顺序地核对全部名称。
+func TestE翻译_E列出翻译模块(t *testing.T) {
+	reg := etranslation.New翻译()
+	reg.E注册服务("demo", etranslation.NewDeepL翻译(""))
+	reg.E注册服务("local", etranslation.New系统翻译())
+	items := reg.E列出翻译模块()
+	sort.Strings(items)
+	if got, want := items, []string{"demo", "local"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("得到 %#v，期望 %#v", got, want)
+	}
+}
+
+// TestE翻译_E列出翻译模块和初始化参数 核对注册名和服务要求的参数名。
+func TestE翻译_E列出翻译模块和初始化参数(t *testing.T) {
+	reg := etranslation.New翻译()
+	reg.E注册服务("demo", etranslation.NewDeepL翻译(""))
+	items := reg.E列出翻译模块和初始化参数()
+	if len(items) != 1 || items[0].Name != "demo" || !reflect.DeepEqual(items[0].Params, []string{"AuthKey"}) {
+		t.Errorf("配置清单 %v", items)
+	}
 }

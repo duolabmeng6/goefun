@@ -5,19 +5,19 @@ import (
 	"encoding/hex"
 	"errors"
 	"github.com/duolabmeng6/goefun/v2/ecore"
-	"github.com/duolabmeng6/goefun/v2/ehttp"
 	"github.com/duolabmeng6/goefun/v2/model/ejson"
 	"net/url"
 	"strconv"
 )
 
-// 百度翻译结构体
+// 百度翻译 保存百度翻译所需的设置及语言映射。
 type 百度翻译 struct {
 	AppID    string
 	Key      string
 	E语言转转换键值 map[string]string
 }
 
+// New百度翻译 保存应用标识、密钥和百度语言标识映射，创建时不发请求。
 func New百度翻译(appID, key string) *百度翻译 {
 	return &百度翻译{
 		AppID: appID,
@@ -76,9 +76,13 @@ func New百度翻译(appID, key string) *百度翻译 {
 		},
 	}
 }
+
+// E取初始化参数 返回构造实例所需的参数名称，不含实际凭据。
 func (b *百度翻译) E取初始化参数() []string {
 	return []string{"appid", "secret"}
 }
+
+// E翻译 将区域标识转成百度接口编码，发起翻译并返回首个结果。缺少凭据或访问失败时返回错误。
 func (b *百度翻译) E翻译(text, from, to string) (string, error) {
 	if b.AppID == "" || b.Key == "" {
 		return "", errors.New("AppID 或者 Key 为空")
@@ -111,7 +115,7 @@ func (b *百度翻译) E翻译(text, from, to string) (string, error) {
 	params.Set("sign", sign)
 	url.RawQuery = params.Encode()
 
-	eh := ehttp.NewHttp()
+	eh := newTranslationClient()
 	返回文本, err2 := eh.Get(url.String())
 	if err2 != nil {
 		return "", errors.New("访问失败")

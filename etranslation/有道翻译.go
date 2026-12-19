@@ -5,20 +5,20 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"github.com/duolabmeng6/goefun/v2/ehttp"
 	"github.com/duolabmeng6/goefun/v2/model/ejson"
 	"github.com/google/uuid"
 	"net/url"
 	"time"
 )
 
-// 有道翻译结构体
+// 有道翻译 保存有道翻译所需的设置及语言映射。
 type 有道翻译 struct {
 	AppID    string
 	Key      string
 	E语言转转换键值 map[string]string
 }
 
+// New有道翻译 保存有道应用标识和密钥，并初始化服务语言映射。
 func New有道翻译(appID, key string) *有道翻译 {
 	return &有道翻译{
 		AppID: appID,
@@ -43,15 +43,20 @@ func New有道翻译(appID, key string) *有道翻译 {
 		},
 	}
 }
+
+// E取初始化参数 返回构造实例所需的参数名称，不含实际凭据。
 func (b *有道翻译) E取初始化参数() []string {
 	return []string{"appKey", "appSecret"}
 }
+
+// Encrypt 将服务要求的签名原文转为小写十六进制 SHA-256 摘要。
 func (y *有道翻译) Encrypt(signStr string) string {
 	hashAlgorithm := sha256.New()
 	hashAlgorithm.Write([]byte(signStr))
 	return hex.EncodeToString(hashAlgorithm.Sum(nil))
 }
 
+// Truncate 按字节处理签名文本。长度不超过 20 时保留原文，否则连接开头 10 字节、十进制字节长度和末尾 10 字节。截断多字节字符时结果可能不是有效 UTF-8。
 func (y *有道翻译) Truncate(q string) string {
 	size := len(q)
 	if size <= 20 {
@@ -60,6 +65,7 @@ func (y *有道翻译) Truncate(q string) string {
 	return q[:10] + fmt.Sprintf("%d", size) + q[size-10:size]
 }
 
+// E翻译 提交带服务签名的表单，读取 translation 字段。缺少配置或访问失败返回错误。当前实现会输出响应内容。
 func (b *有道翻译) E翻译(text, from, to string) (string, error) {
 	if b.AppID == "" || b.Key == "" {
 		return "", errors.New("AppID 或者 Key 为空")
@@ -83,7 +89,7 @@ func (b *有道翻译) E翻译(text, from, to string) (string, error) {
 	data.Set("salt", salt)
 	data.Set("sign", sign)
 
-	eh := ehttp.NewHttp()
+	eh := newTranslationClient()
 	返回文本, err2 := eh.Post("https://openapi.youdao.com/api", data.Encode())
 	if err2 != nil {
 		return "", errors.New("访问失败")

@@ -10,13 +10,14 @@ import (
 	tmt "github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/tmt/v20180321"
 )
 
-// 腾讯翻译结构体
+// 腾讯翻译 保存腾讯翻译所需的设置及语言映射。
 type 腾讯翻译 struct {
 	AppID    string
 	Key      string
 	E语言转转换键值 map[string]string
 }
 
+// New腾讯翻译 保存腾讯云访问凭据和语言映射，创建时不发请求。
 func New腾讯翻译(appID, key string) *腾讯翻译 {
 	return &腾讯翻译{
 		AppID: appID,
@@ -241,10 +242,13 @@ func New腾讯翻译(appID, key string) *腾讯翻译 {
 		},
 	}
 }
+
+// E取初始化参数 返回构造实例所需的参数名称，不含实际凭据。
 func (b *腾讯翻译) E取初始化参数() []string {
 	return []string{"SecretId", "SecretKey"}
 }
 
+// E翻译 调用腾讯云文本翻译服务并读取目标文本。凭据为空或 SDK 调用失败时返回错误。
 func (b *腾讯翻译) E翻译(text, from, to string) (string, error) {
 	if b.AppID == "" || b.Key == "" {
 		return "", errors.New("AppID 或者 Key 为空")

@@ -3,17 +3,17 @@ package etranslation
 import (
 	"crypto/md5"
 	"encoding/hex"
-	"github.com/duolabmeng6/goefun/v2/ehttp"
 	"github.com/duolabmeng6/goefun/v2/model/ejson"
 	"net/url"
 	"strings"
 )
 
-// 爱词霸免费翻译结构体
+// 爱词霸免费翻译 保存爱词霸免费翻译所需的设置及语言映射。
 type 爱词霸免费翻译 struct {
 	E语言转转换键值 map[string]string
 }
 
+// New爱词霸免费翻译 创建爱词霸网页翻译实例并准备区域映射，无需初始化参数。
 func New爱词霸免费翻译() *爱词霸免费翻译 {
 	return &爱词霸免费翻译{
 		E语言转转换键值: map[string]string{
@@ -236,16 +236,20 @@ func New爱词霸免费翻译() *爱词霸免费翻译 {
 		},
 	}
 }
+
+// E取初始化参数 返回空切片，表示此模块不需要初始化参数。
 func (b *爱词霸免费翻译) E取初始化参数() []string {
 	return make([]string, 0)
 }
+
+// E翻译 向网页服务提交文本和语言对，返回 content.out 字段。请求失败时返回错误。
 func (b *爱词霸免费翻译) E翻译(text, from, to string) (string, error) {
 
 	语言列表 := New语言列表()
 	from = 语言列表.E从区域标识取接口标识(from, b.E语言转转换键值)
 	to = 语言列表.E从区域标识取接口标识(to, b.E语言转转换键值)
 
-	eh := ehttp.NewHttp()
+	eh := newTranslationClient()
 	key := "6key_web_fanyiifanyiweb8hc9s98e" + strings.TrimSpace(text)
 	hash := md5.New()
 	hash.Write([]byte(key))

@@ -2,16 +2,16 @@ package etranslation
 
 import (
 	"errors"
-	"github.com/duolabmeng6/goefun/v2/ehttp"
 	"github.com/duolabmeng6/goefun/v2/model/ejson"
 	"strings"
 )
 
-// 必应免费翻译结构体
+// 必应免费翻译 保存必应免费翻译所需的设置及语言映射。
 type 必应免费翻译 struct {
 	E语言转转换键值 map[string]string
 }
 
+// New必应免费翻译 创建无需配置凭据的必应网页翻译实例，实际调用时才获取临时令牌。
 func New必应免费翻译() *必应免费翻译 {
 	return &必应免费翻译{
 		E语言转转换键值: map[string]string{
@@ -234,16 +234,20 @@ func New必应免费翻译() *必应免费翻译 {
 		},
 	}
 }
+
+// E取初始化参数 返回空切片，表示此模块不需要初始化参数。
 func (b *必应免费翻译) E取初始化参数() []string {
 	return make([]string, 0)
 }
+
+// E翻译 先请求临时令牌，再提交翻译请求并读取首个译文。缺少令牌或请求失败时返回错误。
 func (b *必应免费翻译) E翻译(text, from, to string) (string, error) {
 
 	语言列表 := New语言列表()
 	from = 语言列表.E从区域标识取接口标识(from, b.E语言转转换键值)
 	to = 语言列表.E从区域标识取接口标识(to, b.E语言转转换键值)
 
-	eh := ehttp.NewHttp()
+	eh := newTranslationClient()
 	返回文本, _ := eh.Get("https://edge.microsoft.com/translate/auth")
 	authorization := 返回文本
 	if authorization == "" {

@@ -10,13 +10,14 @@ import (
 	"strings"
 )
 
-// OpenAI翻译结构体
+// OpenAI翻译 保存OpenAI翻译所需的设置及语言映射。
 type OpenAI翻译 struct {
 	Key      string
 	Prompt   string
 	E语言转转换键值 map[string]string
 }
 
+// NewOpenAI翻译 保存提示词模板和服务密钥。prompt 为空时选择内置模板，构造时不发请求。
 func NewOpenAI翻译(prompt, key string) *OpenAI翻译 {
 	if prompt == "" {
 		prompt = "Translate this into {目标语言}:\n\n{内容}\n\n"
@@ -244,10 +245,15 @@ func NewOpenAI翻译(prompt, key string) *OpenAI翻译 {
 		},
 	}
 }
+
+// E取初始化参数 返回构造实例所需的参数名称，不含实际凭据。
 func (b *OpenAI翻译) E取初始化参数() []string {
 	return []string{"prompt", "openai key"}
 }
 
+// E翻译 替换提示词中的 {目标语言} 和 {内容}，从补全接口读取首个结果，并移除开头的一个换行符。
+//
+// 缺少密钥或请求失败时返回错误。当前使用早期补全接口，未检查所有业务错误，服务可用性需单独核实。
 func (b *OpenAI翻译) E翻译(text, from, to string) (string, error) {
 	if b.Key == "" {
 		return "", errors.New("openid Key 为空")

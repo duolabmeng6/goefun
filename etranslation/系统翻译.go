@@ -5,11 +5,12 @@ import (
 	"os/exec"
 )
 
-// 系统翻译结构体
+// 系统翻译 保存系统翻译所需的设置及语言映射。
 type 系统翻译 struct {
 	E语言转转换键值 map[string]string
 }
 
+// New系统翻译 创建依赖 macOS 系统脚本工具的翻译实例，构造时不会执行命令。
 func New系统翻译() *系统翻译 {
 	return &系统翻译{
 		E语言转转换键值: map[string]string{
@@ -34,9 +35,13 @@ func New系统翻译() *系统翻译 {
 		},
 	}
 }
+
+// E取初始化参数 返回空切片，表示此模块不需要初始化参数。
 func (b *系统翻译) E取初始化参数() []string {
 	return make([]string, 0)
 }
+
+// E翻译 调用 osascript 运行预设的本地翻译脚本并返回标准输出。命令缺失或执行失败返回错误。文本直接拼入脚本，只接受可信输入。
 func (b *系统翻译) E翻译(text, from, to string) (string, error) {
 	语言列表 := New语言列表()
 	from = 语言列表.E从区域标识取接口标识(from, b.E语言转转换键值)

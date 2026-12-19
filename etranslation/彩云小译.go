@@ -2,16 +2,16 @@ package etranslation
 
 import (
 	"errors"
-	"github.com/duolabmeng6/goefun/v2/ehttp"
 	"github.com/duolabmeng6/goefun/v2/model/ejson"
 )
 
-// 彩云小译结构体
+// 彩云小译 保存彩云小译所需的设置及语言映射。
 type 彩云小译 struct {
 	Token    string
 	E语言转转换键值 map[string]string
 }
 
+// New彩云小译 保存彩云令牌和支持的语言映射，创建时不发请求。
 func New彩云小译(token string) *彩云小译 {
 	return &彩云小译{
 		Token: token,
@@ -24,9 +24,13 @@ func New彩云小译(token string) *彩云小译 {
 		},
 	}
 }
+
+// E取初始化参数 返回构造实例所需的参数名称，不含实际凭据。
 func (b *彩云小译) E取初始化参数() []string {
 	return []string{"Token"}
 }
+
+// E翻译 提交文本及转换后的语言对，从响应的 target 字段取译文。令牌为空或请求失败时返回错误。
 func (b *彩云小译) E翻译(text, from, to string) (string, error) {
 	if b.Token == "" {
 		return "", errors.New("Token 为空")
@@ -43,7 +47,7 @@ func (b *彩云小译) E翻译(text, from, to string) (string, error) {
 		"request_id": "demo",
 		"detect":     true,
 	}
-	eh := ehttp.NewHttp()
+	eh := newTranslationClient()
 	返回文本, err2 := eh.Post(baseURL, postData, map[string]string{
 		"Content-Type":    "application/json",
 		"x-authorization": "token " + b.Token,

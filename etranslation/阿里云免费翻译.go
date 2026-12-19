@@ -1,22 +1,23 @@
 package etranslation
 
 import (
-	"github.com/duolabmeng6/goefun/v2/ehttp"
 	"github.com/duolabmeng6/goefun/v2/model/ejson"
 	"html"
 	"net/url"
 	"strings"
 )
 
-// 阿里云免费翻译结构体
+// 阿里云免费翻译 保存阿里云免费翻译所需的设置及语言映射。
 type 阿里云免费翻译 struct {
 	E语言转转换键值 map[string]string
 }
 
+// E取初始化参数 返回空切片，表示此模块不需要初始化参数。
 func (b *阿里云免费翻译) E取初始化参数() []string {
 	return make([]string, 0)
 }
 
+// New阿里云免费翻译 创建阿里网页翻译实例并初始化区域映射，无需传入凭据。
 func New阿里云免费翻译() *阿里云免费翻译 {
 	return &阿里云免费翻译{
 		E语言转转换键值: map[string]string{
@@ -240,6 +241,7 @@ func New阿里云免费翻译() *阿里云免费翻译 {
 	}
 }
 
+// E翻译 对输入文本进行 URL 转义，提取响应中的译文并还原 HTML 实体。请求失败时返回错误，当前实现会打印响应。
 func (b *阿里云免费翻译) E翻译(text, from, to string) (string, error) {
 
 	语言列表 := New语言列表()
@@ -248,7 +250,7 @@ func (b *阿里云免费翻译) E翻译(text, from, to string) (string, error) {
 
 	text = url.QueryEscape(text)
 
-	eh := ehttp.NewHttp()
+	eh := newTranslationClient()
 	urlx := "https://translate.alibaba.com/api/translate/text?domain=general&query={欲翻译文本}&srcLang={源语言}&tgtLang={目标语言}"
 	urlx = strings.Replace(urlx, "{欲翻译文本}", text, -1)
 	urlx = strings.Replace(urlx, "{源语言}", from, -1)
