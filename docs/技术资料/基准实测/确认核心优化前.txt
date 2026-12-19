@@ -1,0 +1,332 @@
+go: go1.27.5
+flags: -mod=readonly
+benchtime: 160ms
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark核心文本/短信/左取8                 	 1000000	       187.6 ns/op	      32 B/op	       1 allocs/op
+Benchmark核心文本/短信/右取8                 	 1000000	       172.2 ns/op	      24 B/op	       1 allocs/op
+Benchmark核心文本/短信/偏移4取8                           	 1000000	       182.5 ns/op	      24 B/op	       1 allocs/op
+Benchmark核心文本/短信/寻找开头                            	  824678	       201.1 ns/op	     104 B/op	       2 allocs/op
+Benchmark核心文本/短信/寻找末尾                            	 1000000	       204.6 ns/op	     112 B/op	       2 allocs/op
+Benchmark核心文本/短信/倒找末尾                            	 1000000	       234.5 ns/op	     112 B/op	       2 allocs/op
+Benchmark核心文本/短信/寻找缺失                            	  978883	       221.5 ns/op	     112 B/op	       2 allocs/op
+Benchmark核心文本/短信/取长度                             	 4245240	        46.14 ns/op	       0 B/op	       0 allocs/op
+Benchmark核心文本/长中文/左取8                            	     272	    607994 ns/op	  466968 B/op	       2 allocs/op
+Benchmark核心文本/长中文/右取8                            	     307	    586395 ns/op	  466968 B/op	       2 allocs/op
+Benchmark核心文本/长中文/偏移4取8                          	     338	    549019 ns/op	  466976 B/op	       2 allocs/op
+Benchmark核心文本/长中文/寻找开头                           	     326	    621930 ns/op	  466953 B/op	       2 allocs/op
+Benchmark核心文本/长中文/寻找末尾                           	     250	    791116 ns/op	  466960 B/op	       2 allocs/op
+Benchmark核心文本/长中文/倒找末尾                           	     309	    618265 ns/op	  466960 B/op	       2 allocs/op
+Benchmark核心文本/长中文/寻找缺失                           	     243	    745986 ns/op	  466960 B/op	       2 allocs/op
+Benchmark核心文本/长中文/取长度                            	     764	    254660 ns/op	       0 B/op	       0 allocs/op
+Benchmark核心文本/长英文/左取8                            	     424	    439636 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/右取8                            	     484	    440001 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/偏移4取8                          	     457	    501673 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/寻找开头                           	     411	    448829 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/寻找末尾                           	     222	    849303 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/倒找末尾                           	     457	    473770 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/寻找缺失                           	     216	    939678 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/取长度                            	    1963	    109300 ns/op	       0 B/op	       0 allocs/op
+Benchmark核心文本/重复前缀                               	      76	   2807216 ns/op	  131584 B/op	       2 allocs/op
+Benchmark核心文本/取空白8                               	 1000000	       172.1 ns/op	      48 B/op	       7 allocs/op
+Benchmark核心文本/取空白4096                            	     176	   1077389 ns/op	 8943472 B/op	    4095 allocs/op
+Benchmark核心读行/一条短行                               	  254900	       927.8 ns/op	  11.86 MB/s	    4224 B/op	       4 allocs/op
+Benchmark核心读行/千条短行                               	     248	    782303 ns/op	  14.40 MB/s	 4325376 B/op	    4096 allocs/op
+Benchmark核心读行/一条长行                               	     144	   1301348 ns/op	 201.44 MB/s	  790512 B/op	      16 allocs/op
+Benchmark文本对照/随机汉字/取长度                           	     691	    288563 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/随机汉字/寻找末尾                          	     258	    771733 ns/op	  401424 B/op	       2 allocs/op
+Benchmark文本对照/中外文混排/取长度                          	     380	    545581 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/中外文混排/寻找末尾                                   	     140	   1442867 ns/op	  401424 B/op	       2 allocs/op
+Benchmark文本对照/英文字符/取长度                                     	    1587	    123351 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/英文字符/寻找末尾                                    	     273	    764527 ns/op	 1187856 B/op	       2 allocs/op
+Benchmark文本对照/带编号日志/取长度                                    	     858	    239303 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/带编号日志/寻找末尾                                   	     228	    838055 ns/op	  819216 B/op	       2 allocs/op
+Benchmark文本对照/末段改变/取长度                                     	     700	    276527 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/末段改变/寻找末尾                                    	     266	    717370 ns/op	  401424 B/op	       2 allocs/op
+Benchmark文本对照/不完整编码/取长度                                    	     386	    490158 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/不完整编码/寻找末尾                                   	     146	   1255100 ns/op	  401424 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark核心文本/短信/左取8                 	 1000000	       170.9 ns/op	      32 B/op	       1 allocs/op
+Benchmark核心文本/短信/右取8                 	 1000000	       192.2 ns/op	      24 B/op	       1 allocs/op
+Benchmark核心文本/短信/偏移4取8                           	 1246467	       172.2 ns/op	      24 B/op	       1 allocs/op
+Benchmark核心文本/短信/寻找开头                            	 1000000	       175.6 ns/op	     104 B/op	       2 allocs/op
+Benchmark核心文本/短信/寻找末尾                            	  918954	       190.8 ns/op	     112 B/op	       2 allocs/op
+Benchmark核心文本/短信/倒找末尾                            	 1000000	       163.6 ns/op	     112 B/op	       2 allocs/op
+Benchmark核心文本/短信/寻找缺失                            	 1000000	       230.4 ns/op	     112 B/op	       2 allocs/op
+Benchmark核心文本/短信/取长度                             	 3893355	        49.21 ns/op	       0 B/op	       0 allocs/op
+Benchmark核心文本/长中文/左取8                            	     313	    595236 ns/op	  466968 B/op	       2 allocs/op
+Benchmark核心文本/长中文/右取8                            	     325	    623942 ns/op	  466968 B/op	       2 allocs/op
+Benchmark核心文本/长中文/偏移4取8                          	     325	    616111 ns/op	  466976 B/op	       2 allocs/op
+Benchmark核心文本/长中文/寻找开头                           	     286	    636976 ns/op	  466953 B/op	       2 allocs/op
+Benchmark核心文本/长中文/寻找末尾                           	     262	    716095 ns/op	  466960 B/op	       2 allocs/op
+Benchmark核心文本/长中文/倒找末尾                           	     331	    596878 ns/op	  466960 B/op	       2 allocs/op
+Benchmark核心文本/长中文/寻找缺失                           	     271	    713509 ns/op	  466960 B/op	       2 allocs/op
+Benchmark核心文本/长中文/取长度                            	     795	    249478 ns/op	       0 B/op	       0 allocs/op
+Benchmark核心文本/长英文/左取8                            	     374	    432304 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/右取8                            	     439	    429537 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/偏移4取8                          	     446	    495648 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/寻找开头                           	     400	    458933 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/寻找末尾                           	     216	    853629 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/倒找末尾                           	     403	    467495 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/寻找缺失                           	     235	    833982 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/取长度                            	    1920	    102193 ns/op	       0 B/op	       0 allocs/op
+Benchmark核心文本/重复前缀                               	      66	   2667012 ns/op	  131584 B/op	       2 allocs/op
+Benchmark核心文本/取空白8                               	 1000000	       184.1 ns/op	      48 B/op	       7 allocs/op
+Benchmark核心文本/取空白4096                            	     189	    987968 ns/op	 8943472 B/op	    4095 allocs/op
+Benchmark核心读行/一条短行                               	  255127	       725.3 ns/op	  15.17 MB/s	    4224 B/op	       4 allocs/op
+Benchmark核心读行/千条短行                               	     285	    673872 ns/op	  16.72 MB/s	 4325376 B/op	    4096 allocs/op
+Benchmark核心读行/一条长行                               	     163	   1157580 ns/op	 226.46 MB/s	  790512 B/op	      16 allocs/op
+Benchmark文本对照/随机汉字/取长度                           	     727	    275262 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/随机汉字/寻找末尾                          	     230	    699633 ns/op	  401424 B/op	       2 allocs/op
+Benchmark文本对照/中外文混排/取长度                          	     390	    495561 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/中外文混排/寻找末尾                                   	     147	   1288391 ns/op	  401424 B/op	       2 allocs/op
+Benchmark文本对照/英文字符/取长度                                     	    1777	    107830 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/英文字符/寻找末尾                                    	     241	    748971 ns/op	 1187856 B/op	       2 allocs/op
+Benchmark文本对照/带编号日志/取长度                                    	     849	    239136 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/带编号日志/寻找末尾                                   	     219	   1022184 ns/op	  819216 B/op	       2 allocs/op
+Benchmark文本对照/末段改变/取长度                                     	     686	    275571 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/末段改变/寻找末尾                                    	     264	    728431 ns/op	  401424 B/op	       2 allocs/op
+Benchmark文本对照/不完整编码/取长度                                    	     402	    508813 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/不完整编码/寻找末尾                                   	     144	   1447679 ns/op	  401424 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark核心文本/短信/左取8                 	 1105730	       176.7 ns/op	      32 B/op	       1 allocs/op
+Benchmark核心文本/短信/右取8                 	 1000000	       185.0 ns/op	      24 B/op	       1 allocs/op
+Benchmark核心文本/短信/偏移4取8                           	  987357	       170.8 ns/op	      24 B/op	       1 allocs/op
+Benchmark核心文本/短信/寻找开头                            	  982701	       312.6 ns/op	     104 B/op	       2 allocs/op
+Benchmark核心文本/短信/寻找末尾                            	  879147	       195.0 ns/op	     112 B/op	       2 allocs/op
+Benchmark核心文本/短信/倒找末尾                            	 1000000	       160.0 ns/op	     112 B/op	       2 allocs/op
+Benchmark核心文本/短信/寻找缺失                            	 1000000	       179.6 ns/op	     112 B/op	       2 allocs/op
+Benchmark核心文本/短信/取长度                             	 4286782	        45.43 ns/op	       0 B/op	       0 allocs/op
+Benchmark核心文本/长中文/左取8                            	     324	    580292 ns/op	  466968 B/op	       2 allocs/op
+Benchmark核心文本/长中文/右取8                            	     261	    629466 ns/op	  466968 B/op	       2 allocs/op
+Benchmark核心文本/长中文/偏移4取8                          	     331	    592216 ns/op	  466976 B/op	       2 allocs/op
+Benchmark核心文本/长中文/寻找开头                           	     289	    684544 ns/op	  466953 B/op	       2 allocs/op
+Benchmark核心文本/长中文/寻找末尾                           	     232	   1459518 ns/op	  466960 B/op	       2 allocs/op
+Benchmark核心文本/长中文/倒找末尾                           	     302	    626953 ns/op	  466960 B/op	       2 allocs/op
+Benchmark核心文本/长中文/寻找缺失                           	     244	    788118 ns/op	  466960 B/op	       2 allocs/op
+Benchmark核心文本/长中文/取长度                            	     678	    294401 ns/op	       0 B/op	       0 allocs/op
+Benchmark核心文本/长英文/左取8                            	     378	    424869 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/右取8                            	     432	    496376 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/偏移4取8                          	     441	    454045 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/寻找开头                           	     408	    450264 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/寻找末尾                           	     193	   1180341 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/倒找末尾                           	     352	    569549 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/寻找缺失                           	     183	    987316 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/取长度                            	    1766	    117100 ns/op	       0 B/op	       0 allocs/op
+Benchmark核心文本/重复前缀                               	      63	   3393696 ns/op	  131584 B/op	       2 allocs/op
+Benchmark核心文本/取空白8                               	 1172479	       156.7 ns/op	      48 B/op	       7 allocs/op
+Benchmark核心文本/取空白4096                            	     187	    990500 ns/op	 8943472 B/op	    4095 allocs/op
+Benchmark核心读行/一条短行                               	  287574	       665.6 ns/op	  16.53 MB/s	    4224 B/op	       4 allocs/op
+Benchmark核心读行/千条短行                               	     295	    690684 ns/op	  16.31 MB/s	 4325376 B/op	    4096 allocs/op
+Benchmark核心读行/一条长行                               	     151	   1160955 ns/op	 225.80 MB/s	  790512 B/op	      16 allocs/op
+Benchmark文本对照/随机汉字/取长度                           	     718	    282835 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/随机汉字/寻找末尾                          	     277	    690258 ns/op	  401424 B/op	       2 allocs/op
+Benchmark文本对照/中外文混排/取长度                          	     388	    482749 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/中外文混排/寻找末尾                                   	     144	   1316019 ns/op	  401424 B/op	       2 allocs/op
+Benchmark文本对照/英文字符/取长度                                     	    1696	    112457 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/英文字符/寻找末尾                                    	     234	    793486 ns/op	 1187856 B/op	       2 allocs/op
+Benchmark文本对照/带编号日志/取长度                                    	     805	    253845 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/带编号日志/寻找末尾                                   	     224	    894695 ns/op	  819216 B/op	       2 allocs/op
+Benchmark文本对照/末段改变/取长度                                     	     627	    382268 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/末段改变/寻找末尾                                    	     244	    751369 ns/op	  401424 B/op	       2 allocs/op
+Benchmark文本对照/不完整编码/取长度                                    	     345	    523045 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/不完整编码/寻找末尾                                   	     147	   1357207 ns/op	  401424 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark核心文本/短信/左取8                 	 1024651	       163.3 ns/op	      32 B/op	       1 allocs/op
+Benchmark核心文本/短信/右取8                 	 1263558	       152.7 ns/op	      24 B/op	       1 allocs/op
+Benchmark核心文本/短信/偏移4取8                           	 1259112	       156.7 ns/op	      24 B/op	       1 allocs/op
+Benchmark核心文本/短信/寻找开头                            	  991597	       162.8 ns/op	     104 B/op	       2 allocs/op
+Benchmark核心文本/短信/寻找末尾                            	  979533	       170.5 ns/op	     112 B/op	       2 allocs/op
+Benchmark核心文本/短信/倒找末尾                            	 1000000	       162.4 ns/op	     112 B/op	       2 allocs/op
+Benchmark核心文本/短信/寻找缺失                            	 1000000	       170.9 ns/op	     112 B/op	       2 allocs/op
+Benchmark核心文本/短信/取长度                             	 4301941	        44.27 ns/op	       0 B/op	       0 allocs/op
+Benchmark核心文本/长中文/左取8                            	     343	    563312 ns/op	  466968 B/op	       2 allocs/op
+Benchmark核心文本/长中文/右取8                            	     345	    585170 ns/op	  466968 B/op	       2 allocs/op
+Benchmark核心文本/长中文/偏移4取8                          	     330	    548812 ns/op	  466976 B/op	       2 allocs/op
+Benchmark核心文本/长中文/寻找开头                           	     324	    721727 ns/op	  466953 B/op	       2 allocs/op
+Benchmark核心文本/长中文/寻找末尾                           	     261	    757226 ns/op	  466960 B/op	       2 allocs/op
+Benchmark核心文本/长中文/倒找末尾                           	     327	    596045 ns/op	  466960 B/op	       2 allocs/op
+Benchmark核心文本/长中文/寻找缺失                           	     270	    730242 ns/op	  466960 B/op	       2 allocs/op
+Benchmark核心文本/长中文/取长度                            	     754	    264068 ns/op	       0 B/op	       0 allocs/op
+Benchmark核心文本/长英文/左取8                            	     460	    397638 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/右取8                            	     499	    465419 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/偏移4取8                          	     417	    479891 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/寻找开头                           	     481	    405543 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/寻找末尾                           	     224	    878634 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/倒找末尾                           	     464	    448567 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/寻找缺失                           	     210	    827159 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/取长度                            	    2013	    101701 ns/op	       0 B/op	       0 allocs/op
+Benchmark核心文本/重复前缀                               	      78	   2587525 ns/op	  131584 B/op	       2 allocs/op
+Benchmark核心文本/取空白8                               	 1060174	       198.0 ns/op	      48 B/op	       7 allocs/op
+Benchmark核心文本/取空白4096                            	     153	   1153726 ns/op	 8943472 B/op	    4095 allocs/op
+Benchmark核心读行/一条短行                               	  237291	       769.3 ns/op	  14.30 MB/s	    4224 B/op	       4 allocs/op
+Benchmark核心读行/千条短行                               	     218	    833725 ns/op	  13.51 MB/s	 4325376 B/op	    4096 allocs/op
+Benchmark核心读行/一条长行                               	     145	   1316343 ns/op	 199.15 MB/s	  790512 B/op	      16 allocs/op
+Benchmark文本对照/随机汉字/取长度                           	     666	    293241 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/随机汉字/寻找末尾                          	     253	    812683 ns/op	  401424 B/op	       2 allocs/op
+Benchmark文本对照/中外文混排/取长度                          	     372	    527640 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/中外文混排/寻找末尾                                   	     141	   1417518 ns/op	  401424 B/op	       2 allocs/op
+Benchmark文本对照/英文字符/取长度                                     	    1790	    111034 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/英文字符/寻找末尾                                    	     264	    778250 ns/op	 1187856 B/op	       2 allocs/op
+Benchmark文本对照/带编号日志/取长度                                    	     823	    230942 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/带编号日志/寻找末尾                                   	     231	    913220 ns/op	  819216 B/op	       2 allocs/op
+Benchmark文本对照/末段改变/取长度                                     	     662	    286087 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/末段改变/寻找末尾                                    	     253	    766984 ns/op	  401424 B/op	       2 allocs/op
+Benchmark文本对照/不完整编码/取长度                                    	     362	    521426 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/不完整编码/寻找末尾                                   	     146	   1259030 ns/op	  401424 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark核心文本/短信/左取8                 	 1022869	       207.4 ns/op	      32 B/op	       1 allocs/op
+Benchmark核心文本/短信/右取8                 	 1029523	       171.3 ns/op	      24 B/op	       1 allocs/op
+Benchmark核心文本/短信/偏移4取8                           	 1000000	       205.9 ns/op	      24 B/op	       1 allocs/op
+Benchmark核心文本/短信/寻找开头                            	 1000000	       182.5 ns/op	     104 B/op	       2 allocs/op
+Benchmark核心文本/短信/寻找末尾                            	  828901	       211.7 ns/op	     112 B/op	       2 allocs/op
+Benchmark核心文本/短信/倒找末尾                            	 1112576	       177.8 ns/op	     112 B/op	       2 allocs/op
+Benchmark核心文本/短信/寻找缺失                            	 1000000	       192.3 ns/op	     112 B/op	       2 allocs/op
+Benchmark核心文本/短信/取长度                             	 3814243	        55.99 ns/op	       0 B/op	       0 allocs/op
+Benchmark核心文本/长中文/左取8                            	     291	    722560 ns/op	  466968 B/op	       2 allocs/op
+Benchmark核心文本/长中文/右取8                            	     252	    779302 ns/op	  466968 B/op	       2 allocs/op
+Benchmark核心文本/长中文/偏移4取8                          	     309	    864808 ns/op	  466976 B/op	       2 allocs/op
+Benchmark核心文本/长中文/寻找开头                           	     265	    867499 ns/op	  466953 B/op	       2 allocs/op
+Benchmark核心文本/长中文/寻找末尾                           	     243	    774891 ns/op	  466960 B/op	       2 allocs/op
+Benchmark核心文本/长中文/倒找末尾                           	     307	    604917 ns/op	  466960 B/op	       2 allocs/op
+Benchmark核心文本/长中文/寻找缺失                           	     255	    807474 ns/op	  466960 B/op	       2 allocs/op
+Benchmark核心文本/长中文/取长度                            	     729	    252870 ns/op	       0 B/op	       0 allocs/op
+Benchmark核心文本/长英文/左取8                            	     441	    444327 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/右取8                            	     470	    428025 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/偏移4取8                          	     445	    435860 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/寻找开头                           	     435	    498134 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/寻找末尾                           	     214	    868928 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/倒找末尾                           	     403	    452142 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/寻找缺失                           	     204	    957364 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/取长度                            	    1726	    108632 ns/op	       0 B/op	       0 allocs/op
+Benchmark核心文本/重复前缀                               	      57	   2864513 ns/op	  131584 B/op	       2 allocs/op
+Benchmark核心文本/取空白8                               	 1000000	       163.3 ns/op	      48 B/op	       7 allocs/op
+Benchmark核心文本/取空白4096                            	     176	   1093784 ns/op	 8943472 B/op	    4095 allocs/op
+Benchmark核心读行/一条短行                               	  232044	       740.1 ns/op	  14.86 MB/s	    4224 B/op	       4 allocs/op
+Benchmark核心读行/千条短行                               	     265	    935644 ns/op	  12.04 MB/s	 4325376 B/op	    4096 allocs/op
+Benchmark核心读行/一条长行                               	     148	   1334798 ns/op	 196.39 MB/s	  790512 B/op	      16 allocs/op
+Benchmark文本对照/随机汉字/取长度                           	     637	    294995 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/随机汉字/寻找末尾                          	     237	    728082 ns/op	  401424 B/op	       2 allocs/op
+Benchmark文本对照/中外文混排/取长度                          	     339	    573933 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/中外文混排/寻找末尾                                   	     145	   1344039 ns/op	  401424 B/op	       2 allocs/op
+Benchmark文本对照/英文字符/取长度                                     	    1518	    121081 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/英文字符/寻找末尾                                    	     235	    992942 ns/op	 1187856 B/op	       2 allocs/op
+Benchmark文本对照/带编号日志/取长度                                    	     789	    257793 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/带编号日志/寻找末尾                                   	     204	    934247 ns/op	  819216 B/op	       2 allocs/op
+Benchmark文本对照/末段改变/取长度                                     	     622	    296974 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/末段改变/寻找末尾                                    	     243	    754316 ns/op	  401424 B/op	       2 allocs/op
+Benchmark文本对照/不完整编码/取长度                                    	     367	    539639 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/不完整编码/寻找末尾                                   	     146	   1315618 ns/op	  401424 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark核心文本/短信/左取8                 	 1215124	       157.5 ns/op	      32 B/op	       1 allocs/op
+Benchmark核心文本/短信/右取8                 	 1292230	       187.3 ns/op	      24 B/op	       1 allocs/op
+Benchmark核心文本/短信/偏移4取8                           	 1238354	       149.5 ns/op	      24 B/op	       1 allocs/op
+Benchmark核心文本/短信/寻找开头                            	 1000000	       162.7 ns/op	     104 B/op	       2 allocs/op
+Benchmark核心文本/短信/寻找末尾                            	  986652	       203.6 ns/op	     112 B/op	       2 allocs/op
+Benchmark核心文本/短信/倒找末尾                            	 1268830	       161.8 ns/op	     112 B/op	       2 allocs/op
+Benchmark核心文本/短信/寻找缺失                            	 1000000	       183.2 ns/op	     112 B/op	       2 allocs/op
+Benchmark核心文本/短信/取长度                             	 4369736	        44.54 ns/op	       0 B/op	       0 allocs/op
+Benchmark核心文本/长中文/左取8                            	     312	    644938 ns/op	  466968 B/op	       2 allocs/op
+Benchmark核心文本/长中文/右取8                            	     314	    590817 ns/op	  466968 B/op	       2 allocs/op
+Benchmark核心文本/长中文/偏移4取8                          	     333	    579253 ns/op	  466976 B/op	       2 allocs/op
+Benchmark核心文本/长中文/寻找开头                           	     294	    627637 ns/op	  466953 B/op	       2 allocs/op
+Benchmark核心文本/长中文/寻找末尾                           	     270	    765276 ns/op	  466960 B/op	       2 allocs/op
+Benchmark核心文本/长中文/倒找末尾                           	     330	    608920 ns/op	  466960 B/op	       2 allocs/op
+Benchmark核心文本/长中文/寻找缺失                           	     271	    687000 ns/op	  466960 B/op	       2 allocs/op
+Benchmark核心文本/长中文/取长度                            	     756	    252392 ns/op	       0 B/op	       0 allocs/op
+Benchmark核心文本/长英文/左取8                            	     403	    408783 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/右取8                            	     484	    413189 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/偏移4取8                          	     438	    416175 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/寻找开头                           	     429	    437403 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/寻找末尾                           	     229	    828653 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/倒找末尾                           	     396	    446018 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/寻找缺失                           	     240	    811638 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/取长度                            	    1441	    116760 ns/op	       0 B/op	       0 allocs/op
+Benchmark核心文本/重复前缀                               	      78	   2784272 ns/op	  131584 B/op	       2 allocs/op
+Benchmark核心文本/取空白8                               	 1246275	       159.1 ns/op	      48 B/op	       7 allocs/op
+Benchmark核心文本/取空白4096                            	     183	   1023118 ns/op	 8943472 B/op	    4095 allocs/op
+Benchmark核心读行/一条短行                               	  230083	      1078 ns/op	  10.21 MB/s	    4224 B/op	       4 allocs/op
+Benchmark核心读行/千条短行                               	     244	    699688 ns/op	  16.10 MB/s	 4325376 B/op	    4096 allocs/op
+Benchmark核心读行/一条长行                               	     147	   1460038 ns/op	 179.55 MB/s	  790512 B/op	      16 allocs/op
+Benchmark文本对照/随机汉字/取长度                           	     655	    286797 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/随机汉字/寻找末尾                          	     248	    848287 ns/op	  401424 B/op	       2 allocs/op
+Benchmark文本对照/中外文混排/取长度                          	     366	    494121 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/中外文混排/寻找末尾                                   	     153	   1239552 ns/op	  401424 B/op	       2 allocs/op
+Benchmark文本对照/英文字符/取长度                                     	    1572	    113281 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/英文字符/寻找末尾                                    	     271	    763475 ns/op	 1187856 B/op	       2 allocs/op
+Benchmark文本对照/带编号日志/取长度                                    	     788	    242427 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/带编号日志/寻找末尾                                   	     226	    954164 ns/op	  819216 B/op	       2 allocs/op
+Benchmark文本对照/末段改变/取长度                                     	     537	    418703 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/末段改变/寻找末尾                                    	     213	    953343 ns/op	  401424 B/op	       2 allocs/op
+Benchmark文本对照/不完整编码/取长度                                    	     320	    664272 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/不完整编码/寻找末尾                                   	     140	   1341102 ns/op	  401424 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark核心文本/短信/左取8                 	 1000000	       188.4 ns/op	      32 B/op	       1 allocs/op
+Benchmark核心文本/短信/右取8                 	 1000000	       160.8 ns/op	      24 B/op	       1 allocs/op
+Benchmark核心文本/短信/偏移4取8                           	 1238925	       169.6 ns/op	      24 B/op	       1 allocs/op
+Benchmark核心文本/短信/寻找开头                            	 1000000	       167.7 ns/op	     104 B/op	       2 allocs/op
+Benchmark核心文本/短信/寻找末尾                            	 1000000	       195.8 ns/op	     112 B/op	       2 allocs/op
+Benchmark核心文本/短信/倒找末尾                            	 1000000	       162.6 ns/op	     112 B/op	       2 allocs/op
+Benchmark核心文本/短信/寻找缺失                            	 1000000	       188.3 ns/op	     112 B/op	       2 allocs/op
+Benchmark核心文本/短信/取长度                             	 4353406	        44.68 ns/op	       0 B/op	       0 allocs/op
+Benchmark核心文本/长中文/左取8                            	     312	    555365 ns/op	  466968 B/op	       2 allocs/op
+Benchmark核心文本/长中文/右取8                            	     340	    557270 ns/op	  466968 B/op	       2 allocs/op
+Benchmark核心文本/长中文/偏移4取8                          	     332	    574093 ns/op	  466976 B/op	       2 allocs/op
+Benchmark核心文本/长中文/寻找开头                           	     310	    629922 ns/op	  466953 B/op	       2 allocs/op
+Benchmark核心文本/长中文/寻找末尾                           	     271	    709122 ns/op	  466960 B/op	       2 allocs/op
+Benchmark核心文本/长中文/倒找末尾                           	     310	    663315 ns/op	  466960 B/op	       2 allocs/op
+Benchmark核心文本/长中文/寻找缺失                           	     264	    766081 ns/op	  466960 B/op	       2 allocs/op
+Benchmark核心文本/长中文/取长度                            	     789	    267846 ns/op	       0 B/op	       0 allocs/op
+Benchmark核心文本/长英文/左取8                            	     417	    403141 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/右取8                            	     526	    409436 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/偏移4取8                          	     480	    398640 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/寻找开头                           	     429	    400248 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/寻找末尾                           	     217	    978333 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/倒找末尾                           	     331	    595008 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/寻找缺失                           	     177	   1049448 ns/op	 1384464 B/op	       2 allocs/op
+Benchmark核心文本/长英文/取长度                            	    1830	     98915 ns/op	       0 B/op	       0 allocs/op
+Benchmark核心文本/重复前缀                               	      79	   2443724 ns/op	  131584 B/op	       2 allocs/op
+Benchmark核心文本/取空白8                               	 1337079	       146.7 ns/op	      48 B/op	       7 allocs/op
+Benchmark核心文本/取空白4096                            	     216	    917238 ns/op	 8943472 B/op	    4095 allocs/op
+Benchmark核心读行/一条短行                               	  290436	       670.9 ns/op	  16.40 MB/s	    4224 B/op	       4 allocs/op
+Benchmark核心读行/千条短行                               	     214	    752712 ns/op	  14.96 MB/s	 4325376 B/op	    4096 allocs/op
+Benchmark核心读行/一条长行                               	     162	   1292614 ns/op	 202.80 MB/s	  790512 B/op	      16 allocs/op
+Benchmark文本对照/随机汉字/取长度                           	     536	    310554 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/随机汉字/寻找末尾                          	     265	    782007 ns/op	  401424 B/op	       2 allocs/op
+Benchmark文本对照/中外文混排/取长度                          	     309	    594550 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/中外文混排/寻找末尾                                   	     144	   1546542 ns/op	  401424 B/op	       2 allocs/op
+Benchmark文本对照/英文字符/取长度                                     	    1380	    130130 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/英文字符/寻找末尾                                    	     201	   1564927 ns/op	 1187856 B/op	       2 allocs/op
+Benchmark文本对照/带编号日志/取长度                                    	     757	    265798 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/带编号日志/寻找末尾                                   	     177	   1008672 ns/op	  819216 B/op	       2 allocs/op
+Benchmark文本对照/末段改变/取长度                                     	     691	    279700 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/末段改变/寻找末尾                                    	     258	    751947 ns/op	  401424 B/op	       2 allocs/op
+Benchmark文本对照/不完整编码/取长度                                    	     321	    514275 ns/op	       0 B/op	       0 allocs/op
+Benchmark文本对照/不完整编码/寻找末尾                                   	     154	   1247484 ns/op	  401424 B/op	       2 allocs/op
+PASS

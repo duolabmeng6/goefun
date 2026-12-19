@@ -1,0 +1,59 @@
+go: go1.27.5
+flags: -mod=readonly
+benchtime: 160ms
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark订单/字段                 	    1498	    120582 ns/op	       0 B/op	       0 allocs/op
+Benchmark订单/整读                 	    1029	    178793 ns/op	 404.55 MB/s	  166248 B/op	       7 allocs/op
+Benchmark订单/逐行                 	      87	   2104900 ns/op	  34.36 MB/s	 4490184 B/op	    3082 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark订单/字段                 	    1468	    121867 ns/op	       0 B/op	       0 allocs/op
+Benchmark订单/整读                 	     981	    226111 ns/op	 319.89 MB/s	  166248 B/op	       7 allocs/op
+Benchmark订单/逐行                 	      86	   3041554 ns/op	  23.78 MB/s	 4490184 B/op	    3082 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark订单/字段                 	    1580	    127993 ns/op	       0 B/op	       0 allocs/op
+Benchmark订单/整读                 	     889	    203848 ns/op	 354.83 MB/s	  166248 B/op	       7 allocs/op
+Benchmark订单/逐行                 	      74	   2174193 ns/op	  33.27 MB/s	 4490184 B/op	    3082 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark订单/字段                 	    1470	    118804 ns/op	       0 B/op	       0 allocs/op
+Benchmark订单/整读                 	    1033	    176304 ns/op	 410.26 MB/s	  166248 B/op	       7 allocs/op
+Benchmark订单/逐行                 	      90	   2780784 ns/op	  26.01 MB/s	 4490184 B/op	    3082 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark订单/字段                 	    1448	    146734 ns/op	       0 B/op	       0 allocs/op
+Benchmark订单/整读                 	    1040	    172958 ns/op	 418.20 MB/s	  166248 B/op	       7 allocs/op
+Benchmark订单/逐行                 	      93	   2141144 ns/op	  33.78 MB/s	 4490184 B/op	    3082 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark订单/字段                 	    1614	    162066 ns/op	       0 B/op	       0 allocs/op
+Benchmark订单/整读                 	     676	    317783 ns/op	 227.61 MB/s	  166248 B/op	       7 allocs/op
+Benchmark订单/逐行                 	      82	   2481193 ns/op	  29.15 MB/s	 4490252 B/op	    3082 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark订单/字段                 	    1300	    188374 ns/op	       0 B/op	       0 allocs/op
+Benchmark订单/整读                 	    1069	    384145 ns/op	 188.29 MB/s	  166248 B/op	       7 allocs/op
+Benchmark订单/逐行                 	      96	   2286518 ns/op	  31.63 MB/s	 4490242 B/op	    3082 allocs/op
+PASS
