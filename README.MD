@@ -8,7 +8,7 @@
 
 **用熟悉的易语言命令写 Go。** GoEfun 是一套中文函数库，涵盖文本处理、时间换算、文件读写、HTTP 请求和数据解析。函数名保留中文，前缀 `E` 让 Go 可以跨包调用，例如 `E取文本左边`、`E分割文本`、`E取现行时间`。
 
-[快速开始](#快速开始) · [文档导航](docs/文档导航.md) · [中文函数索引](docs/函数手册/函数总索引.md) · [易语言迁移手册](docs/使用教程/文本处理.md) · [Go 包文档](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2#section-directories) · [版本记录](CHANGELOG.md)
+[快速开始](#快速开始) · [文档导航](docs/文档导航.md) · [中文函数索引](docs/函数手册/函数总索引.md) · [可运行示例](docs/函数手册/使用示例索引.md) · [易语言迁移手册](docs/使用教程/文本处理.md) · [Go 包文档](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2#section-directories) · [版本记录](CHANGELOG.md)
 
 ## 快速开始
 
@@ -60,6 +60,19 @@ func main() {
 
 > **文本位置怎么数？** `E寻找文本` 从 1 开始计数，`E取文本中间` 从 0 开始计数。查找成功后先减 1 再截取。详见[查找与截取示例](docs/使用教程/文本处理.md)。
 
+## 运行一个示例
+
+想知道写入已存在的文件会发生什么？打开 [`E写到文件` 的示例和测试](ecore/写到文件示例_test.go)，或在克隆后的仓库根目录运行以下命令。
+
+```sh
+go doc ./ecore E写到文件
+go test -count=1 -v ./ecore -run '^(Example|Test)E写到文件$'
+```
+
+示例把“你好，GoEfun！”写入临时文件，再读回比对。测试还会核对创建父目录、覆盖旧内容、写入空文件和写入失败。运行后应能看到 `ExampleE写到文件` 和 `TestE写到文件` 各自的 `PASS` 记录。
+
+在[使用示例索引](docs/函数手册/使用示例索引.md)里按包和场景查找其他用法。索引链接到当前分支的源码，[pkg.go.dev](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2/ecore#E写到文件) 展示已发布版本。
+
 ## 从 v1 升级到 v2
 
 GoEfun 遵循 [Go 主版本规则](https://go.dev/doc/modules/major-version)。使用 [v1.6.8](https://pkg.go.dev/github.com/duolabmeng6/goefun@v1.6.8) 的项目可以保持原有依赖。升级时，把项目中所有 GoEfun 导入路径的 `goefun/` 改为 `goefun/v2/`，包括测试文件。
@@ -77,7 +90,7 @@ GoEfun 遵循 [Go 主版本规则](https://go.dev/doc/modules/major-version)。�
 
 在仓库根目录运行 `go test ./etext` 验证文本操作，运行 `bash scripts/check.sh` 检查构建、静态分析、离线测试和文档示例。开发工具链版本见 [`.go-version`](.go-version)。
 
-- [模块与测试范围](docs/技术资料/代码审计报告.md) · [依赖清单](docs/技术资料/模块依赖关系.md) · [版本与发布](docs/开发规范/版本发布规范.md)
+- [函数文档与测试报告](docs/技术资料/函数文档质量报告.md) · [已知行为](docs/技术资料/已知行为与待修复项.md) · [依赖清单](docs/技术资料/模块依赖关系.md) · [版本与发布](docs/开发规范/版本发布规范.md)
 - AI 编程助手可参考[使用指南](.agents/skills/goefun/SKILL.md)和[开发指南](.agents/skills/goefun-development/SKILL.md)。
 
 ## 许可证
