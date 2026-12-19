@@ -7,7 +7,6 @@ package mysql
 import (
 	"database/sql"
 	sqldriver "database/sql/driver"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"reflect"
@@ -456,17 +455,4 @@ func (op *Mysql数据库操作类) GetAllTableName() ([]string, error) {
 		tables = append(tables, name)
 	}
 	return tables, rows.Err()
-}
-
-// queryAndReturnJSON 将完整查询结果按命名查询的列类型规则编码为 JSON。
-func queryAndReturnJSON(db *sql.DB, query string) ([]byte, error) {
-	rows, err := db.Query(query)
-	if err != nil {
-		return nil, err
-	}
-	result, err := scanRows(rows, true)
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(result)
 }

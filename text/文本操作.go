@@ -35,16 +35,27 @@ func E到小写(value string) string {
 
 // E到全角 将 ASCII 空格和可见字符转为全角，保留其他字符。
 func E到全角(value string) string {
-	return strings.Map(toASCIISBC, value)
+	return strings.Map(func(r rune) rune {
+		if r == ' ' {
+			return '　'
+		}
+		if r >= '!' && r <= '~' {
+			return r + 0xFEE0
+		}
+		return r
+	}, value)
 }
 
 // E到半角 将全角空格和全角 ASCII 可见字符转为半角。沿用历史行为，U+FF00 也会转为空格。
 func E到半角(value string) string {
 	return strings.Map(func(r rune) rune {
-		if r == '　' || r == 0xff00 {
+		if r == '　' {
 			return ' '
 		}
-		return toASCIIDBC(r)
+		if r >= 0xFF00 && r <= 0xFF5E {
+			return r - 0xFEE0
+		}
+		return r
 	}, value)
 }
 

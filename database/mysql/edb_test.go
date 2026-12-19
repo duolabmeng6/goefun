@@ -1,6 +1,7 @@
 package mysql
 
 import (
+	"encoding/json"
 	"reflect"
 	"testing"
 )
@@ -389,11 +390,15 @@ func TestMysql数据库操作类_GetAllTableName(t *testing.T) {
 // TestQueryAndReturnJSON 对照一行查询数据的 JSON 表示和无效语句错误。
 func TestQueryAndReturnJSON(t *testing.T) {
 	db := testDB(t)
-	data, err := queryAndReturnJSON(db.db.DB, "SELECT name,qty FROM items")
+	rows, err := db.Query("SELECT name,qty FROM items", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.Marshal(rows)
 	if err != nil || string(data) != `[{"name":"茶","qty":2}]` {
 		t.Errorf("编码 %s，错误 %v", data, err)
 	}
-	if _, err = queryAndReturnJSON(db.db.DB, "INVALID STATEMENT"); err == nil {
+	if _, err = db.Query("INVALID STATEMENT", nil); err == nil {
 		t.Error("无效查询应报错")
 	}
 }
