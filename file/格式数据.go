@@ -16,7 +16,7 @@ import (
 //
 // int、uint 和 bool 各占 4 字节，布尔值编码为 0 或 1。其他定宽数值按其位宽写入。
 // string 以零字节结束，[]byte 前置 4 字节长度。其他数组或切片按元素连续存放。
-// time.Time 用从 1899 年 12 月 30 日 UTC 零点起算的 float64 天数表示。
+// time.Time 用从 1899 年 12 月 30 日 UTC 零点起算的 float64 天数表示。\n// UTC 年份和舍入后的天数都必须落在公元 1 至 9999 年内。
 // 拒绝含零字节的字符串、超出 32 位的 int 或 uint、自定义类型和指针。
 // 参数校验失败不会写入数据，磁盘错误可能导致部分写入。
 func E写出数据(文件号 int, 数据 ...any) bool {
@@ -34,6 +34,9 @@ func E写出数据(文件号 int, 数据 ...any) bool {
 
 const 日期偏移天数 = 25569
 
+// 有效天数 限制在公元 1 年元旦至 10000 年元旦之间，不含上界。两个比较同时排除 NaN 与无穷值。
+func 有效天数(days float64) bool { return days >= -693593 && days < 2958466 }
+
 // 编码字段 逐个展开数组，平台相关整数先检查范围再固定宽度。
 func 编码字段(b *bytes.Buffer, v reflect.Value) bool {
 	if !v.IsValid() || !v.CanInterface() {
@@ -42,7 +45,12 @@ func 编码字段(b *bytes.Buffer, v reflect.Value) bool {
 	data := v.Interface()
 	switch x := data.(type) {
 	case time.Time:
-		data = float64(x.Unix())/86400 + float64(x.Nanosecond())/86400e9 + 日期偏移天数
+		year := x.UTC().Year()
+		days := float64(x.Unix())/86400 + float64(x.Nanosecond())/86400e9 + 日期偏移天数
+		if year < 1 || year > 9999 || !有效天数(days) {
+			return false
+		}
+		data = days
 	case string:
 		if strings.IndexByte(x, 0) >= 0 {
 			return false
@@ -136,7 +144,7 @@ func 解码字段(r *bufio.Reader, original, dst reflect.Value) bool {
 	switch target := dst.Addr().Interface().(type) {
 	case *time.Time:
 		var days float64
-		if !read(&days) || math.IsNaN(days) || days < -693593 || days >= 2958466 {
+		if !read(&days) || !有效天数(days) {
 			return false
 		}
 		*target = time.UnixMicro(int64(math.Round((days - 日期偏移天数) * 86400e6))).UTC()

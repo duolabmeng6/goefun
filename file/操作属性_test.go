@@ -1,0 +1,334 @@
+package file_test
+
+import (
+	"bytes"
+	"fmt"
+	"math"
+	"math/rand"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/duolabmeng6/goefun/v3/file"
+)
+
+// 文件模型 只保存不可变字节串和位置，不使用文件实现中的搬移、读取或锁算法。
+type 文件模型 struct {
+	内容 string
+	位置 int
+}
+
+// 截断 将上界限制到文件末尾。
+func (m *文件模型) 截断(end int) int {
+	if end > len(m.内容) {
+		return len(m.内容)
+	}
+	return end
+}
+
+// 读文本 逐个消费字节，遇到行尾或文本标记立即停止。
+func (m *文件模型) 读文本(line bool, limit int) string {
+	m.位置 = m.截断(m.位置)
+	start := m.位置
+	end := m.截断(start + limit)
+	for m.位置 < end {
+		c := m.内容[m.位置]
+		m.位置++
+		if line && (c == '\r' || c == '\n') || !line && (c == 0 || c == 26) {
+			s := m.内容[start : m.位置-1]
+			if line && c == '\r' && m.位置 < end && m.内容[m.位置] == '\n' {
+				m.位置++
+			}
+			return s
+		}
+	}
+	return m.内容[start:m.位置]
+}
+
+// 核对状态 比较所有可观察状态，再完整回读并恢复位置，验证查询不会改变位置。
+func (m *文件模型) 核对状态(t *testing.T, h, index int) {
+	t.Helper()
+	n, p := len(m.内容), m.位置
+	eof := p >= n
+	textEOF := eof || m.内容[p] == 0 || m.内容[p] == 26
+	if file.E取文件长度(h) != n || file.E是否在文件尾(h) != eof || file.E是否在文件尾(h, true) != textEOF || file.E取读写位置(h) != p {
+		t.Fatalf("第 %d 步 长度 %d/%d 位置 %d/%d 字节尾 %v/%v 文本尾 %v/%v", index, file.E取文件长度(h), n, file.E取读写位置(h), p, file.E是否在文件尾(h), eof, file.E是否在文件尾(h, true), textEOF)
+	}
+	if !file.E移到文件首(h) || string(file.E读入字节集(h, math.MaxInt)) != m.内容 || !file.E移动读写位置(h, p) {
+		t.Fatalf("第 %d 步内容或恢复位置不符", index)
+	}
+}
+
+// 核对操作流 每三字节表示一次操作、一个参数和一段数据的种子。每步都检查位置及文件内容。
+func 核对操作流(t *testing.T, h int, ops []byte) {
+	t.Helper()
+	m := 文件模型{}
+	for i := 0; i+2 < len(ops); i += 3 {
+		action, arg, v := ops[i]%11, int(ops[i+1]), ops[i+2]
+		p, n := m.位置, len(m.内容)
+		length := arg % 16
+		ok := true
+		switch action {
+		case 0, 1, 2:
+			var data string
+			switch v % 6 {
+			case 0:
+				data = "\r\n"
+			case 1:
+				data = "\r"
+			case 2:
+				data = "\n"
+			case 3:
+				data = "\x00中文\x1a"
+			default:
+				data = strings.Repeat(string([]byte{v}), length)
+			}
+			if action == 0 {
+				ok = file.E写出字节集(h, []byte(data))
+			} else if action == 1 {
+				ok = file.E插入字节集(h, []byte(data))
+			} else {
+				ok = file.E写文本行(h, data)
+				data += "\r\n"
+			}
+			if data != "" {
+				if p > n {
+					m.内容 += strings.Repeat("\x00", p-n)
+				}
+				tail := p
+				if action != 1 {
+					m.位置 += len(data)
+					tail = m.截断(m.位置)
+				}
+				m.内容 = m.内容[:p] + data + m.内容[tail:]
+			}
+		case 3:
+			ok = file.E删除数据(h, arg)
+			if p < n {
+				m.内容 = m.内容[:p] + m.内容[m.截断(p+arg):]
+			}
+		case 4, 5, 6:
+			origin := []int{file.E文件首, file.E现行位置, file.E文件尾}[action-4]
+			base := []int{0, p, n}[action-4]
+			delta := int(int8(v))
+			want := base+delta >= 0
+			if want {
+				m.位置 = base + delta
+			}
+			ok = file.E移动读写位置(h, origin, delta) == want
+		case 7:
+			m.位置 = m.截断(p + arg)
+			ok = string(file.E读入字节集(h, arg)) == m.内容[m.截断(p):m.位置]
+		case 8:
+			ok = file.E读入文本(h, arg) == m.读文本(false, arg)
+		case 9:
+			ok = file.E读入一行(h) == m.读文本(true, n)
+		case 10:
+			ok = file.E移动读写位置(h, arg)
+			m.位置 = arg
+		}
+		if !ok {
+			t.Fatalf("第 %d 步 操作 %d 参数 %d 数据 %d 位置 %d 长度 %d", i/3, action, arg, v, p, n)
+		}
+		m.核对状态(t, h, i/3)
+	}
+}
+
+// Test文件状态属性 在内存文件和真实临时文件中执行相同的固定随机序列。
+func Test文件状态属性(t *testing.T) {
+	for _, seed := range []int64{0, 7, 261219, 20261219} {
+		t.Run(fmt.Sprint(seed), func(t *testing.T) {
+			ops := make([]byte, 3*192)
+			rand.New(rand.NewSource(seed)).Read(ops)
+			对照文件(t, func(t *testing.T, h int) { 核对操作流(t, h, ops) })
+		})
+	}
+}
+
+// Fuzz文件编辑 用同一参考模型探索定位、标记、空洞、插入和删除的交错顺序。
+func Fuzz文件编辑(f *testing.F) {
+	f.Add([]byte{0, 9, 3, 4, 0, 0, 8, 8, 7, 9, 0, 0})
+	f.Add([]byte{10, 255, 0, 1, 7, 65, 5, 0, 253, 3, 5, 0, 6, 0, 0})
+	f.Fuzz(func(t *testing.T, ops []byte) {
+		if len(ops) > 1536 {
+			return
+		}
+		h := file.E打开内存文件()
+		defer file.E关闭文件(h)
+		核对操作流(t, h, ops)
+	})
+}
+
+// Test共享组合属性 枚举全部 576 种打开及共享组合，后打开的文件号也必须尊重先前权限。
+func Test共享组合属性(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "shared")
+	// 直接从可读、可写两种能力判断，不复用实现的位掩码。
+	canRead := func(mode int) bool { return mode == 1 || mode == 3 || mode == 6 }
+	canWrite := func(mode int) bool { return mode != 1 }
+	allows := func(share, mode int) bool {
+		return (!canRead(mode) || share == 1 || share == 3) && (!canWrite(mode) || share == 1 || share == 2)
+	}
+	for a := 1; a <= 6; a++ {
+		for sa := 1; sa <= 4; sa++ {
+			for b := 1; b <= 6; b++ {
+				for sb := 1; sb <= 4; sb++ {
+					if err := os.WriteFile(path, []byte("old"), 0600); err != nil {
+						t.Fatal(err)
+					}
+					x := file.E打开文件(path, a, sa)
+					if x == 0 {
+						t.Fatalf("首次打开 %d %d", a, sa)
+					}
+					y := file.E打开文件(path, b, sb)
+					file.E关闭文件(y)
+					file.E关闭文件(x)
+					possible := allows(sa, b) && allows(sb, a)
+					if (y > 0) != possible {
+						t.Fatalf("先开 (%d,%d) 后开 (%d,%d)，期望成功 %v", a, sa, b, sb, possible)
+					}
+					want := "old"
+					if a == file.E重写 || b == file.E重写 && possible {
+						want = ""
+					}
+					if data, err := os.ReadFile(path); err != nil || string(data) != want {
+						t.Fatalf("重写时机 %d %d %d %d 数据 %q 错误 %v", a, sa, b, sb, data, err)
+					}
+				}
+			}
+		}
+	}
+}
+
+// Test格式记录属性 每种前缀截断都必须读失败，位置和所有目标不变。完整记录可按原顺序还原。
+func Test格式记录属性(t *testing.T) {
+	for _, s := range []string{"", "甲", "a\r\nb", "\xff"} {
+		raw := []byte{0, 255, 26, 13, 10}
+		h := file.E打开内存文件()
+		if !file.E写出数据(h, int32(-9), s, raw, true, [2]uint16{3, 4}) || !file.E移到文件首(h) {
+			t.Fatal("编码失败")
+		}
+		record := file.E读入字节集(h, math.MaxInt)
+		file.E关闭文件(h)
+		for n := 0; n <= len(record); n++ {
+			id := file.E打开内存文件()
+			if !file.E写出字节集(id, record[:n]) || !file.E移到文件首(id) {
+				t.Fatal("准备前缀失败")
+			}
+			i, str, b, flag, a := int32(7), "old", []byte{8}, false, [2]uint16{6, 5}
+			ok := file.E读入数据(id, &i, &str, &b, &flag, &a)
+			p := file.E取读写位置(id)
+			file.E关闭文件(id)
+			if n == len(record) {
+				if !ok || p != n || i != -9 || str != s || !bytes.Equal(b, raw) || !flag || a != [2]uint16{3, 4} {
+					t.Fatalf("还原失败 %q", s)
+				}
+			} else if ok || p != 0 || i != 7 || str != "old" || !bytes.Equal(b, []byte{8}) || flag || a != [2]uint16{6, 5} {
+				t.Fatalf("前缀长度 %d 发生部分提交", n)
+			}
+		}
+	}
+}
+
+// Test时间格式范围属性 成功写入的日期必须可读，允许浮点天数造成的微小舍入。
+func Test时间格式范围属性(t *testing.T) {
+	for _, year := range []int{0, 1, 1899, 1970, 2026, 9999, 10000} {
+		for _, month := range []time.Month{time.January, time.December} {
+			v := time.Date(year, month, 1, 3, 4, 5, 123456789, time.UTC)
+			h := file.E打开内存文件()
+			written := file.E写出数据(h, v)
+			n := file.E取文件长度(h)
+			file.E移到文件首(h)
+			var decoded time.Time
+			read := file.E读入数据(h, &decoded)
+			file.E关闭文件(h)
+			valid := year >= 1 && year <= 9999
+			if written != valid || read != valid || !valid && n != 0 || valid && decoded.Sub(v).Abs() > 50*time.Microsecond {
+				t.Fatalf("日期 %v 写入 %v 读取 %v 长度 %d 结果 %v", v, written, read, n, decoded)
+			}
+		}
+	}
+}
+
+// Test边界与锁属性 锁前的终止标记可以正常结束，跨入锁的读取必须失败。CR 后的 LF 若被锁住，位置停在 LF 前。
+func Test边界与锁属性(t *testing.T) {
+	for _, size := range []int{0, 1, 4094, 4095, 4096, 8191} {
+		for _, marker := range []string{"\r", "\n", "\r\n", "\x00", "\x1a", ""} {
+			prefix := strings.Repeat("x", size)
+			path := fixtureFile(t, prefix+marker+"end")
+			first, second := file.E打开文件(path), file.E打开文件(path)
+			locked := size + len(marker)
+			if marker == "\r\n" {
+				locked--
+			}
+			if first == 0 || second == 0 || !file.E锁住文件(first, locked, 1) {
+				file.E关闭文件(first)
+				file.E关闭文件(second)
+				t.Fatalf("准备失败 %d %q", size, marker)
+			}
+			var got string
+			if marker == "\x00" || marker == "\x1a" {
+				got = file.E读入文本(second)
+			} else {
+				got = file.E读入一行(second)
+			}
+			pos := file.E取读写位置(second)
+			file.E关闭文件(first)
+			file.E关闭文件(second)
+			want := prefix
+			if marker == "" {
+				want = ""
+				locked = size + 3
+			}
+			if got != want || pos != locked {
+				t.Fatalf("长度 %d 标记 %q 读到 %d 字节，位置 %d 期望 %d", size, marker, len(got), pos, locked)
+			}
+		}
+	}
+}
+
+// Test大块编辑属性 在搬移块边界两侧插入、删除，再核对返回值不会别名到内部存储。
+func Test大块编辑属性(t *testing.T) {
+	for _, size := range []int{65535, 65536, 65537, 131073} {
+		data := bytes.Repeat([]byte{0, 1, 2, 3, 4}, 1+size/5)[:size]
+		对照文件(t, func(t *testing.T, h int) {
+			original := append([]byte(nil), data...)
+			if !file.E写出字节集(h, original) {
+				t.Fatal("写入失败")
+			}
+			original[0] = 10
+			if !file.E移动读写位置(h, 1) || !file.E插入字节集(h, []byte{4}, []byte{5, 6}) || file.E取读写位置(h) != 1 {
+				t.Fatal("插入失败")
+			}
+			if !file.E移到文件首(h) {
+				t.Fatal("定位失败")
+			}
+			read := file.E读入字节集(h, size+3)
+			if len(read) != size+3 || read[0] != 0 || !bytes.Equal(read[1:4], []byte{4, 5, 6}) || !bytes.Equal(read[4:], data[1:]) {
+				t.Fatalf("搬移有误 %d", size)
+			}
+			read[0] = 9
+			if !file.E移动读写位置(h, 1) || !file.E删除数据(h, 3) || !file.E移到文件首(h) || !bytes.Equal(file.E读入字节集(h, math.MaxInt), data) {
+				t.Fatalf("插入删除后未复原 %d", size)
+			}
+		})
+	}
+}
+
+// Test日期舍入边界属性 验证时区换日以及舍入后超出上界时不会留下半条记录。
+func Test日期舍入边界属性(t *testing.T) {
+	for _, dt := range []time.Time{
+		time.Date(9999, 12, 31, 23, 59, 59, 999999999, time.UTC),
+		time.Date(1, 1, 1, 0, 0, 0, 0, time.FixedZone("东八区", 8*3600)),
+		time.Date(10000, 1, 1, 0, 0, 0, 0, time.UTC),
+	} {
+		h := file.E打开内存文件()
+		ok := file.E写出数据(h, int32(3), dt)
+		n, p := file.E取文件长度(h), file.E取读写位置(h)
+		file.E关闭文件(h)
+		if ok || n != 0 || p != 0 {
+			t.Fatalf("时间 %v 产生无效记录 %d/%d", dt, n, p)
+		}
+	}
+}

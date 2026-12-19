@@ -1,9 +1,9 @@
 package file
 
 import (
-	"bufio"
 	"bytes"
 	"io"
+	"strings"
 )
 
 // E是否在文件尾 判断下次读取是否已到文件尾。可传 true 同时检查文本终止字节 0 和 26。
@@ -106,31 +106,84 @@ func 读取文本(文件号 int, 按行 bool, 限制 []int) string {
 	if len(限制) > 0 && 限制[0] < 余量 {
 		余量 = 限制[0]
 	}
-	r := bufio.NewReader(io.NewSectionReader(h, int64(h.位置), int64(余量)))
-	var out bytes.Buffer
-	for {
-		b, err := r.ReadByte()
-		if err == io.EOF {
-			return out.String()
+	end := h.位置 + 余量
+	if h.磁盘 == nil {
+		// 内存文件只有一个文件号，持组锁期间不存在其他读写者。返回的字符串仍是独立副本。
+		data := h.内存[h.位置:end]
+		i := 分隔位置(data, 按行)
+		h.位置 += i
+		if i < len(data) {
+			h.位置++
+			if 按行 && data[i] == '\r' && h.位置 < end && data[i+1] == '\n' {
+				h.位置++
+			}
 		}
-		if err != nil {
+		return string(data[:i])
+	}
+	return h.读取磁盘文本(end, n, 按行)
+}
+
+// 分隔位置 查找首个行尾或终止标记，未找到时返回长度。分块限制另一类标记的额外扫描范围。
+func 分隔位置(data []byte, line bool) int {
+	a, b := byte(0), byte(26)
+	if line {
+		a, b = '\n', '\r'
+	}
+	for offset := 0; offset < len(data); {
+		part := data[offset:]
+		if len(part) > 4096 {
+			part = part[:4096]
+		}
+		i := bytes.IndexByte(part, a)
+		if i >= 0 {
+			part = part[:i]
+		}
+		if j := bytes.IndexByte(part, b); j >= 0 {
+			return offset + j
+		}
+		if i >= 0 {
+			return offset + i
+		}
+		offset += len(part)
+	}
+	return len(data)
+}
+
+// 读取磁盘文本 分块读取当前可访问区域，预读不推进位置。终止符可能位于锁边界或缓冲区最后一字节。
+func (h *打开项) 读取磁盘文本(end, n int, line bool) string {
+	var buf [4096]byte
+	var out strings.Builder
+	for h.位置 < end {
+		want := end - h.位置
+		if want > len(buf) {
+			want = len(buf)
+		}
+		got, err := h.ReadAt(buf[:want], int64(h.位置))
+		i := 分隔位置(buf[:got], line)
+		h.位置 += i
+		out.Write(buf[:i])
+		if i < got {
+			h.位置++
+			if line && buf[i] == '\r' && h.位置 < end {
+				var peek [1]byte
+				if i+1 < got {
+					peek[0] = buf[i+1]
+				} else {
+					h.ReadAt(peek[:], int64(h.位置))
+				}
+				if peek[0] == '\n' {
+					h.位置++
+				}
+			}
+			break
+		}
+		if err == io.EOF {
+			break
+		}
+		if err != nil || got == 0 {
 			h.位置 = n
 			return ""
 		}
-		h.位置++
-		if 按行 {
-			if b == '\r' {
-				if next, _ := r.Peek(1); len(next) == 1 && next[0] == '\n' {
-					h.位置++
-				}
-				return out.String()
-			}
-			if b == '\n' {
-				return out.String()
-			}
-		} else if b == 0 || b == 26 {
-			return out.String()
-		}
-		out.WriteByte(b)
 	}
+	return out.String()
 }

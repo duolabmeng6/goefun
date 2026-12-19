@@ -14,7 +14,7 @@ func E写出字节集(文件号 int, 数据 ...[]byte) bool {
 	if len(数据) == 0 {
 		return false
 	}
-	return 编辑(文件号, bytes.Join(数据, nil), false, 0)
+	return 编辑(文件号, 合并字节(数据), false, 0)
 }
 
 // E插入字节集 将一段或多段字节插入当前位置，后续数据后移，位置保持不变。
@@ -23,7 +23,15 @@ func E插入字节集(文件号 int, 数据 ...[]byte) bool {
 	if len(数据) == 0 {
 		return false
 	}
-	return 编辑(文件号, bytes.Join(数据, nil), true, 0)
+	return 编辑(文件号, 合并字节(数据), true, 0)
+}
+
+// 合并字节 单段输入仅在同步写入期间借用。多个分段才需要分配合并缓冲区。
+func 合并字节(parts [][]byte) []byte {
+	if len(parts) == 1 {
+		return parts[0]
+	}
+	return bytes.Join(parts, nil)
 }
 
 // E写出文本 将文本、数值、逻辑值或时间依次写到当前位置，不附加换行。
@@ -185,10 +193,13 @@ func (h *打开项) 缩短(n int) bool {
 	return true
 }
 
-// 搬移 用固定大小的缓冲区移动半开区间。向后移动从尾部复制，向前移动从头部复制。
+// 搬移 对内存使用支持重叠的 copy。磁盘分块搬移，向后移动从尾部复制，向前移动从头部复制。
 func (h *打开项) 搬移(首, 尾, 目标 int) bool {
 	if 首 >= 尾 || 首 == 目标 {
 		return true
+	}
+	if h.磁盘 == nil || h.保护 != nil {
+		return h.写入(h.内存[首:尾], 目标) == nil
 	}
 	size := 64 << 10
 	if size > 尾-首 {
