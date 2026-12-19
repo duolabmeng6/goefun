@@ -4,7 +4,6 @@ package text
 
 import (
 	"encoding/binary"
-	"math/bits"
 	"strings"
 	"unicode/utf8"
 )
@@ -168,51 +167,4 @@ func 搜索文本(s, sub string, fold bool) (string, string) {
 		return string([]rune(s)), string([]rune(sub))
 	}
 	return s, sub
-}
-
-// 码点数 每次检查 32 个字节的最高位。纯 ASCII 块的字节数就是码点数。
-// 遇到非 ASCII 块后，先尝试连续的完整码点，不满足快速路径时交还标准库。
-func 码点数(s string) int {
-	i := 0
-	for len(s)-i >= 32 {
-		block := []byte(s[i : i+32])
-		word := binary.LittleEndian.Uint64(block) | binary.LittleEndian.Uint64(block[8:]) |
-			binary.LittleEndian.Uint64(block[16:]) | binary.LittleEndian.Uint64(block[24:])
-		if word&0x8080808080808080 != 0 {
-			break
-		}
-		i += 32
-	}
-	s = s[i:]
-	if len(s) >= 8 && s[0] >= 0xe0 {
-		return i + 连续码点数(s)
-	}
-	return i + utf8.RuneCountInString(s)
-}
-
-// 连续码点数 在码点边界按小端字读取。每轮只跳过已验证的完整序列。
-// 非法、过短或需要额外范围检查的序列交给标准库，保留逐字节替换语义。
-func 连续码点数(s string) int {
-	n := 0
-	for len(s) >= 8 {
-		w := binary.LittleEndian.Uint64([]byte(s[:8]))
-		switch {
-		// 两个连续的三字节码点。排除可能过长的 E0 和可能编码代理项的 ED。
-		case w&0xc0c0f0c0c0f0 == 0x8080e08080e0 &&
-			byte(w) != 0xe0 && byte(w) != 0xed && byte(w>>24) != 0xe0 && byte(w>>24) != 0xed:
-			n += 2
-			s = s[6:]
-		case byte(w) < utf8.RuneSelf:
-			length := bits.TrailingZeros64(w&0x8080808080808080) / 8
-			n += length
-			s = s[length:]
-		// F0 的第一个续字节必须在 90 到 BF 之间，不能是 80 到 8F。
-		case w&0xc0c0c0ff == 0x808080f0 && w&0x3000 != 0:
-			n++
-			s = s[4:]
-		default:
-			return n + utf8.RuneCountInString(s)
-		}
-	}
-	return n + utf8.RuneCountInString(s)
 }

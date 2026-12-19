@@ -335,6 +335,9 @@ func Test码点成组计数属性(t *testing.T) {
 
 // Fuzz码点计数 以长短混排、损坏的续字节和代理项边界验证两种返回类型。
 func Fuzz码点计数(f *testing.F) {
+	f.Add(strings.Repeat("交错é🙂A", 45) + "\xf0\x90")
+	f.Add(strings.Repeat("\x80\xc2", 5000))
+	f.Add(strings.Repeat("中文🌿Go文档", 1024) + "\xea\xbc")
 	for _, s := range []string{"中文🌿Go文档", "甲乙\xed\xa0\x80\u3000", strings.Repeat("a", 32) + "汉字😀", "🌿🌿🌿", "\xf0\x8f\x80\x80www你好"} {
 		f.Add(s)
 	}
@@ -366,6 +369,56 @@ func Test截取块边界属性(t *testing.T) {
 		for _, start := range []int{0, n - 1, n, n + 1, n + 3, 2 * n} {
 			for _, width := range []int{0, 1, 7, 8, n - 1, n, n + 1, 2*n + 4} {
 				验证码点(t, s, "文", start, int64(width), false)
+			}
+		}
+	}
+}
+
+// Test长文本分组属性 遍历所有字节起点与长度类别，在八字节块、二十四字节块和结尾处检查完整与损坏序列。
+func Test长文本分组属性(t *testing.T) {
+	prefix := strings.Repeat("甲乙丙丁", 16)
+	data := []byte(prefix)
+	for _, i := range []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 22, 23, 24, 25, 127, 128, 129, 188, 189, 190, 191} {
+		for x := 0; x <= 255; x++ {
+			data[i] = byte(x)
+			s := string(data)
+			if n, want := text.E取文本字数(s), utf8.RuneCountInString(s); n != want {
+				t.Fatalf("位置 %d，字节 %x，得到 %d，期望 %d", i, x, n, want)
+			}
+		}
+		data[i] = prefix[i]
+	}
+	for offset := 0; offset < 8; offset++ {
+		first := "é" + strings.Repeat("A", offset)
+		for lead := 0xc0; lead <= 0xff; lead++ {
+			for tail := 0; tail <= 255; tail++ {
+				s := first + string([]byte{byte(lead), byte(tail), 0x80, 0x80}) + prefix
+				if n, want := text.E取文本字数(s), utf8.RuneCountInString(s); n != want {
+					t.Fatalf("位置 %d，字节 %x %x，得到 %d，期望 %d", offset, lead, tail, n, want)
+				}
+			}
+		}
+	}
+}
+
+// Test周期计数属性 检验每段完整、末段残缺、各处单点变化和无效编码跨段组合时的计数和查找结果。
+func Test周期计数属性(t *testing.T) {
+	check := func(s string) {
+		t.Helper()
+		n := utf8.RuneCountInString(s)
+		if text.E取文本字数(s) != n || text.E取文本长度(s) != int64(n) ||
+			text.E寻找文本(s+"结尾", "结尾", 1, false) != n+1 || text.E倒找文本(s+"结尾", "结尾", 0, false) != n {
+			t.Fatalf("长度 %d，前 16 字节 %x，期望 %d 个码点", len(s), s[:16], n)
+		}
+	}
+	for _, unit := range []string{"a", "中", "ab日本🌱e\u0301", "👨‍👩‍👧‍👦", "\x80\xc2", "\x82\xac\xe2", "a\xff", strings.Repeat("a", 32) + "b", "首" + strings.Repeat("x", 2013), "首" + strings.Repeat("x", 2014)} {
+		content := strings.Repeat(unit, 32769/len(unit)+1)
+		for _, n := range []int{8191, 8192, 8193, 12288, 16384, 16385, 32768, 32769} {
+			check(content[:n])
+		}
+		for _, i := range []int{0, 1, 31, 32, 2047, 2048, 8191, 8192, 8193, 12345, 16383, 16384, 32767, 32768} {
+			for _, tail := range []string{"\xff", "新", "a", ""} {
+				check(content[:i] + tail + content[i+1:])
 			}
 		}
 	}

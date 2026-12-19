@@ -1,0 +1,152 @@
+package text
+
+import (
+	"encoding/binary"
+	"math/bits"
+	"strings"
+	"unicode/utf8"
+)
+
+// 周期计数 仅在整段字节相等且单个周期是完整 UTF-8 时复用计数，尾部单独解码。
+func 周期计数(s string) int {
+	// 调用方保证至少 8 KiB。首 32 字节只用于猜测周期，未找到或猜错就按常规路径计数。
+	p := strings.Index(s[1:2048], s[:32]) + 1
+	if p == 0 {
+		return 0
+	}
+	end := len(s) / p * p
+	pos := p
+	block := 8192 / p * p
+	for pos < end {
+		next := end
+		if next-pos > block {
+			next = pos + block
+		}
+		if s[pos:next] != s[pos-p:next-p] {
+			break
+		}
+		pos = next
+	}
+	if pos == p || !utf8.ValidString(s[:p]) {
+		return 0
+	}
+	return pos/p*utf8.RuneCountInString(s[:p]) + utf8.RuneCountInString(s[pos:])
+}
+
+// 码点数 对大段重复文本先验证周期。跳过完整 ASCII 块后，按剩余长度分开处理。
+func 码点数(s string) int {
+	if len(s) >= 8192 {
+		if n := 周期计数(s); n > 0 {
+			return n
+		}
+	}
+	i := 0
+	for len(s)-i >= 64 {
+		b := []byte(s[i : i+64])
+		a := binary.LittleEndian.Uint64(b) | binary.LittleEndian.Uint64(b[8:]) |
+			binary.LittleEndian.Uint64(b[16:]) | binary.LittleEndian.Uint64(b[24:])
+		d := binary.LittleEndian.Uint64(b[32:]) | binary.LittleEndian.Uint64(b[40:]) |
+			binary.LittleEndian.Uint64(b[48:]) | binary.LittleEndian.Uint64(b[56:])
+		if (a|d)&0x8080808080808080 != 0 {
+			break
+		}
+		i += 64
+	}
+	s = s[i:]
+	if len(s) >= 128 {
+		return i + 大段计数(s)
+	}
+	if len(s) >= 8 && s[0] >= 0xe0 {
+		return i + 连续码点数(s)
+	}
+	return i + utf8.RuneCountInString(s)
+}
+
+// 汉字对 每个小端字只检查低六字节。两个首字节 E4..EB 分别减四后都应落在 E0..E7。
+func 汉字对(w uint64) uint64 {
+	return ((w - 0x04000004) & 0xc0c0f8c0c0f8) ^ 0x8080e08080e0
+}
+
+// 连续码点数 在码点边界按小端字读取。每轮只跳过已验证的完整序列。
+// 非法、过短或需要额外范围检查的序列交给标准库，保留逐字节替换语义。
+func 连续码点数(s string) int {
+	n := 0
+	for len(s) >= 8 {
+		w := binary.LittleEndian.Uint64([]byte(s[:8]))
+		switch {
+		// 两个连续的三字节码点。排除可能过长的 E0 和可能编码代理项的 ED。
+		case w&0xc0c0f0c0c0f0 == 0x8080e08080e0 &&
+			byte(w) != 0xe0 && byte(w) != 0xed && byte(w>>24) != 0xe0 && byte(w>>24) != 0xed:
+			n += 2
+			s = s[6:]
+		case byte(w) < utf8.RuneSelf:
+			length := bits.TrailingZeros64(w&0x8080808080808080) / 8
+			n += length
+			s = s[length:]
+		// F0 的第一个续字节必须在 90 到 BF 之间，不能是 80 到 8F。
+		case w&0xc0c0c0ff == 0x808080f0 && w&0x3000 != 0:
+			n++
+			s = s[4:]
+		default:
+			return n + utf8.RuneCountInString(s)
+		}
+	}
+	return n + utf8.RuneCountInString(s)
+}
+
+// 大段计数 连续的常见汉字每次取八个，按字并行核对。四次读取重叠的字节不参与比较。
+func 大段计数(s string) int {
+	n := 0
+	for len(s) >= 26 {
+		b := []byte(s[:26])
+		if 汉字对(binary.LittleEndian.Uint64(b))|汉字对(binary.LittleEndian.Uint64(b[6:]))|
+			汉字对(binary.LittleEndian.Uint64(b[12:]))|汉字对(binary.LittleEndian.Uint64(b[18:])) != 0 {
+			break
+		}
+		n += 8
+		s = s[24:]
+	}
+	return n + 混排码点数(s)
+}
+
+// 达到 在每个字节的低七位加上偏置。最高位为一表示低七位不小于阈值的低七位。
+// 仅在首位为一的字节上使用，阈值不低于 0x80，字节间不会进位。
+func 达到(x uint64, target byte) uint64 {
+	return (x & 0x7f7f7f7f7f7f7f7f) + uint64(256-int(target))*0x0101010101010101
+}
+
+// 混排码点数 每次评估八个起点，再看三个字节判定末尾的非 ASCII 序列是否完整。
+func 混排码点数(s string) int {
+	const high = uint64(0x8080808080808080)
+	n := len(s)
+	for len(s) >= 11 {
+		b := []byte(s[:11])
+		x := binary.LittleEndian.Uint64(b)
+		if x&high == 0 {
+			s = s[8:]
+			continue
+		}
+		a := binary.LittleEndian.Uint64(b[1:])
+		c := binary.LittleEndian.Uint64(b[2:])
+		d := binary.LittleEndian.Uint64(b[3:])
+		// 各字节仅保留最高位标记。lead、t 和 f 对应前缀 11、111 和 1111。
+		lead := x & (x << 1) & high
+		t := lead & (x << 2)
+		f := t & (x << 3)
+		// 续字节为 10xxxxxx。c1、c2、c3 分别检查每个起点后的三个位置。
+		c1, c2, c3 := a&^(a<<1), c&^(c<<1), d&^(d<<1)
+		// 排除过长编码、代理项和 Unicode 上界之外的序列。
+		two := lead &^ t & c1 & 达到(x, 0xc2)
+		three := t &^ f & c1 & c2 & (达到(x, 0xe1) | (a << 2))
+		three &^= (达到(x, 0xed) &^ 达到(x, 0xee)) & (a << 2)
+		large := a<<2 | a<<3
+		four := f & c1 & c2 & c3 & (达到(x, 0xf1) | large) &^ 达到(x, 0xf5)
+		four &^= 达到(x, 0xf4) & large
+		// 合法序列按长度扣掉 1、2、3 个续字节。各列最多 3，合计不超过 24。
+		// 跨块续字节不能再成为起点，因此可以直接前进八个字节。见不变量 P25、P26。
+		total := (two >> 7) + (three >> 6) + 3*(four>>7)
+		n -= int((total * 0x0101010101010101) >> 56)
+		s = s[8:]
+	}
+	return n - len(s) + utf8.RuneCountInString(s)
+}
