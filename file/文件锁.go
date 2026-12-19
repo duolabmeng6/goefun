@@ -7,6 +7,11 @@ import (
 
 // 可访问末尾 找到半开区间内最早的他人锁，锁的持有者仍可读写。
 func (h *打开项) 可访问末尾(首, 尾 int) int {
+	return h.外部可访问末尾(首, h.本地可访问末尾(首, 尾))
+}
+
+// 本地可访问末尾 检查进程内文件号。加锁请求另由系统原子执行并报告能否重试。
+func (h *打开项) 本地可访问末尾(首, 尾 int) int {
 	for other := range h.组.成员 {
 		if other == h {
 			continue
@@ -26,6 +31,7 @@ func (h *打开项) 可访问末尾(首, 尾 int) int {
 // E锁住文件 排他锁住从位置开始的若干字节，成功返回 true。位置从 0 开始。
 //
 // 本包中同一文件的其他文件号不能读写已锁区域。重复锁定会失败。
+// Windows 使用系统区域锁，Linux 使用建议锁，其他平台只协调当前进程内的文件号。
 // 重试毫秒数默认 0，传 -1 表示一直重试到成功或文件关闭。关闭文件时释放其锁。
 // 请用相同的文件号、位置和长度调用 [E解锁文件]。
 func E锁住文件(文件号, 位置, 长度 int, 重试毫秒 ...int) bool {
@@ -52,10 +58,15 @@ func E锁住文件(文件号, 位置, 长度 int, 重试毫秒 ...int) bool {
 				return false
 			}
 		}
-		if h.可访问末尾(r.首, r.尾) == r.尾 {
-			h.锁 = append(h.锁, r)
-			h.组.Unlock()
-			return true
+		if h.本地可访问末尾(r.首, r.尾) == r.尾 {
+			ok, retry := h.操作区域锁(r, true)
+			if ok {
+				h.锁 = append(h.锁, r)
+			}
+			if ok || !retry {
+				h.组.Unlock()
+				return ok
+			}
 		}
 		h.组.Unlock()
 		delay := 5 * time.Millisecond
@@ -81,6 +92,9 @@ func E解锁文件(文件号, 位置, 长度 int) bool {
 	defer h.组.Unlock()
 	for i, r := range h.锁 {
 		if r.首 == 位置 && r.尾-r.首 == 长度 {
+			if ok, _ := h.操作区域锁(r, false); !ok {
+				return false
+			}
 			h.锁 = append(h.锁[:i], h.锁[i+1:]...)
 			return true
 		}

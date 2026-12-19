@@ -51,18 +51,22 @@ func TestEncryptedFiles(t *testing.T) {
 	if file.E打开文件(path, file.E读写) != 0 {
 		t.Fatal("写入期间应独占文件")
 	}
+	file.E关闭文件(h)
 	first, err := os.ReadFile(path)
 	if err != nil || !bytes.HasPrefix(first, []byte("HEAD")) || bytes.Contains(first, []byte("不应出现在磁盘")) {
 		t.Fatal("明文区或密文区错误")
 	}
+	h = file.E打开加密文件(path, file.E读写, file.E无限制, key, 4)
 	if !file.E移到文件首(h) || !file.E写出文本(h, "HEAD") {
 		t.Fatal("覆盖失败")
 	}
+	file.E关闭文件(h)
 	second, err := os.ReadFile(path)
 	if err != nil || bytes.Equal(first, second) {
 		t.Fatal("两次加密不能复用随机数")
 	}
-	if !file.E插入文本(h, "甲") || file.E读入文本(h, 3) != "甲" || !file.E删除数据(h, 200) || file.E取文件长度(h) != 7 {
+	h = file.E打开加密文件(path, file.E读写, file.E无限制, key, 4)
+	if !file.E移动读写位置(h, 4) || !file.E插入文本(h, "甲") || file.E读入文本(h, 3) != "甲" || !file.E删除数据(h, 200) || file.E取文件长度(h) != 7 {
 		t.Fatal("编辑后长度或内容错误")
 	}
 	file.E关闭文件(h)

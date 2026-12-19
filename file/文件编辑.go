@@ -115,7 +115,11 @@ func 编辑(号 int, 数据 []byte, 移动 bool, 删除 int) bool {
 		}
 		end = n + len(数据)
 	}
-	if end != h.可访问末尾(pos, end) || (h.磁盘 == nil && end > 内存容量) {
+	start := pos
+	if start > n && len(数据) > 0 {
+		start = n
+	}
+	if end != h.可访问末尾(start, end) || (h.磁盘 == nil && end > 内存容量) {
 		return false
 	}
 	if h.保护 != nil {

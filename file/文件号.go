@@ -41,6 +41,7 @@ type 文件组 struct {
 type 打开项 struct {
 	组      *文件组
 	磁盘     *os.File
+	本机锁    bool
 	保护     *文件保护
 	内存     []byte
 	位置     int
@@ -60,7 +61,7 @@ var 文件表 = struct {
 //
 // 可依次指定打开方式、共享方式，默认值为 [E读写] 和 [E无限制]。
 // 如需自动创建且保留原数据，请传 [E改读]。仅 [E重写] 会清空已有内容。
-// 共享限制对使用本包文件号的调用生效，不能代替操作系统文件权限。
+// Windows 使用系统共享位，Linux 使用文件描述锁协调本包的调用，其他系统只限制进程内文件号。
 // 用完请调用 [E关闭文件]。
 func E打开文件(文件名 string, 选项 ...int) int {
 	方式, 共享 := E读写, E无限制
@@ -94,7 +95,7 @@ func 打开磁盘(文件名 string, 方式, 共享 int, 保护 *文件保护) in
 			标志 = 标志&^os.O_WRONLY | os.O_RDWR
 		}
 	}
-	f, err := os.OpenFile(文件名, 标志, perm)
+	f, err := 本机打开(文件名, 标志, perm, 共享)
 	if err != nil {
 		return 0
 	}
@@ -138,6 +139,9 @@ func 登记(h *打开项, info os.FileInfo, 清空 bool) int {
 		if other.禁止&h.权限 != 0 || h.禁止&other.权限 != 0 || (清空 && len(other.锁) > 0) {
 			return 0
 		}
+	}
+	if h.磁盘 != nil && !h.登记共享(清空) {
+		return 0
 	}
 	if h.保护 != nil {
 		if !h.加载密文(清空) {

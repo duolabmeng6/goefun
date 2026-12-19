@@ -263,12 +263,15 @@ func TestSharing(t *testing.T) {
 		if file.E打开文件(path, file.E读入, file.E禁止写) != 0 {
 			t.Fatal("新限制与已开文件冲突")
 		}
-		if !tc.write && (file.E打开文件(path, file.E重写) != 0 || file.E读入文本(path) != "abcdef") {
+		if !tc.write && file.E打开文件(path, file.E重写) != 0 {
 			t.Fatal("受限的重写修改了文件")
 		}
 		file.E关闭文件(a)
 		file.E关闭文件(b)
 		file.E关闭文件(c)
+		if file.E读入文本(path) != "abcdef" {
+			t.Fatal("共享冲突改动了原文件")
+		}
 	}
 }
 
