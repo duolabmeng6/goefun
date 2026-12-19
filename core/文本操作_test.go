@@ -7,128 +7,55 @@ import (
 
 // TestE取文本长度 核对空串和中英文混排的码点数。
 func TestE取文本长度(t *testing.T) {
-	cases := []struct {
-		input    string
-		expected int64
+	for _, tc := range []struct {
+		input string
+		want  int64
 	}{
-		{
-			input:    "",
-			expected: 0,
-		},
-		{
-			input:    "Hello, 世界！",
-			expected: 10,
-		},
-		{
-			input:    "Go语言",
-			expected: 4,
-		},
-	}
-
-	for _, c := range cases {
-		actual := E取文本长度(c.input)
-		if actual != c.expected {
-			t.Errorf("E取文本长度(%q) == %d, expected %d", c.input, actual, c.expected)
+		{"", 0},
+		{"Hello, 世界！", 10},
+		{"Go语言", 4},
+	} {
+		if got := E取文本长度(tc.input); got != tc.want {
+			t.Errorf("E取文本长度(%q) = %d，期望 %d", tc.input, got, tc.want)
 		}
 	}
 }
 
-// TestE取文本左边 按码点比较取出的前缀。
-func TestE取文本左边(t *testing.T) {
-	cases := []struct {
-		输入文本   string
-		欲取出字符数 int64
-		预期结果   string
+// Test取文本左右两边 按相同的码点数截取前缀和后缀，超过长度时两端都返回全文。
+func Test取文本左右两边(t *testing.T) {
+	for _, tc := range []struct {
+		input       string
+		n           int64
+		left, right string
 	}{
-		{
-			输入文本:   "Hello, 世界！",
-			欲取出字符数: 7,
-			预期结果:   "Hello, ",
-		},
-		{
-			输入文本:   "Go语言",
-			欲取出字符数: 3,
-			预期结果:   "Go语",
-		},
-		{
-			输入文本:   "Go语言",
-			欲取出字符数: 10,
-			预期结果:   "Go语言",
-		},
-	}
-
-	for _, c := range cases {
-		实际结果 := E取文本左边(c.输入文本, c.欲取出字符数)
-		if 实际结果 != c.预期结果 {
-			t.Errorf("E取文本左边(%q, %d) == %q, 预期结果 %q", c.输入文本, c.欲取出字符数, 实际结果, c.预期结果)
+		{"Hello, 世界！", 7, "Hello, ", "lo, 世界！"},
+		{"Go语言", 3, "Go语", "o语言"},
+		{"Go语言", 10, "Go语言", "Go语言"},
+		{"甲🙂乙", 2, "甲🙂", "🙂乙"},
+	} {
+		if got := E取文本左边(tc.input, tc.n); got != tc.left {
+			t.Errorf("E取文本左边(%q, %d) = %q，期望 %q", tc.input, tc.n, got, tc.left)
+		}
+		if got := E取文本右边(tc.input, tc.n); got != tc.right {
+			t.Errorf("E取文本右边(%q, %d) = %q，期望 %q", tc.input, tc.n, got, tc.right)
 		}
 	}
 }
 
-// TestE取文本右边 检查从文本末尾取出的后缀。
-func TestE取文本右边(t *testing.T) {
-	cases := []struct {
-		输入文本   string
-		欲取出字符数 int64
-		预期结果   string
-	}{
-		{
-			输入文本:   "Hello, 世界！",
-			欲取出字符数: 7,
-			预期结果:   "lo, 世界！",
-		},
-		{
-			输入文本:   "Go语言",
-			欲取出字符数: 3,
-			预期结果:   "o语言",
-		},
-		{
-			输入文本:   "Go语言",
-			欲取出字符数: 10,
-			预期结果:   "Go语言",
-		},
-	}
-
-	for _, c := range cases {
-		实际结果 := E取文本右边(c.输入文本, c.欲取出字符数)
-		if 实际结果 != c.预期结果 {
-			t.Errorf("E取文本右边(%q, %d) == %q, 预期结果 %q", c.输入文本, c.欲取出字符数, 实际结果, c.预期结果)
-		}
-	}
-}
-
-// TestE取文本中间 核对起始偏移和截取长度。
+// TestE取文本中间 核对从零起算的码点偏移和截取长度。
 func TestE取文本中间(t *testing.T) {
-	cases := []struct {
-		输入文本   string
-		起始位置   int64
-		欲取出字符数 int64
-		预期结果   string
+	for _, tc := range []struct {
+		input    string
+		start, n int64
+		want     string
 	}{
-		{
-			输入文本:   "Hello, 世界！",
-			起始位置:   7,
-			欲取出字符数: 3,
-			预期结果:   "世界！",
-		},
-		{
-			输入文本:   "Go语言",
-			起始位置:   2,
-			欲取出字符数: 2,
-			预期结果:   "语言",
-		},
-		{
-			输入文本:   "Go语言",
-			起始位置:   10,
-			欲取出字符数: 10,
-			预期结果:   "",
-		},
-	}
-
-	for _, c := range cases {
-		实际结果 := E取文本中间(c.输入文本, c.起始位置, c.欲取出字符数)
-		if 实际结果 != c.预期结果 {
-			t.Errorf("E取文本中间(%q, %d, %d) == %q, 预期结果 %q", c.输入文本, c.起始位置, c.欲取出字符数, 实际结果, c.预期结果)
+		{"Hello, 世界！", 7, 3, "世界！"},
+		{"Go语言", 2, 2, "语言"},
+		{"Go语言", 10, 10, ""},
+		{"甲🙂乙", 1, 1, "🙂"},
+	} {
+		if got := E取文本中间(tc.input, tc.start, tc.n); got != tc.want {
+			t.Errorf("E取文本中间(%q, %d, %d) = %q，期望 %q", tc.input, tc.start, tc.n, got, tc.want)
 		}
 	}
 }
@@ -169,169 +96,85 @@ func TestE取代码(t *testing.T) {
 	}
 }
 
-// TestE寻找文本 检查正向查找的起点和结果。
-func TestE寻找文本(t *testing.T) {
-	tests := []struct {
-		被搜寻的文本   string
-		欲寻找的文本   string
-		起始搜寻位置   int
-		是否不区分大小写 bool
-		期望结果     int
+// Test文本查找位置 正向从指定位置查找并返回从 1 起算的位置，倒向在指定长度内查找并返回从 0 起算的偏移。
+func Test文本查找位置(t *testing.T) {
+	for _, tc := range []struct {
+		input, sub   string
+		fold         bool
+		start, limit int
+		first, last  int
 	}{
-		{
-			被搜寻的文本:   "hello world",
-			欲寻找的文本:   "lo",
-			起始搜寻位置:   0,
-			是否不区分大小写: false,
-			期望结果:     4,
-		},
-		{
-			被搜寻的文本:   "GoLang编程",
-			欲寻找的文本:   "lang",
-			起始搜寻位置:   0,
-			是否不区分大小写: true,
-			期望结果:     3,
-		},
-		{
-			被搜寻的文本:   "",
-			欲寻找的文本:   "test",
-			起始搜寻位置:   0,
-			是否不区分大小写: false,
-			期望结果:     -1,
-		},
-	}
-
-	for _, test := range tests {
-		if E寻找文本(test.被搜寻的文本, test.欲寻找的文本, test.起始搜寻位置, test.是否不区分大小写) != test.期望结果 {
-			t.Errorf("E寻找文本(%v, %v, %v, %v) 结果错误, 期望结果为 %v", test.被搜寻的文本, test.欲寻找的文本, test.起始搜寻位置, test.是否不区分大小写, test.期望结果)
+		{"hello world", "lo", false, 0, 0, 4, 3},
+		{"GoLang编程", "lang", true, 0, 7, 3, 2},
+		{"GoLang编程", "lang", false, 0, 7, -1, -1},
+		{"", "test", false, 0, 0, -1, -1},
+		{"甲🙂甲", "甲", false, 1, 0, 1, 2},
+		{"甲🙂甲", "甲", false, 2, 2, 3, 0},
+		{"甲🙂甲", "", false, 4, 0, 4, 3},
+	} {
+		if got := E寻找文本(tc.input, tc.sub, tc.start, tc.fold); got != tc.first {
+			t.Errorf("E寻找文本(%q, %q, %d, %t) = %d，期望 %d", tc.input, tc.sub, tc.start, tc.fold, got, tc.first)
+		}
+		if got := E倒找文本(tc.input, tc.sub, tc.limit, tc.fold); got != tc.last {
+			t.Errorf("E倒找文本(%q, %q, %d, %t) = %d，期望 %d", tc.input, tc.sub, tc.limit, tc.fold, got, tc.last)
 		}
 	}
 }
 
-// TestE倒找文本 检查倒序查找的搜索范围和偏移。
-func TestE倒找文本(t *testing.T) {
-	tests := []struct {
-		被搜寻的文本   string
-		欲寻找的文本   string
-		起始搜寻位置   int
-		是否不区分大小写 bool
-		期望结果     int
+// Test文本大小写 核对英文字母和带重音字母的大小写转换，汉字保持不变。
+func Test文本大小写(t *testing.T) {
+	for _, tc := range []struct {
+		lower, upper string
 	}{
-		{
-			被搜寻的文本:   "hello world",
-			欲寻找的文本:   "lo",
-			起始搜寻位置:   0,
-			是否不区分大小写: false,
-			期望结果:     3,
-		},
-		{
-			被搜寻的文本:   "GoLang编程",
-			欲寻找的文本:   "lang",
-			起始搜寻位置:   7,
-			是否不区分大小写: true,
-			期望结果:     2,
-		},
-		{
-			被搜寻的文本:   "",
-			欲寻找的文本:   "test",
-			起始搜寻位置:   0,
-			是否不区分大小写: false,
-			期望结果:     -1,
-		},
-	}
-
-	for _, test := range tests {
-		if E倒找文本(test.被搜寻的文本, test.欲寻找的文本, test.起始搜寻位置, test.是否不区分大小写) != test.期望结果 {
-			t.Errorf("E倒找文本(%v, %v, %v, %v) 结果错误, 期望结果为 %v", test.被搜寻的文本, test.欲寻找的文本, test.起始搜寻位置, test.是否不区分大小写, test.期望结果)
+		{"hello", "HELLO"},
+		{"甲é", "甲É"},
+	} {
+		if got := E到大写(tc.lower); got != tc.upper {
+			t.Errorf("E到大写(%q) = %q，期望 %q", tc.lower, got, tc.upper)
+		}
+		if got := E到小写(tc.upper); got != tc.lower {
+			t.Errorf("E到小写(%q) = %q，期望 %q", tc.upper, got, tc.lower)
 		}
 	}
 }
 
-// TestE到大写 核对英文字母转换为大写后的内容。
-func TestE到大写(t *testing.T) {
-	输入 := "hello"
-	预期 := "HELLO"
-	实际 := E到大写(输入)
-	if 实际 != 预期 {
-		t.Errorf("对输入%s,预期%s,获得%s", 输入, 预期, 实际)
+// Test文本全半角 核对字母、数字、标点和空格的宽度转换。
+func Test文本全半角(t *testing.T) {
+	for _, tc := range []struct {
+		half, full string
+	}{
+		{"hello", "ｈｅｌｌｏ"},
+		{"甲 A1!", "甲　Ａ１！"},
+	} {
+		if got := E到全角(tc.half); got != tc.full {
+			t.Errorf("E到全角(%q) = %q，期望 %q", tc.half, got, tc.full)
+		}
+		if got := E到半角(tc.full); got != tc.half {
+			t.Errorf("E到半角(%q) = %q，期望 %q", tc.full, got, tc.half)
+		}
 	}
 }
 
-// TestE到小写 核对英文字母转换为小写后的内容。
-func TestE到小写(t *testing.T) {
-	输入 := "HELLO"
-	预期 := "hello"
-	实际 := E到小写(输入)
-	if 实际 != 预期 {
-		t.Errorf("对输入%s,预期%s,获得%s", 输入, 预期, 实际)
-	}
-}
-
-// TestE到全角 检查字母的全角形式。
-func TestE到全角(t *testing.T) {
-	输入 := "hello"
-	预期 := "ｈｅｌｌｏ"
-	实际 := E到全角(输入)
-	if 实际 != 预期 {
-		t.Errorf("对输入%s,预期%s,获得%s", 输入, 预期, 实际)
-	}
-}
-
-// TestE到半角 检查全角文本还原为半角后的内容。
-func TestE到半角(t *testing.T) {
-	输入 := "ｈｅｌｌｏ"
-	预期 := "hello"
-	实际 := E到半角(输入)
-	if 实际 != 预期 {
-		t.Errorf("对输入%s,预期%s,获得%s", 输入, 预期, 实际)
-	}
-}
-
-// TestE删首空 验证开头空格被清除。
-func TestE删首空(t *testing.T) {
-	input := "  这是一段带有首部空格的文本。"
-	expected := "这是一段带有首部空格的文本。"
-
-	result := E删首空(input)
-
-	if result != expected {
-		t.Errorf("E删首空 测试失败，输入：%s，期望输出：%s，实际输出：%s", input, expected, result)
-	}
-}
-
-// TestE删尾空 验证末尾空格被清除。
-func TestE删尾空(t *testing.T) {
-	input := "这是一段带有尾部空格的文本。  "
-	expected := "这是一段带有尾部空格的文本。"
-
-	result := E删尾空(input)
-
-	if result != expected {
-		t.Errorf("E删尾空 测试失败，输入：%s，期望输出：%s，实际输出：%s", input, expected, result)
-	}
-}
-
-// TestE删首尾空 检查两端空格都被清除。
-func TestE删首尾空(t *testing.T) {
-	input := "  这是一段带有首尾空格的文本。  "
-	expected := "这是一段带有首尾空格的文本。"
-
-	result := E删首尾空(input)
-
-	if result != expected {
-		t.Errorf("E删首尾空 测试失败，输入：%s，期望输出：%s，实际输出：%s", input, expected, result)
-	}
-}
-
-// TestE删全部空 核对去掉内部和两端空格后的内容。
-func TestE删全部空(t *testing.T) {
-	input := "  这 是 一 段 带 有 空 格 的 文 本 。  "
-	expected := "这是一段带有空格的文本。"
-
-	result := E删全部空(input)
-
-	if result != expected {
-		t.Errorf("E删全部空 测试失败，输入：%s，期望输出：%s，实际输出：%s", input, expected, result)
+// Test文本删空白 区分只删一端半角空格、删除两端空白和删除全部空白。
+func Test文本删空白(t *testing.T) {
+	const mixed = "  \t甲 乙\u3000  "
+	for _, tc := range []struct {
+		name        string
+		trim        func(string) string
+		input, want string
+	}{
+		{"E删首空", E删首空, "  这是一段带有首部空格的文本。", "这是一段带有首部空格的文本。"},
+		{"E删尾空", E删尾空, "这是一段带有尾部空格的文本。  ", "这是一段带有尾部空格的文本。"},
+		{"E删首尾空", E删首尾空, "  这是一段带有首尾空格的文本。  ", "这是一段带有首尾空格的文本。"},
+		{"E删全部空", E删全部空, "  这 是 一 段 带 有 空 格 的 文 本 。  ", "这是一段带有空格的文本。"},
+		{"E删首空", E删首空, mixed, "\t甲 乙\u3000  "},
+		{"E删尾空", E删尾空, mixed, "  \t甲 乙\u3000"},
+		{"E删首尾空", E删首尾空, mixed, "甲 乙"},
+		{"E删全部空", E删全部空, mixed, "甲乙"},
+	} {
+		if got := tc.trim(tc.input); got != tc.want {
+			t.Errorf("%s(%q) = %q，期望 %q", tc.name, tc.input, got, tc.want)
+		}
 	}
 }
 
