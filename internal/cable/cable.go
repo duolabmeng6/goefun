@@ -22,38 +22,32 @@ type ThrottleOptions struct {
 //
 // 启用 Immediate 时首次调用还会额外执行一次。请串行调用返回的函数，并避免在回调中再次调用它。
 func Throttle(f func(), interval time.Duration, options ThrottleOptions) func() {
+	var calls sync.Mutex
 	var last time.Time
-	noop := func() {}
-	var access sync.Mutex
-	cancel := noop
-
-	immediateDone := false
-	handleImmediate := func() {
-		if options.Immediate && !immediateDone {
-			f()
-			immediateDone = true
-		}
-	}
+	var cancel func()
 
 	return func() {
-		handleImmediate()
+		calls.Lock()
+		defer calls.Unlock()
+
+		if options.Immediate {
+			f()
+			options.Immediate = false
+		}
 		now := time.Now()
-		access.Lock()
-		delta := now.Sub(last)
-		cancel()
-		if delta > interval || last.IsZero() {
+		if cancel != nil {
+			cancel()
+			cancel = nil
+		}
+		if last.IsZero() || now.Sub(last) > interval {
 			last = now
 			f()
-			access.Unlock()
-		} else {
-			cancel = SetTimeout(func() {
-				access.Lock()
-				last = now
-				f()
-				access.Unlock()
-			}, interval)
-			access.Unlock()
+			return
 		}
+		cancel = SetTimeout(func() {
+			last = now
+			f()
+		}, interval)
 	}
 }
 
@@ -78,52 +72,52 @@ func Debounce(f func(), interval time.Duration, options DebounceOptions) func() 
 	}
 }
 
-// SetTimeout 在单独的协程中等待 interval 后执行一次 f，返回取消函数。
+// SetTimeout 等待 interval 后在独立协程执行一次 f，返回取消函数。非正延时不等待。
 //
-// 取消可以阻止尚未开始的回调。回调执行时持有内部锁，不能在回调自身调用取消函数。
+// 取消会阻止尚未开始的回调，或等待已开始的回调结束。可以重复取消，不能在回调内部取消自身。
 func SetTimeout(f func(), interval time.Duration) func() {
-	var isCanceled bool
-	var access sync.Mutex
-	go (func() {
-		time.Sleep(interval)
-		access.Lock()
-		defer access.Unlock()
-		if !isCanceled {
-			f()
-		}
-	})()
-
-	cancel := func() {
-		access.Lock()
-		isCanceled = true
-		access.Unlock()
+	var once sync.Once
+	timer := time.AfterFunc(interval, func() { once.Do(f) })
+	return func() {
+		once.Do(func() { timer.Stop() })
 	}
-	return cancel
 }
 
-// SetInterval 每经过一个正的 interval 调用 f，直到 f 返回 false 或外部调用取消函数。
+// SetInterval 按 interval 周期调用 f，直到 f 返回 false 或外部调用取消函数。
 //
-// 首次执行需等待一个周期。回调串行运行，不能在回调内部调用取消函数。
+// 非正周期不启动任务。首次执行需等待一个周期，回调串行运行，耗时较长时可能跳过部分周期。
+// 可以重复取消，取消会等待正在执行的回调结束，不能在回调内部取消自身。
 func SetInterval(f func() bool, interval time.Duration) func() {
-	var access sync.Mutex
-	shouldContinue := true
-	go (func() {
-		for range time.Tick(interval) {
-			access.Lock()
-			if !shouldContinue {
-				access.Unlock()
-				break
-			}
-			shouldContinue = f()
-			access.Unlock()
-		}
-	})()
-
-	cancel := func() {
-		access.Lock()
-		shouldContinue = false
-		access.Unlock()
+	if interval <= 0 {
+		return func() {}
 	}
 
-	return cancel
+	stop := make(chan struct{})
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-stop:
+				return
+			case <-ticker.C:
+			}
+			select {
+			case <-stop:
+				return
+			default:
+			}
+			if !f() {
+				return
+			}
+		}
+	}()
+
+	var once sync.Once
+	return func() {
+		once.Do(func() { close(stop) })
+		<-done
+	}
 }

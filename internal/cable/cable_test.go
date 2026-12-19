@@ -6,6 +6,7 @@ package cable_test
 
 import (
 	"fmt"
+	"runtime"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -159,5 +160,94 @@ func TestSetInterval(t *testing.T) {
 	cancel()
 	if n.Load() != 3 {
 		t.Fatal("停止后仍触发回调")
+	}
+}
+
+// TestCancelReleasesGoroutines 检查取消长定时任务和传入非正周期时不会积累等待中的协程。
+func TestCancelReleasesGoroutines(t *testing.T) {
+	var calls atomic.Int32
+	once := func() { calls.Add(1) }
+	tick := func() bool { once(); return false }
+	for _, tt := range []struct {
+		name  string
+		start func() func()
+	}{
+		{"延时", func() func() { return cable.SetTimeout(once, time.Hour) }},
+		{"周期", func() func() { return cable.SetInterval(tick, time.Hour) }},
+		{"零周期", func() func() { return cable.SetInterval(tick, 0) }},
+		{"负周期", func() func() { return cable.SetInterval(tick, -time.Second) }},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			before := runtime.NumGoroutine()
+			for i := 0; i < 64; i++ {
+				cancel := tt.start()
+				cancel()
+				cancel()
+			}
+			deadline := time.Now().Add(time.Second)
+			for runtime.NumGoroutine() > before+4 {
+				if time.Now().After(deadline) {
+					t.Fatalf("取消后协程数从 %d 增至 %d", before, runtime.NumGoroutine())
+				}
+				runtime.Gosched()
+			}
+			if n := calls.Load(); n != 0 {
+				t.Fatalf("意外执行了 %d 次回调", n)
+			}
+		})
+	}
+}
+
+// TestCancelWaitsForCallback 验证并发取消均会等到已开始的回调结束。
+func TestCancelWaitsForCallback(t *testing.T) {
+	for _, tt := range []struct {
+		name  string
+		start func(func()) func()
+	}{
+		{"延时", func(f func()) func() { return cable.SetTimeout(f, 0) }},
+		{"周期", func(f func()) func() {
+			return cable.SetInterval(func() bool { f(); return false }, time.Millisecond)
+		}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			entered := make(chan struct{})
+			release := make(chan struct{})
+			cancel := tt.start(func() {
+				close(entered)
+				<-release
+			})
+			select {
+			case <-entered:
+			case <-time.After(3 * time.Second):
+				close(release)
+				t.Fatal("回调未启动")
+			}
+
+			stopping := make(chan struct{}, 2)
+			stopped := make(chan struct{}, 2)
+			for i := 0; i < 2; i++ {
+				go func() {
+					stopping <- struct{}{}
+					cancel()
+					stopped <- struct{}{}
+				}()
+			}
+			<-stopping
+			<-stopping
+			select {
+			case <-stopped:
+				close(release)
+				t.Fatal("回调还在运行，取消已返回")
+			case <-time.After(10 * time.Millisecond):
+				close(release)
+			}
+			for i := 0; i < 2; i++ {
+				select {
+				case <-stopped:
+				case <-time.After(3 * time.Second):
+					t.Fatal("回调结束后取消仍未返回")
+				}
+			}
+		})
 	}
 }
