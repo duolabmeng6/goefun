@@ -355,3 +355,92 @@ func Test插入还原前提(t *testing.T) {
 		}
 	}
 }
+
+// Test内存文本隔离属性 首次写入不借用外部字节，读取后从任意位置编辑也不改变旧文本。
+func Test内存文本隔离属性(t *testing.T) {
+	for _, n := range []int{0, 1, 2, 63, 4095, 4096, 4097, 16383, 16384, 16385, 65537} {
+		for _, separator := range []string{"\n", "\r", "\r\n", "\x00", "\x1a"} {
+			for _, edit := range []string{"覆盖", "插入", "删除", "追加", "留空"} {
+				func() {
+					h := file.E打开内存文件()
+					defer file.E关闭文件(h)
+					want := strings.Repeat("a", n)
+					orig := want + separator + "末行"
+					src := []byte(orig)
+					if !file.E写出字节集(h, src) || !file.E移到文件首(h) {
+						t.Fatal("初始化失败")
+					}
+					for i := range src {
+						src[i] = 'z'
+					}
+					var line string
+					if separator == "\x00" || separator == "\x1a" {
+						line = file.E读入文本(h)
+					} else {
+						line = file.E读入一行(h)
+					}
+					if line != want || file.E取读写位置(h) != n+len(separator) {
+						t.Fatalf("写入数据受输入切片影响，长度 %d，分隔符 %q", n, separator)
+					}
+					p := n / 2
+					if edit == "追加" {
+						p = len(orig)
+					}
+					if edit == "留空" {
+						p = len(orig) + 3
+					}
+					if !file.E移动读写位置(h, p) {
+						t.Fatal("移动失败")
+					}
+					var ok bool
+					var changed string
+					switch edit {
+					case "覆盖":
+						ok = file.E写出文本(h, "x")
+						changed = orig[:p] + "x" + orig[p+1:]
+					case "插入":
+						ok = file.E插入文本(h, "甲")
+						changed = orig[:p] + "甲" + orig[p:]
+					case "删除":
+						ok = file.E删除数据(h, 1)
+						changed = orig[:p] + orig[p+1:]
+					default:
+						ok = file.E写出文本(h, "z")
+						changed = orig + strings.Repeat("\x00", p-len(orig)) + "z"
+					}
+					if !ok || !file.E移到文件首(h) || string(file.E读入字节集(h, math.MaxInt)) != changed || line != want {
+						t.Fatalf("编辑 %s，长度 %d，分隔符 %q", edit, n, separator)
+					}
+					file.E关闭文件(h)
+					if line != want || file.E取文件长度(h) != -1 {
+						t.Fatal("关闭改变了已读取内容或未注销文件号")
+					}
+				}()
+			}
+		}
+	}
+}
+
+// Test关闭与读取属性 同时开始读、写、关闭，观察结果只能属于关闭前或关闭后，不得混入其他实例。
+func Test关闭与读取属性(t *testing.T) {
+	for i := 0; i < 100; i++ {
+		h := file.E打开内存文件()
+		if !file.E写出文本(h, "abc") || !file.E移到文件首(h) {
+			t.Fatal("初始化失败")
+		}
+		start := make(chan struct{})
+		line := make(chan string, 1)
+		done := make(chan bool, 1)
+		go func() { <-start; line <- file.E读入一行(h) }()
+		go func() { <-start; done <- file.E插入文本(h, "X") }()
+		close(start)
+		file.E关闭文件(h)
+		read, wrote := <-line, <-done
+		if read != "" && read != "abc" && !(read == "Xabc" && wrote) {
+			t.Fatalf("读到 %q，插入 %v", read, wrote)
+		}
+		if file.E读入一行(h) != "" || file.E写出文本(h, "Y") || file.E取读写位置(h) != -1 {
+			t.Fatal("旧文件号仍能操作")
+		}
+	}
+}

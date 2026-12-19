@@ -44,6 +44,7 @@ type 打开项 struct {
 	本机锁    bool
 	保护     *文件保护
 	内存     []byte
+	原文     string // 内存文件首次整段写入时的不可变内容，与可写切片互斥。
 	位置     int
 	权限, 禁止 int
 	锁      []区间
@@ -171,7 +172,7 @@ func 取得(号 int) *打开项 {
 	文件表.RUnlock()
 	if h != nil {
 		h.组.Lock()
-		if !h.组.成员[h] {
+		if h.权限 == 0 {
 			h.组.Unlock()
 			return nil
 		}
@@ -184,11 +185,12 @@ func 关闭(号 int, h *打开项) {
 	h.组.Lock()
 	defer h.组.Unlock()
 	delete(文件表.项, 号)
+	h.权限 = 0 // 已从表中取出旧指针的调用仍须持有组锁并检查该标记。
 	delete(h.组.成员, h)
 	if h.磁盘 != nil {
 		h.磁盘.Close()
 	}
-	h.内存 = nil
+	h.内存, h.原文 = nil, ""
 }
 
 // E关闭文件 释放指定文件号及其持有的锁。忽略无效或已关闭的文件号。
@@ -213,7 +215,7 @@ func E关闭所有文件() {
 // 长度 重新查询磁盘长度，避免其他文件号写入后的缓存过期。
 func (h *打开项) 长度() int {
 	if h.磁盘 == nil || h.保护 != nil {
-		return len(h.内存)
+		return len(h.内存) + len(h.原文)
 	}
 	info, err := h.磁盘.Stat()
 	if err != nil || info.Size() > math.MaxInt {
@@ -302,6 +304,8 @@ func (h *打开项) ReadAt(p []byte, off int64) (int, error) {
 	var err error
 	if h.磁盘 != nil && h.保护 == nil {
 		got, err = h.磁盘.ReadAt(p, off)
+	} else if start < len(h.原文) {
+		got = copy(p, h.原文[start:])
 	} else if start < len(h.内存) {
 		got = copy(p, h.内存[start:])
 	}

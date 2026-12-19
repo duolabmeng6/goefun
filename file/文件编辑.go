@@ -130,6 +130,24 @@ func 编辑(号 int, 数据 []byte, 移动 bool, 删除 int) bool {
 	if end != h.可访问末尾(start, end) || (h.磁盘 == nil && end > 内存容量) {
 		return false
 	}
+	// 首次从头写入时取得独立的字符串副本。后续编辑先转回字节切片，已经读出的文本不受影响。
+	if h.磁盘 == nil && n == 0 && pos == 0 && cap(h.内存) == 0 {
+		h.原文 = string(数据)
+		if !移动 {
+			h.位置 = len(数据)
+		}
+		return true
+	}
+	if h.原文 != "" && (len(数据) > 0 || 删除 > 0) {
+		// 预留这次编辑所需空间，避免刚转为字节切片就再次扩容。
+		capacity := n
+		if end > capacity {
+			capacity = end
+		}
+		h.内存 = make([]byte, n, capacity)
+		copy(h.内存, h.原文)
+		h.原文 = ""
+	}
 	if h.保护 != nil {
 		if h.保护.写入失败 || end > 加密文件容量 {
 			return false

@@ -108,23 +108,42 @@ func 读取文本(文件号 int, 按行 bool, 限制 []int) string {
 	}
 	end := h.位置 + 余量
 	if h.磁盘 == nil {
-		// 内存文件只有一个文件号，持组锁期间不存在其他读写者。返回的字符串仍是独立副本。
-		data := h.内存[h.位置:end]
-		i := 分隔位置(data, 按行)
-		h.位置 += i
-		if i < len(data) {
-			h.位置++
-			if 按行 && data[i] == '\r' && h.位置 < end && data[i+1] == '\n' {
-				h.位置++
-			}
+		if h.原文 != "" {
+			return 内存文本(h, h.原文, end, 按行)
 		}
-		return string(data[:i])
+		return 内存文本(h, h.内存, end, 按行)
 	}
 	return h.读取磁盘文本(end, n, 按行)
 }
 
+// 内存文本 从不可变原文或可编辑的字节集返回独立文本。小片段单独复制，避免长期持有大文件。
+func 内存文本[T string | []byte](h *打开项, raw T, end int, line bool) string {
+	data := raw[h.位置:end]
+	i := 分隔位置(data, line)
+	h.位置 += i
+	if i < len(data) {
+		h.位置++
+		if line && data[i] == '\r' && h.位置 < end && data[i+1] == '\n' {
+			h.位置++
+		}
+	}
+	s := string(data[:i])
+	if h.原文 != "" && len(raw) > 16<<10 && i < len(raw)/2 {
+		return strings.Clone(s)
+	}
+	return s
+}
+
+// 标记下标 按原存储类型查找单个字节，避免为查找转换整段数据。
+func 标记下标[T string | []byte](s T, mark byte) int {
+	if v, ok := any(s).(string); ok {
+		return strings.IndexByte(v, mark)
+	}
+	return bytes.IndexByte([]byte(s), mark)
+}
+
 // 分隔位置 查找首个行尾或终止标记，未找到时返回长度。分块限制另一类标记的额外扫描范围。
-func 分隔位置(data []byte, line bool) int {
+func 分隔位置[T string | []byte](data T, line bool) int {
 	a, b := byte(0), byte(26)
 	if line {
 		a, b = '\n', '\r'
@@ -134,11 +153,11 @@ func 分隔位置(data []byte, line bool) int {
 		if len(part) > 4096 {
 			part = part[:4096]
 		}
-		i := bytes.IndexByte(part, a)
+		i := 标记下标(part, a)
 		if i >= 0 {
 			part = part[:i]
 		}
-		if j := bytes.IndexByte(part, b); j >= 0 {
+		if j := 标记下标(part, b); j >= 0 {
 			return offset + j
 		}
 		if i >= 0 {
