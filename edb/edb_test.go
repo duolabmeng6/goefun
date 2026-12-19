@@ -493,3 +493,36 @@ func TestMySQLQueryBuilder_Update(t *testing.T) {
 		t.Fatal("空更新应报错")
 	}
 }
+
+// TestQueryRawColumnTypes 使用带显式列类型的内存表验证多行扫描和日期空值。
+func TestQueryRawColumnTypes(t *testing.T) {
+	db := testDB(t)
+	_, err := db.db.Exec("CREATE TABLE samples (id INT,price DOUBLE,flag BIT,content BLOB,placed DATE,note VARCHAR)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = db.db.Exec("INSERT INTO samples VALUES (1, 2.75, 1, x'01fe', '2025-02-01', '茶'),(2, 0, 0, x'05', NULL, '梨')")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := db.QueryRaw("SELECT * FROM samples WHERE id >= ? ORDER BY id", []interface{}{1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []map[string]interface{}{
+		{"id": 1, "price": 2.75, "flag": true, "content": []byte{1, 254}, "placed": "2025-02-01T00:00:00Z", "note": "茶"},
+		{"id": 2, "price": float64(0), "flag": false, "content": []byte{5}, "placed": nil, "note": "梨"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("多行扫描结果 %#v，期望 %#v", got, want)
+	}
+	if _, err := db.QueryRaw("SELECT id FROM samples WHERE id = ?", nil); err == nil {
+		t.Error("缺少位置参数应返回错误")
+	}
+	if _, err := db.db.Exec("UPDATE samples SET price = NULL WHERE id = 1"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.QueryRaw("SELECT price FROM samples WHERE id = 1", nil); err == nil {
+		t.Error("扫描到不接受 NULL 的浮点数应返回错误")
+	}
+}

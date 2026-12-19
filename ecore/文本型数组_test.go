@@ -171,12 +171,21 @@ func TestStrArray_Fill(t *testing.T) {
 	}
 }
 
-// TestStrArray_Pad 验证目标长度较小时保留原数组。
+// TestStrArray_Pad 核对两侧补足、保持已有长度以及链式调用的接收者。
 func TestStrArray_Pad(t *testing.T) {
-	a := ecore.NewStrArrayFrom([]string{"甲", "乙"})
-	a.Pad(1, "丙")
-	if got := a.Join(""); got != "甲乙" {
-		t.Errorf("得到 %v，期望 %v", got, "甲乙")
+	for _, tc := range []struct {
+		size int
+		want string
+	}{
+		{-4, "〇〇甲乙"}, {-2, "甲乙"}, {-1, "甲乙"}, {0, "甲乙"}, {1, "甲乙"}, {2, "甲乙"}, {4, "甲乙〇〇"},
+	} {
+		a := ecore.NewStrArrayFrom([]string{"甲", "乙"})
+		if result := a.Pad(tc.size, "〇"); result != a {
+			t.Errorf("长度 %d 未返回原数组", tc.size)
+		}
+		if got := a.Join(""); got != tc.want {
+			t.Errorf("长度 %d 得到 %q，期望 %q", tc.size, got, tc.want)
+		}
 	}
 }
 
@@ -392,11 +401,25 @@ func TestStrArray_SubSlice(t *testing.T) {
 	}
 }
 
-// TestStrArray_Chunk 验证分组长度非法时返回 nil。
+// TestStrArray_Chunk 核对残组、非法长度、空输入以及分组和原数组共享的元素。
 func TestStrArray_Chunk(t *testing.T) {
 	a := ecore.NewStrArrayFrom([]string{"甲", "乙", "丙"})
-	if got, want := a.Chunk(0), [][]string(nil); !reflect.DeepEqual(got, want) {
-		t.Errorf("得到 %#v，期望 %#v", got, want)
+	for _, tc := range []struct {
+		size int
+		want [][]string
+	}{
+		{-1, nil}, {0, nil}, {2, [][]string{{"甲", "乙"}, {"丙"}}}, {4, [][]string{{"甲", "乙", "丙"}}},
+	} {
+		if got := a.Chunk(tc.size); !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("每组 %d 项得到 %#v，期望 %#v", tc.size, got, tc.want)
+		}
+	}
+	if got := ecore.NewStrArray().Chunk(2); got != nil {
+		t.Errorf("空输入分组为 %#v", got)
+	}
+	a.Chunk(2)[1][0] = "丁"
+	if got := a.Get(2); got != "丁" {
+		t.Errorf("修改分组后原数组末项为 %q", got)
 	}
 }
 

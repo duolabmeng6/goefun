@@ -67,3 +67,30 @@ func TestUTF32(t *testing.T) {
 		})
 	}
 }
+
+// TestEUCJPFeed 核对扩展三字节、半角假名和错误续字节，确认完整字符之后能继续读取 ASCII。
+func TestEUCJPFeed(t *testing.T) {
+	for _, tc := range []struct {
+		input []byte
+		valid bool
+	}{
+		{[]byte{0x8f, 0xa2, 0xaf, 'A'}, true},
+		{[]byte{0x8e, 0xb1, 'A'}, true},
+		{[]byte{0x8f, 0x20}, false},
+		{[]byte{0x8f, 0xa2, 0x20}, false},
+		{[]byte{0x8e, 0xe0}, false},
+		{[]byte{0xfe, 0x7f}, false},
+	} {
+		var detector eucJP
+		valid := true
+		for _, b := range tc.input {
+			if !detector.Feed(b) {
+				valid = false
+				break
+			}
+		}
+		if valid != tc.valid {
+			t.Errorf("输入 %x 合法性 %t，期望 %t", tc.input, valid, tc.valid)
+		}
+	}
+}

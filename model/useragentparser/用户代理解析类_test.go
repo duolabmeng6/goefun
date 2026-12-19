@@ -190,23 +190,41 @@ func TestE用户代理解析类_E为推特机器人(t *testing.T) {
 	}
 }
 
-// TestE用户代理解析类_E取系统名称 检查版本已知和信息缺失两种输入。
+// TestE用户代理解析类_E取系统名称 核对六种系统的中文名称与缺省值。
 func TestE用户代理解析类_E取系统名称(t *testing.T) {
-	if got := useragentparser.E解析("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Gecko/20100101 Firefox/120.1.3").E取系统名称(); got != "Windows系统" {
-		t.Errorf("得到 %v，期望 %v", got, "Windows系统")
-	}
-	if got := useragentparser.E解析("").E取系统名称(); got != "未知系统" {
-		t.Errorf("得到 %v，期望 %v", got, "未知系统")
+	for _, tc := range []struct{ ua, want string }{
+		{"Mozilla/5.0 (Linux; Android 12; Pixel 5) Chrome/98.0", useragentparser.E安卓系统},
+		{"Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) Chrome/101.0", useragentparser.E谷歌系统},
+		{"Mozilla/5.0 (iPhone; CPU iPhone OS 16_1 like Mac OS X) Mobile/15E148", useragentparser.EIOS系统},
+		{"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1", useragentparser.EMacOS系统},
+		{"Mozilla/5.0 (X11; Linux x86_64) Firefox/118.0", useragentparser.ELinux系统},
+		{"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Gecko/20100101 Firefox/120.1.3", useragentparser.EWindows系统},
+		{"", "未知系统"},
+	} {
+		if got := useragentparser.E解析(tc.ua).E取系统名称(); got != tc.want {
+			t.Errorf("输入 %q 识别为 %q，期望 %q", tc.ua, got, tc.want)
+		}
 	}
 }
 
-// TestE用户代理解析类_E取浏览器名称 检查版本已知和信息缺失两种输入。
+// TestE用户代理解析类_E取浏览器名称 核对浏览器、机器人和未知客户端的中文名称。
 func TestE用户代理解析类_E取浏览器名称(t *testing.T) {
-	if got := useragentparser.E解析("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Gecko/20100101 Firefox/120.1.3").E取浏览器名称(); got != "火狐浏览器" {
-		t.Errorf("得到 %v，期望 %v", got, "火狐浏览器")
-	}
-	if got := useragentparser.E解析("").E取浏览器名称(); got != "未知名称" {
-		t.Errorf("得到 %v，期望 %v", got, "未知名称")
+	for _, tc := range []struct{ ua, want string }{
+		{"Mozilla/5.0 (X11; Linux x86_64) Chrome/120.0.0.0 Safari/537.36", useragentparser.E谷歌浏览器},
+		{"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Gecko/20100101 Firefox/120.1.3", useragentparser.E火狐浏览器},
+		{"Mozilla/5.0 (Windows NT 10.0) Chrome/120.0 Edg/120.0", useragentparser.EEdge浏览器},
+		{"Mozilla/5.0 Chrome/87.0 OPR/73.0", useragentparser.EOpera浏览器},
+		{"Opera/9.80 (Android; Opera Mini/36.2.2254/191.255; U; en) Presto/2.12", useragentparser.EOperaMini浏览器},
+		{"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/15.4 Safari/605.1.15", useragentparser.ESafari浏览器},
+		{"Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.2; Trident/6.0)", useragentparser.EIE浏览器},
+		{"facebookexternalhit/1.1", useragentparser.E脸书机器人},
+		{"Mozilla/5.0 (compatible; Googlebot/2.1)", useragentparser.E谷歌机器人},
+		{"Twitterbot/1.0", useragentparser.E推特机器人},
+		{"", "未知名称"},
+	} {
+		if got := useragentparser.E解析(tc.ua).E取浏览器名称(); got != tc.want {
+			t.Errorf("输入 %q 识别为 %q，期望 %q", tc.ua, got, tc.want)
+		}
 	}
 }
 
