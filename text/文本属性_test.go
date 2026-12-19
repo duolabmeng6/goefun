@@ -286,3 +286,23 @@ func Test长文本计数属性(t *testing.T) {
 		}
 	}
 }
+
+// Test搜索末字节属性 强制覆盖预筛选阈值、重叠前缀、损坏字节和落在字符内部的跳过位置。
+func Test搜索末字节属性(t *testing.T) {
+	for _, unit := range []string{"a", "Ab", "甲", "😀", "甲\xff乙"} {
+		for _, copies := range []int{0, 1, 15, 16, 21, 31, 32, 63, 64, 65, 127, 256} {
+			prefix := strings.Repeat(unit, copies)
+			s := prefix + "a甲b🍐尾"
+			for _, sub := range []string{"", "甲", "a甲", "🍐尾", "甲b", "尾甲", "x尾", "aaaaaab", unit + unit + "b", prefix + "a", prefix + "x", s + "x", "\xff甲", "�乙", "a甲B"} {
+				for _, start := range []int{0, 1, 2, 8, 64, len(s)} {
+					for _, fold := range []bool{true, false} {
+						want, _ := 搜索参考(s, sub, start, fold)
+						if got := text.E寻找文本(s, sub, start, fold); got != want {
+							t.Fatalf("单元 %q，次数 %d，查找 %q，起点 %d，忽略大小写 %t，得到 %d，期望 %d", unit, copies, sub, start, fold, got, want)
+						}
+					}
+				}
+			}
+		}
+	}
+}

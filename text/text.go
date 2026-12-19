@@ -52,11 +52,20 @@ func E寻找文本(文本, 子文本 string, 起始搜寻位置 int, 是否不�
 		return -1
 	}
 	s = s[start:]
-	i := strings.Index(s, sub)
+	// 长文本遇到重复前缀时，先排除末字节一定不能匹配的起点。
+	// 即使 skip 位于多字节字符内部，最终位置仍按完整前缀的码点数计算。
+	skip := 0
+	if last := len(sub) - 1; len(s) >= 64 && last > 0 && last < len(s) && s[last] != sub[last] {
+		skip = strings.IndexByte(s[last:], sub[last])
+		if skip < 0 {
+			return -1
+		}
+	}
+	i := strings.Index(s[skip:], sub)
 	if i < 0 {
 		return -1
 	}
-	return 起始搜寻位置 + 码点数(s[:i])
+	return 起始搜寻位置 + 码点数(s[:skip+i])
 }
 
 // E倒找文本 返回搜索范围内最后一次匹配的码点偏移，从 0 开始计数，未找到返回 -1。

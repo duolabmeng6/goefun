@@ -260,3 +260,21 @@
 (assert (not (and (<= p (+ p i mark) end) (=> (< p end) (> (+ p i mark) p)))))
 (check-sat)
 (pop 1)
+
+; P13 后缀字节预筛选。若长度为 m 的子串在 j 命中，j+m-1 必在末字节集合内。
+; k 是该集合在 [m-1,n) 内的最小下标，没有则取 n。验证没有命中会被跳过。
+(echo "P13")
+(push 1)
+(declare-const n Int)
+(declare-const m Int)
+(declare-const k Int)
+(declare-const j Int)
+(declare-const candidate (Array Int Bool))
+(assert (and (<= 2 m n) (<= (- m 1) k n)
+  (<= 0 j (- n m)) (select candidate (+ j m -1))
+  (=> (< k n) (select candidate k))
+  (forall ((x Int)) (=> (and (<= (- m 1) x) (< x k)) (not (select candidate x))))))
+(check-sat)
+(assert (not (and (< k n) (<= 0 (- k (- m 1)) j))))
+(check-sat)
+(pop 1)
