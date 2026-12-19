@@ -10,13 +10,20 @@ import (
 	"testing"
 )
 
-// TestValidDoc 检查名称边界、中文说明和废弃元数据的过滤。
+// TestValidDoc 检查名称边界、中文说明、换行和废弃元数据的过滤。
 func TestValidDoc(t *testing.T) {
 	for _, tc := range []struct {
 		text string
 		want bool
 	}{
-		{"Read 读取当前配置。", true}, {"Reader 读取配置。", false}, {"Read reads.", false}, {"Read 读取配置。\n易语言对应命令：读", false}, {"Read 读取配置。\n首次引入版本 v2", false},
+		{"Read 读取当前配置。", true},
+		{"Reader 读取配置。", false},
+		{"Read reads.", false},
+		{"Read 读取配置。\n易语言对应命令：读", false},
+		{"Read 读取配置。\n首次引入版本 v2", false},
+		{"Read 读取配置。\n\n读取失败时返回错误。", true},
+		{`Read 以 \n 分隔各行。`, true},
+		{`Read 读取配置。\n// 读取失败时返回错误。`, false},
 	} {
 		if got := validDoc("Read", tc.text); got != tc.want {
 			t.Errorf("%q 合规性 %v，期望 %v", tc.text, got, tc.want)
