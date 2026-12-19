@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"go/token"
 	"os"
 	"path/filepath"
 	"strings"
@@ -98,5 +99,47 @@ func TestRun(t *testing.T) {
 	}
 	if !strings.Contains(b.String(), "| etext |") {
 		t.Fatalf("未收到文本包结果 %s", b.String())
+	}
+}
+
+// TestHit 用行列边界区分同一行两个函数的覆盖率，避免把相邻函数算作已调用。
+func TestHit(t *testing.T) {
+	start, end := token.Position{Line: 4, Column: 8}, token.Position{Line: 6, Column: 2}
+	for _, tc := range []struct {
+		b    block
+		want bool
+	}{
+		{block{4, 7}, false}, {block{4, 8}, true}, {block{5, 1}, true}, {block{6, 2}, true}, {block{6, 3}, false},
+	} {
+		e := evidence{hits: map[string][]block{"p/file.go": {tc.b}}}
+		if got := e.hit("p/file.go", start, end); got != tc.want {
+			t.Errorf("位置 %+v 命中 %t，期望 %t", tc.b, got, tc.want)
+		}
+		if e.hit("p/other.go", start, end) {
+			t.Fatal("跨文件误判")
+		}
+	}
+}
+
+// TestDoccheckCommand 调用命令入口并读取实际输出，验证指定包及合计行。
+func TestDoccheckCommand(t *testing.T) {
+	out, err := os.CreateTemp(t.TempDir(), "report-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	args, stdout := os.Args, os.Stdout
+	defer func() { os.Args, os.Stdout = args, stdout; out.Close() }()
+	os.Args, os.Stdout = []string{"doccheck", "-strict", "../../../etext"}, out
+	main()
+	os.Stdout = stdout
+	if err = out.Close(); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(out.Name())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(b, []byte("| etext |")) || !bytes.Contains(b, []byte("| 合计 |")) {
+		t.Fatalf("输出缺少包或合计 %s", b)
 	}
 }
