@@ -484,3 +484,38 @@
 (assert (and (< take n) (= appendIndex firstRemaining)))
 (check-sat)
 (pop 1)
+
+; P22 缓存以秒计时。用 65 位有符号和作为真值，端点饱和后才截回 64 位。
+(echo "P22")
+(push 1)
+(declare-const now (_ BitVec 64))
+(declare-const span (_ BitVec 64))
+(define-fun hi () (_ BitVec 64) #x7fffffffffffffff)
+(define-fun lo () (_ BitVec 64) #x8000000000000000)
+(define-fun zero () (_ BitVec 64) #x0000000000000000)
+(define-fun computed () (_ BitVec 64)
+  (ite (and (bvsgt span zero) (bvsgt now (bvsub hi span))) hi
+    (ite (and (bvslt span zero) (bvslt now (bvsub lo span))) lo
+         (bvadd now span))))
+(define-fun exact () (_ BitVec 65)
+  (bvadd ((_ sign_extend 1) now) ((_ sign_extend 1) span)))
+(define-fun expected () (_ BitVec 64)
+  (ite (bvsgt exact ((_ sign_extend 1) hi)) hi
+    (ite (bvslt exact ((_ sign_extend 1) lo)) lo ((_ extract 63 0) exact))))
+(check-sat)
+(assert (or (distinct expected computed)
+            (and (bvsge span zero) (bvslt computed now))
+            (and (bvsle span zero) (bvsgt computed now))))
+(check-sat)
+(pop 1)
+
+; C05 写入时间为第 1 秒，有效期为 MaxInt64 时，未经检查的加法会得到负时间。
+(echo "C05")
+(push 1)
+(declare-const now (_ BitVec 64))
+(declare-const span (_ BitVec 64))
+(assert (= now #x0000000000000001))
+(assert (= span #x7fffffffffffffff))
+(assert (bvslt (bvadd now span) now))
+(check-sat)
+(pop 1)

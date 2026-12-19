@@ -23,7 +23,7 @@ func New缓存类(缓存 E缓存接口) *E缓存类 {
 
 // E设置值 保存值并将有效期秒数传给后端，返回后端的写入错误。
 func (c *E缓存类) E设置值(key string, value interface{}, 倒计时秒数 int64) error {
-	return c.缓存.Set(key, value, 倒计时秒数)
+	return c.Set(key, value, 倒计时秒数)
 }
 
 // E取值 返回后端读取的值，忽略读取错误。未命中通常返回 nil。
@@ -34,7 +34,7 @@ func (c *E缓存类) E取值(key string) interface{} {
 
 // E删除 删除指定键并返回后端错误。不存在的键是否报错取决于后端。
 func (c *E缓存类) E删除(key string) error {
-	return c.缓存.Del(key)
+	return c.Del(key)
 }
 
 // Set 把键、值和有效期秒数传给后端，返回写入错误。
@@ -53,50 +53,30 @@ func (c *E缓存类) Get(key string) interface{} {
 
 // GetString 读取字符串，后端返回错误时得到空串。类型不匹配时也返回空串。
 func (c *E缓存类) GetString(key string) string {
-	value, err := c.缓存.Get(key)
-	if err != nil {
-		return ""
-	}
-	result, _ := value.(string)
+	result, _ := c.Get(key).(string)
 	return result
 }
 
 // GetInt 将命中的值按 convert 规则转换为 int64。读取失败时返回 0。
 func (c *E缓存类) GetInt(key string) int64 {
-	value, err := c.缓存.Get(key)
-	if err != nil {
-		return 0
-	}
-	return convert.E到整数(value)
+	return convert.E到整数(c.Get(key))
 }
 
 // GetBool 读取布尔值，后端返回错误时得到 false。类型不匹配时也返回 false。
 func (c *E缓存类) GetBool(key string) bool {
-	value, err := c.缓存.Get(key)
-	if err != nil {
-		return false
-	}
-	result, _ := value.(bool)
+	result, _ := c.Get(key).(bool)
 	return result
 }
 
 // GetFloat 读取 float64 值，后端返回错误时得到 0。类型不匹配时也返回 0。
 func (c *E缓存类) GetFloat(key string) float64 {
-	value, err := c.缓存.Get(key)
-	if err != nil {
-		return 0
-	}
-	result, _ := value.(float64)
+	result, _ := c.Get(key).(float64)
 	return result
 }
 
 // GetBytes 复制缓存中的字节切片或解码 Base64 字符串。读取失败、类型不匹配或编码无效时返回 nil。
 func (c *E缓存类) GetBytes(key string) []byte {
-	value, err := c.缓存.Get(key)
-	if err != nil {
-		return nil
-	}
-	switch v := value.(type) {
+	switch v := c.Get(key).(type) {
 	case []byte:
 		return append([]byte(nil), v...)
 	case string:

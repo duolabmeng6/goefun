@@ -3,13 +3,11 @@ package file
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 
-	"github.com/duolabmeng6/goefun/v3/datetime"
 	"github.com/duolabmeng6/goefun/v3/internal/cachedata"
 )
 
@@ -22,7 +20,6 @@ type File缓存器 struct {
 // NewFile缓存器 创建一个以文件存储 JSON 的缓存。存储路径应为受控目录，键须是该目录下的单个文件名。
 func NewFile缓存器(存储路径 string) *File缓存器 {
 	return &File缓存器{
-		互斥锁:  sync.Mutex{},
 		存储路径: 存储路径,
 	}
 }
@@ -36,11 +33,7 @@ func (fc *File缓存器) Set(key string, value interface{}, 倒计时秒数 int6
 	if err != nil {
 		return err
 	}
-	缓存数据 := &cachedata.Record{
-		DataType: fmt.Sprintf("%T", value),
-		Data:     value,
-		EndTime:  datetime.E取时间戳() + 倒计时秒数,
-	}
+	缓存数据 := cachedata.New(value, 倒计时秒数)
 	内容, err := json.Marshal(缓存数据)
 	if err != nil {
 		return err
@@ -72,7 +65,7 @@ func (fc *File缓存器) Get(key string) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
-	if 缓存数据.EndTime < datetime.E取时间戳() {
+	if 缓存数据.Expired() {
 		_ = os.Remove(文件路径)
 		return nil, errors.New("缓存已过期")
 	}

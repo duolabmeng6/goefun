@@ -3,13 +3,11 @@ package redis
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"sync"
 	"time"
 
 	"github.com/gomodule/redigo/redis"
 
-	"github.com/duolabmeng6/goefun/v3/datetime"
 	"github.com/duolabmeng6/goefun/v3/internal/cachedata"
 )
 
@@ -29,7 +27,7 @@ func NewRedis缓存器(link string, password string, db int) *Redis缓存器 {
 		Dial: func() (redis.Conn, error) {
 			con, err := redis.Dial("tcp", link,
 				redis.DialPassword(password),
-				redis.DialDatabase(int(db)),
+				redis.DialDatabase(db),
 				redis.DialConnectTimeout(240*time.Second),
 				redis.DialReadTimeout(240*time.Second),
 				redis.DialWriteTimeout(240*time.Second))
@@ -41,7 +39,6 @@ func NewRedis缓存器(link string, password string, db int) *Redis缓存器 {
 	}
 
 	return &Redis缓存器{
-		互斥锁:   sync.Mutex{},
 		redis: redisPool,
 	}
 }
@@ -50,32 +47,22 @@ func NewRedis缓存器(link string, password string, db int) *Redis缓存器 {
 func (fc *Redis缓存器) Set(key string, value interface{}, 倒计时秒数 int64) error {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
-	缓存数据 := &cachedata.Record{
-		DataType: fmt.Sprintf("%T", value),
-		Data:     value,
-		EndTime:  datetime.E取时间戳() + 倒计时秒数,
-	}
+	缓存数据 := cachedata.New(value, 倒计时秒数)
 	内容, err := json.Marshal(缓存数据)
 	if err != nil {
 		return err
 	}
-	// 保存到数据库中
 	conn := fc.redis.Get()
 	defer conn.Close()
-	_, err = conn.Do("SET", key, string(内容), "EX", 倒计时秒数)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = conn.Do("SET", key, 内容, "EX", 倒计时秒数)
+	return err
 }
 
-// Get 读取并解码 JSON 值，未命中、连接错误、格式错误或过期时返回错误。过期时尝试删除键。
+// Get 读取并解码 JSON 值，未命中、连接错误、格式错误或过期时返回错误。键由 Redis 按 EX 自动回收。
 func (fc *Redis缓存器) Get(key string) (interface{}, error) {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
 
-	// 从数据库中获取
 	conn := fc.redis.Get()
 	defer conn.Close()
 	内容, err := redis.Bytes(conn.Do("GET", key))
@@ -88,10 +75,8 @@ func (fc *Redis缓存器) Get(key string) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
-	if 缓存数据.EndTime < datetime.E取时间戳() {
-		// 删除数据库中的key
-		_, _ = conn.Do("DEL", key)
-
+	if 缓存数据.Expired() {
+		// Redis 会按 EX 自动回收。这里删除可能误删 GET 之后由其他连接续写的值。
 		return nil, errors.New("缓存已过期")
 	}
 

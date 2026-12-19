@@ -4,8 +4,6 @@ package sqlcache
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
-	"time"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -49,7 +47,7 @@ func Open(driver gorm.Dialector) (*Store, error) {
 
 // Set 用一条语句按实际键插入或覆盖记录，同时更新 JSON 和到期秒数。
 func (s *Store) Set(key string, value any, seconds int64) error {
-	record := cachedata.Record{DataType: fmt.Sprintf("%T", value), Data: value, EndTime: time.Now().Unix() + seconds}
+	record := cachedata.New(value, seconds)
 	data, err := json.Marshal(record)
 	if err != nil {
 		return err
@@ -73,7 +71,7 @@ func (s *Store) Get(key string) (any, error) {
 	if err := json.Unmarshal([]byte(r.Value), &record); err != nil {
 		return nil, err
 	}
-	if record.EndTime < time.Now().Unix() {
+	if record.Expired() {
 		if err := s.db.Where("k = ? AND end_time = ?", key, r.EndTime).Delete(&row{}).Error; err != nil {
 			return nil, err
 		}

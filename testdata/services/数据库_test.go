@@ -2,10 +2,14 @@
 package services
 
 import (
+	"math"
 	"net"
 	"os"
 	"strconv"
 	"testing"
+	"time"
+
+	redigo "github.com/gomodule/redigo/redis"
 
 	"github.com/duolabmeng6/goefun/v3/cache"
 	mysqlcache "github.com/duolabmeng6/goefun/v3/cache/mysql"
@@ -151,5 +155,56 @@ func Test真实列类型属性(t *testing.T) {
 			*alt["n"].(*int) != i || *alt["price"].(*float64) != float64(i)/2 || *alt["flag"].(*bool) != (i%2 == 1) || alt["placed"] != "2026-12-19" || (*alt["payload"].(*[]byte))[0] != byte(i) {
 			t.Fatalf("第 %d 行类型或值错误 %v %v", i, row, alt)
 		}
+	}
+}
+
+// Test真实缓存到期属性 交替写入极长和已过期的 MySQL 记录，直接核对 Redis 服务端实际设置的有效期。
+func Test真实缓存到期属性(t *testing.T) {
+	store, err := mysqlcache.E打开Mysql缓存器(dsn(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	for _, ttl := range []int64{math.MaxInt64, -1, 60, math.MinInt64, math.MaxInt64} {
+		if err := store.Set("ttl", "续写", ttl); err != nil {
+			t.Fatal(err)
+		}
+		v, err := store.Get("ttl")
+		if ttl < 0 && (v != nil || err == nil) || ttl > 0 && (v != "续写" || err != nil) {
+			t.Fatalf("MySQL 有效期 %d，得到 %v %v", ttl, v, err)
+		}
+	}
+	addr := address(t, "GOEFUN_TEST_REDIS")
+	conn, err := redigo.Dial("tcp", addr, redigo.DialConnectTimeout(5*time.Second), redigo.DialReadTimeout(5*time.Second), redigo.DialWriteTimeout(5*time.Second))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	client := redis.NewRedis缓存器(addr, "", 0)
+	defer client.Close()
+	for _, ttl := range []int64{120, 60, 600} {
+		if err := client.Set("ttl", "续写", ttl); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := redigo.Int64(conn.Do("TTL", "ttl")); err != nil || got <= 0 || got > ttl {
+			t.Fatalf("Redis 有效期 %d，得到 %d %v", ttl, got, err)
+		}
+	}
+	if client.Set("ttl", "无效", 0) == nil {
+		t.Fatal("Redis 接受了零秒有效期")
+	}
+	if got, err := client.Get("ttl"); err != nil || got != "续写" {
+		t.Fatalf("Redis 失败后得到 %v %v", got, err)
+	}
+	// 模拟本机时钟领先时读到的记录，仍有服务端有效期。不能直接 DEL 导致续期键丢失。
+	const record = `{"DataType":"string","Data":"旧值","EndTime":1}`
+	if _, err := conn.Do("SET", "skew", record, "EX", 60); err != nil {
+		t.Fatal(err)
+	}
+	if v, err := client.Get("skew"); v != nil || err == nil {
+		t.Fatal("接受了本地已过期记录")
+	}
+	if got, err := redigo.String(conn.Do("GET", "skew")); err != nil || got != record {
+		t.Fatal("读取过期记录删除了服务端数据")
 	}
 }

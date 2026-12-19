@@ -2,10 +2,8 @@ package memory
 
 import (
 	"errors"
-	"fmt"
 	"sync"
 
-	"github.com/duolabmeng6/goefun/v3/datetime"
 	"github.com/duolabmeng6/goefun/v3/internal/cachedata"
 )
 
@@ -17,23 +15,17 @@ type Mem缓存器 struct {
 
 // NewMem缓存器 创建进程内独立的空缓存。各操作由同一实例的互斥锁保护。
 func NewMem缓存器() *Mem缓存器 {
-	return &Mem缓存器{
-		互斥锁:  sync.Mutex{},
-		储存容器: make(map[string]*cachedata.Record),
-	}
+	return &Mem缓存器{}
 }
 
 // Set 在内存中保存原值及按秒计算的到期时间。同名键会覆盖，切片和映射不会被复制。
 func (fc *Mem缓存器) Set(key string, value interface{}, 倒计时秒数 int64) error {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
-	缓存数据 := &cachedata.Record{
-		DataType: fmt.Sprintf("%T", value),
-		Data:     value,
-		EndTime:  datetime.E取时间戳() + 倒计时秒数,
+	if fc.储存容器 == nil {
+		fc.储存容器 = make(map[string]*cachedata.Record)
 	}
-
-	fc.储存容器[key] = 缓存数据
+	fc.储存容器[key] = cachedata.New(value, 倒计时秒数)
 
 	return nil
 }
@@ -47,7 +39,7 @@ func (fc *Mem缓存器) Get(key string) (interface{}, error) {
 	if 缓存数据 == nil {
 		return nil, errors.New("缓存不存在")
 	}
-	if 缓存数据.EndTime < datetime.E取时间戳() {
+	if 缓存数据.Expired() {
 		delete(fc.储存容器, key)
 		return nil, errors.New("缓存已过期")
 	}
