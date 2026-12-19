@@ -5,6 +5,7 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -61,14 +62,14 @@ func ExampleAbsent(){
 		}
 	}
 	src := source{Dir: dir, ImportPath: "example.com/list", Name: "list", GoFiles: []string{"list.go"}, XTestGoFiles: []string{"list_test.go"}}
-	s, problems, err := inspect(src, evidence{})
+	s, problems, err := inspect(src, evidence{}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if s.public != 2 || s.documented != 3 || s.examples != 2 || s.runnable != 2 || len(problems) != 2 {
 		t.Fatalf("统计 %+v，缺口 %v", s, problems)
 	}
-	s, problems, err = inspect(src, evidence{passed: map[string]bool{"example.com/list.ExampleNew": true}})
+	s, problems, err = inspect(src, evidence{passed: map[string]bool{"example.com/list.ExampleNew": true}}, nil)
 	if err != nil || s.examples != 1 || len(problems) != 4 {
 		t.Fatalf("核对执行记录 %+v，缺口 %v，错误 %v", s, problems, err)
 	}
@@ -190,7 +191,7 @@ func missing() {}
 	src := source{Dir: dir, ImportPath: "demo", Name: "demo", GoFiles: []string{"demo.go"}, TestGoFiles: []string{"demo_test.go"}}
 	hit := coverage{"demo/demo.go": {{8, 17}}}
 	ev := evidence{passed: map[string]bool{"demo.ExampleOpen": true}, tests: map[string]bool{}, hits: hit, exampleHits: coverage{}}
-	got, problems, err := inspect(src, ev)
+	got, problems, err := inspect(src, ev, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -203,7 +204,7 @@ func missing() {}
 	}
 	ev.tests["demo.TestOpen"] = true
 	ev.hits, ev.exampleHits = coverage{}, hit
-	got, problems, err = inspect(src, ev)
+	got, problems, err = inspect(src, ev, nil)
 	if err != nil || got.tests != 1 || got.covered != 0 || len(problems) != 4 || problems[3] != "测试未执行到 Open" {
 		t.Fatalf("独立覆盖率统计 %+v，缺口 %v，错误 %v", got, problems, err)
 	}
@@ -225,5 +226,59 @@ func TestRunMissingEvidence(t *testing.T) {
 	}
 	if _, err := load(path+".absent", readPass); !os.IsNotExist(err) {
 		t.Errorf("缺失文件得到 %v", err)
+	}
+}
+
+// TestCatalog 校验根包、独立程序及需要本地样本的示例，逐条比对链接指向的源码行。
+func TestCatalog(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "使用示例索引.md")
+	args := []string{"-strict", "-catalog", path, "../../..", "../../../ecore", "../../../etool"}
+	if err := run(&bytes.Buffer{}, args); err != nil {
+		t.Fatal(err)
+	}
+	contents, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(contents)
+	for _, want := range []string{"[根包](#根包)", "[ecore](#ecore)", "[etool](#etool)", "[`ExampleE写到文件`]", "[`ExampleE获取本机ip`]"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("示例索引中缺少 %s", want)
+		}
+	}
+	var external, local bool
+	for _, line := range strings.Split(text, "\n") {
+		name, link, ok := strings.Cut(line, "`](../../")
+		if !ok {
+			continue
+		}
+		name = strings.TrimPrefix(name, "| [`")
+		file, rest, ok := strings.Cut(link, "#L")
+		if !ok {
+			t.Fatalf("缺少源码行 %s", line)
+		}
+		number, _, _ := strings.Cut(rest, ")")
+		n, err := strconv.Atoi(number)
+		if err != nil {
+			t.Fatal(err)
+		}
+		src, err := os.ReadFile(filepath.Join("../../..", file))
+		if err != nil {
+			t.Fatal(err)
+		}
+		lines := strings.Split(string(src), "\n")
+		if n < 1 || n > len(lines) || !strings.HasPrefix(lines[n-1], "func "+name+"(") {
+			t.Errorf("链接未指向声明 %s", line)
+		}
+		if name == "ExampleE写到文件" {
+			external = strings.Contains(line, "| 独立程序 |")
+		}
+		if name == "ExampleE获取本机ip" {
+			local = strings.Contains(line, "| 包内测试 |")
+		}
+	}
+	if !external || !local {
+		t.Error("未正确区分独立程序和包内测试")
 	}
 }

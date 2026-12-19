@@ -158,7 +158,7 @@ func checkTests(f *ast.File, path string, tests map[string]bool, s *stats, probl
 }
 
 // inspect 将源码声明与文档、输出断言、测试和覆盖率证据逐项对应。
-func inspect(src source, e evidence) (stats, []string, error) {
+func inspect(src source, e evidence, listing *catalog) (stats, []string, error) {
 	fs := token.NewFileSet()
 	var files []*ast.File
 	var funcs []*ast.FuncDecl
@@ -187,6 +187,9 @@ func inspect(src source, e evidence) (stats, []string, error) {
 	pkg, err := doc.NewFromFiles(fs, files, src.ImportPath, doc.PreserveAST)
 	if err != nil {
 		return s, nil, err
+	}
+	if listing != nil {
+		listing.add(src, fs, files, examples)
 	}
 	byName := associated(pkg)
 	runnable := map[string]bool{}
@@ -326,6 +329,7 @@ func run(out io.Writer, args []string) error {
 	cover := flags.String("cover", "", "仅单元测试的覆盖率文件")
 	tests := flags.String("tests", "", "单元测试的 go test -json 文件")
 	exampleCover := flags.String("example-cover", "", "仅示例的覆盖率文件")
+	catalogFile := flags.String("catalog", "", "写入使用示例索引的 Markdown 路径")
 	strict := flags.Bool("strict", false, "存在未达标项时返回错误")
 	verbose := flags.Bool("v", false, "输出逐项缺口")
 	if err := flags.Parse(args); err != nil {
@@ -356,6 +360,10 @@ func run(out io.Writer, args []string) error {
 		return err
 	}
 	dec := json.NewDecoder(bytes.NewReader(data))
+	var listing *catalog
+	if *catalogFile != "" {
+		listing = &catalog{}
+	}
 	var total stats
 	gaps := 0
 	fmt.Fprintln(out, "| 包 | 具名声明 | 中文注释 | 接口方法 | 公开入口 | 有示例的入口 | 有效示例 | 顶层测试 | 测试触达 |")
@@ -365,11 +373,8 @@ func run(out io.Writer, args []string) error {
 		if err := dec.Decode(&src); err != nil {
 			return err
 		}
-		name := strings.TrimPrefix(src.ImportPath, src.Module.Path+"/")
-		if src.ImportPath == src.Module.Path {
-			name = "."
-		}
-		s, problems, err := inspect(src, e)
+		name := src.relativePath()
+		s, problems, err := inspect(src, e, listing)
 		if err != nil {
 			return err
 		}
@@ -395,6 +400,9 @@ func run(out io.Writer, args []string) error {
 	}
 	if *strict && gaps > 0 {
 		return fmt.Errorf("存在 %d 项文档或验证缺口，请使用 -v 查看详情", gaps)
+	}
+	if listing != nil {
+		return listing.save(*catalogFile)
 	}
 	return nil
 }
