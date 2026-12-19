@@ -502,3 +502,33 @@ func Test向量分界属性(t *testing.T) {
 		}
 	}
 }
+
+// Test搜索分块属性 在完整块的两侧移动目标与干扰字节，核对不同末字符和不完整尾块。
+func Test搜索分块属性(t *testing.T) {
+	for i := 0; i < 256; i++ {
+		mark := byte(i)
+		needle := "%%" + string(rune(i))
+		for _, n := range []int{1023, 1024, 1025, 1277, 1278, 1279, 1280, 1281, 4095, 4096, 4097} {
+			unit := byte('x')
+			if mark == unit {
+				unit = 'y'
+			}
+			prefix := strings.Repeat(string(unit), n)
+			for _, data := range []string{prefix + needle, prefix + "%%", prefix + needle + prefix + needle, "x" + string(rune(i)) + prefix + needle} {
+				want := strings.Index(data, needle)
+				if want >= 0 {
+					want = utf8.RuneCountInString(data[:want]) + 1
+				}
+				if got := text.E寻找文本(data, needle, 1, false); got != want {
+					t.Fatalf("长度 %d 标志 %x，位置 %d，期望 %d", n, mark, got, want)
+				}
+			}
+		}
+	}
+	for _, pos := range []int{(1 << 20) - 2, 1 << 20, (1 << 20) + 2} {
+		s := strings.Repeat("a", pos) + "结束"
+		if got := text.E寻找文本(s, "结束", 1, false); got != pos+1 {
+			t.Fatalf("预筛上限 %d，位置 %d", pos, got)
+		}
+	}
+}

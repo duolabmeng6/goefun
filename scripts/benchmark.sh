@@ -11,6 +11,12 @@ trap 'rm -rf -- "$tmp"' EXIT
 git archive "$baseline" | tar -x -C "$tmp"
 cp core/基准_test.go "$tmp/core/"
 export GOPROXY=off GOMAXPROCS=1 GOWORK=off GOFLAGS=-mod=readonly
+case "${PUREGO:-0}" in
+  0) ;;
+  1) export GOFLAGS="$GOFLAGS -tags=purego" ;;
+  *) echo 'PUREGO 只能为 0 或 1' >&2; exit 2 ;;
+esac
+printf '编译标记 %s\n' "$GOFLAGS"
 printf '基准结果目录 %s\n' "$target"
 go version
 run_benchmarks() {

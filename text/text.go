@@ -56,7 +56,23 @@ func E寻找文本(文本, 子文本 string, 起始搜寻位置 int, 是否不�
 	// 即使 skip 位于多字节字符内部，最终位置仍按完整前缀的码点数计算。
 	skip := 0
 	if last := len(sub) - 1; len(s) >= 64 && last > 0 && last < len(s) && s[last] != sub[last] {
-		skip = strings.IndexByte(s[last:], sub[last])
+		search := s[last:]
+		// 附近的命中用标准库直接处理。远端只预筛前 1 MiB，然后精确查找剩余范围。
+		span := search
+		if 跳过整块 != nil && len(search) >= 1024 {
+			span = search[:64]
+		}
+		skip = strings.IndexByte(span, sub[last])
+		if skip < 0 && len(span) != len(search) {
+			limit := len(search)
+			if limit > 1<<20 {
+				limit = 1 << 20
+			}
+			offset := 跳过整块(search[:limit], sub[last])
+			if i := strings.IndexByte(search[offset:], sub[last]); i >= 0 {
+				skip = offset + i
+			}
+		}
 		if skip < 0 {
 			return -1
 		}

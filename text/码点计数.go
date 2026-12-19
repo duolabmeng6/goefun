@@ -35,6 +35,7 @@ func 周期计数(s string) int {
 
 // 无向量实现或 CPU 不支持时保留 nil。只在包初始化阶段选择实现。
 var 续字节数 func(s string, n int) int
+var 跳过整块 func(s string, mark byte) int
 
 // 码点数 对大段重复文本先验证周期。跳过完整 ASCII 块后，按剩余长度分开处理。
 func 码点数(s string) int {

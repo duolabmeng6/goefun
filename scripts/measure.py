@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""离线统计 Git 中的 Go 源文件，或复核两次核心基准的完整结果。"""
+"""离线统计 Git 中的 Go 和汇编源码，或复核两次核心基准的完整结果。"""
 import argparse
 import io
 import math
@@ -13,14 +13,16 @@ from pathlib import Path
 def size(rev):
     """按互斥分类统计物理行。保留注释、空白、平台文件和所有测试。"""
     ref = subprocess.check_output(["git", "rev-parse", "--verify", "--end-of-options", rev + "^{commit}"]).strip().decode()
-    archive = subprocess.check_output(["git", "archive", "--format=tar", ref, "--", "*.go"])
+    archive = subprocess.check_output(["git", "archive", "--format=tar", ref])
     lines = Counter()
     with tarfile.open(fileobj=io.BytesIO(archive)) as files:
         for entry in files:
-            if not entry.isfile():
+            if not entry.isfile() or not entry.name.endswith((".go", ".s")):
                 continue
             data = files.extractfile(entry).read()
-            if entry.name.endswith("_test.go"):
+            if entry.name.endswith(".s"):
+                kind = "汇编"
+            elif entry.name.endswith("_test.go"):
                 kind = "测试与示例"
             elif entry.name.startswith("internal/cmd/"):
                 kind = "维护命令"
@@ -29,7 +31,9 @@ def size(rev):
             else:
                 kind = "手写库"
             lines[kind] += len(data.splitlines())
-    print(ref[:10], *(f"{k} {lines[k]:,}" for k in sorted(lines)), f"合计 {sum(lines.values()):,}")
+    total = sum(lines.values())
+    print(ref[:10], *(f"{k} {lines[k]:,}" for k in ("手写库", "测试与示例", "生成代码", "维护命令", "汇编")),
+          f"全部 Go {total - lines['汇编']:,}", f"手写库含汇编 {lines['手写库'] + lines['汇编']:,}", f"总计 {total:,}")
 
 
 def read(path):

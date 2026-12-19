@@ -117,3 +117,39 @@ flush:
 	VPXOR X15, X15, X15
 	VZEROUPPER
 	RET
+
+// skipBlocks 排除不含末字节标记的前缀。调用方保证至少 320 字节。
+TEXT ·skipBlocks(SB), NOSPLIT, $0-32
+	MOVQ s_base+0(FP), DI
+	MOVQ s_len+8(FP), CX
+	MOVBLZX mark+16(FP), DX
+	VPBROADCASTB DX, Z0
+	XORQ SI, SI
+	VPCMPEQB (DI), Z0, K1
+	KORTESTQ K1, K1
+	JNE stop
+	// 前 64 字节没有标记。转至下一个 64 字节边界，允许重叠，不留空隙。
+	MOVQ DI, SI
+	ANDQ $-64, SI
+	ADDQ $64, SI
+	SUBQ DI, SI
+	SUBQ $255, CX
+scan:
+	// 任一字节与目标相等，对应异或为零。四组逐字节取无符号最小值，一次判断 256 字节。
+	VPXORQ (DI)(SI*1), Z0, Z1
+	VPXORQ 64(DI)(SI*1), Z0, Z2
+	VPXORQ 128(DI)(SI*1), Z0, Z3
+	VPXORQ 192(DI)(SI*1), Z0, Z4
+	VPMINUB Z1, Z2, Z1
+	VPMINUB Z3, Z4, Z3
+	VPMINUB Z1, Z3, Z1
+	VPTESTNMB Z1, Z1, K1
+	KORTESTQ K1, K1
+	JNE stop
+	ADDQ $256, SI
+	CMPQ SI, CX
+	JB scan
+stop:
+	MOVQ SI, ret+24(FP)
+	VZEROUPPER
+	RET
