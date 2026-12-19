@@ -105,7 +105,7 @@ func (b *E百度翻译) E翻译(text, from, to string) (string, error) {
 	hash := md5.Sum([]byte(sign))
 	sign = hex.EncodeToString(hash[:])
 
-	baseURL := "http://api.fanyi.baidu.com/api/trans/vip/translate"
+	baseURL := "https://api.fanyi.baidu.com/api/trans/vip/translate"
 	url, err := url.Parse(baseURL)
 	if err != nil {
 		return "", err

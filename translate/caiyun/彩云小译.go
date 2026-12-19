@@ -44,7 +44,7 @@ func (b *E彩云小译) E翻译(text, from, to string) (string, error) {
 	from = 语言列表.E从区域标识取接口标识(from, b.E语言转转换键值)
 	to = 语言列表.E从区域标识取接口标识(to, b.E语言转转换键值)
 
-	baseURL := "http://api.interpreter.caiyunai.com/v1/translator"
+	baseURL := "https://api.interpreter.caiyunai.com/v1/translator"
 	postData := map[string]interface{}{
 		"source":     text,
 		"trans_type": from + "2" + to,

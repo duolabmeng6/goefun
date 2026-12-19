@@ -69,7 +69,7 @@ func (y *E有道翻译) Truncate(q string) string {
 	return q[:10] + fmt.Sprintf("%d", size) + q[size-10:size]
 }
 
-// E翻译 提交带服务签名的表单，读取 translation 字段。缺少配置或访问失败返回错误。当前实现会输出响应内容。
+// E翻译 提交带服务签名的表单，读取 translation 字段。缺少配置或访问失败返回错误。
 func (b *E有道翻译) E翻译(text, from, to string) (string, error) {
 	if b.AppID == "" || b.Key == "" {
 		return "", errors.New("AppID 或者 Key 为空")
@@ -94,11 +94,12 @@ func (b *E有道翻译) E翻译(text, from, to string) (string, error) {
 	data.Set("sign", sign)
 
 	eh := translatehttp.NewClient()
-	返回文本, err2 := eh.Post("https://openapi.youdao.com/api", data.Encode())
+	返回文本, err2 := eh.Post("https://openapi.youdao.com/api", []byte(data.Encode()), map[string]string{
+		"Content-Type": "application/x-www-form-urlencoded",
+	})
 	if err2 != nil {
 		return "", errors.New("访问失败")
 	}
-	print(返回文本)
 	翻译结果 := gjson.Get(返回文本, "translation").String()
 
 	return 翻译结果, nil

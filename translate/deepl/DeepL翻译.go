@@ -1,6 +1,7 @@
 package deepl
 
 import (
+	"net/url"
 	"strings"
 
 	"github.com/tidwall/gjson"
@@ -29,9 +30,7 @@ func (b *DeepL翻译) E取初始化参数() []string {
 	return []string{"AuthKey"}
 }
 
-// E翻译 将区域标识映射为大写语言代码并提交文本，返回首个译文。请求失败时返回错误。
-//
-// 请求正文直接拼接字段，含表单特殊字符的文本需要特别核对。
+// E翻译 将区域标识映射为大写语言代码，与文本一起按表单格式编码并提交，返回首个译文。请求失败时返回错误。
 func (b *DeepL翻译) E翻译(text, from, to string) (string, error) {
 
 	语言列表 := translate.New语言列表()
@@ -44,9 +43,11 @@ func (b *DeepL翻译) E翻译(text, from, to string) (string, error) {
 		"Authorization": "DeepL-Auth-Key " + b.AuthKey,
 	}
 
-	dataBytes := "text=" + text + "&target_lang=" + strings.ToUpper(to) + "&source_lang=" + strings.ToUpper(from)
+	form := "text=" + url.QueryEscape(text) +
+		"&target_lang=" + url.QueryEscape(strings.ToUpper(to)) +
+		"&source_lang=" + url.QueryEscape(strings.ToUpper(from))
 
-	返回文本, err2 := eh.Post("https://api-free.deepl.com/v2/translate", dataBytes, headers)
+	返回文本, err2 := eh.Post("https://api-free.deepl.com/v2/translate", []byte(form), headers)
 	if err2 != nil {
 		return "", err2
 	}

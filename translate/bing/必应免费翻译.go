@@ -1,7 +1,9 @@
 package bing
 
 import (
+	"encoding/json"
 	"errors"
+	"net/url"
 	"strings"
 
 	"github.com/tidwall/gjson"
@@ -36,40 +38,32 @@ func (b *E必应免费翻译) E翻译(text, from, to string) (string, error) {
 	to = 语言列表.E从区域标识取接口标识(to, b.E语言转转换键值)
 
 	eh := translatehttp.NewClient()
-	返回文本, _ := eh.Get("https://edge.microsoft.com/translate/auth")
-	authorization := 返回文本
-	if authorization == "" {
+	token, err := eh.Get("https://edge.microsoft.com/translate/auth")
+	if err != nil {
+		return "", err
+	}
+	token = strings.TrimSpace(token)
+	if token == "" {
 		return "", errors.New("获取token失败")
 	}
-	authorization = "Bearer " + authorization
-	url := "https://api.cognitive.microsofttranslator.com/translate?from={源语言}&to={目标语言}&api-version=3.0&includeSentenceLength=true"
-	url = strings.Replace(url, "{源语言}", from, -1)
-	url = strings.Replace(url, "{目标语言}", to, -1)
-	header := `
-:authority: api.cognitive.microsofttranslator.com
-:method: POST
-:path: /translate?from=&to=zh-CHS&api-version=3.0&includeSentenceLength=true
-:scheme: https
-accept: */*
-accept-language: zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6
-authorization: 参_authorization
-content-length: 140
-content-type: application/json
-origin: https://gsp.lazada-seller.cn
-referer: https://gsp.lazada-seller.cn/
-sec-ch-ua: "Not?A_Brand";v="8", "Chromium";v="108", "Microsoft Edge";v="108"
-sec-ch-ua-mobile: ?0
-sec-ch-ua-platform: "Windows"
-sec-fetch-dest: empty
-sec-fetch-mode: cors
-sec-fetch-site: cross-site
-user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36 Edg/108.0.1462.46"""
-`
-	header = strings.Replace(header, "参_authorization", authorization, -1)
 
-	返回文本, err2 := eh.Post(url, `[{"Text":"`+text+`"}]`, header)
-	if err2 != nil {
-		return "", err2
+	query := url.Values{
+		"from":                  {from},
+		"to":                    {to},
+		"api-version":           {"3.0"},
+		"includeSentenceLength": {"true"},
+	}
+	headers := map[string]string{
+		"Authorization": "Bearer " + token,
+		"Content-Type":  "application/json",
+	}
+	body, err := json.Marshal([]struct{ Text string }{{Text: text}})
+	if err != nil {
+		return "", err
+	}
+	返回文本, err := eh.Post("https://api.cognitive.microsofttranslator.com/translate?"+query.Encode(), body, headers)
+	if err != nil {
+		return "", err
 	}
 
 	翻译结果 := gjson.Get(返回文本, "0.translations.0.text").String()

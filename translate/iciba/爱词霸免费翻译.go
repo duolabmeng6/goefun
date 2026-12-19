@@ -51,7 +51,7 @@ func (b *E爱词霸免费翻译) E翻译(text, from, to string) (string, error) 
 	params.Set("auth_user", "key_web_fanyi")
 	params.Set("sign", sign)
 
-	返回文本, err2 := eh.Post("http://ifanyi.iciba.com/index.php?"+params.Encode(), map[string]string{
+	返回文本, err2 := eh.Post("https://ifanyi.iciba.com/index.php?"+params.Encode(), map[string]string{
 		"q":    text,
 		"from": from,
 		"to":   to,

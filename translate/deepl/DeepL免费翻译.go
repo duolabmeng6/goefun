@@ -47,8 +47,7 @@ func (b *DeepL免费翻译) E翻译(text, from, to string) (string, error) {
 		"user-agent":      "Mozilla/5.0 (Macintosh; Intel Mac OS X 11_0_1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/87.0.4280.88 Safari/537.36",
 		"accept-language": "zh-Hans-CN;q=1, en-CN;q=0.9",
 	}
-	rand.Seed(time.Now().Unix())
-	num := rand.Intn(99999) + 8300000*1000
+	num := rand.Int63n(99_999) + 8_300_000_000
 
 	data := map[string]interface{}{
 		"jsonrpc": "2.0",
@@ -65,7 +64,7 @@ func (b *DeepL免费翻译) E翻译(text, from, to string) (string, error) {
 					"requestAlternatives": 3,
 				},
 			},
-			"timestamp": int(time.Now().UnixNano() / int64(time.Millisecond)),
+			"timestamp": time.Now().UnixMilli(),
 		},
 		"id": num,
 	}
