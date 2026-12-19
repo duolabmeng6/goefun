@@ -2,10 +2,11 @@
 package logging
 
 import (
+	"os"
+
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 	"gopkg.in/natefinch/lumberjack.v2"
-	"os"
 )
 
 // E日志类 持有 zap 的结构化日志器及其简化接口。
@@ -18,9 +19,7 @@ type E日志类 struct {
 //
 // 日志级别控制文件输出，选项见 [E日志类.E初始化]。
 func New日志类(日志文件路径 string, 日志级别 string) *E日志类 {
-	var log E日志类
-	v := log.E初始化(日志文件路径, 日志级别)
-	return v
+	return new(E日志类).E初始化(日志文件路径, 日志级别)
 }
 
 // E初始化 配置日志器并返回接收者，同时替换 zap 全局日志器。
@@ -29,50 +28,28 @@ func New日志类(日志文件路径 string, 日志级别 string) *E日志类 {
 //
 // 警告和错误附带调用栈。初始化不验证文件是否可写。
 func (this *E日志类) E初始化(日志文件路径 string, 日志级别 string) *E日志类 {
-	hook := lumberjack.Logger{
-		Filename:   日志文件路径, // ⽇志⽂件路径
-		MaxSize:    1024,   // megabytes
-		MaxBackups: 3,      // 最多保留3个备份
-		MaxAge:     365,    //days
-		Compress:   true,   // 是否压缩 disabled by default
-	}
-	fileWriter := zapcore.AddSync(&hook)
-	var highPriority zapcore.Level
+	fileWriter := zapcore.AddSync(&lumberjack.Logger{
+		Filename: 日志文件路径, MaxSize: 1024, MaxBackups: 3, MaxAge: 365, Compress: true,
+	})
+	level := zap.InfoLevel
 	switch 日志级别 {
 	case "debug":
-		highPriority = zap.DebugLevel
-	case "info":
-		highPriority = zap.InfoLevel
+		level = zap.DebugLevel
 	case "error":
-		highPriority = zap.ErrorLevel
-	default:
-		highPriority = zap.InfoLevel
+		level = zap.ErrorLevel
 	}
-
-	//配置日志的格式
-	encoderConfig := zap.NewProductionEncoderConfig()
-	encoderConfig.EncodeTime = zapcore.ISO8601TimeEncoder
-	encoderConfig.TimeKey = "time"
-	encoderConfig.EncodeLevel = zapcore.CapitalLevelEncoder
-	encoderConfig.EncodeDuration = zapcore.SecondsDurationEncoder
-	encoderConfig.EncodeCaller = zapcore.ShortCallerEncoder
-	encoderConfig.CallerKey = "caller"
-	consoleEncoder := zapcore.NewJSONEncoder(encoderConfig)
-
-	//consoleEncoder := zapcore.NewConsoleEncoder(zap.NewDevelopmentEncoderConfig())
-	consoleDebugging := zapcore.Lock(os.Stdout)
-	lowPriority := zap.LevelEnablerFunc(func(lvl zapcore.Level) bool {
-		return lvl >= zapcore.DebugLevel
-	})
+	cfg := zap.NewProductionEncoderConfig()
+	cfg.EncodeTime = zapcore.ISO8601TimeEncoder
+	cfg.TimeKey = "time"
+	cfg.EncodeLevel = zapcore.CapitalLevelEncoder
+	cfg.EncodeDuration = zapcore.SecondsDurationEncoder
+	cfg.EncodeCaller = zapcore.ShortCallerEncoder
+	cfg.CallerKey = "caller"
+	encoder := zapcore.NewJSONEncoder(cfg)
 	core := zapcore.NewTee(
-		// 打印在控制台
-		zapcore.NewCore(consoleEncoder, consoleDebugging, lowPriority),
-		// 打印在文件中
-		zapcore.NewCore(consoleEncoder, fileWriter, highPriority),
+		zapcore.NewCore(encoder, zapcore.Lock(os.Stdout), zap.DebugLevel),
+		zapcore.NewCore(encoder, fileWriter, level),
 	)
-
-	//代码的位置也可以输出
-	//Logger := zap.New(core, zap.AddCaller(), zap.AddCallerSkip(1))
 	this.LoggerObj = zap.New(core, zap.AddCaller(), zap.AddCallerSkip(1), zap.AddStacktrace(zapcore.WarnLevel))
 	this.Logger = this.LoggerObj.Sugar()
 

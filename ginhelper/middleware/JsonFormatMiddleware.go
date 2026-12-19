@@ -3,9 +3,11 @@ package middleware
 import (
 	"bytes"
 	"encoding/json"
-	"github.com/duolabmeng6/goefun/v3/ginhelper/jsonconv"
-	"github.com/gin-gonic/gin"
 	"strings"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/duolabmeng6/goefun/v3/ginhelper/jsonconv"
 )
 
 // ResponseWriterWrapper 同时缓存并转发响应，调用方须提供非 nil 的 Body 与 ResponseWriter。
@@ -13,7 +15,6 @@ type ResponseWriterWrapper struct {
 	gin.ResponseWriter
 	Body      *bytes.Buffer // 缓存
 	CamelCase bool          // 真驼峰 假下划线
-
 }
 
 // Write 向缓存和响应写入字节。响应类型为 application/json 时先解析完整 JSON 并按 CamelCase 转换键名。
@@ -49,14 +50,11 @@ func (w ResponseWriterWrapper) WriteString(s string) (int, error) {
 
 // JsonFormatMiddleware 对路径以 UrlPrefix 开头的响应启用 JSON 键名转换。CamelCase 为真时转为小驼峰，否则转为下划线形式。
 //
-// 处理完整的 JSON 字节写入，字符串写入规则见 [ResponseWriterWrapper.WriteString]。会输出请求路径和配置前缀。
+// 处理完整的 JSON 字节写入，字符串写入规则见 [ResponseWriterWrapper.WriteString]。
 func JsonFormatMiddleware(CamelCase bool, UrlPrefix string) gin.HandlerFunc {
-	// CamelCase true 驼峰 false 下划线
 	return func(ctx *gin.Context) {
-		//检查 UrlPrefix 前缀是否匹配 如果匹配则修改json返回格式
-		print("ctx.Request.URL.Path=", ctx.Request.URL.Path, " UrlPrefix=", UrlPrefix, "\n")
 		if strings.HasPrefix(ctx.Request.URL.Path, UrlPrefix) {
-			w := &ResponseWriterWrapper{Body: bytes.NewBufferString(""), ResponseWriter: ctx.Writer, CamelCase: CamelCase}
+			w := &ResponseWriterWrapper{Body: new(bytes.Buffer), ResponseWriter: ctx.Writer, CamelCase: CamelCase}
 			ctx.Writer = w
 		}
 		ctx.Next()
