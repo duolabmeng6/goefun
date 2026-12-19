@@ -121,39 +121,48 @@ type sampleBlock struct {
 	lost int
 }
 
-// takeRank 根据尚未移除的成员排名找到原下标，同时更新经过的树节点。
-func takeRank(blocks []sampleBlock, step, rank int) int {
-	// 每次尝试跳过一段完整块。末块多算的空位排在所有真实成员之后，不会被选中。
-	b := 0
+// takeRanks 按抽取顺序移除一批成员，将 ranks 改为块内排名，把原下标写入 positions。
+func takeRanks(blocks []sampleBlock, step int, ranks, positions []int) {
+	positions = positions[:len(ranks)]
+	for i := range positions {
+		positions[i] = 0
+	}
 	for width := step; width > 0; width >>= 1 {
-		next := b + width
-		if next > len(blocks) {
-			continue
+		for i, rank := range ranks {
+			b := positions[i]
+			next := b + width
+			if next > len(blocks) {
+				continue
+			}
+			node := &blocks[next-1]
+			live := width*64 - node.lost
+			skip := 0
+			if rank >= live {
+				skip = 1
+			}
+			node.lost += 1 - skip
+			positions[i] = b + skip*width
+			ranks[i] = rank - skip*live
 		}
-		node := &blocks[next-1]
-		live := width*64 - node.lost
-		skip := 0
-		if rank >= live {
-			skip = 1
-		}
-		node.lost += 1 - skip
-		b += skip * width
-		rank -= skip * live
 	}
 	// 从可用位置中清掉 rank 个最低位，下一位就是原下标。
-	avail := ^blocks[b].mask
-	for ; rank > 0; rank-- {
-		avail &= avail - 1
+	for i, rank := range ranks {
+		b := positions[i]
+		avail := ^blocks[b].mask
+		for ; rank > 0; rank-- {
+			avail &= avail - 1
+		}
+		pos := bits.TrailingZeros64(avail)
+		blocks[b].mask |= 1 << pos
+		positions[i] = b*64 + pos
 	}
-	pos := bits.TrailingZeros64(avail)
-	blocks[b].mask |= 1 << pos
-	return b*64 + pos
 }
 
 // removeSample 按剩余位置抽取，分开记录已删下标和历次末项，最后只整理一次原数组。
 func removeSample(src, out []string) {
 	// 少量移除时只保留有序下标。批量移除再按 64 项一组建立索引。
-	var positions [64]int
+	var ranks prng.Ranks
+	var positions [len(ranks)]int
 	var blocks []sampleBlock
 	step := 0
 	if len(out) > len(positions) {
@@ -161,7 +170,6 @@ func removeSample(src, out []string) {
 		step = 1 << (bits.Len(uint(len(blocks))) - 1)
 	}
 	ends := make([]int, 0, 16)
-	var ranks prng.Ranks
 	for i := range out {
 		last := len(src) - i - 1
 		rank := ranks.Next(i, len(src), len(out))
@@ -180,8 +188,8 @@ func removeSample(src, out []string) {
 			continue
 		}
 		j := i % len(positions)
-		positions[j] = takeRank(blocks, step, rank)
 		if j+1 == len(positions) || i+1 == len(out) {
+			takeRanks(blocks, step, ranks[:j+1], positions[:])
 			batch := out[i-j : i+1]
 			for k := range batch {
 				batch[k] = src[positions[k]]

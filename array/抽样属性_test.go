@@ -34,6 +34,20 @@ func Test数组抽样属性(t *testing.T) {
 	}
 }
 
+// Test分批移除属性 跨过完整批次并改变树高后，结果、剩余数组和下一次抽取仍与逐项删除一致。
+func Test分批移除属性(t *testing.T) {
+	defer random.E置随机数种子(0)
+	for _, n := range []int{8191, 8192, 8193, 32767, 32768, 32769} {
+		input := make([]string, n)
+		for i := range input {
+			input[i] = strconv.Itoa(i)
+		}
+		for _, count := range []int{127, 128, 129, 191, 192, 193} {
+			checkSample(t, input, count, int64(n+count), true, true)
+		}
+	}
+}
+
 // checkSample 将一次抽样前后的所有可见状态与按位置逐次修改的模型对照。
 func checkSample(t *testing.T, input []string, k int, seed int64, safe, remove bool) {
 	t.Helper()

@@ -1,0 +1,318 @@
+go: go1.27.5
+flags: -mod=readonly
+benchtime: 160ms
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark数组抽样/读取/32取1                       	 5415724	        37.31 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取1                       	 1610814	       134.5 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/32取8                       	  466008	       354.4 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取8                       	  560877	       795.1 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/32取16                      	  436389	       427.2 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取16                      	  335677	      1338 ns/op	     256 B/op	       1 allocs/op
+Benchmark数组抽样/读取/32取32                      	  302395	       636.6 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取32                      	  100513	      2124 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取1                      	 5124352	        37.39 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取1                      	 1000000	       215.8 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取8                      	  615614	       315.4 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取8                      	  438740	       723.7 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取128                    	   55916	      3020 ns/op	    4864 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取128                    	   14056	     11729 ns/op	    2304 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取256                    	   37722	      5291 ns/op	    4864 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取256                    	   10000	     27688 ns/op	    4864 B/op	       1 allocs/op
+Benchmark数组抽样/读取/4096取1                     	 5411562	        35.94 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取1                     	  120481	      1849 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/4096取8                     	  480636	       469.8 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取8                     	   88719	      2767 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/4096取2048                  	    4251	     44960 ns/op	   65536 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取2048                  	    1376	    164508 ns/op	   33792 B/op	       2 allocs/op
+Benchmark数组抽样/读取/4096取4096                  	    2500	     71578 ns/op	   65536 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取4096                  	     886	    217862 ns/op	   66563 B/op	       2 allocs/op
+Benchmark数组抽样/读取/65536取1                    	 4146160	        44.03 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取1                    	    3024	     64278 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/65536取8                    	  719071	       484.3 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取8                    	    2161	     86048 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/65536取32768                	     100	   1805684 ns/op	 1048576 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取32768                	      74	   3358933 ns/op	  540672 B/op	       2 allocs/op
+Benchmark数组抽样/读取/65536取65536                	     100	   2476230 ns/op	 1048576 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取65536                	      27	   7181453 ns/op	 1064969 B/op	       2 allocs/op
+Benchmark数组抽样/读取/131072取1                   	 3793078	        51.53 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取1                   	    1652	    121808 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/131072取8                   	  696261	       398.2 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取8                   	    1365	    156251 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/131072取65536               	     100	   3548780 ns/op	 2097152 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取65536               	      31	   7552379 ns/op	 1081344 B/op	       2 allocs/op
+Benchmark数组抽样/读取/131072取131072                       	      79	   4809321 ns/op	 2097152 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取131072                       	      15	  10717122 ns/op	 2129954 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark数组抽样/读取/32取1                       	 5364841	        37.09 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取1                       	 1936942	        83.23 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/32取8                       	  483007	       345.7 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取8                       	  582378	       797.6 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/32取16                      	  440870	       446.8 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取16                      	  348397	      1486 ns/op	     256 B/op	       1 allocs/op
+Benchmark数组抽样/读取/32取32                      	  282159	       906.9 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取32                      	   94522	      2273 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取1                      	 4975430	        37.54 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取1                      	 1442130	       127.3 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取8                      	  616550	       341.7 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取8                      	  438681	       722.8 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取128                    	   63984	      3103 ns/op	    4864 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取128                    	   13432	     12097 ns/op	    2304 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取256                    	   35443	      6797 ns/op	    4864 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取256                    	   10000	     28283 ns/op	    4864 B/op	       1 allocs/op
+Benchmark数组抽样/读取/4096取1                     	 5668629	        39.06 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取1                     	  106322	      1681 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/4096取8                     	  623750	       306.4 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取8                     	   76328	      2701 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/4096取2048                  	    4071	     48430 ns/op	   65536 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取2048                  	    1400	    156364 ns/op	   33792 B/op	       2 allocs/op
+Benchmark数组抽样/读取/4096取4096                  	    2409	     77750 ns/op	   65536 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取4096                  	     814	    227563 ns/op	   66563 B/op	       2 allocs/op
+Benchmark数组抽样/读取/65536取1                    	 4099080	        47.72 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取1                    	    2637	     68176 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/65536取8                    	  635571	       374.8 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取8                    	    2322	     86625 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/65536取32768                	     100	   1874386 ns/op	 1048576 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取32768                	      78	   3791379 ns/op	  540672 B/op	       2 allocs/op
+Benchmark数组抽样/读取/65536取65536                	     100	   2280600 ns/op	 1048576 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取65536                	      27	   6020157 ns/op	 1064969 B/op	       2 allocs/op
+Benchmark数组抽样/读取/131072取1                   	 3393037	        58.51 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取1                   	    1310	    130966 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/131072取8                   	  583058	       806.9 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取8                   	    1280	    154628 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/131072取65536               	     100	   4144322 ns/op	 2097152 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取65536               	      31	   7407587 ns/op	 1081344 B/op	       2 allocs/op
+Benchmark数组抽样/读取/131072取131072                       	      98	   4759524 ns/op	 2097152 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取131072                       	      16	  12684572 ns/op	 2129952 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark数组抽样/读取/32取1                       	 5652904	        34.55 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取1                       	 2283891	        83.31 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/32取8                       	  693775	       312.5 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取8                       	  647641	       775.9 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/32取16                      	  448336	       535.5 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取16                      	  335191	      1359 ns/op	     256 B/op	       1 allocs/op
+Benchmark数组抽样/读取/32取32                      	  297460	       692.3 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取32                      	   83181	      2316 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取1                      	 4320270	        39.69 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取1                      	 1449320	       167.5 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取8                      	  648411	       325.2 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取8                      	  416133	       858.5 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取128                    	   58615	      3411 ns/op	    4864 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取128                    	   16086	     11751 ns/op	    2304 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取256                    	   36691	      5520 ns/op	    4864 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取256                    	   10000	     26579 ns/op	    4864 B/op	       1 allocs/op
+Benchmark数组抽样/读取/4096取1                     	 5371224	        41.92 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取1                     	  119342	      1654 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/4096取8                     	  655988	       312.8 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取8                     	   90282	      2843 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/4096取2048                  	    3982	     46187 ns/op	   65536 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取2048                  	    1291	    145989 ns/op	   33792 B/op	       2 allocs/op
+Benchmark数组抽样/读取/4096取4096                  	    2604	     73398 ns/op	   65536 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取4096                  	     855	    229047 ns/op	   66562 B/op	       2 allocs/op
+Benchmark数组抽样/读取/65536取1                    	 4224240	        45.51 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取1                    	    2983	     65621 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/65536取8                    	  727353	       353.9 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取8                    	    2340	     85574 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/65536取32768                	     100	   1844803 ns/op	 1048576 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取32768                	      70	   3218803 ns/op	  540672 B/op	       2 allocs/op
+Benchmark数组抽样/读取/65536取65536                	     100	   2143115 ns/op	 1048576 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取65536                	      33	   5827296 ns/op	 1064967 B/op	       2 allocs/op
+Benchmark数组抽样/读取/131072取1                   	 4197380	        51.02 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取1                   	    1702	    120254 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/131072取8                   	  703071	       361.9 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取8                   	    1431	    164470 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/131072取65536               	     100	   3588629 ns/op	 2097152 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取65536               	      30	   7522761 ns/op	 1081344 B/op	       2 allocs/op
+Benchmark数组抽样/读取/131072取131072                       	     100	   4355762 ns/op	 2097152 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取131072                       	      14	  12012948 ns/op	 2129956 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark数组抽样/读取/32取1                       	 4834520	        34.30 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取1                       	 2309314	        82.55 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/32取8                       	  723972	       325.4 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取8                       	  602816	       737.6 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/32取16                      	  504931	       606.4 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取16                      	  240567	      1424 ns/op	     256 B/op	       1 allocs/op
+Benchmark数组抽样/读取/32取32                      	  293832	       615.7 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取32                      	   93880	      2111 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取1                      	 4305784	        46.67 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取1                      	 1478574	       163.2 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取8                      	  673129	       353.1 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取8                      	  439173	       815.1 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取128                    	   64828	      3180 ns/op	    4864 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取128                    	   14300	     11413 ns/op	    2304 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取256                    	   42010	      5070 ns/op	    4864 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取256                    	   10000	     27657 ns/op	    4864 B/op	       1 allocs/op
+Benchmark数组抽样/读取/4096取1                     	 5752336	        36.13 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取1                     	  120393	      1602 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/4096取8                     	  723040	       330.6 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取8                     	   91658	      2942 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/4096取2048                  	    3960	     58044 ns/op	   65536 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取2048                  	    1287	    149789 ns/op	   33792 B/op	       2 allocs/op
+Benchmark数组抽样/读取/4096取4096                  	    2386	     78287 ns/op	   65536 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取4096                  	     871	    233857 ns/op	   66563 B/op	       2 allocs/op
+Benchmark数组抽样/读取/65536取1                    	 3668721	        53.79 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取1                    	    2886	     66708 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/65536取8                    	  475405	       386.4 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取8                    	    2323	     97403 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/65536取32768                	     100	   1899776 ns/op	 1048576 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取32768                	      74	   3946936 ns/op	  540672 B/op	       2 allocs/op
+Benchmark数组抽样/读取/65536取65536                	     100	   2271875 ns/op	 1048576 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取65536                	      37	   4847039 ns/op	 1064966 B/op	       2 allocs/op
+Benchmark数组抽样/读取/131072取1                   	 4207455	        58.00 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取1                   	    1544	    144671 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/131072取8                   	  699656	       402.2 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取8                   	    1390	    182068 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/131072取65536               	      96	   4516945 ns/op	 2097152 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取65536               	      37	   6706884 ns/op	 1081344 B/op	       2 allocs/op
+Benchmark数组抽样/读取/131072取131072                       	     100	   4890594 ns/op	 2097152 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取131072                       	      14	  11561009 ns/op	 2129956 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark数组抽样/读取/32取1                       	 5385148	        35.51 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取1                       	 1881979	        93.97 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/32取8                       	  669463	       408.7 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取8                       	  656152	       791.0 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/32取16                      	  401152	       466.5 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取16                      	  325130	      1539 ns/op	     256 B/op	       1 allocs/op
+Benchmark数组抽样/读取/32取32                      	  301515	       672.3 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取32                      	  119725	      2310 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取1                      	 4916823	        48.34 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取1                      	 1557720	       112.0 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取8                      	  676176	       303.0 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取8                      	  447490	       721.8 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取128                    	   62457	      3204 ns/op	    4864 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取128                    	   13774	     11694 ns/op	    2304 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取256                    	   36492	      5291 ns/op	    4864 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取256                    	   10000	     28271 ns/op	    4864 B/op	       1 allocs/op
+Benchmark数组抽样/读取/4096取1                     	 5425392	        61.38 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取1                     	  119163	      1637 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/4096取8                     	  656318	       307.7 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取8                     	   87322	      2844 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/4096取2048                  	    3934	     49956 ns/op	   65536 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取2048                  	    1435	    156319 ns/op	   33792 B/op	       2 allocs/op
+Benchmark数组抽样/读取/4096取4096                  	    2601	     79536 ns/op	   65536 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取4096                  	     828	    232202 ns/op	   66563 B/op	       2 allocs/op
+Benchmark数组抽样/读取/65536取1                    	 3099454	        65.92 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取1                    	    2790	     65666 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/65536取8                    	  721983	       353.8 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取8                    	    2334	     89377 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/65536取32768                	     100	   1996507 ns/op	 1048576 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取32768                	      73	   3438506 ns/op	  540672 B/op	       2 allocs/op
+Benchmark数组抽样/读取/65536取65536                	     100	   2567529 ns/op	 1048576 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取65536                	      32	   5890540 ns/op	 1064968 B/op	       2 allocs/op
+Benchmark数组抽样/读取/131072取1                   	 3433804	       102.7 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取1                   	    1684	    125209 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/131072取8                   	  721944	       442.0 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取8                   	    1353	    164364 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/131072取65536               	     100	   4050964 ns/op	 2097152 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取65536               	      33	   6793358 ns/op	 1081344 B/op	       2 allocs/op
+Benchmark数组抽样/读取/131072取131072                       	      91	   5915183 ns/op	 2097152 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取131072                       	      15	  11504273 ns/op	 2129954 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark数组抽样/读取/32取1                       	 5897162	        38.92 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取1                       	 1914270	        92.71 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/32取8                       	  661308	       330.8 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取8                       	  645879	       684.9 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/32取16                      	  489291	       439.3 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取16                      	  342576	      1416 ns/op	     256 B/op	       1 allocs/op
+Benchmark数组抽样/读取/32取32                      	  268590	       670.5 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取32                      	   80510	      2730 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取1                      	 5397213	        36.68 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取1                      	 1533325	       147.6 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取8                      	  712024	       345.4 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取8                      	  443773	       722.0 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取128                    	   63220	      3271 ns/op	    4864 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取128                    	   13719	     11766 ns/op	    2304 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取256                    	   39009	      5745 ns/op	    4864 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取256                    	   10000	     28605 ns/op	    4864 B/op	       1 allocs/op
+Benchmark数组抽样/读取/4096取1                     	 4176224	        48.04 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取1                     	  112028	      1886 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/4096取8                     	  638031	       310.2 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取8                     	   92103	      2800 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/4096取2048                  	    3873	     50787 ns/op	   65536 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取2048                  	    1429	    155233 ns/op	   33792 B/op	       2 allocs/op
+Benchmark数组抽样/读取/4096取4096                  	    2545	     85459 ns/op	   65536 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取4096                  	     870	    238685 ns/op	   66563 B/op	       2 allocs/op
+Benchmark数组抽样/读取/65536取1                    	 3739231	        51.37 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取1                    	    2847	     76566 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/65536取8                    	  688947	       441.0 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取8                    	    2061	     91715 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/65536取32768                	     100	   1931259 ns/op	 1048576 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取32768                	      69	   3349811 ns/op	  540672 B/op	       2 allocs/op
+Benchmark数组抽样/读取/65536取65536                	     100	   1966264 ns/op	 1048576 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取65536                	      49	   5174479 ns/op	 1064970 B/op	       2 allocs/op
+Benchmark数组抽样/读取/131072取1                   	 3176385	        54.05 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取1                   	    1644	    124901 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/131072取8                   	  722155	       433.0 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取8                   	    1293	    137352 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/131072取65536               	     100	   3474391 ns/op	 2097152 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取65536               	      33	   7201814 ns/op	 1081344 B/op	       2 allocs/op
+Benchmark数组抽样/读取/131072取131072                       	     100	   4573312 ns/op	 2097152 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取131072                       	      15	  11667333 ns/op	 2129954 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark数组抽样/读取/32取1                       	 3348459	        62.82 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取1                       	 1712726	       132.2 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/32取8                       	  423051	       573.0 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取8                       	  443982	       775.3 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/32取16                      	  406440	       758.4 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取16                      	  242550	      1502 ns/op	     256 B/op	       1 allocs/op
+Benchmark数组抽样/读取/32取32                      	  207266	       943.9 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/移除/32取32                      	   96552	      3330 ns/op	     512 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取1                      	 3111789	        63.93 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取1                      	 1000000	       215.1 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取8                      	  394920	       631.7 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取8                      	  298950	       816.4 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取128                    	   37677	      5346 ns/op	    4864 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取128                    	   16161	     11891 ns/op	    2304 B/op	       1 allocs/op
+Benchmark数组抽样/读取/256取256                    	   25231	      8094 ns/op	    4864 B/op	       1 allocs/op
+Benchmark数组抽样/移除/256取256                    	   10000	     28329 ns/op	    4864 B/op	       1 allocs/op
+Benchmark数组抽样/读取/4096取1                     	 3320152	        53.09 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取1                     	  103614	      2533 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/4096取8                     	  517798	       452.4 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取8                     	   72190	      2775 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/4096取2048                  	    3543	     62508 ns/op	   65536 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取2048                  	    1269	    148254 ns/op	   33792 B/op	       2 allocs/op
+Benchmark数组抽样/读取/4096取4096                  	    2756	     73796 ns/op	   65536 B/op	       1 allocs/op
+Benchmark数组抽样/移除/4096取4096                  	     846	    219928 ns/op	   66563 B/op	       2 allocs/op
+Benchmark数组抽样/读取/65536取1                    	 4318284	        54.97 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取1                    	    3010	     63003 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/65536取8                    	  731072	       531.2 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取8                    	    2306	     82590 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/65536取32768                	     100	   1991668 ns/op	 1048576 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取32768                	      48	   5024549 ns/op	  540672 B/op	       2 allocs/op
+Benchmark数组抽样/读取/65536取65536                	     100	   2380053 ns/op	 1048576 B/op	       1 allocs/op
+Benchmark数组抽样/移除/65536取65536                	      31	   5630639 ns/op	 1064968 B/op	       2 allocs/op
+Benchmark数组抽样/读取/131072取1                   	 3680227	        64.94 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取1                   	    1502	    134030 ns/op	      16 B/op	       1 allocs/op
+Benchmark数组抽样/读取/131072取8                   	  393904	      1175 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取8                   	    1272	    150080 ns/op	     128 B/op	       1 allocs/op
+Benchmark数组抽样/读取/131072取65536               	     100	   5506797 ns/op	 2097152 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取65536               	      32	   9260511 ns/op	 1081344 B/op	       2 allocs/op
+Benchmark数组抽样/读取/131072取131072                       	      68	   6842542 ns/op	 2097152 B/op	       1 allocs/op
+Benchmark数组抽样/移除/131072取131072                       	       9	  34605174 ns/op	 2129948 B/op	       2 allocs/op
+PASS
