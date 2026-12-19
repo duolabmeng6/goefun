@@ -18,6 +18,8 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/net/publicsuffix"
+
 	"github.com/duolabmeng6/goefun/v3/cookiejar"
 	"github.com/duolabmeng6/goefun/v3/encoding"
 	"github.com/duolabmeng6/goefun/v3/random"
@@ -345,9 +347,9 @@ func (c *Ehttp) E取所有头信息() string {
 }
 
 // NewHttp 创建带独立 Cookie 容器和默认表单头的客户端。首次请求没有总超时，可先调用 [Ehttp.SetTimeOut]。
-// HTTPS 使用系统信任的证书。请通过不同实例隔离会话。
+// HTTPS 使用系统信任的证书。Cookie 使用公共后缀表隔离不同站点。请通过不同实例隔离会话。
 func NewHttp() *Ehttp {
-	jar, _ := cookiejar.New(nil)
+	jar, _ := cookiejar.New(&cookiejar.Options{PublicSuffixList: publicsuffix.List})
 	return &Ehttp{Cookies: jar, 默认头信息: `Accept: */*
 Accept-Language: zh-cn
 User-Agent: Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/69.0.3497.100 Safari/537.36

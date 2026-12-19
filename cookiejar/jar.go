@@ -4,12 +4,11 @@
 
 // Package cookiejar 提供实现 [http.CookieJar] 的内存容器及 JSON 导入导出。
 //
-// 请求时按 URL 筛选 Cookie。扩展的直接访问与导入导出方法不加锁，须由调用方保证独占访问。
+// 请求时按 URL 筛选 Cookie。读写记录和 JSON 快照时自动加锁。直接访问 [Jar.Entries] 返回的映射时须由调用方排除并发访问。
 package cookiejar
 
 import (
 	"errors"
-	"fmt"
 	"net"
 	"net/http"
 	"net/url"
@@ -34,7 +33,7 @@ type Options struct {
 	PublicSuffixList PublicSuffixList
 }
 
-// Jar 为 HTTP 客户端保存 Cookie。Cookies 和 SetCookies 可并发使用，扩展方法须独占访问。
+// Jar 为 HTTP 客户端保存 Cookie。容器方法可并发使用，共享底层映射时另见 [Jar.Entries]。
 type Jar struct {
 	psList PublicSuffixList
 
@@ -63,10 +62,7 @@ func New(o *Options) (*Jar, error) {
 	return jar, nil
 }
 
-// entry is the internal representation of a cookie.
-//
-// This struct type is not used outside of this package per se, but the exported
-// fields are those of RFC 6265.
+// entry 保存 RFC 6265 中的条目和用于恢复顺序的序号，供 [Entry] 别名及会话快照使用。
 type entry struct {
 	Name       string
 	Value      string
@@ -81,15 +77,13 @@ type entry struct {
 	Creation   time.Time
 	LastAccess time.Time
 
-	// seqNum is a sequence number so that Cookies returns cookies in a
-	// deterministic order, even for cookies that have equal Path length and
-	// equal Creation time. This simplifies testing.
-	seqNum uint64
+	// Sequence 区分路径长度和创建时间相同的记录。旧快照缺少序号时按标识排序。
+	Sequence uint64 `json:"sequence,omitempty"`
 }
 
 // id 按域名、路径和名称拼接容器内的条目标识。
 func (e *entry) id() string {
-	return fmt.Sprintf("%s;%s;%s", e.Domain, e.Path, e.Name)
+	return e.Domain + ";" + e.Path + ";" + e.Name
 }
 
 // shouldSend 核对域名、路径和 Secure 属性，调用前须先排除过期记录。
@@ -107,17 +101,9 @@ func (e *entry) domainMatch(host string) bool {
 
 // pathMatch 判断请求路径是否匹配 Cookie 的非空路径及其目录边界。
 func (e *entry) pathMatch(requestPath string) bool {
-	if requestPath == e.Path {
-		return true
-	}
-	if strings.HasPrefix(requestPath, e.Path) {
-		if e.Path[len(e.Path)-1] == '/' {
-			return true // The "/any/" matches "/any/path" case.
-		} else if requestPath[len(e.Path)] == '/' {
-			return true // The "/any" matches "/any/path" case.
-		}
-	}
-	return false
+	n := len(e.Path)
+	return n > 0 && strings.HasPrefix(requestPath, e.Path) &&
+		(len(requestPath) == n || e.Path[n-1] == '/' || requestPath[n] == '/')
 }
 
 // hasDotSuffix 检查 s 是否以点号和给定后缀结尾。
@@ -125,21 +111,29 @@ func hasDotSuffix(s, suffix string) bool {
 	return len(s) > len(suffix) && s[len(s)-len(suffix)-1] == '.' && s[len(s)-len(suffix):] == suffix
 }
 
-// Cookies 返回当前可发送给 u 的 Cookie，清理已过期记录并更新访问时间。仅处理 HTTP 和 HTTPS 地址，u 须非 nil。
+// site 核对请求协议和来源，按公共后缀表计算存储键。以 ok 区分地址错误和可读写的空主机。
+func (j *Jar) site(u *url.URL) (host, key string, ok bool) {
+	if u == nil || u.Scheme != "http" && u.Scheme != "https" {
+		return "", "", false
+	}
+	h, err := canonicalHost(u.Host)
+	if err != nil {
+		return "", "", false
+	}
+	return h, jarKey(h, j.psList), true
+}
+
+// Cookies 返回当前可发送给 u 的 Cookie，清理已过期记录并更新访问时间。只处理 HTTP 和 HTTPS 地址。
 func (j *Jar) Cookies(u *url.URL) (cookies []*http.Cookie) {
 	return j.cookies(u, time.Now())
 }
 
 // cookies 以给定时刻筛选可发送的 Cookie，优先返回路径较长和较早创建的项。
 func (j *Jar) cookies(u *url.URL, now time.Time) (cookies []*http.Cookie) {
-	if u.Scheme != "http" && u.Scheme != "https" {
+	host, key, ok := j.site(u)
+	if !ok {
 		return cookies
 	}
-	host, err := canonicalHost(u.Host)
-	if err != nil {
-		return cookies
-	}
-	key := jarKey(host, j.psList)
 
 	j.mu.Lock()
 	defer j.mu.Unlock()
@@ -155,12 +149,10 @@ func (j *Jar) cookies(u *url.URL, now time.Time) (cookies []*http.Cookie) {
 		path = "/"
 	}
 
-	modified := false
 	var selected []entry
 	for id, e := range submap {
 		if e.Persistent && !e.Expires.After(now) {
 			delete(submap, id)
-			modified = true
 			continue
 		}
 		if !e.shouldSend(https, host, path) {
@@ -169,14 +161,9 @@ func (j *Jar) cookies(u *url.URL, now time.Time) (cookies []*http.Cookie) {
 		e.LastAccess = now
 		submap[id] = e
 		selected = append(selected, e)
-		modified = true
 	}
-	if modified {
-		if len(submap) == 0 {
-			delete(j.entries, key)
-		} else {
-			j.entries[key] = submap
-		}
+	if len(submap) == 0 {
+		delete(j.entries, key)
 	}
 
 	// sort according to RFC 6265 section 5.4 point 2: by longest
@@ -189,7 +176,10 @@ func (j *Jar) cookies(u *url.URL, now time.Time) (cookies []*http.Cookie) {
 		if !s[i].Creation.Equal(s[j].Creation) {
 			return s[i].Creation.Before(s[j].Creation)
 		}
-		return s[i].seqNum < s[j].seqNum
+		if s[i].Sequence != s[j].Sequence {
+			return s[i].Sequence < s[j].Sequence
+		}
+		return s[i].id() < s[j].id()
 	})
 	for _, e := range selected {
 		cookies = append(cookies, &http.Cookie{Name: e.Name, Value: e.Value})
@@ -198,7 +188,7 @@ func (j *Jar) cookies(u *url.URL, now time.Time) (cookies []*http.Cookie) {
 	return cookies
 }
 
-// SetCookies 按 HTTP 或 HTTPS 来源地址新增、更新或删除 Cookie。无效域或不支持的协议会被忽略。地址与各条目须非 nil。
+// SetCookies 按 HTTP 或 HTTPS 来源地址新增、更新或删除 Cookie。忽略空条目、空名称、无效域和不支持的协议。
 func (j *Jar) SetCookies(u *url.URL, cookies []*http.Cookie) {
 	j.setCookies(u, cookies, time.Now())
 }
@@ -208,14 +198,10 @@ func (j *Jar) setCookies(u *url.URL, cookies []*http.Cookie, now time.Time) {
 	if len(cookies) == 0 {
 		return
 	}
-	if u.Scheme != "http" && u.Scheme != "https" {
+	host, key, ok := j.site(u)
+	if !ok {
 		return
 	}
-	host, err := canonicalHost(u.Host)
-	if err != nil {
-		return
-	}
-	key := jarKey(host, j.psList)
 	defPath := defaultPath(u.Path)
 
 	j.mu.Lock()
@@ -223,20 +209,17 @@ func (j *Jar) setCookies(u *url.URL, cookies []*http.Cookie, now time.Time) {
 
 	submap := j.entries[key]
 
-	modified := false
 	for _, cookie := range cookies {
+		if cookie == nil || cookie.Name == "" {
+			continue
+		}
 		e, remove, err := j.newEntry(cookie, now, defPath, host)
 		if err != nil {
 			continue
 		}
 		id := e.id()
 		if remove {
-			if submap != nil {
-				if _, ok := submap[id]; ok {
-					delete(submap, id)
-					modified = true
-				}
-			}
+			delete(submap, id)
 			continue
 		}
 		if submap == nil {
@@ -245,24 +228,24 @@ func (j *Jar) setCookies(u *url.URL, cookies []*http.Cookie, now time.Time) {
 
 		if old, ok := submap[id]; ok {
 			e.Creation = old.Creation
-			e.seqNum = old.seqNum
+			e.Sequence = old.Sequence
 		} else {
 			e.Creation = now
-			e.seqNum = j.nextSeqNum
+			e.Sequence = j.nextSeqNum
 			j.nextSeqNum++
 		}
 		e.LastAccess = now
 		submap[id] = e
-		modified = true
 	}
 
-	if modified {
-		if len(submap) == 0 {
-			delete(j.entries, key)
-		} else {
-			j.entries[key] = submap
-		}
+	if len(submap) == 0 {
+		delete(j.entries, key)
+		return
 	}
+	if j.entries == nil {
+		j.entries = make(map[string]map[string]entry)
+	}
+	j.entries[key] = submap
 }
 
 // canonicalHost 规范化主机名，去掉端口和末尾的点并转为小写 ASCII。地址或 Punycode 转换失败时返回错误。
@@ -358,22 +341,22 @@ func (j *Jar) newEntry(c *http.Cookie, now time.Time, defPath, host string) (e e
 		return e, false, err
 	}
 
-	// MaxAge takes precedence over Expires.
-	if c.MaxAge < 0 {
+	// 正 MaxAge 优先，先比较秒数再相加，避免用纳秒表示长达几百年的间隔。
+	e.Expires = endOfTime
+	e.Persistent = c.MaxAge != 0 || !c.Expires.IsZero()
+	switch {
+	case c.MaxAge < 0:
 		return e, true, nil
-	} else if c.MaxAge > 0 {
-		e.Expires = now.Add(time.Duration(c.MaxAge) * time.Second)
-		e.Persistent = true
-	} else {
-		if c.Expires.IsZero() {
-			e.Expires = endOfTime
-			e.Persistent = false
-		} else {
-			if !c.Expires.After(now) {
-				return e, true, nil
-			}
-			e.Expires = c.Expires
-			e.Persistent = true
+	case c.MaxAge > 0:
+		if seconds := int64(c.MaxAge); seconds < endOfTime.Unix()-now.Unix() {
+			e.Expires = time.Unix(now.Unix()+seconds, int64(now.Nanosecond())).UTC()
+		}
+	case e.Persistent:
+		if !c.Expires.After(now) {
+			return e, true, nil
+		}
+		if c.Expires.Before(endOfTime) {
+			e.Expires = c.Expires.UTC()
 		}
 	}
 

@@ -38,6 +38,14 @@ func (j *Jar) SetEntries(entries map[string]map[string]Entry) {
 	if entries == nil {
 		entries = make(map[string]map[string]Entry)
 	}
+	j.nextSeqNum = 0
+	for _, site := range entries {
+		for _, e := range site {
+			if e.Sequence >= j.nextSeqNum {
+				j.nextSeqNum = e.Sequence + 1
+			}
+		}
+	}
 	j.entries = entries
 }
 
@@ -49,8 +57,9 @@ func (j *Jar) JsonSerialize() ([]byte, error) {
 }
 
 // JsonDeserialize 从可信 JSON 对象恢复内部记录，解析失败时返回错误并保留原数据。JSON null 不是对象，会被拒绝。
+// 恢复时按本容器的公共后缀表重新分组，丢弃试图跨公共后缀共享的旧记录。
 func (j *Jar) JsonDeserialize(data []byte) error {
-	entries := make(map[string]map[string]Entry, 0)
+	var entries map[string]map[string]Entry
 	err := json.Unmarshal(data, &entries)
 	if err != nil {
 		return err
@@ -58,6 +67,31 @@ func (j *Jar) JsonDeserialize(data []byte) error {
 	if entries == nil {
 		return errors.New("会话记录必须是 JSON 对象")
 	}
-	j.SetEntries(entries)
+	grouped := make(map[string]map[string]Entry, len(entries))
+	for _, site := range entries {
+		if site == nil {
+			return errors.New("站点记录必须是 JSON 对象")
+		}
+		for _, e := range site {
+			if (!e.HostOnly && e.Domain == "") || e.Path == "" || e.Path[0] != '/' || e.Name == "" {
+				return errors.New("会话记录缺少有效的域名、路径或名称")
+			}
+			if !e.HostOnly {
+				_, hostOnly, err := j.domainAndType(e.Domain, e.Domain)
+				if err != nil || hostOnly {
+					continue
+				}
+			}
+			key, id := jarKey(e.Domain, j.psList), e.id()
+			if grouped[key] == nil {
+				grouped[key] = make(map[string]Entry)
+			}
+			if _, exists := grouped[key][id]; exists {
+				return errors.New("重复的会话条目")
+			}
+			grouped[key][id] = e
+		}
+	}
+	j.SetEntries(grouped)
 	return nil
 }
