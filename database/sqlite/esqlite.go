@@ -2,9 +2,13 @@
 package sqlite
 
 import (
+	"errors"
 	"fmt"
+	"sync"
+
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
 // ESqliteI 定义 SQLite 的打开、关闭、执行、查询与事务操作。
@@ -29,53 +33,75 @@ type ESqliteI interface {
 	E执行事务(f func(tx *gorm.DB) error) error
 }
 
-// ESqlite 管理一组数据库连接。用 [NewESqlite] 创建后选择存储方式。
+// ESqlite 管理一组数据库连接。用 [NewESqlite] 创建后选择存储方式。使用后不要复制实例。
 type ESqlite struct {
 	ESqliteI
+	mu sync.Mutex
 	db *gorm.DB
 }
 
 // NewESqlite 创建尚未打开数据库的实例。先调用 [ESqlite.E打开数据库] 或 [ESqlite.E打开内存数据库]，成功后再安排关闭。
-func NewESqlite() *ESqlite {
-	return &ESqlite{
-		db: nil,
-	}
-}
+func NewESqlite() *ESqlite { return &ESqlite{} }
 
 // E打开数据库 打开指定路径的 SQLite 数据库。文件不存在时尝试创建，失败时返回错误。重新打开前请先关闭已有连接。
 func (e *ESqlite) E打开数据库(数据库文件 string) error {
-	var err error
-	e.db, err = gorm.Open(sqlite.Open(数据库文件), &gorm.Config{})
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.db != nil {
+		return errors.New("数据库已打开")
+	}
+	db, err := gorm.Open(sqlite.Open(数据库文件), &gorm.Config{Logger: logger.Discard})
 	if err != nil {
 		return fmt.Errorf("无法打开数据库: %w", err)
 	}
+	if 数据库文件 == ":memory:" {
+		pool, err := db.DB()
+		if err != nil {
+			return err
+		}
+		pool.SetMaxOpenConns(1)
+	}
+	e.db = db
 	return nil
 }
 
-// E打开内存数据库 以 :memory: 打开临时 SQLite 数据库，打开失败时返回错误。数据只对相应连接可见，关闭后丢失。
+// E打开内存数据库 打开实例独享的临时数据库。不同连接的 :memory: 互相隔离，因此只使用一条连接。关闭后数据丢失。
 func (e *ESqlite) E打开内存数据库() error {
-	var err error
-	e.db, err = gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
-	if err != nil {
-		return fmt.Errorf("无法打开内存数据库: %w", err)
-	}
-	return nil
+	return e.E打开数据库(":memory:")
 }
 
-// E关闭数据库 关闭成功打开的底层数据库连接池并返回关闭错误。尚未打开数据库时调用可能 panic。
+// E关闭数据库 关闭底层连接池并返回关闭错误。尚未打开或已经关闭时返回 nil。
 func (e *ESqlite) E关闭数据库() error {
-	var err error
-	sqlDB, err := e.db.DB()
-	err = sqlDB.Close()
-	if err != nil {
-		return fmt.Errorf("无法关闭数据库: %w", err)
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.db == nil {
+		return nil
 	}
-	return nil
+	pool, err := e.db.DB()
+	if err != nil {
+		return err
+	}
+	e.db = nil
+	return pool.Close()
+}
+
+// current 取得当前连接池。在用户事务回调期间不持有状态锁。
+func (e *ESqlite) current() (*gorm.DB, error) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.db == nil {
+		return nil, errors.New("数据库未打开")
+	}
+	return e.db, nil
 }
 
 // E执行SQL 执行一条建表或写入等无需读取结果集的语句，失败时返回错误。此接口直接使用 SQL 文本，不能拼接外部输入。
 func (e *ESqlite) E执行SQL(命令 string) error {
-	result := e.db.Exec(命令)
+	db, err := e.current()
+	if err != nil {
+		return err
+	}
+	result := db.Exec(命令)
 	if result.Error != nil {
 		return fmt.Errorf("执行SQL失败: %w", result.Error)
 	}
@@ -86,7 +112,11 @@ func (e *ESqlite) E执行SQL(命令 string) error {
 //
 // 字节切片按字符串转换，其他值按默认格式输出，SQL NULL 表示为字符串 <nil>。重复列名会覆盖之前的值。查询、扫描或读取出错时返回错误。
 func (e *ESqlite) E执行查询SQL(命令 string) ([]map[string]interface{}, error) {
-	rows, err := e.db.Raw(命令).Rows()
+	db, err := e.current()
+	if err != nil {
+		return nil, err
+	}
+	rows, err := db.Raw(命令).Rows()
 	if err != nil {
 		return nil, fmt.Errorf("执行查询SQL失败: %w", err)
 	}
@@ -110,17 +140,13 @@ func (e *ESqlite) E执行查询SQL(命令 string) ([]map[string]interface{}, err
 			return nil, fmt.Errorf("扫描行失败: %w", err)
 		}
 
-		resultMap := map[string]interface{}{}
-		for k, v := range values {
-			key := columns[k]
-			value := ""
-			switch v := v.(type) {
-			case []byte:
-				value = string(v)
-			default:
-				value = fmt.Sprintf("%v", v)
+		resultMap := make(map[string]any, len(columns))
+		for i, key := range columns {
+			if raw, ok := values[i].([]byte); ok {
+				resultMap[key] = string(raw)
+			} else {
+				resultMap[key] = fmt.Sprint(values[i])
 			}
-			resultMap[key] = value
 		}
 		results = append(results, resultMap)
 	}
@@ -132,8 +158,15 @@ func (e *ESqlite) E执行查询SQL(命令 string) ([]map[string]interface{}, err
 }
 
 // E执行事务 在事务中执行非 nil 的回调。使用回调收到的 tx 操作数据库，回调返回 nil 时尝试提交，返回错误时回滚并传出错误。
+//
+// 内存数据库只使用一条连接。回调中请通过 tx 执行全部读写，直接调用原实例会等待当前事务释放连接。
 func (e *ESqlite) E执行事务(f func(tx *gorm.DB) error) error {
-	return e.db.Transaction(func(tx *gorm.DB) error {
-		return f(tx)
-	})
+	db, err := e.current()
+	if err != nil {
+		return err
+	}
+	if f == nil {
+		return errors.New("事务回调不能为空")
+	}
+	return db.Transaction(f)
 }
