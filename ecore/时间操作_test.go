@@ -61,9 +61,10 @@ func Test_取现行时间(t *testing.T) {
 	t.Log("E到友好时间", time2.E到友好时间(), time2.E时间到文本("Y-m-d H:i:s"))
 }
 
-func ExampleE到友好时间() {
+func ExampleE日期时间型_E到友好时间() {
 	time := E到时间("2019-02-04 22:53:02")
 
 	t1 := time.E到友好时间()
 	fmt.Println(t1)
+	// Output: 很久以前
 }
