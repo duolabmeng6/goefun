@@ -21,6 +21,7 @@ trap 'rm -rf -- "$tmp"' EXIT
 export GOFLAGS="-mod=readonly"
 go version
 bash scripts/plan-release-test.sh
+go run ./internal/cmd/coregen -check
 go build ./...
 go vet ./...
 go mod verify
@@ -58,6 +59,10 @@ sed -n '/^~~~go$/,/^~~~$/p' docs/使用教程/文本处理.md | sed '1d;$d' > "$
 go run "$tmp/example.go" > "$tmp/out"
 printf 'Go\n未找到\n' > "$tmp/want"
 diff -u "$tmp/want" "$tmp/out"
+sed -n '/^~~~go$/,/^~~~$/p' docs/使用教程/文件读写.md | sed '1d;$d' > "$tmp/file.go"
+go run "$tmp/file.go" > "$tmp/file.out"
+printf '购物单\n苹果\n橘子\n' > "$tmp/file.want"
+diff -u "$tmp/file.want" "$tmp/file.out"
 sed -n '/^```go$/,/^```$/p' README.MD | sed '1d;$d' > "$tmp/readme.go"
 sed -n '/^```text$/,/^```$/p' README.MD | sed '1d;$d' > "$tmp/readme.want"
 test -s "$tmp/readme.want"

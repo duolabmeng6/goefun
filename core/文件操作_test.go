@@ -120,7 +120,7 @@ func TestE复制文件(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkFile(t, src, "新")
-	checkFile(t, dst, "新内容")
+	checkFile(t, dst, "新")
 	if err := core.E复制文件(src+".missing", dst); err == nil {
 		t.Fatal("源文件不存在时应失败")
 	}

@@ -54,6 +54,7 @@ func main() {
 | --- | --- | --- |
 | 查找和截取中英文混排文本 | [text](text/) | `E取文本长度`、`E取文本左边`、`E寻找文本` |
 | 转拼音、处理日期、读写本地文件 | [core](core/) | `E取拼音`、`E取现行时间`、`E写到文件` |
+| [逐行读取、定位、插入与删除](docs/使用教程/文件读写.md) | [file](file/) | `E打开文件`、`E读入一行`、`E插入文本` |
 | 发送 HTTP 请求，读取响应状态 | [httpclient](httpclient/) | `NewHttp`、`Get`、`E取状态码` |
 | 操作键值表和队列 | [etool](etool/) | `New存取键值表`、`New存取队列` |
 | 解析 JSON、YAML 和 TOML | [jsondoc](jsondoc/) | `NewEJson`、`E加载`、`E取值` |

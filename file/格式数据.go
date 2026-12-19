@@ -1,0 +1,193 @@
+package file
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/binary"
+	"io"
+	"math"
+	"reflect"
+	"strings"
+	"time"
+)
+
+// E写出数据 把一个或多个基础值、切片或数组按顺序写成小端二进制数据。
+// 读回时须给 [E读入数据] 提供相同的字段顺序、宽度和元素个数。
+//
+// int、uint 和 bool 各占 4 字节，布尔值编码为 0 或 1。其他定宽数值按其位宽写入。
+// string 以零字节结束，[]byte 前置 4 字节长度。其他数组或切片按元素连续存放。
+// time.Time 用从 1899 年 12 月 30 日 UTC 零点起算的 float64 天数表示。
+// 拒绝含零字节的字符串、超出 32 位的 int 或 uint、自定义类型和指针。
+// 参数校验失败不会写入数据，磁盘错误可能导致部分写入。
+func E写出数据(文件号 int, 数据 ...any) bool {
+	if len(数据) == 0 {
+		return false
+	}
+	var b bytes.Buffer
+	for _, v := range 数据 {
+		if !编码字段(&b, reflect.ValueOf(v)) {
+			return false
+		}
+	}
+	return 编辑(文件号, b.Bytes(), false, 0)
+}
+
+const 日期偏移天数 = 25569
+
+// 编码字段 逐个展开数组，平台相关整数先检查范围再固定宽度。
+func 编码字段(b *bytes.Buffer, v reflect.Value) bool {
+	if !v.IsValid() || !v.CanInterface() {
+		return false
+	}
+	data := v.Interface()
+	switch x := data.(type) {
+	case time.Time:
+		data = float64(x.Unix())/86400 + float64(x.Nanosecond())/86400e9 + 日期偏移天数
+	case string:
+		if strings.IndexByte(x, 0) >= 0 {
+			return false
+		}
+		b.WriteString(x)
+		b.WriteByte(0)
+		return true
+	case []byte:
+		if len(x) > math.MaxInt32 {
+			return false
+		}
+		binary.Write(b, binary.LittleEndian, int32(len(x)))
+		b.Write(x)
+		return true
+	case bool:
+		data = int32(0)
+		if x {
+			data = int32(1)
+		}
+	case int:
+		if x < math.MinInt32 || x > math.MaxInt32 {
+			return false
+		}
+		data = int32(x)
+	case uint:
+		if uint64(x) > math.MaxUint32 {
+			return false
+		}
+		data = uint32(x)
+	case int8, uint8, int16, uint16, int32, uint32, int64, uint64, float32, float64:
+	default:
+		if v.Type().PkgPath() != "" || (v.Kind() != reflect.Array && v.Kind() != reflect.Slice) {
+			return false
+		}
+		for i := 0; i < v.Len(); i++ {
+			if !编码字段(b, v.Index(i)) {
+				return false
+			}
+		}
+		return true
+	}
+	return binary.Write(b, binary.LittleEndian, data) == nil
+}
+
+// E读入数据 从当前位置将 [E写出数据] 的格式数据读到一个或多个非空指针中。
+// 数组和普通切片按现有长度读入，[]byte 使用文件中的长度，时间返回 UTC 值。
+// 数据不足、目标类型不支持或读入失败时返回 false，保持所有目标和位置不变。
+func E读入数据(文件号 int, 目标 ...any) bool {
+	if len(目标) == 0 {
+		return false
+	}
+	h := 取得(文件号)
+	if h == nil {
+		return false
+	}
+	defer h.组.Unlock()
+	n := h.长度()
+	if n < h.位置 || h.权限&E读入 == 0 {
+		return false
+	}
+	section := io.NewSectionReader(h, int64(h.位置), int64(n-h.位置))
+	r := bufio.NewReader(section)
+	values := make([]reflect.Value, len(目标))
+	for i, target := range 目标 {
+		v := reflect.ValueOf(target)
+		if v.Kind() != reflect.Pointer || v.IsNil() || !v.Elem().CanSet() {
+			return false
+		}
+		values[i] = reflect.New(v.Elem().Type()).Elem()
+		if !解码字段(r, v.Elem(), values[i]) {
+			return false
+		}
+	}
+	used, err := section.Seek(0, io.SeekCurrent)
+	if err != nil {
+		return false
+	}
+	for i, v := range values {
+		reflect.ValueOf(目标[i]).Elem().Set(v)
+	}
+	h.位置 += int(used) - r.Buffered()
+	return true
+}
+
+// 解码字段 解码到临时值。只根据原切片的长度分配元素，字节集按实际可读数据增长。
+func 解码字段(r *bufio.Reader, original, dst reflect.Value) bool {
+	if !dst.CanAddr() || !dst.Addr().CanInterface() {
+		return false
+	}
+	read := func(v any) bool { return binary.Read(r, binary.LittleEndian, v) == nil }
+	switch target := dst.Addr().Interface().(type) {
+	case *time.Time:
+		var days float64
+		if !read(&days) || math.IsNaN(days) || days < -693593 || days >= 2958466 {
+			return false
+		}
+		*target = time.UnixMicro(int64(math.Round((days - 日期偏移天数) * 86400e6))).UTC()
+	case *string:
+		s, err := r.ReadString(0)
+		if err != nil {
+			return false
+		}
+		*target = s[:len(s)-1]
+	case *[]byte:
+		var n int32
+		if !read(&n) || n < 0 {
+			return false
+		}
+		b, err := io.ReadAll(io.LimitReader(r, int64(n)))
+		if err != nil || len(b) != int(n) {
+			return false
+		}
+		*target = b
+	case *bool:
+		var x int32
+		if !read(&x) {
+			return false
+		}
+		*target = x != 0
+	case *int:
+		var x int32
+		if !read(&x) {
+			return false
+		}
+		*target = int(x)
+	case *uint:
+		var x uint32
+		if !read(&x) {
+			return false
+		}
+		*target = uint(x)
+	case *int8, *uint8, *int16, *uint16, *int32, *uint32, *int64, *uint64, *float32, *float64:
+		return read(target)
+	default:
+		if dst.Type().PkgPath() != "" || (dst.Kind() != reflect.Array && dst.Kind() != reflect.Slice) {
+			return false
+		}
+		if dst.Kind() == reflect.Slice {
+			dst.Set(reflect.MakeSlice(dst.Type(), original.Len(), original.Len()))
+		}
+		for i := 0; i < original.Len(); i++ {
+			if !解码字段(r, original.Index(i), dst.Index(i)) {
+				return false
+			}
+		}
+	}
+	return true
+}

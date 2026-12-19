@@ -1,7 +1,7 @@
 // Copyright 2023 The duolabmeng6 Authors. All rights reserved.
 // license that can be found in the LICENSE file.
 
-package core
+package file
 
 import (
 	"bytes"
@@ -12,6 +12,8 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+
+	"github.com/duolabmeng6/goefun/v3/convert"
 )
 
 // E读入文件 读取文件的全部字节。打开失败时返回 nil，读取中途出错时可能只返回部分内容。
@@ -23,15 +25,6 @@ func E读入文件(文件名 string) []byte {
 	return data
 }
 
-// E读入文本 将读到的文件字节直接转换成字符串，不进行编码转换。
-//
-// 打开失败和空文件都返回空串。函数忽略读取错误，读取中途出错可能返回部分文本。参见 [E读入文件]。
-func E读入文本(文件名 string) string {
-	var data []byte
-	data, _ = os.ReadFile(文件名)
-	return string(data)
-}
-
 // E写到文件 将数据写入指定文件。文件不存在时创建，已存在时覆盖原内容。
 //
 // 父目录不存在时，函数会尝试创建所需的目录。写入成功返回 nil，失败返回错误。
@@ -39,11 +32,10 @@ func E读入文本(文件名 string) string {
 //
 // 要读取写入的文本，参见 [E读入文本]。要在文件末尾添加一行文本，参见 [E文件追加文本]。
 func E写到文件(文件名 string, 欲写入文件的数据 []byte) error {
-	父目录 := E文件取父目录(文件名)
-	if !E文件是否存在(父目录) {
-		E创建目录多级(父目录)
+	if err := os.MkdirAll(filepath.Dir(文件名), 0755); err != nil {
+		return err
 	}
-	return os.WriteFile(文件名, 欲写入文件的数据, os.ModePerm)
+	return os.WriteFile(文件名, 欲写入文件的数据, 0666)
 }
 
 // E取当前目录 返回进程当前工作目录的绝对路径。获取失败时记录日志并返回空串。
@@ -78,7 +70,7 @@ func E删除目录(欲删除的目录名称 string) error {
 
 // E复制文件 将源文件内容写入目标文件，返回打开或复制时的错误。
 //
-// 目标目录必须已存在。目标文件较长时，原文件末尾超出写入长度的内容会保留。
+// 目标目录必须已存在。目标内容会被完整替换。源与目标指向同一文件时返回错误。
 func E复制文件(被复制的文件名 string, 复制到的文件名 string) error {
 	src, err := os.Open(被复制的文件名)
 	if err != nil {
@@ -86,13 +78,30 @@ func E复制文件(被复制的文件名 string, 复制到的文件名 string) e
 	}
 	defer src.Close()
 
-	dst, err := os.OpenFile(复制到的文件名, os.O_WRONLY|os.O_CREATE, os.ModePerm)
+	dst, err := os.OpenFile(复制到的文件名, os.O_WRONLY|os.O_CREATE, 0666)
 	if err != nil {
 		return err
 	}
-	defer dst.Close()
-
-	_, err = io.Copy(dst, src)
+	srcInfo, err := src.Stat()
+	if err != nil {
+		dst.Close()
+		return err
+	}
+	dstInfo, err := dst.Stat()
+	if err != nil {
+		dst.Close()
+		return err
+	}
+	if !srcInfo.Mode().IsRegular() || !dstInfo.Mode().IsRegular() || os.SameFile(srcInfo, dstInfo) {
+		dst.Close()
+		return os.ErrInvalid
+	}
+	if err = dst.Truncate(0); err == nil {
+		_, err = io.Copy(dst, src)
+	}
+	if closeErr := dst.Close(); err == nil {
+		err = closeErr
+	}
 	return err
 }
 
@@ -131,14 +140,13 @@ func E取文件尺寸(文件名 string) int64 {
 
 // E取临时文件名 在指定目录创建并打开临时文件，目录为空时使用系统临时目录。
 //
-// 调用者负责关闭并删除文件。请用 f.Name() 取得实际路径，非空目录会被再次拼到第二个返回值前。
-//
-// 当前实现创建失败时会访问空文件指针并引发 panic。
+// 调用者负责关闭并删除文件。创建失败时返回 nil、空串和原始错误。
 func E取临时文件名(目录名 string) (f *os.File, filepath string, err error) {
-	prefix := ""
-	f, err = os.CreateTemp(目录名, prefix)
-	filepath = 目录名 + f.Name()
-	return f, filepath, err
+	f, err = os.CreateTemp(目录名, "")
+	if err != nil {
+		return nil, "", err
+	}
+	return f, f.Name(), nil
 }
 
 // E复制目录 递归复制源目录的内容，并按需创建目标目录。首次遇到错误时停止，保留已复制的内容。
@@ -326,47 +334,42 @@ func E文件删除(欲删除的文件名 string) bool {
 	return E删除文件(欲删除的文件名) == nil
 }
 
-// E文件写出 用 [E到字节集] 转换数据，尝试创建缺少的父目录并覆盖写入文件，返回写入错误。
+// E文件写出 用 convert.E到字节集 转换数据，尝试创建缺少的父目录并覆盖写入文件，返回写入错误。
 func E文件写出(文件名 string, 欲写入文件的数据 interface{}) error {
-	fpath := E文件取父目录(文件名)
-	if !E文件是否存在(fpath) {
-		E创建目录多级(fpath)
-	}
-	return os.WriteFile(文件名, E到字节集(欲写入文件的数据), os.ModePerm)
+	return E写到文件(文件名, convert.E到字节集(欲写入文件的数据))
 }
 
 // E文件追加文本 在文件末尾添加一段文本和 CRLF 换行符，返回写入错误。
 //
 // 文件不存在时尝试创建父目录和文件。已有内容保持不变。
 func E文件追加文本(文件名 string, 欲追加的文本 string) error {
-	fpath := E文件取父目录(文件名)
-	if !E文件是否存在(fpath) {
-		E创建目录多级(fpath)
+	if err := os.MkdirAll(filepath.Dir(文件名), 0755); err != nil {
+		return err
 	}
-	file, err := os.OpenFile(文件名, os.O_WRONLY|os.O_CREATE|os.O_APPEND, os.ModePerm)
-	defer file.Close()
-
-	_, err = file.Write(E到字节集(欲追加的文本 + "\r\n"))
+	f, err := os.OpenFile(文件名, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0666)
+	if err != nil {
+		return err
+	}
+	_, err = f.WriteString(欲追加的文本 + "\r\n")
+	if closeErr := f.Close(); err == nil {
+		err = closeErr
+	}
 	return err
 }
 
 // E文件保存 将数据转为字节并与现有文件比较，内容不同时覆盖写入。
 //
-// 不存在时尝试创建。比较时忽略读取错误，写入错误由 [E文件写出] 返回。
-func E文件保存(文件名 string, 欲写入文件的数据 interface{}) error {
-	if E文件是否存在(文件名) {
-		data := E读入文件(文件名)
-		wdata := E到字节集(欲写入文件的数据)
-		if !bytes.Equal(data, wdata) {
-			//E调试输出("不相同写出")
-			return E文件写出(文件名, wdata)
-		}
-		//E调试输出("内容一样不写出")
-	} else {
-		//E调试输出("文件不存在写出")
-		return E文件写出(文件名, 欲写入文件的数据)
+// 文件不存在时尝试创建。读取现有文件失败时返回错误，不改写原内容。
+func E文件保存(文件名 string, 欲写入文件的数据 any) error {
+	data, err := os.ReadFile(文件名)
+	if err != nil && !os.IsNotExist(err) {
+		return err
 	}
-	return nil
+	b := convert.E到字节集(欲写入文件的数据)
+	if err == nil && bytes.Equal(data, b) {
+		return nil
+	}
+	return E写到文件(文件名, b)
 }
 
 // E取文件Mime 用文件开头最多 512 字节推测 MIME 类型，打开或读取失败时返回空串。
