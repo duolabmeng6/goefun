@@ -15,7 +15,7 @@ printf '基准结果目录 %s\n' "$target"
 go version
 run_benchmarks() {
     (cd "$1"
-     go test -run '^$' -bench '^Benchmark核心' -benchtime="${BENCHTIME:-160ms}" \
+     go test -run '^$' -bench '^(Benchmark核心|Benchmark文本对照)' -benchtime="${BENCHTIME:-160ms}" \
        -count="${COUNT:-7}" -benchmem -cpu=1 ./core) | tee "$target/$2.txt"
 }
 run_benchmarks "$tmp" before

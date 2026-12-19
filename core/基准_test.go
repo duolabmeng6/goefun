@@ -2,6 +2,7 @@ package core_test
 
 import (
 	"fmt"
+	"math/rand"
 	"strings"
 	"testing"
 
@@ -95,6 +96,52 @@ func Benchmark核心读行(b *testing.B) {
 					}
 				}
 			}
+		})
+	}
+}
+
+// Benchmark文本对照 采用固定种子的非周期文本与接近周期的文本，单列报告，避免把重复段的收益外推到一般输入。
+func Benchmark文本对照(b *testing.B) {
+	rng := rand.New(rand.NewSource(517))
+	var chinese, mixed, ascii, records strings.Builder
+	for i := 0; i < 96*1024; i++ {
+		r := rune(0x4e00 + rng.Intn(20000))
+		chinese.WriteRune(r)
+		switch v := rng.Intn(10); v {
+		case 0:
+			mixed.WriteRune(0x1f300 + rune(rng.Intn(512)))
+		case 1, 2:
+			mixed.WriteByte(byte('0' + rng.Intn(10)))
+		case 3:
+			mixed.WriteRune(0x3b1 + rune(rng.Intn(24)))
+		default:
+			mixed.WriteRune(r)
+		}
+		for j := 0; j < 3; j++ {
+			ascii.WriteByte(byte('a' + rng.Intn(26)))
+		}
+		if i%12 == 0 {
+			fmt.Fprintf(&records, "记录 #%06d 商品 %c 余量 %d\n", i, r, rng.Intn(100000))
+		}
+	}
+	prefix := strings.Repeat("同一条消息🌳", 16384)
+	for _, tc := range []struct{ name, s string }{
+		{"随机汉字", chinese.String()}, {"中外文混排", mixed.String()}, {"英文字符", ascii.String()},
+		{"带编号日志", records.String()}, {"末段改变", prefix + "不同的内容" + prefix[:256]},
+		{"不完整编码", mixed.String()[:1033] + "\xff\xc0" + mixed.String()[1033:]},
+	} {
+		s := tc.s + "END"
+		b.Run(tc.name, func(b *testing.B) {
+			b.Run("取长度", func(b *testing.B) {
+				for i := 0; i < b.N; i++ {
+					基准整数 = int(core.E取文本长度(s))
+				}
+			})
+			b.Run("寻找末尾", func(b *testing.B) {
+				for i := 0; i < b.N; i++ {
+					基准整数 = core.E寻找文本(s, "END", 1, false)
+				}
+			})
 		})
 	}
 }
