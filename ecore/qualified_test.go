@@ -1,0 +1,26 @@
+package ecore_test
+
+import (
+	"testing"
+
+	"github.com/duolabmeng6/goefun/ecore"
+	"github.com/duolabmeng6/goefun/etext"
+)
+
+func TestTextCompatibility(t *testing.T) {
+	for _, s := range []string{"", "甲Go乙Go", "🙂ab", "go"} {
+		n := ecore.E取文本长度(s)
+		if n != etext.E取文本长度(s) {
+			t.Fatalf("长度不一致 %q", s)
+		}
+		for i := int64(0); i <= n; i++ {
+			if ecore.E取文本左边(s, i) != etext.E取文本左边(s, i) ||
+				ecore.E取文本右边(s, i) != etext.E取文本右边(s, i) ||
+				ecore.E取文本中间(s, i, n-i) != etext.E取文本中间(s, i, n-i) ||
+				ecore.E寻找文本(s, "go", int(i), true) != etext.E寻找文本(s, "go", int(i), true) ||
+				ecore.E倒找文本(s, "Go", int(i), false) != etext.E倒找文本(s, "Go", int(i), false) {
+				t.Fatalf("接口不一致 %q 位置 %d", s, i)
+			}
+		}
+	}
+}

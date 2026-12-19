@@ -5,7 +5,7 @@ import (
     "fmt"
     "github.com/gogf/gf/v2/text/gstr"
     "github.com/gogf/gf/v2/util/grand"
-    "reflect"
+    "github.com/duolabmeng6/goefun/etext"
     "strings"
     "unicode"
     "unicode/utf8"
@@ -13,40 +13,22 @@ import (
 
 // E取文本长度 根据UTF-8编码计算字符串长度
 func E取文本长度(value string) int64 {
-    return E到整数(len([]rune(value)))
+    return etext.E取文本长度(value)
 }
 
 // E取文本左边 从文本的左边取出指定数目的字符
 func E取文本左边(欲取其部分的文本 string, 欲取出字符的数目 int64) string {
-    if E取文本长度(欲取其部分的文本) < 欲取出字符的数目 {
-        欲取出字符的数目 = E取文本长度(欲取其部分的文本)
-    }
-    return string([]rune(欲取其部分的文本)[:欲取出字符的数目])
+    return etext.E取文本左边(欲取其部分的文本, 欲取出字符的数目)
 }
 
 // E取文本右边 从文本的右边取出指定数目的字符
 func E取文本右边(欲取其部分的文本 string, 欲取出字符的数目 int64) string {
-    l := E取文本长度(欲取其部分的文本)
-    lpos := l - 欲取出字符的数目
-    if lpos < 0 {
-        lpos = 0
-    }
-    return string([]rune(欲取其部分的文本)[lpos:l])
+    return etext.E取文本右边(欲取其部分的文本, 欲取出字符的数目)
 }
 
-// E取文本中间 从文本的中间取出指定数目的字符
+// E取文本中间 从偏移 0 起计数，超长截到末尾
 func E取文本中间(欲取其部分的文本 string, 起始位置 int64, 欲取出字符的数目 int64) string {
-    if 起始位置 < 0 {
-        起始位置 = 0
-    }
-    if 欲取出字符的数目 < 0 {
-        欲取出字符的数目 = 0
-    }
-    //如果起始位置大于文本长度，则返回空文本
-    if 起始位置 > E取文本长度(欲取其部分的文本) {
-        return ""
-    }
-    return string([]rune(欲取其部分的文本)[起始位置 : 起始位置+欲取出字符的数目])
+    return etext.E取文本中间(欲取其部分的文本, 起始位置, 欲取出字符的数目)
 }
 
 // E字符
@@ -70,74 +52,14 @@ func E取代码(欲取字符代码的文本 string) int {
     return 0
 }
 
-// E寻找文本
-//
-// 返回一个整数值，指定一文本在另一文本中最先出现的位置，位置值从 1 开始。如果未找到，返回-1。
-//
-// 参数<1>的名称为“被搜寻的文本”，类型为“文本型（string）”。
-//
-// 参数<2>的名称为“欲寻找的文本”，类型为“文本型（string）”。
-//
-// 参数<3>的名称为“起始搜寻位置”，类型为“整数型（int）”。位置值从 1 开始。如果本参数被省略，默认为 1 。
-//
-// 参数<4>的名称为“是否不区分大小写”，类型为“逻辑型（bool）”，初始值为“假”。为真不区分大小写，为假区分。
+// E寻找文本 从第 1 个码点起计数，起点小于 1 时按 1 处理。未找到返回 -1。
 func E寻找文本(被搜寻的文本 string, 欲寻找的文本 string, 起始搜寻位置 int, 是否不区分大小写 bool) int {
-    if 起始搜寻位置 < 1 {
-        起始搜寻位置 = 1
-    }
-
-    if 是否不区分大小写 {
-        被搜寻的文本 = strings.ToLower(被搜寻的文本)
-        欲寻找的文本 = strings.ToLower(欲寻找的文本)
-    }
-
-    被搜寻的文本Runes := []rune(被搜寻的文本)
-    欲寻找的文本Runes := []rune(欲寻找的文本)
-
-    for i := 起始搜寻位置 - 1; i <= len(被搜寻的文本Runes)-len(欲寻找的文本Runes); i++ {
-        if reflect.DeepEqual(被搜寻的文本Runes[i:i+len(欲寻找的文本Runes)], 欲寻找的文本Runes) {
-            return i + 1
-        }
-    }
-
-    return -1
+    return etext.E寻找文本(被搜寻的文本, 欲寻找的文本, 起始搜寻位置, 是否不区分大小写)
 }
 
-// E倒找文本
-// 返回一个整数值，指定一文本在另一文本中最后出现的位置，位置值从 1 开始。如果未找到，返回-1。
-//
-// 参数<1>的名称为“被搜寻的文本”，类型为“文本型（string）”。
-//
-// 参数<2>的名称为“欲寻找的文本”，类型为“文本型（string）”。
-//
-// 参数<3>的名称为“起始搜寻位置”，类型为“整数型（int）”。位置值从 1 开始。如果本参数被省略，默认为从被搜寻文本的尾部开始。
-//
-// 参数<4>的名称为“是否不区分大小写”，类型为“逻辑型（bool）”，初始值为“假”。为真不区分大小写，为假区分。
+// E倒找文本 在前 N 个码点内倒找，N 不在 1 到文本长度之间时搜索全文。返回从 0 开始的偏移，未找到返回 -1。
 func E倒找文本(被搜寻的文本 string, 欲寻找的文本 string, 起始搜寻位置 int, 是否不区分大小写 bool) int {
-    r1 := []rune(被搜寻的文本)
-    r2 := []rune(欲寻找的文本)
-    r1Len := len(r1)
-    r2Len := len(r2)
-    if 起始搜寻位置 < 1 || 起始搜寻位置 > r1Len {
-        起始搜寻位置 = r1Len
-    }
-    if 是否不区分大小写 {
-        r1 = []rune(strings.ToLower(string(r1)))
-        r2 = []rune(strings.ToLower(string(r2)))
-    }
-    for i := 起始搜寻位置 - 1; i >= r2Len-1; i-- {
-        flag := true
-        for j := 0; j < r2Len; j++ {
-            if r2[r2Len-j-1] != r1[i-j] {
-                flag = false
-                break
-            }
-        }
-        if flag {
-            return i - r2Len + 1
-        }
-    }
-    return -1
+    return etext.E倒找文本(被搜寻的文本, 欲寻找的文本, 起始搜寻位置, 是否不区分大小写)
 }
 
 // E到大写 转换为大写

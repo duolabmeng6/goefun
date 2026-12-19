@@ -38,3 +38,9 @@ Linux amd64，提交 c0d5a2d，Go 1.26.12。原 39 个库包构建成功，默�
 - Go 1.26.12 下 go vet ./ecore ./dingding ./src/gabs 通过。go test -count=1 ./src/gabs 通过 71 项。ecore 的 Example、TestNew时钟、TestLegacyText 通过 23 项。上述选择内 0 失败、0 跳过，未在 Linux 执行 PowerShell。回退时可单独撤销 .go-version 与对应调用替换，保留第一阶段的接口检查。
 
 Go 1.20.14 与 1.27.5 均通过 go build -mod=readonly ./... 和第一阶段测试。扩大检查后修复 edb 不可达返回、七牛配置私有字段无效标签、Gin 无用格式化、HTTP 测试缺代理认证参数、锁构造复制及子协程 Fatalf。全仓 go vet -mod=readonly ./...、src/sizedwaitgroup 测试和原始 API 对比通过。七牛私有字段原本不参与 JSON 解码，本轮未改变其可见性。
+
+## 第三阶段 · 轻量文本入口
+
+Go 1.26.12 执行 go test -count=1 -v ./etext，通过 3 项（含 19 组表格输入与 1 个示例）。ecore 选择 TestLegacyText、TestTextCompatibility、TestE取文本开头、TestE寻找文本、TestE倒找文本及 Example 开头用例，通过 30 项，合计 0 失败、0 跳过。新旧入口的合法输入结果一致。原有 813 条声明没有变化，只增加 etext 六个函数。go list -deps 实测 etext 外部模块为 0，ecore 仍为 11。仅切换文件位置无法减少旧入口的依赖。
+
+旧版左右截取负长度、中间截取超过剩余长度或加法溢出时可能 panic。现分别返回空串、截到末尾，仅改变这些异常输入。负起点按 0、正向 1 起算、倒向 0 起算保持不变。回退时先还原 ecore/文本操作.go 的实现和依赖，再撤下新包与对应测试并重建索引。

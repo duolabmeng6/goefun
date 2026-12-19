@@ -517,6 +517,17 @@ func Sha1加密(v interface{}) string
 func Sha1加密从文件(path string) (encrypt string, err error)
 ~~~
 
+## etext (etext)
+
+~~~go
+func E倒找文本(文本 string, 子文本 string, 起始搜寻位置 int, 是否不区分大小写 bool) int
+func E取文本中间(文本 string, 起始位置 int64, 数目 int64) string
+func E取文本右边(文本 string, 数目 int64) string
+func E取文本左边(文本 string, 数目 int64) string
+func E取文本长度(文本 string) int64
+func E寻找文本(文本 string, 子文本 string, 起始搜寻位置 int, 是否不区分大小写 bool) int
+~~~
+
 ## etool (etool)
 
 ~~~go
