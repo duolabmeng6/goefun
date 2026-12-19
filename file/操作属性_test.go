@@ -7,6 +7,7 @@ import (
 	"math/rand"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -144,6 +145,37 @@ func Test文件状态属性(t *testing.T) {
 			rand.New(rand.NewSource(seed)).Read(ops)
 			对照文件(t, func(t *testing.T, h int) { 核对操作流(t, h, ops) })
 		})
+	}
+}
+
+// Test磁盘长度属性 外部扩展或截断文件后，长度和文件尾判断应跟随已打开的文件，查询不改变位置。
+func Test磁盘长度属性(t *testing.T) {
+	path := fixtureFile(t, "abcd")
+	h := file.E打开文件(path, file.E读入)
+	defer file.E关闭文件(h)
+	const pos = 2
+	if h == 0 || !file.E移动读写位置(h, pos) {
+		t.Fatal("打开或定位失败")
+	}
+	original := path
+	// Windows 打开文件时没有共享删除权限，不能在关闭前更名。
+	if runtime.GOOS != "windows" {
+		original += ".old"
+		if err := os.Rename(path, original); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte("other"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, size := range []int{4097, pos, pos - 1, 0, pos + 1} {
+		if err := os.Truncate(original, int64(size)); err != nil {
+			t.Fatal(err)
+		}
+		n, eof := file.E取文件长度(h), file.E是否在文件尾(h)
+		if p := file.E取读写位置(h); n != size || eof != (pos >= size) || p != pos {
+			t.Fatalf("外部调整为 %d 字节，长度 %d，文件尾 %v，位置 %d，期望位置 %d", size, n, eof, p, pos)
+		}
 	}
 }
 

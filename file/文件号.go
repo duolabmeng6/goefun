@@ -231,11 +231,11 @@ func (h *打开项) 长度() int {
 	if h.磁盘 == nil || h.保护 != nil {
 		return len(h.内存) + len(h.原文)
 	}
-	info, err := h.磁盘.Stat()
-	if err != nil || info.Size() > math.MaxInt {
+	n, err := 磁盘长度(h.磁盘)
+	if err != nil || n > math.MaxInt {
 		return -1
 	}
-	return int(info.Size())
+	return int(n)
 }
 
 // E取文件长度 返回文件的字节数。文件号无效或长度超出 int 范围时返回 -1。

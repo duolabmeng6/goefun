@@ -5,6 +5,7 @@ package file
 import (
 	"math"
 	"os"
+	"runtime"
 	"syscall"
 )
 
@@ -20,6 +21,19 @@ const (
 // 本机打开 在登记共享限制之前打开磁盘文件，不使用截断标志。
 func 本机打开(名称 string, 标志 int, 权限 os.FileMode, 共享 int) (*os.File, error) {
 	return os.OpenFile(名称, 标志, 权限)
+}
+
+// 磁盘长度 直接查询文件描述符，避免每次读取都分配 FileInfo。调用方持有文件组锁，防止并发关闭。
+func 磁盘长度(f *os.File) (int64, error) {
+	fd := int(f.Fd())
+	var stat syscall.Stat_t
+	for {
+		err := syscall.Fstat(fd, &stat)
+		if err != syscall.EINTR {
+			runtime.KeepAlive(f)
+			return stat.Size, err
+		}
+	}
 }
 
 // 查询锁 检查其他文件描述持有的首个冲突锁。查询自身已持有的锁不会冲突。
