@@ -4,15 +4,22 @@ package text
 
 // init 仅在系统和 CPU 同时支持所需指令时选择加速路径。
 func init() {
-	if simdOK() {
+	switch vectorWidth() {
+	case 32:
+		续字节数 = bulkCount256
+		起点及续字节数 = bulk256
+	case 64:
 		续字节数 = bulkCount
 		起点及续字节数 = bulkPair
-		跳过整块 = skipBlocks
+	default:
+		return
 	}
+	跳过整块 = skipBlocks
 }
 
-// simdOK 检查操作系统是否保存完整向量上下文，并检查处理器的字节查表与掩码指令。
-func simdOK() bool
+// vectorWidth 返回系统和 CPU 共同支持的计数向量宽度（32 或 64 字节），不支持时返回 0。
+// 非零返回值保证可用 AVX2 执行 skipBlocks。
+func vectorWidth() uint8
 
 // bulkCount 计算以 s 前 n 个字节为起点的合法 UTF-8 所包含的续字节总数。
 // n 是正的 64 倍数，不超过 1 MiB，后面至少保留三个字节。详见性质 P31 至 P33。
@@ -24,6 +31,16 @@ func bulkCount(s string, n int) uint64
 //
 //go:noescape
 func bulkPair(s string, n int) uint64
+
+// bulkCount256 使用 AVX2 统计续字节，输入限制和返回值与 bulkCount 相同。
+//
+//go:noescape
+func bulkCount256(s string, n int) uint64
+
+// bulk256 使用 AVX2 计数，输入限制和返回值与 bulkPair 相同。
+//
+//go:noescape
+func bulk256(s string, n int) uint64
 
 // 首字节 C0 至 FF 按低六位索引，每行对应 16 个首字节。第二字节通常不小于 80，E0 和 F0 例外。
 var secondMin = [64]byte{

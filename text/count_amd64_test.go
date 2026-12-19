@@ -11,8 +11,13 @@ import (
 
 // Test向量查表属性 即使本机没有相应指令，也核对表项和标准库定义。逐个首字节检查完整的次字节范围。
 func Test向量查表属性(t *testing.T) {
-	if simdOK() != (续字节数 != nil) {
-		t.Fatal("计数实现与 CPU 能力不一致")
+	width := vectorWidth()
+	if width != 0 && width != 32 && width != 64 {
+		t.Fatalf("向量宽度 %d，期望 0、32 或 64", width)
+	}
+	enabled := width != 0
+	if enabled != (续字节数 != nil) || enabled != (起点及续字节数 != nil) {
+		t.Fatalf("向量宽度 %d，续字节计数启用 %t，起点及续字节计数启用 %t", width, 续字节数 != nil, 起点及续字节数 != nil)
 	}
 	for i, min := range secondMin {
 		span := secondSpan[i]
@@ -31,10 +36,10 @@ func Test向量查表属性(t *testing.T) {
 
 // Test标记位置属性 在每种对齐下，预筛选后的前缀均不能包含被查找的字节。
 func Test标记位置属性(t *testing.T) {
+	if width := vectorWidth(); (width == 32 || width == 64) != (跳过整块 != nil) {
+		t.Fatalf("向量宽度 %d，整块查找启用 %t", width, 跳过整块 != nil)
+	}
 	if 跳过整块 == nil {
-		if simdOK() {
-			t.Fatal("处理器支持查找指令但未启用")
-		}
 		return
 	}
 	for i := 0; i < 256; i++ {
@@ -58,6 +63,53 @@ func Test标记位置属性(t *testing.T) {
 				if got < 0 || got > len(v) || strings.IndexByte(v[:got], mark) >= 0 {
 					t.Fatalf("标记 %d 起点 %d，位置 %d 跳过 %d", mark, off, index-off, got)
 				}
+			}
+		}
+	}
+}
+
+// Test向量计数边界属性 将所有首字节与次字节组合放到块边界，在支持 AVX-512 的机器上也直接核对 AVX2。
+func Test向量计数边界属性(t *testing.T) {
+	width := vectorWidth()
+	if width == 0 {
+		return
+	}
+	check := func(s string, n int) {
+		var extra, valid uint64
+		for i := 0; i < n; {
+			r, w := utf8.DecodeRuneInString(s[i:])
+			if r != utf8.RuneError || w > 1 {
+				valid++
+				extra += uint64(w - 1)
+			}
+			i += w
+		}
+		want := valid<<32 | extra
+		if got := bulkCount256(s, n); got != extra {
+			t.Fatalf("AVX2 续字节数为 %d，期望 %d，批长 %d，末尾 %x", got, extra, n, s[n-4:n+3])
+		}
+		if got := bulk256(s, n); got != want {
+			t.Fatalf("AVX2 合并计数为 %x，期望 %x，批长 %d，末尾 %x", got, want, n, s[n-4:n+3])
+		}
+		if width == 64 && (bulkCount(s, n) != extra || bulkPair(s, n) != want) {
+			t.Fatalf("AVX-512 计数不符，批长 %d，末尾 %x", n, s[n-4:n+3])
+		}
+	}
+	for _, part := range []string{"A", "🌱", "中文123😀", "x\x80\xc2", "a\xff"} {
+		s := strings.Repeat(part, (1<<20)/len(part)+5)
+		for _, n := range []int{64, 128, 256, 2496, 2560, 2624, 4096, 5120, 1 << 20} {
+			check(s, n)
+		}
+	}
+	data := bytes.Repeat([]byte("a"), 67)
+	for first := 0; first < 256; first++ {
+		for second := 0; second < 256; second++ {
+			data[31], data[32] = byte(first), byte(second)
+			data[63], data[64] = byte(first), byte(second)
+			for _, last := range [][2]byte{{0x80, 0xbf}, {0xbf, 0x7f}, {0xc0, 0x80}, {0x7f, 0xc0}} {
+				data[33], data[34] = last[0], last[1]
+				data[65], data[66] = last[1], last[0]
+				check(string(data), 64)
 			}
 		}
 	}
