@@ -1,12 +1,13 @@
 package volcengine
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"time"
 
-	"github.com/tidwall/gjson"
 	"github.com/volcengine/volc-sdk-golang/base"
 
 	"github.com/duolabmeng6/goefun/v3/translate"
@@ -84,7 +85,7 @@ func (b *E火山翻译) E取初始化参数() []string {
 	return []string{"AccessKey", "SecretKey"}
 }
 
-// E翻译 调用火山机器翻译服务并取第一项译文。凭据不完整或 SDK 请求失败时返回错误。
+// E翻译 通过 HTTPS 向火山引擎提交文本并返回第一项译文。缺少凭据、请求失败或响应缺少译文时返回空字符串和错误。
 func (b *E火山翻译) E翻译(text, from, to string) (string, error) {
 	if b.AppID == "" || b.Key == "" {
 		return "", errors.New("AppID 或者 Key 为空")
@@ -94,42 +95,56 @@ func (b *E火山翻译) E翻译(text, from, to string) (string, error) {
 	from = 语言列表.E从区域标识取接口标识(from, b.E语言转转换键值)
 	to = 语言列表.E从区域标识取接口标识(to, b.E语言转转换键值)
 
-	kAccessKey := b.AppID
-	kSecretKey := b.Key
-	kServiceVersion := "2020-06-01"
+	return translateText(newClient(b.AppID, b.Key), text, from, to)
+}
 
-	var (
-		ServiceInfo = &base.ServiceInfo{
-			Timeout: 5 * time.Second,
-			Host:    "open.volcengineapi.com",
-			Header: http.Header{
-				"Accept": []string{"application/json"},
-			},
-			Credentials: base.Credentials{Region: base.RegionCnNorth1, Service: "translate"},
-		}
-		ApiInfoList = map[string]*base.ApiInfo{
-			"TranslateText": {
-				Method: http.MethodPost,
-				Path:   "/",
-				Query: url.Values{
-					"Action":  []string{"TranslateText"},
-					"Version": []string{kServiceVersion},
-				},
-			},
-		}
-	)
+// newClient 配置火山翻译的 HTTPS 接口，用传入的凭据覆盖 SDK 自动读取的配置。
+func newClient(id, key string) *base.Client {
+	service := &base.ServiceInfo{
+		Timeout:     5 * time.Second,
+		Scheme:      "https",
+		Host:        "open.volcengineapi.com",
+		Header:      http.Header{"Accept": {"application/json"}},
+		Credentials: base.Credentials{Region: base.RegionCnNorth1, Service: "translate"},
+	}
+	client := base.NewClient(service, map[string]*base.ApiInfo{
+		"TranslateText": {
+			Method: http.MethodPost,
+			Path:   "/",
+			Query:  url.Values{"Action": {"TranslateText"}, "Version": {"2020-06-01"}},
+		},
+	})
+	client.SetAccessKey(id)
+	client.SetSecretKey(key)
+	return client
+}
 
-	client := base.NewClient(ServiceInfo, ApiInfoList)
-	client.SetAccessKey(kAccessKey)
-	client.SetSecretKey(kSecretKey)
-
-	//resp, code, err := client.Json("TranslateText", nil, `{"SourceLanguage":"`+from+`,"TargetLanguage":"`+to+`","TextList":["`+text+`"]}`)
-	resp, _, err := client.Json("TranslateText", nil, `{"SourceLanguage":"`+from+`","TargetLanguage":"`+to+`","TextList":["`+text+`"]}`)
+// translateText 提交单条文本，检查服务错误并区分缺失的译文字段和空译文。
+func translateText(client *base.Client, text, from, to string) (string, error) {
+	body, err := json.Marshal(struct {
+		SourceLanguage string
+		TargetLanguage string
+		TextList       []string
+	}{from, to, []string{text}})
 	if err != nil {
 		return "", err
 	}
-
-	翻译结果 := gjson.Get(string(resp), "TranslationList.0.Translation").String()
-
-	return 翻译结果, nil
+	resp, _, err := client.Json("TranslateText", nil, string(body))
+	if err != nil {
+		return "", err
+	}
+	var result struct {
+		ResponseMetadata base.ResponseMetadata
+		TranslationList  []struct{ Translation *string }
+	}
+	if err := json.Unmarshal(resp, &result); err != nil {
+		return "", err
+	}
+	if failure := result.ResponseMetadata.Error; failure != nil {
+		return "", fmt.Errorf("火山翻译失败，错误码 %s", failure.Code)
+	}
+	if len(result.TranslationList) == 0 || result.TranslationList[0].Translation == nil {
+		return "", errors.New("火山翻译响应缺少译文")
+	}
+	return *result.TranslationList[0].Translation, nil
 }
