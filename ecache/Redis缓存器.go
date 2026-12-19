@@ -10,15 +10,13 @@ import (
 	"time"
 )
 
-// Redis缓存实现
+// Redis缓存器 通过连接池读写具有过期时间的 Redis 键。
 type Redis缓存器 struct {
 	互斥锁   sync.Mutex
 	redis *redis.Pool
 }
 
-// NewRedis缓存器
-// link: redis地址 例如 127.0.0.1:6379
-// db: redis的db编号 0-15
+// NewRedis缓存器 按主机端口、密码和数据库编号创建 Redis 连接池。首次执行命令时建立连接，连接与读写超时均为 240 秒。
 func NewRedis缓存器(link string, password string, db int) *Redis缓存器 {
 	redisPool := &redis.Pool{
 		MaxIdle:     100,
@@ -45,6 +43,7 @@ func NewRedis缓存器(link string, password string, db int) *Redis缓存器 {
 	}
 }
 
+// Set 使用 SET 和 EX 保存 JSON 值，过期时间为正整数秒。返回命令错误，序列化错误被忽略。
 func (fc *Redis缓存器) Set(key string, value interface{}, 倒计时秒数 int64) error {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
@@ -65,6 +64,7 @@ func (fc *Redis缓存器) Set(key string, value interface{}, 倒计时秒数 int
 	return nil
 }
 
+// Get 读取并解码 JSON 值，未命中、连接错误、格式错误或过期时返回错误。过期时尝试删除键。
 func (fc *Redis缓存器) Get(key string) (interface{}, error) {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
@@ -93,6 +93,7 @@ func (fc *Redis缓存器) Get(key string) (interface{}, error) {
 	return 缓存数据.Data, nil
 }
 
+// Del 向 Redis 发送 DEL 命令，返回连接或执行错误。键不存在时也可能成功。
 func (fc *Redis缓存器) Del(key string) error {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()

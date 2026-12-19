@@ -1,168 +1,172 @@
-package ecache
+package ecache_test
 
 import (
-	"fmt"
-	"github.com/duolabmeng6/goefun/v2/ecore"
+	"testing"
+
+	"github.com/duolabmeng6/goefun/v2/ecache"
 )
 
-func ExampleFile缓存器() {
-	// 创建缓存适配器
-	缓存 := New缓存类(NewFile缓存器("./cache/"))
-
-	// 设置缓存数据
-	缓存.Set("a", "1", -160)
-	缓存.Set("b", 2, 60)
-	缓存.Set("c", []byte("3"), 60)
-
-	// 获取缓存数据
-	a := 缓存.Get("a")
-	fmt.Println(a)
-	if a != nil {
-		panic("a != nil")
+// TestNew缓存类 封装层能读到底层已有的值。
+func TestNew缓存类(t *testing.T) {
+	backend := ecache.NewMem缓存器()
+	if err := backend.Set("lang", "zh", 60); err != nil {
+		t.Fatal(err)
 	}
-	b := 缓存.GetInt("b")
-	fmt.Println(b)
-	if b != 2 {
-		panic("b != 2")
-	}
-	c := 缓存.GetBytes("c")
-	fmt.Println(c)
-	if string(c) != "3" {
-		panic("string(c) != 3")
-	}
-	d := 缓存.Get("d")
-	fmt.Println(d)
-	if d != nil {
-		panic("d != nil")
-	}
-	ecore.E删除目录("./cache/")
-}
-
-func ExampleMem缓存器() {
-	// 创建缓存适配器
-	缓存 := New缓存类(NewMem缓存器())
-
-	// 设置缓存数据
-	缓存.Set("a", "1", -160)
-	缓存.Set("b", 2, 60)
-	缓存.Set("c", []byte("3"), 60)
-
-	// 获取缓存数据
-	a := 缓存.Get("a")
-	fmt.Println(a)
-	if a != nil {
-		panic("a != nil")
-	}
-	b := 缓存.GetInt("b")
-	fmt.Println(b)
-	if b != 2 {
-		panic("b != 2")
-	}
-	c := 缓存.GetBytes("c")
-	fmt.Println(c)
-	if string(c) != "3" {
-		panic("string(c) != 3")
-	}
-	d := 缓存.Get("d")
-	fmt.Println(d)
-	if d != nil {
-		panic("d != nil")
+	if got := ecache.New缓存类(backend).GetString("lang"); got != "zh" {
+		t.Errorf("得到 %v，期望 %v", got, "zh")
 	}
 }
 
-func ExampleSqlite缓存器() {
-	// 创建缓存适配器
-	缓存 := New缓存类(NewSqlite缓存器("./cache.db"))
-
-	// 设置缓存数据
-	缓存.Set("a", "1", -160)
-	缓存.Set("b", 2, 60)
-	缓存.Set("c", []byte("3"), 60)
-
-	// 获取缓存数据
-	a := 缓存.Get("a")
-	fmt.Println(a)
-	if a != nil {
-		panic("a != nil")
+// TestE缓存类_Set 检查后端实际保存和删除的状态。
+func TestE缓存类_Set(t *testing.T) {
+	cache := ecache.New缓存类(ecache.NewMem缓存器())
+	if err := cache.Set("lang", "zh", 60); err != nil {
+		t.Fatal(err)
 	}
-	b := 缓存.GetInt("b")
-	fmt.Println(b)
-	if b != 2 {
-		panic("b != 2")
-	}
-	c := 缓存.GetBytes("c")
-	fmt.Println(c)
-	if string(c) != "3" {
-		panic("string(c) != 3")
-	}
-	d := 缓存.Get("d")
-	fmt.Println(d)
-	if d != nil {
-		panic("d != nil")
-	}
-	ecore.E删除文件("./cache.db")
-}
-
-func ExampleMysql缓存器() {
-	// 创建缓存适配器
-	缓存 := New缓存类(NewMysql缓存器("root@tcp(127.0.0.1:3310)/gogorm?charset=utf8&parseTime=true&loc=Local"))
-
-	// 设置缓存数据
-	缓存.Set("a", "1", -160)
-	缓存.Set("b", 2, 60)
-	缓存.Set("c", []byte("3"), 60)
-
-	// 获取缓存数据
-	a := 缓存.Get("a")
-	fmt.Println(a)
-	if a != nil {
-		panic("a != nil")
-	}
-	b := 缓存.GetInt("b")
-	fmt.Println(b)
-	if b != 2 {
-		panic("b != 2")
-	}
-	c := 缓存.GetBytes("c")
-	fmt.Println(c)
-	if string(c) != "3" {
-		panic("string(c) != 3")
-	}
-	d := 缓存.Get("d")
-	fmt.Println(d)
-	if d != nil {
-		panic("d != nil")
+	if got := cache.GetString("lang"); got != "zh" {
+		t.Errorf("得到 %v，期望 %v", got, "zh")
 	}
 }
 
-func ExampleRedis缓存器() {
-	// 创建缓存适配器
-	缓存 := New缓存类(NewRedis缓存器("127.0.0.1:6379", "", 1))
+// TestE缓存类_E设置值 检查后端实际保存和删除的状态。
+func TestE缓存类_E设置值(t *testing.T) {
+	cache := ecache.New缓存类(ecache.NewMem缓存器())
+	if err := cache.E设置值("lang", "zh", 60); err != nil {
+		t.Fatal(err)
+	}
+	if got := cache.GetString("lang"); got != "zh" {
+		t.Errorf("得到 %v，期望 %v", got, "zh")
+	}
+}
 
-	// 设置缓存数据
-	缓存.Set("a", "1", -160)
-	缓存.Set("b", 2, 60)
-	缓存.Set("c", []byte("3"), 60)
+// TestE缓存类_Del 检查后端实际保存和删除的状态。
+func TestE缓存类_Del(t *testing.T) {
+	cache := ecache.New缓存类(ecache.NewMem缓存器())
+	if err := cache.Set("lang", "zh", 60); err != nil {
+		t.Fatal(err)
+	}
+	if err := cache.Del("lang"); err != nil {
+		t.Fatal(err)
+	}
+	if got := cache.GetString("lang"); got != "" {
+		t.Errorf("得到 %v，期望 %v", got, "")
+	}
+}
 
-	// 获取缓存数据
-	a := 缓存.Get("a")
-	fmt.Println(a)
-	if a != nil {
-		panic("a != nil")
+// TestE缓存类_E删除 检查后端实际保存和删除的状态。
+func TestE缓存类_E删除(t *testing.T) {
+	cache := ecache.New缓存类(ecache.NewMem缓存器())
+	if err := cache.Set("lang", "zh", 60); err != nil {
+		t.Fatal(err)
 	}
-	b := 缓存.GetInt("b")
-	fmt.Println(b)
-	if b != 2 {
-		panic("b != 2")
+	if err := cache.E删除("lang"); err != nil {
+		t.Fatal(err)
 	}
-	c := 缓存.GetBytes("c")
-	fmt.Println(c)
-	if string(c) != "3" {
-		panic("string(c) != 3")
+	if got := cache.GetString("lang"); got != "" {
+		t.Errorf("得到 %v，期望 %v", got, "")
 	}
-	d := 缓存.Get("d")
-	fmt.Println(d)
-	if d != nil {
-		panic("d != nil")
+}
+
+// TestE缓存类_Get 核对命中结果与缺失键的默认值。
+func TestE缓存类_Get(t *testing.T) {
+	cache := ecache.New缓存类(ecache.NewMem缓存器())
+	if got := cache.Get("missing"); got != nil {
+		t.Fatalf("缺失键返回 %v", got)
+	}
+	if err := cache.Set("item", 42, 60); err != nil {
+		t.Fatal(err)
+	}
+	if got := cache.Get("item"); got != 42 {
+		t.Errorf("得到 %v，期望 %v", got, 42)
+	}
+}
+
+// TestE缓存类_E取值 核对命中结果与缺失键的默认值。
+func TestE缓存类_E取值(t *testing.T) {
+	cache := ecache.New缓存类(ecache.NewMem缓存器())
+	if got := cache.E取值("missing"); got != nil {
+		t.Fatalf("缺失键返回 %v", got)
+	}
+	if err := cache.Set("item", "桃", 60); err != nil {
+		t.Fatal(err)
+	}
+	if got := cache.E取值("item"); got != "桃" {
+		t.Errorf("得到 %v，期望 %v", got, "桃")
+	}
+}
+
+// TestE缓存类_GetString 核对命中结果与缺失键的默认值。
+func TestE缓存类_GetString(t *testing.T) {
+	cache := ecache.New缓存类(ecache.NewMem缓存器())
+	if got := cache.GetString("missing"); got != "" {
+		t.Errorf("得到 %v，期望 %v", got, "")
+	}
+	if err := cache.Set("item", "茶", 60); err != nil {
+		t.Fatal(err)
+	}
+	if got := cache.GetString("item"); got != "茶" {
+		t.Errorf("得到 %v，期望 %v", got, "茶")
+	}
+}
+
+// TestE缓存类_GetInt 核对命中结果与缺失键的默认值。
+func TestE缓存类_GetInt(t *testing.T) {
+	cache := ecache.New缓存类(ecache.NewMem缓存器())
+	if got := cache.GetInt("missing"); got != int64(0) {
+		t.Errorf("得到 %v，期望 %v", got, int64(0))
+	}
+	if err := cache.Set("item", "12", 60); err != nil {
+		t.Fatal(err)
+	}
+	if got := cache.GetInt("item"); got != int64(12) {
+		t.Errorf("得到 %v，期望 %v", got, int64(12))
+	}
+}
+
+// TestE缓存类_GetFloat 核对命中结果与缺失键的默认值。
+func TestE缓存类_GetFloat(t *testing.T) {
+	cache := ecache.New缓存类(ecache.NewMem缓存器())
+	if got := cache.GetFloat("missing"); got != 0 {
+		t.Errorf("得到 %v，期望 %v", got, 0)
+	}
+	if err := cache.Set("item", 1.25, 60); err != nil {
+		t.Fatal(err)
+	}
+	if got := cache.GetFloat("item"); got != 1.25 {
+		t.Errorf("得到 %v，期望 %v", got, 1.25)
+	}
+}
+
+// TestE缓存类_GetBool 核对命中结果与缺失键的默认值。
+func TestE缓存类_GetBool(t *testing.T) {
+	cache := ecache.New缓存类(ecache.NewMem缓存器())
+	if got := cache.GetBool("missing"); got != false {
+		t.Errorf("得到 %v，期望 %v", got, false)
+	}
+	if err := cache.Set("item", true, 60); err != nil {
+		t.Fatal(err)
+	}
+	if got := cache.GetBool("item"); got != true {
+		t.Errorf("得到 %v，期望 %v", got, true)
+	}
+}
+
+// TestE缓存类_GetBytes 核对命中结果与缺失键的默认值。
+func TestE缓存类_GetBytes(t *testing.T) {
+	cache := ecache.New缓存类(ecache.NewMem缓存器())
+	if got := cache.GetBytes("missing"); got != nil {
+		t.Fatalf("缺失键返回 %v", got)
+	}
+	if err := cache.Set("item", "R28=", 60); err != nil {
+		t.Fatal(err)
+	}
+	if got := string(cache.GetBytes("item")); got != "Go" {
+		t.Errorf("得到 %v，期望 %v", got, "Go")
+	}
+	if err := cache.Set("item", "%", 60); err != nil {
+		t.Fatal(err)
+	}
+	if cache.GetBytes("item") != nil {
+		t.Fatal("损坏的 Base64 应返回 nil")
 	}
 }

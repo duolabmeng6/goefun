@@ -10,14 +10,13 @@ import (
 	"sync"
 )
 
-// Mysql缓存实现
+// Mysql缓存器 将记录存放在 MySQL 的 ecache 表。
 type Mysql缓存器 struct {
 	互斥锁 sync.Mutex
 	db  *gorm.DB
 }
 
-// NewMysql缓存器
-// 数据库连接字符串 例如：
+// NewMysql缓存器 连接 MySQL 并尝试迁移缓存表，连接失败会 panic。调用前请确认目标库、权限和表结构。
 func NewMysql缓存器(数据库连接字符串 string) *Mysql缓存器 {
 	db, err := gorm.Open(mysql.Open(数据库连接字符串), &gorm.Config{})
 
@@ -34,6 +33,7 @@ func NewMysql缓存器(数据库连接字符串 string) *Mysql缓存器 {
 	}
 }
 
+// Set 尝试把值和按秒计算的到期时间写为 JSON。实现使用固定键判断更新分支，可能写入其他记录，且不会返回数据库或编码错误。
 func (fc *Mysql缓存器) Set(key string, value interface{}, 倒计时秒数 int64) error {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
@@ -59,6 +59,7 @@ func (fc *Mysql缓存器) Set(key string, value interface{}, 倒计时秒数 int
 	return nil
 }
 
+// Get 读取指定键并解码 JSON，过期时尝试删除。未命中、解析失败或已过期时返回错误，数据库错误可能表现为未命中。
 func (fc *Mysql缓存器) Get(key string) (interface{}, error) {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
@@ -85,6 +86,7 @@ func (fc *Mysql缓存器) Get(key string) (interface{}, error) {
 	return 缓存数据.Data, nil
 }
 
+// Del 尝试删除指定键，忽略数据库错误并返回 nil。
 func (fc *Mysql缓存器) Del(key string) error {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
