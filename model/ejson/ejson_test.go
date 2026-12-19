@@ -1,7 +1,7 @@
 package ejson
 
 import (
-	"github.com/duolabmeng6/goefun/model/eval"
+	"github.com/duolabmeng6/goefun/v2/model/eval"
 	"reflect"
 	"testing"
 )

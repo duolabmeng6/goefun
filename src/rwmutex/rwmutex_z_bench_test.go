@@ -9,7 +9,7 @@ package rwmutex_test
 import (
 	"testing"
 
-	"github.com/duolabmeng6/goefun/src/rwmutex"
+	"github.com/duolabmeng6/goefun/v2/src/rwmutex"
 )
 
 var (

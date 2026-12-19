@@ -3,7 +3,7 @@ package ecore
 import (
 	"bytes"
 	"encoding/json"
-	"github.com/duolabmeng6/goefun/src/rwmutex"
+	"github.com/duolabmeng6/goefun/v2/src/rwmutex"
 	"math"
 	"sort"
 	"strings"

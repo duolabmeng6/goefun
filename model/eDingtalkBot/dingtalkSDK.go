@@ -3,10 +3,10 @@ package eDingtalkBot
 
 import (
 	"errors"
-	"github.com/duolabmeng6/goefun/ecache"
-	"github.com/duolabmeng6/goefun/ecore"
-	"github.com/duolabmeng6/goefun/ehttp"
-	"github.com/duolabmeng6/goefun/model/ejson"
+	"github.com/duolabmeng6/goefun/v2/ecache"
+	"github.com/duolabmeng6/goefun/v2/ecore"
+	"github.com/duolabmeng6/goefun/v2/ehttp"
+	"github.com/duolabmeng6/goefun/v2/model/ejson"
 )
 
 func E钉钉取Token(appkey string, appsecret string) string {

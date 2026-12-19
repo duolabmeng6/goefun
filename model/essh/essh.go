@@ -4,7 +4,7 @@ package ssh
 import (
 	"bufio"
 	"fmt"
-	"github.com/duolabmeng6/goefun/ecore"
+	"github.com/duolabmeng6/goefun/v2/ecore"
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
 	"io"

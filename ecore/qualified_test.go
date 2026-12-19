@@ -3,8 +3,8 @@ package ecore_test
 import (
 	"testing"
 
-	"github.com/duolabmeng6/goefun/ecore"
-	"github.com/duolabmeng6/goefun/etext"
+	"github.com/duolabmeng6/goefun/v2/ecore"
+	"github.com/duolabmeng6/goefun/v2/etext"
 )
 
 func TestTextCompatibility(t *testing.T) {

@@ -2,7 +2,7 @@ package ecore
 
 import (
 	"github.com/axgle/mahonia"
-	"github.com/duolabmeng6/goefun/src/chardet"
+	"github.com/duolabmeng6/goefun/v2/src/chardet"
 	"github.com/gogf/gf/v2/encoding/gbase64"
 	"github.com/gogf/gf/v2/encoding/gurl"
 	"golang.org/x/text/encoding/simplifiedchinese"

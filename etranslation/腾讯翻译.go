@@ -2,7 +2,7 @@ package etranslation
 
 import (
 	"errors"
-	"github.com/duolabmeng6/goefun/model/ejson"
+	"github.com/duolabmeng6/goefun/v2/model/ejson"
 
 	"github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common"
 	errors2 "github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common/errors"

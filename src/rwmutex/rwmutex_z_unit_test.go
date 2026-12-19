@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/src/rwmutex"
+	"github.com/duolabmeng6/goefun/v2/src/rwmutex"
 
 	"github.com/gogf/gf/v2/container/garray"
 	"github.com/gogf/gf/v2/test/gtest"

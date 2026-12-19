@@ -2,7 +2,7 @@ package eini
 
 import (
 	"fmt"
-	"github.com/duolabmeng6/goefun/ecore"
+	"github.com/duolabmeng6/goefun/v2/ecore"
 	"gopkg.in/ini.v1"
 )
 

@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"github.com/duolabmeng6/goefun/model/ejson"
+	"github.com/duolabmeng6/goefun/v2/model/ejson"
 	"io"
 	"net/http"
 	"strings"

@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"github.com/duolabmeng6/goefun/ecore"
+	"github.com/duolabmeng6/goefun/v2/ecore"
 	"testing"
 )
 

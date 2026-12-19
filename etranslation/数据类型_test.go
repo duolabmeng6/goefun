@@ -2,7 +2,7 @@ package etranslation
 
 import (
 	"fmt"
-	"github.com/duolabmeng6/goefun/ecore"
+	"github.com/duolabmeng6/goefun/v2/ecore"
 	"html"
 	"testing"
 )

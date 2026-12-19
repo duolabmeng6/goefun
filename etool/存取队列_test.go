@@ -2,7 +2,7 @@ package etool
 
 import (
 	"context"
-	"github.com/duolabmeng6/goefun/ecore"
+	"github.com/duolabmeng6/goefun/v2/ecore"
 	"testing"
 	"time"
 

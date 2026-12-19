@@ -1,7 +1,7 @@
 package eThreadPool
 
 import (
-	"github.com/duolabmeng6/goefun/src/sizedwaitgroup"
+	"github.com/duolabmeng6/goefun/v2/src/sizedwaitgroup"
 )
 
 type E线程池 struct {

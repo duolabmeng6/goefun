@@ -2,7 +2,7 @@
 package logger
 
 import (
-	"github.com/duolabmeng6/goefun/elog"
+	"github.com/duolabmeng6/goefun/v2/elog"
 	"net"
 	"net/http"
 	"net/http/httputil"

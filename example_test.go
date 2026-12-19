@@ -3,7 +3,7 @@ package goefun_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/etext"
+	"github.com/duolabmeng6/goefun/v2/etext"
 )
 
 // 截取混合中文和英文字母的路线名称。

@@ -3,7 +3,7 @@ package Middleware
 import (
 	"bytes"
 	"encoding/json"
-	"github.com/duolabmeng6/goefun/egin/jsonconv"
+	"github.com/duolabmeng6/goefun/v2/egin/jsonconv"
 	"github.com/gin-gonic/gin"
 	"strings"
 )

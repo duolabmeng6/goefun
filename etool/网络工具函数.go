@@ -1,8 +1,8 @@
 package etool
 
 import (
-	"github.com/duolabmeng6/goefun/ecore"
-	"github.com/duolabmeng6/goefun/ehttp"
+	"github.com/duolabmeng6/goefun/v2/ecore"
+	"github.com/duolabmeng6/goefun/v2/ehttp"
 )
 
 // E获取本机ip

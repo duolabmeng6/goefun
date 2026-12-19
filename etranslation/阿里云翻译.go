@@ -6,7 +6,7 @@ import (
 	openapi "github.com/alibabacloud-go/darabonba-openapi/v2/client"
 	util "github.com/alibabacloud-go/tea-utils/v2/service"
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/duolabmeng6/goefun/model/ejson"
+	"github.com/duolabmeng6/goefun/v2/model/ejson"
 )
 
 // 阿里云翻译结构体

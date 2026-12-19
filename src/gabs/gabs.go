@@ -28,7 +28,7 @@ import (
     "encoding/json"
     "errors"
     "fmt"
-    "github.com/duolabmeng6/goefun/ecore"
+    "github.com/duolabmeng6/goefun/v2/ecore"
     "io"
     "os"
     "strconv"

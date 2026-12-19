@@ -2,7 +2,7 @@
 package ecache
 
 import (
-	"github.com/duolabmeng6/goefun/ecore"
+	"github.com/duolabmeng6/goefun/v2/ecore"
 	"github.com/gogf/gf/v2/encoding/gbase64"
 )
 

@@ -3,10 +3,10 @@ package webContentParser
 import (
 	"testing"
 
-	. "github.com/duolabmeng6/goefun/ehttp"
+	. "github.com/duolabmeng6/goefun/v2/ehttp"
 
 	"github.com/PuerkitoBio/goquery"
-	. "github.com/duolabmeng6/goefun/ecore"
+	. "github.com/duolabmeng6/goefun/v2/ecore"
 )
 
 func TestNew网页内容解析器(t *testing.T) {

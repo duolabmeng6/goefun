@@ -2,7 +2,7 @@ package etranslation
 
 import (
 	"errors"
-	"github.com/duolabmeng6/goefun/model/ejson"
+	"github.com/duolabmeng6/goefun/v2/model/ejson"
 	"github.com/volcengine/volc-sdk-golang/base"
 	"net/http"
 	"net/url"

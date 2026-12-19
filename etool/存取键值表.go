@@ -3,8 +3,8 @@
 package etool
 
 import (
-	"github.com/duolabmeng6/goefun/ecore"
-	"github.com/duolabmeng6/goefun/src/gabs"
+	"github.com/duolabmeng6/goefun/v2/ecore"
+	"github.com/duolabmeng6/goefun/v2/src/gabs"
 )
 
 type EJson struct {

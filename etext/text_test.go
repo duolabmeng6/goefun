@@ -5,7 +5,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/etext"
+	"github.com/duolabmeng6/goefun/v2/etext"
 )
 
 func TestSlice(t *testing.T) {

@@ -6,7 +6,7 @@ package cookiejar_test
 
 import (
 	"fmt"
-	"github.com/duolabmeng6/goefun/src/cookiejar"
+	"github.com/duolabmeng6/goefun/v2/src/cookiejar"
 	"log"
 	"net/http"
 	"net/http/httptest"

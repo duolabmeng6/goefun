@@ -1,7 +1,7 @@
 package ejson
 
 import (
-	"github.com/duolabmeng6/goefun/etool"
+	"github.com/duolabmeng6/goefun/v2/etool"
 	"testing"
 )
 

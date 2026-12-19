@@ -3,7 +3,7 @@ package ecore
 //定时任务
 //提供周期性任务执行功能。使用方式类似于Linux下的Crontab或者Java里的Quartz。本对象线程安全。
 import (
-    "github.com/duolabmeng6/goefun/src/cable"
+    "github.com/duolabmeng6/goefun/v2/src/cable"
     "time"
 )
 

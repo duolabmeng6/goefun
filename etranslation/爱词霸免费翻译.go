@@ -3,8 +3,8 @@ package etranslation
 import (
 	"crypto/md5"
 	"encoding/hex"
-	"github.com/duolabmeng6/goefun/ehttp"
-	"github.com/duolabmeng6/goefun/model/ejson"
+	"github.com/duolabmeng6/goefun/v2/ehttp"
+	"github.com/duolabmeng6/goefun/v2/model/ejson"
 	"net/url"
 	"strings"
 )

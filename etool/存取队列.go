@@ -4,7 +4,7 @@ package etool
 // 提供内存存取队列的功能，也可以作为栈使用。支持存取列表和存取键值表所支持的所有类型（易语言所有基础数据类型 和 存取列表、存取键值表）。支持阻塞和非阻塞式队列操作，阻塞队列时支持超时设置。未初始化时默认为非阻塞队列，且不限制队列最大数量。您可以从搜索引擎查询队列和栈的结构、用法等。本对象线程安全。
 
 import (
-	"github.com/duolabmeng6/goefun/ecore"
+	"github.com/duolabmeng6/goefun/v2/ecore"
 	"github.com/gogf/gf/v2/container/gqueue"
 )
 

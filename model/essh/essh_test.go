@@ -1,8 +1,8 @@
 package ssh
 
 import (
-	"github.com/duolabmeng6/goefun/ecore"
-	"github.com/duolabmeng6/goefun/model/eval"
+	"github.com/duolabmeng6/goefun/v2/ecore"
+	"github.com/duolabmeng6/goefun/v2/model/eval"
 	"testing"
 )
 

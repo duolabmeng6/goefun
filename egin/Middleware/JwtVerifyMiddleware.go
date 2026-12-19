@@ -1,7 +1,7 @@
 package Middleware
 
 import (
-	"github.com/duolabmeng6/goefun/egin/jwt"
+	"github.com/duolabmeng6/goefun/v2/egin/jwt"
 	"github.com/gin-gonic/gin"
 	"strconv"
 )

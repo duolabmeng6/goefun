@@ -1,14 +1,14 @@
 # GoEfun 易函数
 
-[![GoEfun 最新版本](https://img.shields.io/github/v/tag/duolabmeng6/goefun?label=GoEfun&color=007d9c)](https://github.com/duolabmeng6/goefun/tags)
+[![GoEfun 最新版本](https://img.shields.io/github/v/release/duolabmeng6/goefun?label=GoEfun&color=007d9c)](https://github.com/duolabmeng6/goefun/releases/latest)
 [![最低 Go 版本](https://img.shields.io/github/go-mod/go-version/duolabmeng6/goefun)](go.mod)
-[![Go Reference](https://pkg.go.dev/badge/github.com/duolabmeng6/goefun.svg)](https://pkg.go.dev/github.com/duolabmeng6/goefun)
+[![Go Reference](https://pkg.go.dev/badge/github.com/duolabmeng6/goefun/v2.svg)](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2)
 [![Go checks](https://github.com/duolabmeng6/goefun/actions/workflows/check.yml/badge.svg?branch=master)](https://github.com/duolabmeng6/goefun/actions/workflows/check.yml)
 [![MIT License](https://img.shields.io/github/license/duolabmeng6/goefun)](LICENSE)
 
 **用熟悉的易语言命令写 Go。** GoEfun 是一套中文函数库，涵盖文本处理、时间换算、文件读写、HTTP 请求和数据解析。函数名保留中文，前缀 `E` 让 Go 可以跨包调用，例如 `E取文本左边`、`E分割文本`、`E取现行时间`。
 
-[快速开始](#快速开始) · [中文函数索引](docs/API.md) · [易语言迁移手册](docs/text.md) · [Go 包文档](https://pkg.go.dev/github.com/duolabmeng6/goefun#section-directories)
+[快速开始](#快速开始) · [中文函数索引](docs/API.md) · [易语言迁移手册](docs/text.md) · [Go 包文档](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2#section-directories)
 
 ## 快速开始
 
@@ -16,7 +16,7 @@
 
 ```sh
 go mod init example.com/goefun-demo
-go get github.com/duolabmeng6/goefun/ecore@latest
+go get github.com/duolabmeng6/goefun/v2/ecore@latest
 ```
 
 把下面的代码保存为 `main.go`。试着从一条取件短信中提取门店和取件码。
@@ -27,7 +27,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/ecore"
+	"github.com/duolabmeng6/goefun/v2/ecore"
 )
 
 func main() {
@@ -44,21 +44,32 @@ func main() {
 青禾书店 · 取件码 0386
 ```
 
-[查看函数说明](https://pkg.go.dev/github.com/duolabmeng6/goefun/ecore#E文本取出中间文本)，或在项目目录运行 `go doc github.com/duolabmeng6/goefun/ecore E文本取出中间文本`。
+[查看函数说明](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2/ecore#E文本取出中间文本)，或在项目目录运行 `go doc github.com/duolabmeng6/goefun/v2/ecore E文本取出中间文本`。
 
 ## 按任务查文档
 
 | 想做什么 | Go 包 | 常用入口 |
 | --- | --- | --- |
-| 查找和截取中英文混排文本 | [etext](https://pkg.go.dev/github.com/duolabmeng6/goefun/etext#pkg-index) | `E取文本长度`、`E取文本左边`、`E寻找文本` |
-| 转拼音、处理日期、读写本地文件 | [ecore](https://pkg.go.dev/github.com/duolabmeng6/goefun/ecore#pkg-index) | `E取拼音`、`E取现行时间`、`E写到文件` |
-| 发送 HTTP 请求，读取响应状态 | [ehttp](https://pkg.go.dev/github.com/duolabmeng6/goefun/ehttp#pkg-index) | `NewHttp`、`Get`、`E取状态码` |
-| 操作键值表和队列 | [etool](https://pkg.go.dev/github.com/duolabmeng6/goefun/etool#pkg-index) | `New存取键值表`、`New存取队列` |
-| 解析 JSON、YAML 和 TOML | [model/ejson](https://pkg.go.dev/github.com/duolabmeng6/goefun/model/ejson#pkg-index) | `NewEJson`、`E加载`、`E取值` |
-| 压缩和解压文件 | [model/ezip](https://pkg.go.dev/github.com/duolabmeng6/goefun/model/ezip#pkg-index) | `Zip压缩到文件`、`Zip解压从文件` |
-| 读写 SQLite 数据库 | [model/esqlite](https://pkg.go.dev/github.com/duolabmeng6/goefun/model/esqlite#pkg-index) | `NewESqlite`、`E打开数据库`、`E执行查询SQL` |
+| 查找和截取中英文混排文本 | [etext](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2/etext#pkg-index) | `E取文本长度`、`E取文本左边`、`E寻找文本` |
+| 转拼音、处理日期、读写本地文件 | [ecore](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2/ecore#pkg-index) | `E取拼音`、`E取现行时间`、`E写到文件` |
+| 发送 HTTP 请求，读取响应状态 | [ehttp](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2/ehttp#pkg-index) | `NewHttp`、`Get`、`E取状态码` |
+| 操作键值表和队列 | [etool](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2/etool#pkg-index) | `New存取键值表`、`New存取队列` |
+| 解析 JSON、YAML 和 TOML | [model/ejson](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2/model/ejson#pkg-index) | `NewEJson`、`E加载`、`E取值` |
+| 压缩和解压文件 | [model/ezip](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2/model/ezip#pkg-index) | `Zip压缩到文件`、`Zip解压从文件` |
+| 读写 SQLite 数据库 | [model/esqlite](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2/model/esqlite#pkg-index) | `NewESqlite`、`E打开数据库`、`E执行查询SQL` |
 
 > **文本位置怎么数？** `E寻找文本` 从 1 开始计数，`E取文本中间` 从 0 开始计数。查找成功后先减 1 再截取。详见[查找与截取示例](docs/text.md)。
+
+## 从 v1 升级到 v2
+
+GoEfun 遵循 [Go 主版本规则](https://go.dev/doc/modules/major-version)。使用 [v1.6.8](https://pkg.go.dev/github.com/duolabmeng6/goefun@v1.6.8) 的项目可以保持原有依赖。升级时，把项目中所有 GoEfun 导入路径的 `goefun/` 改为 `goefun/v2/`，包括测试文件。
+
+```diff
+- "github.com/duolabmeng6/goefun/ecore"
++ "github.com/duolabmeng6/goefun/v2/ecore"
+```
+
+运行 `go mod tidy` 和 `go test ./...` 验证升级。v1 和 v2 的同名类型来自不同包，跨包传递结构体时要一并更新相关导入。
 
 ## 参与开发
 

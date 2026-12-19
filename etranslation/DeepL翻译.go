@@ -1,8 +1,8 @@
 package etranslation
 
 import (
-	"github.com/duolabmeng6/goefun/ehttp"
-	"github.com/duolabmeng6/goefun/model/ejson"
+	"github.com/duolabmeng6/goefun/v2/ehttp"
+	"github.com/duolabmeng6/goefun/v2/model/ejson"
 	"strings"
 )
 

@@ -1,8 +1,8 @@
 package ehttp
 
 import (
-	"github.com/duolabmeng6/goefun/ecore"
-	"github.com/duolabmeng6/goefun/egin"
+	"github.com/duolabmeng6/goefun/v2/ecore"
+	"github.com/duolabmeng6/goefun/v2/egin"
 	"github.com/gin-gonic/gin"
 	"log"
 	"net/http"

@@ -3,7 +3,7 @@ package ecore_test
 import (
 	"testing"
 
-	. "github.com/duolabmeng6/goefun/ecore"
+	. "github.com/duolabmeng6/goefun/v2/ecore"
 )
 
 func TestLegacyText(t *testing.T) {

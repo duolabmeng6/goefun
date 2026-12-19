@@ -258,7 +258,7 @@ func New日期时间型() *E日期时间型
 func New时钟() *E时钟
 func New时间统计类() *E时间统计类
 func New正则表达式(正则表达式文本 string, 被搜索的文本 string) (*E正则表达式, bool)
-type StrArray struct{mu *github.com/duolabmeng6/goefun/src/rwmutex.RWMutex; Array []string}
+type StrArray struct{mu *github.com/duolabmeng6/goefun/v2/src/rwmutex.RWMutex; Array []string}
 func (*StrArray).Append(value ...string) *StrArray
 func (*StrArray).Chunk(size int) [][]string
 func (*StrArray).Clear() *StrArray
@@ -458,7 +458,7 @@ func GinRecovery(stack bool) github.com/gin-gonic/gin.HandlerFunc
 ## ehttp (ehttp)
 
 ~~~go
-type Ehttp struct{client *net/http.Client; transport *net/http.Transport; Headers net/http.Header; Timeout int; Response *net/http.Response; Cookies *github.com/duolabmeng6/goefun/src/cookiejar.Jar; 状态码 int; cookieFilePath string; E重定向方式 int; Location string; E代理方式 int; Proxy string; ProxyAuth string; 全局头信息 string; 默认头信息 string; TimeOut int}
+type Ehttp struct{client *net/http.Client; transport *net/http.Transport; Headers net/http.Header; Timeout int; Response *net/http.Response; Cookies *github.com/duolabmeng6/goefun/v2/src/cookiejar.Jar; 状态码 int; cookieFilePath string; E重定向方式 int; Location string; E代理方式 int; Proxy string; ProxyAuth string; 全局头信息 string; 默认头信息 string; TimeOut int}
 func (*Ehttp).E取伪造代理ip头信息() string
 func (*Ehttp).E取头信息(s string) string
 func (*Ehttp).E取所有头信息() string
@@ -531,7 +531,7 @@ func E寻找文本(文本 string, 子文本 string, 起始搜寻位置 int, 是�
 ## etool (etool)
 
 ~~~go
-type EJson struct{Json *github.com/duolabmeng6/goefun/src/gabs.Container}
+type EJson struct{Json *github.com/duolabmeng6/goefun/v2/src/gabs.Container}
 func (*EJson).Clear() *EJson
 func (*EJson).Data() interface{}
 func (*EJson).Del(key string) error
@@ -540,7 +540,7 @@ func (*EJson).E到JSON(是否修饰 bool) string
 func (*EJson).E取值(key string) int64
 func (*EJson).E取文本(key string) string
 func (*EJson).E取逻辑值(key string) bool
-func (*EJson).GetArrayAllData(s string) []*github.com/duolabmeng6/goefun/src/gabs.Container
+func (*EJson).GetArrayAllData(s string) []*github.com/duolabmeng6/goefun/v2/src/gabs.Container
 func (*EJson).GetArrayCount(s string) int
 func (*EJson).GetBool(key string) bool
 func (*EJson).GetInt(key string) int64
@@ -630,7 +630,7 @@ func NewEDingtalkBot() *EDingtalkBot
 ## model/eThreadPool (eThreadPool)
 
 ~~~go
-type E线程池 struct{swg github.com/duolabmeng6/goefun/src/sizedwaitgroup.SizedWaitGroup}
+type E线程池 struct{swg github.com/duolabmeng6/goefun/v2/src/sizedwaitgroup.SizedWaitGroup}
 func (*E线程池).E初始化(最大任务数量 int)
 func (*E线程池).E加入任务()
 func (*E线程池).E完成()

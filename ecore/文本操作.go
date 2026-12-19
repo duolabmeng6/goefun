@@ -5,7 +5,7 @@ import (
     "fmt"
     "github.com/gogf/gf/v2/text/gstr"
     "github.com/gogf/gf/v2/util/grand"
-    "github.com/duolabmeng6/goefun/etext"
+    "github.com/duolabmeng6/goefun/v2/etext"
     "strings"
     "unicode"
     "unicode/utf8"

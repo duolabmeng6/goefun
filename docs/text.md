@@ -1,6 +1,6 @@
 # 易语言命令迁移手册 · 文本
 
-按命令查下表，按 Go 包查 [etext](API.md#etext-etext) 和 [ecore](API.md#ecore-ecore)。项目内可运行 `go doc ./etext E倒找文本`。旧项目继续使用 ecore，新项目只处理文本时可引入 github.com/duolabmeng6/goefun/etext。两个包有同名函数，不要同时点导入。
+按命令查下表，按 Go 包查 [etext](API.md#etext-etext) 和 [ecore](API.md#ecore-ecore)。项目内可运行 `go doc ./etext E倒找文本`。导入 `github.com/duolabmeng6/goefun/v2/etext` 后即可使用下列六个函数。ecore 也提供这些函数，不要同时点导入两个包。
 
 下表依据 GoEfun c0d5a2d 的实现、测试和本轮边界修复。左列是对应的易语言命令名，原版易语言的编码单位、可选参数和位置规则均待对照核实，不保证与原版逐项等价。Go 调用需传齐所有参数。
 
@@ -24,7 +24,7 @@ package main
 
 import (
     "fmt"
-    "github.com/duolabmeng6/goefun/etext"
+    "github.com/duolabmeng6/goefun/v2/etext"
 )
 
 func main() {

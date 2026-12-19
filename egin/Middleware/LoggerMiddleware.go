@@ -2,7 +2,7 @@ package Middleware
 
 import (
 	"fmt"
-	"github.com/duolabmeng6/goefun/elog"
+	"github.com/duolabmeng6/goefun/v2/elog"
 	"github.com/gin-gonic/gin"
 	"time"
 )

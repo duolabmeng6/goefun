@@ -4,9 +4,9 @@ import (
 	"crypto/md5"
 	"encoding/hex"
 	"errors"
-	"github.com/duolabmeng6/goefun/ecore"
-	"github.com/duolabmeng6/goefun/ehttp"
-	"github.com/duolabmeng6/goefun/model/ejson"
+	"github.com/duolabmeng6/goefun/v2/ecore"
+	"github.com/duolabmeng6/goefun/v2/ehttp"
+	"github.com/duolabmeng6/goefun/v2/model/ejson"
 	"net/url"
 	"strconv"
 )

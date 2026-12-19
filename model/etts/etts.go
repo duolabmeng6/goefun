@@ -2,8 +2,8 @@
 package etts
 
 import (
-	"github.com/duolabmeng6/goefun/ecore"
-	"github.com/duolabmeng6/goefun/etool"
+	"github.com/duolabmeng6/goefun/v2/ecore"
+	"github.com/duolabmeng6/goefun/v2/etool"
 	"github.com/hajimehoshi/go-mp3"
 	"github.com/longbai/edgetts"
 	"os"

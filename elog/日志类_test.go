@@ -2,7 +2,7 @@ package elog
 
 import (
 	"errors"
-	"github.com/duolabmeng6/goefun/ecore"
+	"github.com/duolabmeng6/goefun/v2/ecore"
 	"go.uber.org/zap"
 	"testing"
 )
