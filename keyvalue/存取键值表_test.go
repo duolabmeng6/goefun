@@ -1,9 +1,12 @@
 package keyvalue_test
 
 import (
+	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v3/keyvalue"
@@ -77,76 +80,104 @@ func TestEJson_E删除(t *testing.T) {
 	}
 }
 
-// TestEJson_GetString 验证嵌套路径和缺失键返回的零值。
-func TestEJson_GetString(t *testing.T) {
+// TestEJson_按键读取 检查中英文入口读取同一组文本、数字和逻辑值，缺键时各自返回零值。
+func TestEJson_按键读取(t *testing.T) {
 	table := keyvalue.NewJson()
 	table.Set("data.name", "甲")
-	if got := table.GetString("data.name"); got != "甲" {
-		t.Errorf("得到 %v，期望 %v", got, "甲")
-	}
-	if got := table.GetString("missing"); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-}
-
-// TestEJson_E取文本 验证嵌套路径和缺失键返回的零值。
-func TestEJson_E取文本(t *testing.T) {
-	table := keyvalue.NewJson()
-	table.Set("data.name", "甲")
-	if got := table.E取文本("data.name"); got != "甲" {
-		t.Errorf("得到 %v，期望 %v", got, "甲")
-	}
-	if got := table.E取文本("missing"); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-}
-
-// TestEJson_GetInt 验证嵌套路径和缺失键返回的零值。
-func TestEJson_GetInt(t *testing.T) {
-	table := keyvalue.NewJson()
 	table.Set("data.count", "42")
-	if got := table.GetInt("data.count"); got != 42 {
-		t.Errorf("得到 %v，期望 %v", got, 42)
-	}
-	if got := table.GetInt("missing"); got != 0 {
-		t.Errorf("得到 %v，期望 %v", got, 0)
-	}
-}
-
-// TestEJson_E取值 验证嵌套路径和缺失键返回的零值。
-func TestEJson_E取值(t *testing.T) {
-	table := keyvalue.NewJson()
-	table.Set("data.count", "42")
-	if got := table.E取值("data.count"); got != 42 {
-		t.Errorf("得到 %v，期望 %v", got, 42)
-	}
-	if got := table.E取值("missing"); got != 0 {
-		t.Errorf("得到 %v，期望 %v", got, 0)
-	}
-}
-
-// TestEJson_GetBool 验证嵌套路径和缺失键返回的零值。
-func TestEJson_GetBool(t *testing.T) {
-	table := keyvalue.NewJson()
 	table.Set("data.ok", true)
-	if got := table.GetBool("data.ok"); got != true {
-		t.Errorf("得到 %v，期望 %v", got, true)
+	for _, get := range []func(string) string{table.GetString, table.E取文本} {
+		if name, empty := get("data.name"), get("missing"); name != "甲" || empty != "" {
+			t.Fatalf("文本和缺失键得到 %q、%q", name, empty)
+		}
 	}
-	if got := table.GetBool("missing"); got != false {
-		t.Errorf("得到 %v，期望 %v", got, false)
+	for _, get := range []func(string) int64{table.GetInt, table.E取值} {
+		if count, zero := get("data.count"), get("missing"); count != 42 || zero != 0 {
+			t.Fatalf("数量和缺失键得到 %d、%d", count, zero)
+		}
+	}
+	for _, get := range []func(string) bool{table.GetBool, table.E取逻辑值} {
+		if ok, empty := get("data.ok"), get("missing"); !ok || empty {
+			t.Fatalf("逻辑值和缺失键得到 %t、%t", ok, empty)
+		}
 	}
 }
 
-// TestEJson_E取逻辑值 验证嵌套路径和缺失键返回的零值。
-func TestEJson_E取逻辑值(t *testing.T) {
+// Test解析后读值属性 同一字段用数值和字符串编码时，按键值表规则向零截断，路径转义和数组下标不能改变结果。
+func Test解析后读值属性(t *testing.T) {
 	table := keyvalue.NewJson()
-	table.Set("data.ok", true)
-	if got := table.E取逻辑值("data.ok"); got != true {
-		t.Errorf("得到 %v，期望 %v", got, true)
+	for n := int64(-128); n <= 128; n++ {
+		text := strconv.FormatInt(n, 10)
+		doc := fmt.Sprintf(`{"数.组":[{"~x":%s},{"~x":"%s.9"}],"字段":{"标志":%t,"空":null}}`, text, text, n > 0)
+		if table.LoadFromJsonString(doc) {
+			t.Fatal("有效文档未能载入", doc)
+		}
+		for i, path := range []string{"数~1组.0.~0x", "数~1组.1.~0x"} {
+			want := text
+			if i == 1 {
+				want += ".9"
+			}
+			if table.GetInt(path) != n || table.E取值(path) != n || table.GetString(path) != want || table.E取文本(path) != want {
+				t.Fatalf("文本 %s，路径 %s，读到 %q 和 %d", doc, path, table.GetString(path), table.GetInt(path))
+			}
+		}
+		if table.GetBool("字段.标志") != (n > 0) || table.E取逻辑值("字段.标志") != (n > 0) {
+			t.Fatalf("逻辑值没有随文档更新 %s", doc)
+		}
+		if got := table.GetString("数~1组.*.~0x"); got != fmt.Sprintf(`[%s,"%s.9"]`, text, text) {
+			t.Fatalf("通配结果 %q", got)
+		}
 	}
-	if got := table.E取逻辑值("missing"); got != false {
-		t.Errorf("得到 %v，期望 %v", got, false)
+	for _, tc := range []struct {
+		v    any
+		want int64
+	}{
+		{true, 1}, {false, 0}, {float32(1 << 27), 1 << 27},
+		{int64(math.MinInt64 + 1), math.MinInt64 + 1}, {"9223372036854775807.9", math.MaxInt64},
+		{"1.999999999999999999e2", 199}, {"无效", 0},
+	} {
+		table.Set("数值", tc.v)
+		if table.GetInt("数值") != tc.want || table.E取值("数值") != tc.want {
+			t.Fatalf("%v 得到 %d，期望 %d", tc.v, table.GetInt("数值"), tc.want)
+		}
 	}
+}
+
+// Test空值与缺键属性 文本和整数均回退到零值，布尔读取区分缺键、显式空值和类型错误。
+func Test空值与缺键属性(t *testing.T) {
+	var table keyvalue.EJson
+	checkMissing := func(path string) {
+		t.Helper()
+		if table.E取文本(path) != "" || table.E取值(path) != 0 || table.E取逻辑值(path) {
+			t.Fatalf("缺失路径 %q 未回退到零值", path)
+		}
+	}
+	checkMissing("任意")
+	if table.LoadFromJsonString(`{"空":null,"数量":2,"用户":[{}]}`) {
+		t.Fatal("加载失败")
+	}
+	if table.GetString("空") != "" || table.GetInt("空") != 0 {
+		t.Fatal("空值应转换成零值")
+	}
+	for _, key := range []string{"缺失", "空.子项", "用户.-1", "用户.1", "用户.*.不存在"} {
+		checkMissing(key)
+	}
+	for _, key := range []string{"空", "数量", "用户.0", "用户.*"} {
+		for _, fn := range []func(string) bool{table.GetBool, table.E取逻辑值} {
+			func() {
+				defer func() {
+					if recover() == nil {
+						t.Errorf("读取非布尔路径 %q 未触发 panic", key)
+					}
+				}()
+				fn(key)
+			}()
+		}
+	}
+	if !table.LoadFromJsonString("{") {
+		t.Fatal("损坏文档未报错")
+	}
+	checkMissing("用户")
 }
 
 // TestEJson_Set 检查同一键可被覆盖。

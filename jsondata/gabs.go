@@ -100,6 +100,9 @@ func DotPathToSlice(path string) []string {
 // splitPath 先分段再还原分隔符，最后还原波浪号，避免将 ~01 重复转义。
 func splitPath(path, separator string) []string {
 	parts := strings.Split(path, separator)
+	if !strings.Contains(path, "~") {
+		return parts
+	}
 	for i, part := range parts {
 		parts[i] = strings.ReplaceAll(strings.ReplaceAll(part, "~1", separator), "~0", "~")
 	}
@@ -224,18 +227,20 @@ func arrayIndex(target int, pathSeg string, size int) (int, error) {
 	return index, nil
 }
 
-// searchStrict 依次解析对象键和非负数组下标，返回节点或定位错误。允许通配符时收集数组的匹配项，没有匹配项时返回两个 nil。
-func (g *Container) searchStrict(allowWildcard bool, hierarchy ...string) (*Container, error) {
+// lookup 按路径段查找节点。JSON 指针按字面解析星号并报告定位错误，普通查询允许数组通配符，未命中时返回 nil。
+func (g *Container) lookup(hierarchy []string, isJSONPointer bool) (*Container, error) {
 	object := g.Data()
-	for target := 0; target < len(hierarchy); target++ {
-		pathSeg := hierarchy[target]
+	for target, pathSeg := range hierarchy {
 		if mmap, ok := object.(map[string]interface{}); ok {
 			object, ok = mmap[pathSeg]
 			if !ok {
+				if !isJSONPointer {
+					return nil, nil
+				}
 				return nil, fmt.Errorf("failed to resolve path segment '%v': key '%v' was not found", target, pathSeg)
 			}
 		} else if marray, ok := object.([]interface{}); ok {
-			if allowWildcard && pathSeg == "*" {
+			if !isJSONPointer && pathSeg == "*" {
 				tmpArray := []interface{}{}
 				for _, val := range marray {
 					if (target + 1) >= len(hierarchy) {
@@ -254,8 +259,10 @@ func (g *Container) searchStrict(allowWildcard bool, hierarchy ...string) (*Cont
 				return nil, err
 			}
 			object = marray[index]
-		} else {
+		} else if isJSONPointer {
 			return nil, fmt.Errorf("failed to resolve path segment '%v': field '%v' was not found", target, pathSeg)
+		} else {
+			return nil, nil
 		}
 	}
 	return &Container{object}, nil
@@ -263,7 +270,7 @@ func (g *Container) searchStrict(allowWildcard bool, hierarchy ...string) (*Cont
 
 // Search 按路径段查找节点，未命中时返回 nil。数组下标从 0 开始，星号汇集匹配项。负下标返回 nil。
 func (g *Container) Search(hierarchy ...string) *Container {
-	c, _ := g.searchStrict(true, hierarchy...)
+	c, _ := g.lookup(hierarchy, false)
 	return c
 }
 
@@ -278,7 +285,7 @@ func (g *Container) JSONPointer(path string) (*Container, error) {
 	if err != nil {
 		return nil, err
 	}
-	return g.searchStrict(false, hierarchy...)
+	return g.lookup(hierarchy, true)
 }
 
 // S 是 [Container.Search] 的简写，按路径段查找，未命中时返回 nil。

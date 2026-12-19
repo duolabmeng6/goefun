@@ -96,13 +96,14 @@ func ExampleEJson_GetInt() {
 	// 42
 }
 
-// 用点路径读取数字文本并转为整数。
+// 从 JSON 的数字和文本字段读取整数。
 func ExampleEJson_E取值() {
 	table := keyvalue.NewJson()
-	table.Set("data.count", "42")
-	fmt.Println(table.E取值("data.count"))
-	// Output:
-	// 42
+	if table.LoadFromJsonString(`{"订单":{"件数":"42","单价":19.8}}`) {
+		panic("订单格式错误")
+	}
+	fmt.Println(table.E取值("订单.件数"), table.E取值("订单.单价"))
+	// Output: 42 19
 }
 
 // 用点路径读取开关状态。

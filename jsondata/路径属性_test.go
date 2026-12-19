@@ -2,6 +2,7 @@ package jsondata_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"math"
 	"math/rand"
 	"reflect"
@@ -168,4 +169,41 @@ func Fuzz路径转义(f *testing.F) {
 			t.Fatal("删除后键仍存在")
 		}
 	})
+}
+
+// Test查找失败属性 相同路径下，普通查找返回 nil，JSON 指针保留失败位置和原因。
+func Test查找失败属性(t *testing.T) {
+	for depth := 0; depth <= 12; depth++ {
+		root := map[string]any{}
+		doc := jsondata.Wrap(root)
+		parent := root
+		for j := 0; j < depth; j++ {
+			child := map[string]any{}
+			parent["a"] = child
+			parent = child
+		}
+		parent["值"] = nil
+		parent["*"] = depth
+		prefix := strings.Repeat("a.", depth)
+		if n := doc.Path(prefix + "*"); n == nil || n.Data() != depth {
+			t.Fatalf("第 %d 层的对象键 * 未按字面查找", depth)
+		}
+		for _, tt := range []struct {
+			tail, reason string
+			index        int
+		}{
+			{"缺失", "key", depth}, {"值.缺失", "field", depth + 1}, {"*.缺失", "field", depth + 1},
+		} {
+			path := prefix + tt.tail
+			if doc.Path(path) != nil || doc.ExistsP(path) {
+				t.Fatalf("路径 %s 误报命中", path)
+			}
+			ptr := "/" + strings.ReplaceAll(path, ".", "/")
+			got, err := doc.JSONPointer(ptr)
+			want := fmt.Sprintf("failed to resolve path segment '%d': %s '缺失' was not found", tt.index, tt.reason)
+			if got != nil || err == nil || err.Error() != want {
+				t.Fatalf("指针 %s 得到 %v、%v，期望 %q", ptr, got, err, want)
+			}
+		}
+	}
 }
