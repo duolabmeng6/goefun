@@ -8,7 +8,7 @@
 
 **用熟悉的易语言命令写 Go。** GoEfun 是一套中文函数库，涵盖文本处理、时间换算、文件读写、HTTP 请求和数据解析。函数名保留中文，前缀 `E` 让 Go 可以跨包调用，例如 `E取文本左边`、`E分割文本`、`E取现行时间`。
 
-[快速开始](#快速开始) · [中文函数索引](docs/API.md) · [易语言迁移手册](docs/text.md) · [Go 包文档](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2#section-directories) · [版本记录](CHANGELOG.md)
+[快速开始](#快速开始) · [文档导航](docs/文档导航.md) · [中文函数索引](docs/函数手册/函数总索引.md) · [易语言迁移手册](docs/使用教程/文本处理.md) · [Go 包文档](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2#section-directories) · [版本记录](CHANGELOG.md)
 
 ## 快速开始
 
@@ -58,7 +58,7 @@ func main() {
 | 压缩和解压文件 | [model/ezip](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2/model/ezip#pkg-index) | `Zip压缩到文件`、`Zip解压从文件` |
 | 读写 SQLite 数据库 | [model/esqlite](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2/model/esqlite#pkg-index) | `NewESqlite`、`E打开数据库`、`E执行查询SQL` |
 
-> **文本位置怎么数？** `E寻找文本` 从 1 开始计数，`E取文本中间` 从 0 开始计数。查找成功后先减 1 再截取。详见[查找与截取示例](docs/text.md)。
+> **文本位置怎么数？** `E寻找文本` 从 1 开始计数，`E取文本中间` 从 0 开始计数。查找成功后先减 1 再截取。详见[查找与截取示例](docs/使用教程/文本处理.md)。
 
 ## 从 v1 升级到 v2
 
@@ -77,7 +77,7 @@ GoEfun 遵循 [Go 主版本规则](https://go.dev/doc/modules/major-version)。�
 
 在仓库根目录运行 `go test ./etext` 验证文本操作，运行 `bash scripts/check.sh` 检查构建、静态分析、离线测试和文档示例。开发工具链版本见 [`.go-version`](.go-version)。
 
-- [模块与测试范围](docs/audit.md) · [依赖清单](docs/dependencies.md) · [版本与发布](docs/releases.md)
+- [模块与测试范围](docs/技术资料/代码审计报告.md) · [依赖清单](docs/技术资料/模块依赖关系.md) · [版本与发布](docs/开发规范/版本发布规范.md)
 - AI 编程助手可参考[使用指南](.agents/skills/goefun/SKILL.md)和[开发指南](.agents/skills/goefun-development/SKILL.md)。
 
 ## 许可证

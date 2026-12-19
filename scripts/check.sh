@@ -31,7 +31,7 @@ grep -hE '^(ok[[:space:]]|--- SKIP:)' "$tmp"/*.log
 printf '通过顶层用例数 '
 grep -h '^--- PASS:' "$tmp"/*.log | wc -l
 
-sed -n '/^~~~go$/,/^~~~$/p' docs/text.md | sed '1d;$d' > "$tmp/example.go"
+sed -n '/^~~~go$/,/^~~~$/p' docs/使用教程/文本处理.md | sed '1d;$d' > "$tmp/example.go"
 go run "$tmp/example.go" > "$tmp/out"
 printf 'Go\n未找到\n' > "$tmp/want"
 diff -u "$tmp/want" "$tmp/out"
@@ -43,8 +43,8 @@ diff -u "$tmp/readme.want" "$tmp/readme.out"
 
 if [[ $(go env GOVERSION) == "go$(cat .go-version)" && $(go env GOOS) == linux && $(go env GOARCH) == amd64 ]]; then
   go run ./internal/cmd/index -out "$tmp"
-  diff -u docs/API.md "$tmp/API.md"
-  diff -u docs/dependencies.md "$tmp/dependencies.md"
+  diff -u docs/函数手册/函数总索引.md "$tmp/函数手册/函数总索引.md"
+  diff -u docs/技术资料/模块依赖关系.md "$tmp/技术资料/模块依赖关系.md"
 else
   echo "索引一致性只在 Linux amd64 和 .go-version 指定版本校验"
 fi

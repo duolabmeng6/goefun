@@ -26,6 +26,7 @@ type pkg struct {
 	}
 }
 
+// relativePath 返回包在当前模块内的路径，根包用点号表示。
 func (p pkg) relativePath() string {
 	if p.ImportPath == p.Module.Path {
 		return "."
@@ -33,12 +34,14 @@ func (p pkg) relativePath() string {
 	return strings.TrimPrefix(p.ImportPath, p.Module.Path+"/")
 }
 
+// check 遇到错误时终止生成，防止使用不完整的索引。
 func check(err error) {
 	if err != nil {
 		panic(err)
 	}
 }
 
+// main 读取编译器导出数据，按包路径生成签名和依赖清单。
 func main() {
 	out := flag.String("out", "docs", "索引输出目录")
 	flag.Parse()
@@ -116,6 +119,8 @@ func main() {
 		}
 		fmt.Fprintln(&index, "~~~")
 	}
-	check(os.WriteFile(filepath.Join(*out, "API.md"), index.Bytes(), 0644))
-	check(os.WriteFile(filepath.Join(*out, "dependencies.md"), report.Bytes(), 0644))
+	check(os.MkdirAll(filepath.Join(*out, "函数手册"), 0755))
+	check(os.MkdirAll(filepath.Join(*out, "技术资料"), 0755))
+	check(os.WriteFile(filepath.Join(*out, "函数手册", "函数总索引.md"), index.Bytes(), 0644))
+	check(os.WriteFile(filepath.Join(*out, "技术资料", "模块依赖关系.md"), report.Bytes(), 0644))
 }
