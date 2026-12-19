@@ -1,4 +1,4 @@
-// Package etts Description: 语音合成
+// Package etts 提供语音合成、音色选择和本地 MP3 时长读取。
 package etts
 
 import (
@@ -9,12 +9,20 @@ import (
 	"os"
 )
 
+// ETTSI 保留语音操作的接口声明。创建和合成的返回类型与当前 ETTS 方法不同。
 type ETTSI interface {
+
+	// E创建 创建并返回语音实例。
 	E创建() *ETTS
+
+	// E文本转语音 合成指定文本，失败时返回错误。
 	E文本转语音(文本 string) error
+
+	// E设置音色 按名称选择音色。
 	E设置音色(人名 string)
 }
 
+// ETTS 保存语音客户端、音色名称和输出目录。
 type ETTS struct {
 	ETTSI
 	TTS             *edgetts.EdgeTTS
@@ -23,6 +31,7 @@ type ETTS struct {
 	E存放目录           string
 }
 
+// NewETTS 创建语音客户端并设置默认音色和输出目录。目录为空时使用 ./tmp/，目录缺失时尝试创建。创建目录的错误不会返回。
 func NewETTS(E存放目录 string) *ETTS {
 	e := &ETTS{}
 	e.E创建()
@@ -55,24 +64,33 @@ func NewETTS(E存放目录 string) *ETTS {
 	return e
 }
 
+// E创建 分配新的语音客户端并替换原有的 TTS 字段，当前返回 nil。此方法不会初始化音色表或输出目录。
 func (e *ETTS) E创建() error {
 	e.TTS = new(edgetts.EdgeTTS)
 	return nil
 }
 
+// textToMP3 默认调用语音 SDK。包内测试可隔离远端音频请求。
+var textToMP3 = edgetts.TextToMp3
+
+// E文本转语音 将文本和当前音色传给语音服务，在输出目录写入随机命名的 MP3 文件。成功返回路径，失败返回空串和错误。
+//
+// 语音服务需要网络，依赖库可能记录合成文本。调用方负责清理生成的文件。
 func (e *ETTS) E文本转语音(文本 string) (string, error) {
 	随机文件名 := e.E存放目录 + etool.E取UUID() + ".mp3"
-	err := edgetts.TextToMp3(e.TTS, 文本, e.E当前音色, 随机文件名)
+	err := textToMP3(e.TTS, 文本, e.E当前音色, 随机文件名)
 	if err != nil {
 		return "", err
 	}
 	return 随机文件名, nil
 }
+
+// E设置音色 根据内置显示名称更新当前音色，例如“晓晓(女)”。不认识的名称会把当前音色设为空串。
 func (e *ETTS) E设置音色(人名 string) {
 	e.E当前音色 = e.displayShortMap[人名]
 }
 
-// E取MP3时间 读取MP3文件的持续时间（以毫秒为单位）
+// E取MP3时间 读取 MP3 音频时长，按毫秒返回并截去小数部分。打开文件或创建解码器失败时返回 0 和错误。
 func E取MP3时间(文件路径 string) (int, error) {
 	file, err := os.Open(文件路径)
 	if err != nil {

@@ -1,4 +1,6 @@
-// Package eDingtalkBot Description: 钉钉流式机器人
+// Package eDingtalkBot 提供钉钉流式机器人、令牌缓存和文件上传操作。
+//
+// 令牌与媒体请求使用 ehttp，请留意证书校验、凭据落盘与日志风险。
 package eDingtalkBot
 
 import (
@@ -9,45 +11,39 @@ import (
 	"github.com/duolabmeng6/goefun/v2/model/ejson"
 )
 
+// dingtalkAPI 保存令牌和媒体接口共用的服务地址，包内测试可使用回环服务。
+var dingtalkAPI = "https://oapi.dingtalk.com"
+
+// E钉钉取Token 优先从工作目录下的 cache 读取访问令牌，未命中时请求服务并尝试缓存 7100 秒。请求失败返回空串。
+//
+// 缓存文件名由两个参数拼接，文件内容和请求日志可能暴露敏感信息。请使用受控目录并限制日志访问。
 func E钉钉取Token(appkey string, appsecret string) string {
-	//url = f"https://oapi.dingtalk.com/gettoken?appkey={appkey}&appsecret={appsecret}"
 	ec := ecache.NewFile缓存器("./cache/")
 	get, err := ec.Get(appkey + appsecret)
 	if err == nil {
 		return ecore.E到文本(get)
 	}
 	h := ehttp.NewHttp()
-	ret, err := h.Get("https://oapi.dingtalk.com/gettoken?appkey=" + appkey + "&appsecret=" + appsecret)
+	ret, err := h.Get(dingtalkAPI + "/gettoken?appkey=" + appkey + "&appsecret=" + appsecret)
 	if err != nil {
 		return ""
 	}
-	// access_token
 	access_token := ejson.Json解析文本(ret, "access_token")
 	ec.Set(appkey+appsecret, access_token, 7100)
 
 	return access_token
 }
 
+// E钉钉上传文件 将可信的本地文件作为 multipart 表单上传，返回媒体标识。请求失败或响应缺少 media_id 时返回错误。
+//
+// 底层 HTTP 客户端会输出请求地址并跳过服务端证书校验，地址中可能含有令牌。
 func E钉钉上传文件(token string, path string) (string, error) {
-	//    url = f'https://oapi.dingtalk.com/media/upload?access_token={access_token}'
-	//    files = {
-	//        'media': open(file_path, 'rb'),
-	//        'type': (None, 'file')
-	//    }
-	//    response = requests.post(url, files=files)
-	//    return response.text
 	h := ehttp.NewHttp()
-	//datas := make(map[string]interface{})
-	//datas["type"] = "file"
-	//datas["media"] = "@file:" + path
 
-	ret, err := h.E访问("https://oapi.dingtalk.com/media/upload?access_token="+token, "POST", "type=file&media="+"@file:"+path, "")
+	ret, err := h.E访问(dingtalkAPI+"/media/upload?access_token="+token, "POST", "type=file&media="+"@file:"+path, "")
 	if err != nil {
 		return "", err
 	}
-	//print(string(ret))
-	// {"errcode":0,"errmsg":"ok","media_id":"@lAjPDfmVdtXMN-DOfcm4p856y8EH","created_at":1700808802015,"type":"file"}
-	// {"errcode":60020,"errmsg":"访问ip不在白名单之中，请参考FAQ：https://open.dingtalk.com/document/org-faq/app-faq,request ip=120.230.136.230 appKey\u0028dingmf6cuictoilijt0g\u0029"}
 	media_id := ejson.Json解析文本(string(ret), "media_id")
 	if media_id == "" {
 
