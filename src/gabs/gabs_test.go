@@ -9,6 +9,7 @@ import (
 	"testing"
 )
 
+// TestBasic 验证对象的分段路径、数值转换和缺失字段。
 func TestBasic(t *testing.T) {
 	sample := []byte(`{"test":{"value":10},"test2":20}`)
 
@@ -43,6 +44,7 @@ func TestBasic(t *testing.T) {
 	}
 }
 
+// TestNilMethods 核对空接收者的读取与序列化结果。
 func TestNilMethods(t *testing.T) {
 	var n *Container
 	if exp, act := "null", n.String(); exp != act {
@@ -119,6 +121,7 @@ var bigSample = []byte(`{
 	}
 }`)
 
+// TestJSONPointer 核对 JSON 指针的转义、定位和错误。
 func TestJSONPointer(t *testing.T) {
 	type testCase struct {
 		path  string
@@ -219,6 +222,7 @@ func TestJSONPointer(t *testing.T) {
 	}
 }
 
+// TestDotPath 核对点分路径中的特殊字符。
 func TestDotPath(t *testing.T) {
 	type testCase struct {
 		path  string
@@ -306,6 +310,7 @@ func TestDotPath(t *testing.T) {
 	}
 }
 
+// TestArrayWildcard 验证数组通配符按顺序收集匹配项。
 func TestArrayWildcard(t *testing.T) {
 	sample := []byte(`{"test":[{"value":10},{"value":20}]}`)
 
@@ -351,6 +356,7 @@ func TestArrayWildcard(t *testing.T) {
 	}
 }
 
+// TestArrayAppendWithSet 验证通过路径在数组末尾追加元素。
 func TestArrayAppendWithSet(t *testing.T) {
 	gObj := New()
 	if _, err := gObj.Set([]interface{}{}, "foo"); err != nil {
@@ -378,6 +384,7 @@ func TestArrayAppendWithSet(t *testing.T) {
 	}
 }
 
+// TestExists 区分显式 null、已有值和缺失键。
 func TestExists(t *testing.T) {
 	sample := []byte(`{"test":{"value":10,"nullvalue":null},"test2":20,"testnull":null}`)
 
@@ -412,6 +419,7 @@ func TestExists(t *testing.T) {
 	}
 }
 
+// TestExistsWithArrays 核对数组项的存在性和越界处理。
 func TestExistsWithArrays(t *testing.T) {
 	sample := []byte(`{"foo":{"bar":{"baz":[10, 2, 3]}}}`)
 
@@ -469,6 +477,7 @@ func TestExistsWithArrays(t *testing.T) {
 	}
 }
 
+// TestBasicWithBuffer 核对从读取器解析 JSON 的结果。
 func TestBasicWithBuffer(t *testing.T) {
 	sample := bytes.NewReader([]byte(`{"test":{"value":10},"test2":20}`))
 
@@ -479,6 +488,7 @@ func TestBasicWithBuffer(t *testing.T) {
 	}
 }
 
+// TestBasicWithDecoder 验证解码器保留数字文本的设置。
 func TestBasicWithDecoder(t *testing.T) {
 	sample := []byte(`{"test":{"int":10, "float":6.66}}`)
 	dec := json.NewDecoder(bytes.NewReader(sample))
@@ -505,6 +515,7 @@ func TestBasicWithDecoder(t *testing.T) {
 	checkNumber("test.float", "6.66")
 }
 
+// TestFailureWithDecoder 验证无效输入返回解码错误。
 func TestFailureWithDecoder(t *testing.T) {
 	sample := []byte(`{"test":{" "invalidCrap":.66}}`)
 	dec := json.NewDecoder(bytes.NewReader(sample))
@@ -515,6 +526,7 @@ func TestFailureWithDecoder(t *testing.T) {
 	}
 }
 
+// TestDeletes 验证嵌套对象删除和缺失键错误。
 func TestDeletes(t *testing.T) {
 	jsonParsed, _ := ParseJSON([]byte(`{
 		"outter":{
@@ -567,6 +579,7 @@ func TestDeletes(t *testing.T) {
 	}
 }
 
+// TestDeletesWithArrays 核对嵌套数组内的元素和字段删除。
 func TestDeletesWithArrays(t *testing.T) {
 	rawJSON := `{
 		"outter":[
@@ -671,6 +684,7 @@ func TestDeletesWithArrays(t *testing.T) {
 	}
 }
 
+// TestExamples 核对多级对象与含点键的查询。
 func TestExamples(t *testing.T) {
 	jsonParsed, err := ParseJSON([]byte(`{
 	"outter":{
@@ -742,6 +756,7 @@ func TestExamples(t *testing.T) {
 	}
 }
 
+// TestSetAppendArray 对照数组设置和追加后的完整结构。
 func TestSetAppendArray(t *testing.T) {
 	content := []byte(`{
 	"nested": {
@@ -764,6 +779,7 @@ func TestSetAppendArray(t *testing.T) {
 	}
 }
 
+// TestExamples2 验证逐级创建、写入和序列化对象。
 func TestExamples2(t *testing.T) {
 	var err error
 
@@ -811,6 +827,7 @@ func TestExamples2(t *testing.T) {
 	}
 }
 
+// TestExamples3 核对数组创建、追加和移除的顺序。
 func TestExamples3(t *testing.T) {
 	jsonObj := New()
 
@@ -828,13 +845,14 @@ func TestExamples3(t *testing.T) {
 	}
 }
 
+// TestArrayConcat 核对分段路径下的标量追加和切片展开。
 func TestArrayConcat(t *testing.T) {
 	jsonObj := New()
 
 	jsonObj.ArrayP("foo.array")
 
 	jsonObj.ArrayConcat(10, "foo", "array")
-	jsonObj.ArrayConcat([]interface{}{20,30}, "foo", "array")
+	jsonObj.ArrayConcat([]interface{}{20, 30}, "foo", "array")
 
 	result := jsonObj.String()
 	expected := `{"foo":{"array":[10,20,30]}}`
@@ -847,7 +865,7 @@ func TestArrayConcat(t *testing.T) {
 
 	jsonObj.ArrayP("foo.array")
 
-	jsonObj.ArrayConcat([]interface{}{10,20}, "foo", "array")
+	jsonObj.ArrayConcat([]interface{}{10, 20}, "foo", "array")
 	jsonObj.ArrayConcat(30, "foo", "array")
 
 	result = jsonObj.String()
@@ -873,14 +891,14 @@ func TestArrayConcat(t *testing.T) {
 	}
 }
 
-
+// TestArrayConcatP 核对点分路径的数组拼接规则。
 func TestArrayConcatP(t *testing.T) {
 	jsonObj := New()
 
 	jsonObj.ArrayP("foo.array")
 
 	jsonObj.ArrayConcatP(10, "foo.array")
-	jsonObj.ArrayConcatP([]interface{}{20,30}, "foo.array")
+	jsonObj.ArrayConcatP([]interface{}{20, 30}, "foo.array")
 
 	result := jsonObj.String()
 	expected := `{"foo":{"array":[10,20,30]}}`
@@ -893,7 +911,7 @@ func TestArrayConcatP(t *testing.T) {
 
 	jsonObj.ArrayP("foo.array")
 
-	jsonObj.ArrayConcatP([]interface{}{10,20}, "foo.array")
+	jsonObj.ArrayConcatP([]interface{}{10, 20}, "foo.array")
 	jsonObj.ArrayConcatP(30, "foo.array")
 
 	result = jsonObj.String()
@@ -919,6 +937,7 @@ func TestArrayConcatP(t *testing.T) {
 	}
 }
 
+// TestDotNotation 验证点分路径能定位嵌套值。
 func TestDotNotation(t *testing.T) {
 	sample := []byte(`{"test":{"inner":{"value":10}},"test2":20}`)
 
@@ -933,6 +952,7 @@ func TestDotNotation(t *testing.T) {
 	}
 }
 
+// TestModify 验证写入后可读取新的字段值。
 func TestModify(t *testing.T) {
 	sample := []byte(`{"test":{"value":10},"test2":20}`)
 
@@ -963,6 +983,7 @@ func TestModify(t *testing.T) {
 	}
 }
 
+// TestChildren 核对子节点数量及遍历结果。
 func TestChildren(t *testing.T) {
 	json1, _ := ParseJSON([]byte(`{
 		"objectOne":{
@@ -1037,6 +1058,7 @@ func TestChildren(t *testing.T) {
 	}
 }
 
+// TestChildrenMap 验证子对象按原键名索引。
 func TestChildrenMap(t *testing.T) {
 	json1, _ := ParseJSON([]byte(`{
 		"objectOne":{"num":1},
@@ -1074,6 +1096,7 @@ func TestChildrenMap(t *testing.T) {
 	}
 }
 
+// TestNestedAnonymousArrays 验证多层数组按下标定位。
 func TestNestedAnonymousArrays(t *testing.T) {
 	json1, _ := ParseJSON([]byte(`{
 		"array":[
@@ -1111,6 +1134,7 @@ func TestNestedAnonymousArrays(t *testing.T) {
 	}
 }
 
+// TestArrays 验证对象中的数组查询和增删操作。
 func TestArrays(t *testing.T) {
 	json1, _ := ParseJSON([]byte(`{
 		"languages":{
@@ -1197,6 +1221,7 @@ func TestArrays(t *testing.T) {
 	}
 }
 
+// TestArraysTwo 验证创建指定长度的嵌套数组。
 func TestArraysTwo(t *testing.T) {
 	json1 := New()
 
@@ -1279,6 +1304,7 @@ func TestArraysTwo(t *testing.T) {
 	}
 }
 
+// TestArraysThree 验证点分路径创建数组和按下标写入。
 func TestArraysThree(t *testing.T) {
 	json1 := New()
 
@@ -1293,6 +1319,7 @@ func TestArraysThree(t *testing.T) {
 	}
 }
 
+// TestSetJSONPointer 对照指针写入后的 JSON 结构。
 func TestSetJSONPointer(t *testing.T) {
 	type testCase struct {
 		input   string
@@ -1337,6 +1364,7 @@ func TestSetJSONPointer(t *testing.T) {
 	}
 }
 
+// TestArrayReplace 验证向标量追加时保留原值。
 func TestArrayReplace(t *testing.T) {
 	json1 := New()
 
@@ -1352,6 +1380,7 @@ func TestArrayReplace(t *testing.T) {
 	}
 }
 
+// TestArraysRoot 验证根数组可直接读取和修改。
 func TestArraysRoot(t *testing.T) {
 	sample := []byte(`["test1"]`)
 
@@ -1374,6 +1403,7 @@ func TestArraysRoot(t *testing.T) {
 	}
 }
 
+// TestLargeSample 对照多层对象的查询与编码。
 func TestLargeSample(t *testing.T) {
 	sample := []byte(`{
 		"test":{
@@ -1403,6 +1433,7 @@ func TestLargeSample(t *testing.T) {
 	}
 }
 
+// TestShorthand 验证 S 简写的路径查询。
 func TestShorthand(t *testing.T) {
 	json, _ := ParseJSON([]byte(`{
 		"outter":{
@@ -1451,6 +1482,7 @@ func TestShorthand(t *testing.T) {
 	}
 }
 
+// TestInvalid 验证解析拒绝错误和多余的 JSON 内容。
 func TestInvalid(t *testing.T) {
 	invalidJSONSamples := []string{
 		`{dfads"`,
@@ -1481,6 +1513,7 @@ func TestInvalid(t *testing.T) {
 	}
 }
 
+// TestCreation 核对逐层新建对象和子节点后的结构。
 func TestCreation(t *testing.T) {
 	json, _ := ParseJSON([]byte(`{}`))
 	inner, err := json.ObjectP("test.inner")
@@ -1558,6 +1591,7 @@ the equivalent hierarchy. Hopefully we won't see too great a performance drop fr
 dynamic approach.
 */
 
+// BenchmarkStatic 计量将固定样本解码为结构体并读取字段的开销。
 func BenchmarkStatic(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		var jsonObj jsonStructure
@@ -1580,6 +1614,7 @@ func BenchmarkStatic(b *testing.B) {
 	}
 }
 
+// BenchmarkDynamic 计量动态容器解析同一样本并读取字段的开销。
 func BenchmarkDynamic(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		jsonObj, err := ParseJSON(jsonContent)
@@ -1608,6 +1643,7 @@ func BenchmarkDynamic(b *testing.B) {
 	}
 }
 
+// TestBadIndexes 核对数组越界和无效下标错误。
 func TestBadIndexes(t *testing.T) {
 	jsonObj, err := ParseJSON([]byte(`{"array":[1,2,3]}`))
 	if err != nil {
@@ -1621,6 +1657,7 @@ func TestBadIndexes(t *testing.T) {
 	}
 }
 
+// TestNilSet 验证初始值为 nil 时也能创建对象字段。
 func TestNilSet(t *testing.T) {
 	obj := Container{nil}
 	if _, err := obj.Set("bar", "foo"); err != nil {
@@ -1634,6 +1671,7 @@ func TestNilSet(t *testing.T) {
 	}
 }
 
+// TestLargeSampleWithHtmlEscape 核对 HTML 特殊字符的转义配置。
 func TestLargeSampleWithHtmlEscape(t *testing.T) {
 	sample := []byte(`{
 	"test": {
@@ -1680,6 +1718,7 @@ func TestLargeSampleWithHtmlEscape(t *testing.T) {
 	}
 }
 
+// TestMergeCases 按输入和预期结果核对对象递归合并。
 func TestMergeCases(t *testing.T) {
 	type testCase struct {
 		first    string
@@ -1769,6 +1808,7 @@ func TestMergeCases(t *testing.T) {
 	}
 }
 
+// TestMarshalsJSON 验证标准库对容器的 JSON 序列化。
 func TestMarshalsJSON(t *testing.T) {
 	sample := []byte(`{"test":{"value":10},"test2":20}`)
 
