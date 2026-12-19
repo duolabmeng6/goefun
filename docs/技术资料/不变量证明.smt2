@@ -278,3 +278,93 @@
 (assert (not (and (< k n) (<= 0 (- k (- m 1)) j))))
 (check-sat)
 (pop 1)
+
+; P14 小端字前六个字节为两组独立的三字节 UTF-8 码点，排除需要额外校验的 E0 和 ED。
+(echo "P14")
+(push 1)
+(declare-const word (_ BitVec 64))
+(define-fun b0 () (_ BitVec 8) ((_ extract 7 0) word))
+(define-fun b1 () (_ BitVec 8) ((_ extract 15 8) word))
+(define-fun b2 () (_ BitVec 8) ((_ extract 23 16) word))
+(define-fun b3 () (_ BitVec 8) ((_ extract 31 24) word))
+(define-fun b4 () (_ BitVec 8) ((_ extract 39 32) word))
+(define-fun b5 () (_ BitVec 8) ((_ extract 47 40) word))
+(define-fun b6 () (_ BitVec 8) ((_ extract 55 48) word))
+(define-fun b7 () (_ BitVec 8) ((_ extract 63 56) word))
+(define-fun start ((b (_ BitVec 8))) Bool
+ (or (and (bvuge b #xe1) (bvule b #xec)) (bvuge b #xee)))
+(define-fun lead ((b (_ BitVec 8))) Bool (and (start b) (bvule b #xef)))
+(define-fun cont ((b (_ BitVec 8))) Bool (and (bvuge b #x80) (bvule b #xbf)))
+(define-fun quick () Bool
+ (and (= (bvand word #x0000c0c0f0c0c0f0) #x00008080e08080e0)
+  (distinct b0 #xe0) (distinct b0 #xed) (distinct b3 #xe0) (distinct b3 #xed)))
+(define-fun model () Bool (and (lead b0) (cont b1) (cont b2) (lead b3) (cont b4) (cont b5)))
+(assert (or quick model))
+(check-sat)
+(assert (distinct quick model))
+(check-sat)
+(pop 1)
+
+; P15 F0 的第二字节至少为 90，避免把过长编码当成单一码点。
+(echo "P15")
+(push 1)
+(declare-const word (_ BitVec 64))
+(define-fun b0 () (_ BitVec 8) ((_ extract 7 0) word))
+(define-fun b1 () (_ BitVec 8) ((_ extract 15 8) word))
+(define-fun b2 () (_ BitVec 8) ((_ extract 23 16) word))
+(define-fun b3 () (_ BitVec 8) ((_ extract 31 24) word))
+(define-fun b4 () (_ BitVec 8) ((_ extract 39 32) word))
+(define-fun b5 () (_ BitVec 8) ((_ extract 47 40) word))
+(define-fun b6 () (_ BitVec 8) ((_ extract 55 48) word))
+(define-fun b7 () (_ BitVec 8) ((_ extract 63 56) word))
+(define-fun quick () Bool (and (= (bvand word #x00000000c0c0c0ff) #x00000000808080f0)
+ (distinct (bvand word #x0000000000003000) #x0000000000000000)))
+(define-fun model () Bool (and (= b0 #xf0)
+ (bvuge b1 #x90) (bvule b1 #xbf)
+ (bvuge b2 #x80) (bvule b2 #xbf)
+ (bvuge b3 #x80) (bvule b3 #xbf)))
+(assert (or quick model))
+(check-sat)
+(assert (distinct quick model))
+(check-sat)
+(pop 1)
+
+; P16 首字节为 ASCII。高位掩码最低置位在第 8k+7 位，零掩码的尾零数为 64。
+(echo "P16")
+(push 1)
+(declare-const word (_ BitVec 64))
+(define-fun b0 () (_ BitVec 8) ((_ extract 7 0) word))
+(define-fun b1 () (_ BitVec 8) ((_ extract 15 8) word))
+(define-fun b2 () (_ BitVec 8) ((_ extract 23 16) word))
+(define-fun b3 () (_ BitVec 8) ((_ extract 31 24) word))
+(define-fun b4 () (_ BitVec 8) ((_ extract 39 32) word))
+(define-fun b5 () (_ BitVec 8) ((_ extract 47 40) word))
+(define-fun b6 () (_ BitVec 8) ((_ extract 55 48) word))
+(define-fun b7 () (_ BitVec 8) ((_ extract 63 56) word))
+(define-fun flags () (_ BitVec 64) (bvand word #x8080808080808080))
+(define-fun lowest () (_ BitVec 64) (bvand flags (bvneg flags)))
+(define-fun quick () Int
+  (ite (= lowest #x0000000000000080) 0
+  (ite (= lowest #x0000000000008000) 1
+  (ite (= lowest #x0000000000800000) 2
+  (ite (= lowest #x0000000080000000) 3
+  (ite (= lowest #x0000008000000000) 4
+  (ite (= lowest #x0000800000000000) 5
+  (ite (= lowest #x0080000000000000) 6
+  (ite (= lowest #x8000000000000000) 7
+  8)))))))))
+(define-fun model () Int
+  (ite (bvuge b0 #x80) 0
+  (ite (bvuge b1 #x80) 1
+  (ite (bvuge b2 #x80) 2
+  (ite (bvuge b3 #x80) 3
+  (ite (bvuge b4 #x80) 4
+  (ite (bvuge b5 #x80) 5
+  (ite (bvuge b6 #x80) 6
+  (ite (bvuge b7 #x80) 7
+  8)))))))))
+(assert (bvult b0 #x80))
+(check-sat)
+(assert (not (and (<= 1 quick 8) (= quick model))))
+(check-sat)
+(pop 1)

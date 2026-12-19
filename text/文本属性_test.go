@@ -306,3 +306,45 @@ func Test搜索末字节属性(t *testing.T) {
 		}
 	}
 }
+
+// Test码点成组计数属性 穷举所有 Unicode 标量和快速路径各字节的单点替换，校验非法序列和短尾巴。
+func Test码点成组计数属性(t *testing.T) {
+	check := func(s string) {
+		want := utf8.RuneCountInString(s)
+		if got := text.E取文本字数(s); got != want || text.E取文本长度(s) != int64(want) {
+			t.Fatalf("%x 得到 %d，期望 %d", s, got, want)
+		}
+	}
+	for r := rune(0); r <= utf8.MaxRune; r++ {
+		if utf8.ValidRune(r) {
+			check(string(r) + "甲AB甲乙" + string(r) + "\xff")
+		}
+	}
+	for _, s := range []string{"中文🌿Hello世界", "\xe0\xa0\x80\xed\x9f\xbf甲乙丙丁", "\xf0\x90\x80\x80\xf4\x8f\xbf\xbf", "甲乙" + strings.Repeat("a", 71) + "文档"} {
+		data := []byte(s)
+		for i, v := range data {
+			for b := 0; b < 256; b++ {
+				data[i] = byte(b)
+				check(string(data))
+			}
+			data[i] = v
+			check(s[:i])
+		}
+	}
+}
+
+// Fuzz码点计数 以长短混排、损坏的续字节和代理项边界验证两种返回类型。
+func Fuzz码点计数(f *testing.F) {
+	for _, s := range []string{"中文🌿Go文档", "甲乙\xed\xa0\x80\u3000", strings.Repeat("a", 32) + "汉字😀", "🌿🌿🌿", "\xf0\x8f\x80\x80www你好"} {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, s string) {
+		if len(s) > 65536 {
+			t.Skip()
+		}
+		n := utf8.RuneCountInString(s)
+		if text.E取文本字数(s) != n || text.E取文本长度(s) != int64(n) {
+			t.Fatalf("输入 %x 期望 %d", s, n)
+		}
+	})
+}
