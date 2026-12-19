@@ -6,6 +6,7 @@ package mysql
 
 import (
 	"database/sql"
+	sqldriver "database/sql/driver"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -221,6 +222,23 @@ func (op *Mysql数据库操作类) Query(queryStr string, args map[string]interf
 	return scanRows(rows, true)
 }
 
+// bitValue 接收 MySQL 返回的二进制 BIT(1) 和通用数据库驱动的布尔表示。
+type bitValue bool
+
+// Scan 将单个二进制位转换为布尔值，其他输入遵循 database/sql/driver 的布尔转换规则。
+func (v *bitValue) Scan(src any) error {
+	if data, ok := src.([]byte); ok && len(data) == 1 && data[0] <= 1 {
+		*v = data[0] == 1
+		return nil
+	}
+	value, err := sqldriver.Bool.ConvertValue(src)
+	if err != nil {
+		return err
+	}
+	*v = bitValue(value.(bool))
+	return nil
+}
+
 // scanRows 按列类型选择扫描目标，分别保留命名和位置参数查询的返回类型。
 // 命名查询向调用方交付的指针不能在读取下一行时复用。
 func scanRows(rows *sql.Rows, named bool) ([]map[string]any, error) {
@@ -248,7 +266,7 @@ func scanRows(rows *sql.Rows, named bool) ([]map[string]any, error) {
 					cells[i] = new(sql.NullTime)
 				}
 			case "BIT":
-				cells[i] = new(bool)
+				cells[i] = new(bitValue)
 			case "BLOB":
 				cells[i] = new([]byte)
 			default:
@@ -270,6 +288,12 @@ func scanRows(rows *sql.Rows, named bool) ([]map[string]any, error) {
 					value = v.Format("2006-01-02")
 				} else {
 					value = v.Format(time.RFC3339Nano)
+				}
+			case *bitValue:
+				if named {
+					value = (*bool)(v)
+				} else {
+					value = bool(*v)
 				}
 			case *sql.NullTime:
 				if v.Valid {

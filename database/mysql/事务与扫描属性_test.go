@@ -181,3 +181,20 @@ func Test分页与条件绑定属性(t *testing.T) {
 		}
 	}
 }
+
+// Test位字段属性 驱动可能返回二进制字节、整数、布尔值或文本。只接受完整的布尔表示。
+func Test位字段属性(t *testing.T) {
+	var value bitValue
+	for i := 0; i < 2; i++ {
+		for _, input := range []any{[]byte{byte(i)}, int64(i), i == 1, strconv.Itoa(i), []byte(strconv.Itoa(i))} {
+			if err := value.Scan(input); err != nil || bool(value) != (i == 1) {
+				t.Fatalf("%T %v，结果 %t，错误 %v", input, input, value, err)
+			}
+		}
+	}
+	for _, input := range []any{nil, []byte{0, 1}, []byte{}, int64(2), []byte{0x02}, "invalid"} {
+		if err := value.Scan(input); err == nil {
+			t.Errorf("接受了无效位值 %T %v", input, input)
+		}
+	}
+}
