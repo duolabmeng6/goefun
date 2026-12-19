@@ -70,7 +70,7 @@ def compare(before, after):
             raise ValueError(f"基准时间异常 {key}")
         data[key] = (t, u)
         print(f"| {key} | {t:,.2f} | {u:,.2f} | {t/u:,.2f} | {m:,.0f} → {n:,.0f} | {c:g} → {d:g} |")
-    for group in ("核心", "文本对照", ""):
+    for group in ("核心", "文本对照", "数组抽样/读取", "数组抽样/移除", ""):
         pairs = [v for key, v in data.items() if key.startswith(group)]
         if not pairs:
             continue

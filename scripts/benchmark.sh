@@ -9,7 +9,12 @@ target=$(cd "$target" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 git archive "$baseline" | tar -x -C "$tmp"
-cp core/基准_test.go "$tmp/core/"
+case "${BENCHSET:-core}" in
+  core) pattern='^(Benchmark核心|Benchmark文本对照)' ; file=基准_test.go ;;
+  array) pattern='^Benchmark数组抽样$' ; file=数组抽样基准_test.go ;;
+  *) echo 'BENCHSET 只能为 core 或 array' >&2; exit 2 ;;
+esac
+cp "core/$file" "$tmp/core/"
 export GOPROXY=off GOMAXPROCS=1 GOWORK=off GOFLAGS=-mod=readonly
 case "${PUREGO:-0}" in
   0) ;;
@@ -21,7 +26,7 @@ printf '基准结果目录 %s\n' "$target"
 go version
 run_benchmarks() {
     (cd "$1"
-     go test -run '^$' -bench '^(Benchmark核心|Benchmark文本对照)' -benchtime="${BENCHTIME:-160ms}" \
+     go test -run '^$' -bench "$pattern" -benchtime="${BENCHTIME:-160ms}" \
        -count="${COUNT:-7}" -benchmem -cpu=1 ./core) | tee "$target/$2.txt"
 }
 run_benchmarks "$tmp" before
