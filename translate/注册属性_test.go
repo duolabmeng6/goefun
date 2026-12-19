@@ -114,3 +114,43 @@ func Test语言优先级属性(t *testing.T) {
 		}
 	}
 }
+
+// Test区域标识映射属性 轮换映射的插入顺序，检查首条区域记录和英文名称的匹配优先级。
+func Test区域标识映射属性(t *testing.T) {
+	list := translate.G语言列表{E语言数组: []translate.E语言列表结构{
+		{LocaleIdentifier: "en_US", EnglishName: "English"},
+		{LocaleIdentifier: "en_US", EnglishName: "Other"},
+		{LocaleIdentifier: "empty"},
+		{LocaleIdentifier: "empty", EnglishName: "English"},
+		{LocaleIdentifier: "es_ES", EnglishName: "Spanish"},
+	}}
+	check := func(locale string, codes map[string]string, want string) {
+		t.Helper()
+		if got := list.E从区域标识取接口标识(locale, codes); got != want {
+			t.Fatalf("区域 %q 映射 %q 得到 %q，期望 %q", locale, codes, got, want)
+		}
+	}
+	entries := []struct{ key, code string }{
+		{"english", "lower"}, {"ENGLISH", "upper"}, {"EnGlish", "mixed"},
+		{"English", "exact"}, {"Other", "second"}, {"", "blank"}, {"ſpanish", "es"},
+	}
+	for start := range entries {
+		codes := make(map[string]string, len(entries))
+		for i := range entries {
+			entry := entries[(start+i)%len(entries)]
+			codes[entry.key] = entry.code
+		}
+		check("en_US", codes, "exact")
+		check("empty", codes, "empty")
+		check("en_us", codes, "en_us")
+		check("es_ES", codes, "es")
+		codes["English"] = ""
+		check("en_US", codes, "")
+		delete(codes, "English")
+		check("en_US", codes, "upper")
+		codes["ENGLISH"] = ""
+		check("en_US", codes, "")
+	}
+	check("en_US", nil, "en_US")
+	check("en_US", map[string]string{"Other": "second"}, "en_US")
+}

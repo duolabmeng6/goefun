@@ -67,6 +67,10 @@ func TestG语言列表_E获取全部语言(t *testing.T) {
 
 // TestG语言列表_E取全部名称对照数组 逐项对照显示名称和区域代码，并检查结果互相独立。
 func TestG语言列表_E取全部名称对照数组(t *testing.T) {
+	var empty translate.G语言列表
+	if got := empty.E取全部名称对照数组(); got == nil || len(got) != 0 {
+		t.Fatalf("空列表应返回非 nil 的空切片，得到 %#v", got)
+	}
 	list := translate.New语言列表()
 	all := list.E获取全部语言()
 	options := list.E取全部名称对照数组()

@@ -52,23 +52,23 @@ type E语言列表数据 struct {
 	Value string `json:"value"`
 }
 
-// E取全部名称对照数组 按内置顺序生成新的选项列表，Name 由旗帜符号和中文名组成，Value 为区域标识。
+// E取全部名称对照数组 按语言列表顺序生成新的选项，Name 由旗帜符号和中文名组成，Value 为区域标识。
+// 列表为空时返回非 nil 的空切片。
 func (c *G语言列表) E取全部名称对照数组() []E语言列表数据 {
-	// 生成数组 [{name: '自动检测', value: 'auto'}]
-
-	arr := []E语言列表数据{}
-
-	for _, 语言 := range c.E获取全部语言() {
-		//println(语言.ChineseName, 语言.EnglishName, 语言.FlagEmoji)
-		arr = append(arr, E语言列表数据{
+	语言数组 := c.E获取全部语言()
+	arr := make([]E语言列表数据, len(语言数组))
+	for i, 语言 := range 语言数组 {
+		arr[i] = E语言列表数据{
 			Name:  语言.FlagEmoji + 语言.ChineseName,
 			Value: 语言.LocaleIdentifier,
-		})
+		}
 	}
 	return arr
 }
 
-// E从区域标识取接口标识 取第一个匹配区域标识的语言，按英文名称忽略大小写查找服务编码。映射为空或查找失败时返回原标识。
+// E从区域标识取接口标识 取区域标识完全相同的第一条记录，按其英文名称查找服务编码。
+// 优先使用与英文名称完全相同的键，否则在 [strings.EqualFold] 匹配的键中取按字节排序最小的键。
+// 匹配到的空字符串也是有效编码。英文名称为空或查找失败时返回原区域标识。
 func (c *G语言列表) E从区域标识取接口标识(区域标识符 string, 转换结构体 map[string]string) string {
 	语言名称 := ""
 	for _, 语言 := range c.E获取全部语言() {
@@ -80,15 +80,15 @@ func (c *G语言列表) E从区域标识取接口标识(区域标识符 string, 
 	if 语言名称 == "" {
 		return 区域标识符
 	}
-	if 转换结构体 == nil {
-		return 区域标识符
+	if 编码, ok := 转换结构体[语言名称]; ok {
+		return 编码
 	}
-	// 转换结构体 不要区分大小写获取key
-	for k, v := range 转换结构体 {
-		if strings.EqualFold(k, 语言名称) {
-			return v
+	最小键 := ""
+	结果 := 区域标识符
+	for 键, 编码 := range 转换结构体 {
+		if (最小键 == "" || 键 < 最小键) && strings.EqualFold(键, 语言名称) {
+			最小键, 结果 = 键, 编码
 		}
 	}
-
-	return 区域标识符
+	return 结果
 }
