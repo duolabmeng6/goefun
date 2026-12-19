@@ -3,6 +3,7 @@ package openai_test
 import (
 	"fmt"
 
+	"github.com/duolabmeng6/goefun/v3/translate"
 	"github.com/duolabmeng6/goefun/v3/translate/openai"
 )
 
@@ -27,6 +28,16 @@ func ExampleOpenAI翻译_E翻译() {
 	svc := openai.NewOpenAI翻译("", "")
 	_, err := svc.E翻译("hello", "en_US", "zh_CN")
 	fmt.Println(err != nil)
+	// Output:
+	// true
+}
+
+// 指定模型后把模块注册到翻译服务表。注册过程不发送提示词。
+func ExampleOpenAI翻译_E使用模型() {
+	svc := openai.NewOpenAI翻译("", "").E使用模型("示例模型")
+	reg := translate.New翻译()
+	reg.E注册服务("英文翻译", svc)
+	fmt.Println(reg.E模块是否存在("英文翻译"))
 	// Output:
 	// true
 }

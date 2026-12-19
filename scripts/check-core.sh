@@ -7,7 +7,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 export GOWORK=off GOPROXY=off GOMODCACHE="$tmp/empty" GOFLAGS="-mod=readonly"
 go build ./core
-go build ./cache ./cache/memory ./cache/file ./queue ./keyvalue ./digest ./storage ./storage/local ./translate ./translate/system ./jsondata
+go build ./cache ./cache/memory ./cache/file ./queue ./keyvalue ./digest ./storage ./storage/local ./translate ./translate/system ./translate/openai ./jsondata
 go list -deps -f '{{if and (not .Standard) (not .Module.Main)}}{{.ImportPath}}{{end}}' ./core > "$tmp/deps"
 if [[ -s "$tmp/deps" ]]; then
   echo "核心支持库引入了第三方依赖" >&2
