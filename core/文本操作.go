@@ -67,7 +67,7 @@ func E到全角(value string) string {
 	return text.E到全角(value)
 }
 
-// E到半角 将全角空格和全角 ASCII 可见字符转为半角，保留其他字符。
+// E到半角 将全角空格和全角 ASCII 可见字符转为半角。沿用历史行为，U+FF00 也会转为空格。
 func E到半角(value string) string {
 	return text.E到半角(value)
 }

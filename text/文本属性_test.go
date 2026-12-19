@@ -1,0 +1,288 @@
+package text_test
+
+import (
+	"math"
+	"math/rand"
+	"strings"
+	"testing"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/duolabmeng6/goefun/v3/text"
+)
+
+// 搜索参考 按旧命令的逐码点定义枚举所有匹配，同时求 1 基正向位置和 0 基逆向偏移。
+func 搜索参考(s, needle string, start int, fold bool) (int, int) {
+	if fold {
+		s, needle = strings.ToLower(s), strings.ToLower(needle)
+	}
+	r, sub := []rune(s), []rune(needle)
+	first, last := -1, -1
+	limit := start
+	if limit <= 0 || limit > len(r) {
+		limit = len(r)
+	}
+	for i := 0; i+len(sub) <= len(r); i++ {
+		matched := true
+		for j, c := range sub {
+			if r[i+j] != c {
+				matched = false
+				break
+			}
+		}
+		if matched {
+			if first < 0 && i+1 >= start {
+				first = i + 1
+			}
+			if i+len(sub) <= limit {
+				last = i
+			}
+		}
+	}
+	return first, last
+}
+
+// 验证码点 直接用切片计算截取结果，任意无效 UTF-8 字节按独立替代字符处理。
+func 验证码点(t *testing.T, s, needle string, start int, count int64, fold bool) {
+	t.Helper()
+	first, last := 搜索参考(s, needle, start, fold)
+	if f, l := text.E寻找文本(s, needle, start, fold), text.E倒找文本(s, needle, start, fold); f != first || l != last {
+		t.Fatalf("搜索 %q 中的 %q 起点 %d 忽略大小写 %v，得到 (%d,%d)，期望 (%d,%d)", s, needle, start, fold, f, l, first, last)
+	}
+	r := []rune(s)
+	n := int64(len(r))
+	offset := int64(start)
+	if offset < 0 {
+		offset = 0
+	}
+	if offset > n {
+		offset = n
+	}
+	size := count
+	if size < 0 {
+		size = 0
+	}
+	if size > n {
+		size = n
+	}
+	width := size
+	if width > n-offset {
+		width = n - offset
+	}
+	if left, right, mid := text.E取文本左边(s, count), text.E取文本右边(s, count), text.E取文本中间(s, int64(start), count); left != string(r[:size]) || right != string(r[n-size:]) || mid != string(r[offset:offset+width]) {
+		t.Fatalf("截取 %q 起点 %d 长度 %d，实际左 %q 右 %q 中间 %q", s, start, count, left, right, mid)
+	}
+	if text.E取文本长度(s) != n || text.E文本颠倒(text.E文本颠倒(s)) != string(r) {
+		t.Fatalf("长度或逆序不符 %q", s)
+	}
+}
+
+// Test文本位置属性 同时检查边界整数、连续损坏字节、变长度大小写和组合字符。
+func Test文本位置属性(t *testing.T) {
+	values := []string{"", "张三", "aAa", "İKΣß", "\x00", "\xff\xfe", "\xef\xbf\xbd", "a\xf0\x9f🌱", "Go语言e\u0301", "𠮷野家"}
+	for _, s := range values {
+		for _, sub := range append(values[:len(values):len(values)], "a", "😀", "i", "k", "三", "\xff") {
+			for _, start := range []int{math.MinInt, -1, 0, 1, 2, 3, utf8.RuneCountInString(s), len(s) + 1, math.MaxInt} {
+				for _, fold := range []bool{false, true} {
+					for _, count := range []int64{math.MinInt64, 0, 1, 3, math.MaxInt64} {
+						验证码点(t, s, sub, start, count, fold)
+					}
+				}
+			}
+		}
+	}
+}
+
+// Fuzz文本位置 搜索和截取必须与逐码点模型一致，限制单次模型计算的成本。
+func Fuzz文本位置(f *testing.F) {
+	f.Add("🍐AB甲", "ab", 1, int64(3), true)
+	f.Add("\xfe\xff", "�", 2, int64(math.MaxInt64), false)
+	f.Add("", "", 0, int64(-1), true)
+	f.Fuzz(func(t *testing.T, s, sub string, start int, count int64, fold bool) {
+		if len(s) > 8192 || len(sub) > 128 {
+			return
+		}
+		验证码点(t, s, sub, start, count, fold)
+	})
+}
+
+// 替换参考 按原文从左到右消费非重叠的匹配。起点使用字节，忽略大小写时按 Unicode 简单折叠比较。
+func 替换参考(s, old, next string, start, n int, sensitive bool) string {
+	if old == "" || n == 0 || start > len(s) || !sensitive && !utf8.ValidString(old) {
+		return s
+	}
+	at := 0
+	if start > 1 {
+		at = start - 1
+	}
+	var result strings.Builder
+	result.WriteString(s[:at])
+	width := utf8.RuneCountInString(old)
+	for at < len(s) && n != 0 {
+		end := at
+		match := false
+		if sensitive {
+			if strings.HasPrefix(s[at:], old) {
+				end = at + len(old)
+				match = true
+			}
+		} else {
+			for i := 0; i < width && end < len(s); i++ {
+				_, w := utf8.DecodeRuneInString(s[end:])
+				end += w
+			}
+			match = strings.EqualFold(s[at:end], old)
+		}
+		if match {
+			result.WriteString(next)
+			at = end
+			if n > 0 {
+				n--
+			}
+		} else {
+			step := 1
+			if !sensitive {
+				_, step = utf8.DecodeRuneInString(s[at:])
+			}
+			result.WriteString(s[at : at+step])
+			at += step
+		}
+	}
+	return result.String() + s[at:]
+}
+
+// Test变长替换属性 按独立模型验证空串、删除、替换成更长文本、大小写和特殊替换符。
+func Test变长替换属性(t *testing.T) {
+	rng := rand.New(rand.NewSource(261219))
+	alphabet := []string{"", "a", "A", "K", "K", "s", "ſ", "梨", "👋", "$1", ".", "[", "\x00", "\xff", "�"}
+	pick := func() string { return alphabet[rng.Intn(len(alphabet))] }
+	for i := 0; i < 1500; i++ {
+		old := pick()
+		s := pick() + strings.Repeat(old+pick(), 3) + old
+		next := pick() + pick()
+		start, n, sensitive := rng.Intn(len(s)+3)-1, rng.Intn(6)-2, rng.Intn(2) == 0
+		want := 替换参考(s, old, next, start, n, sensitive)
+		if got := text.E子文本替换(s, old, next, start, n, sensitive); got != want {
+			t.Fatalf("样本 %d，%q 查找 %q 替换 %q 起点 %d 次数 %d 区分大小写 %v，得到 %q，期望 %q", i, s, old, next, start, n, sensitive, got, want)
+		}
+	}
+}
+
+// Test字符分类属性 各类筛选保留原顺序、允许重复，重复筛选保持结果不变。
+func Test字符分类属性(t *testing.T) {
+	for _, tc := range []struct {
+		keep  func(rune) bool
+		apply func(string) string
+	}{
+		{unicode.IsNumber, text.E文本区分_只取数字},
+		{unicode.IsSymbol, text.E文本区分_只取符号},
+		{func(r rune) bool { return unicode.Is(unicode.Han, r) }, text.E文本区分_只取汉子},
+		{func(r rune) bool { return unicode.IsLower(r) || unicode.IsUpper(r) }, text.E文本区分_只取字母},
+	} {
+		for _, s := range []string{"", "甲a3℃😀A😀甲", "é$₁⒋2Ｆ", "A\xffβ ⑦\t𠮷"} {
+			var want []rune
+			for _, c := range s {
+				if tc.keep(c) {
+					want = append(want, c)
+				}
+			}
+			if got := tc.apply(s); got != string(want) || tc.apply(got) != got {
+				t.Fatalf("筛选 %q 得到 %q，期望 %q", s, got, string(want))
+			}
+		}
+	}
+}
+
+// Test删除边界属性 用码点切片验证删除，起点与长度之和超过 int64 时也不能复制前缀。
+func Test删除边界属性(t *testing.T) {
+	for _, s := range []string{"", "甲", "甲A乙🌱", "a\xffb", "a\xc2X\x80b"} {
+		r := []rune(s)
+		n := int64(len(r))
+		for _, start := range []int64{0, 1, 2, n, n + 1, math.MaxInt64} {
+			for _, size := range []int64{0, 1, 2, 12, math.MaxInt64} {
+				i := start
+				if i > n {
+					i = n
+				}
+				k := size
+				if k > n-i {
+					k = n - i
+				}
+				want := string(r[:i]) + string(r[i+k:])
+				if got := text.E文本删中间(s, start, size); got != want {
+					t.Fatalf("%q 删除 (%d,%d) 得到 %q，期望 %q", s, start, size, got, want)
+				}
+				k = size
+				if k > n {
+					k = n
+				}
+				if text.E文本删左边(s, size) != string(r[k:]) || text.E文本删右边(s, size) != string(r[:n-k]) {
+					t.Fatalf("%q 两侧删除 %d", s, size)
+				}
+			}
+		}
+	}
+}
+
+// Test字符宽度属性 穷举全部 Unicode 标量值。按旧实现定义逐个计算期望，保留 U+FF00 的空格例外。
+func Test字符宽度属性(t *testing.T) {
+	var input, wide, narrow strings.Builder
+	for c := rune(0); c <= utf8.MaxRune; c++ {
+		if !utf8.ValidRune(c) {
+			continue
+		}
+		input.WriteRune(c)
+		w, n := c, c
+		if c == ' ' {
+			w = '　'
+		} else if c >= '!' && c <= '~' {
+			w += 65248
+		}
+		if c == '　' {
+			n = ' '
+		} else if c >= 65280 && c <= 65374 {
+			n -= 65248
+		}
+		wide.WriteRune(w)
+		narrow.WriteRune(n)
+	}
+	if got := text.E到全角(input.String()); got != wide.String() || text.E到全角(got) != got {
+		t.Fatal("全角转换偏离逐码点定义或不满足幂等性")
+	}
+	if got := text.E到半角(input.String()); got != narrow.String() || text.E到半角(got) != got {
+		t.Fatal("半角转换偏离逐码点定义或不满足幂等性")
+	}
+}
+
+// Test填充属性 对长度为零、负值、普通文本、损坏字节和大块填充逐项核对。
+func Test填充属性(t *testing.T) {
+	for _, n := range []int{-9, 0, 1, 8, 4096} {
+		want := n
+		if want < 0 {
+			want = 0
+		}
+		if s := text.E取空白文本(n); len(s) != want || strings.Trim(s, " ") != "" {
+			t.Fatalf("空白数 %d 得到长度 %d", n, len(s))
+		}
+		for _, part := range []string{"", "A", "雪", "\xff"} {
+			got := text.E取重复文本(n, part)
+			if len(got) != want*len(part) || part != "" && strings.Count(got, part) != want {
+				t.Fatalf("重复 %q %d 次", part, n)
+			}
+		}
+	}
+}
+
+// Test长文本计数属性 在整块交界处插入多字节、残缺序列和替代字符，检查字节计数切换到码点计数的位置。
+func Test长文本计数属性(t *testing.T) {
+	for i := 0; i <= 129; i++ {
+		for _, suffix := range []string{"x", "甲", "👩‍💻", "\x80\x81", "\xe2\x82", "�", ""} {
+			s := strings.Repeat("a", i) + suffix + strings.Repeat("b", 70)
+			n := utf8.RuneCountInString(s)
+			if text.E取文本字数(s) != n || text.E取文本长度(s) != int64(n) {
+				t.Fatalf("分界 %d 后接 %q 应为 %d 个码点", i, suffix, n)
+			}
+			验证码点(t, s, "b", 1, 8, false)
+		}
+	}
+}

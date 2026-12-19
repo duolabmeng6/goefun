@@ -3,13 +3,14 @@
 package text
 
 import (
+	"encoding/binary"
 	"strings"
 	"unicode/utf8"
 )
 
 // E取文本长度 返回文本的 Unicode 码点数。一个组合字符可能包含多个码点。
 func E取文本长度(文本 string) int64 {
-	return int64(utf8.RuneCountInString(文本))
+	return int64(码点数(文本))
 }
 
 // E取文本左边 从左侧取指定数目的码点。数目非正时返回空串，超过文本长度时返回全文。
@@ -22,12 +23,8 @@ func E取文本右边(文本 string, 数目 int64) string {
 	if 数目 <= 0 {
 		return ""
 	}
-	r := []rune(文本)
-	start := int64(len(r)) - 数目
-	if start < 0 {
-		start = 0
-	}
-	return string(r[start:])
+	start := 尾部偏移(文本, 数目)
+	return 码点片段(文本[start:], len(文本))
 }
 
 // E取文本中间 从指定的码点偏移开始截取文本，首个码点的偏移为 0。
@@ -37,18 +34,9 @@ func E取文本中间(文本 string, 起始位置, 数目 int64) string {
 	if 数目 <= 0 {
 		return ""
 	}
-	if 起始位置 < 0 {
-		起始位置 = 0
-	}
-	r := []rune(文本)
-	remaining := int64(len(r)) - 起始位置
-	if remaining <= 0 {
-		return ""
-	}
-	if 数目 > remaining {
-		数目 = remaining
-	}
-	return string(r[起始位置 : 起始位置+数目])
+	first, _ := 字节偏移(文本, 起始位置)
+	end, _ := 字节偏移(文本[first:], 数目)
+	return 码点片段(文本[first:first+end], len(文本))
 }
 
 // E寻找文本 返回首次匹配的码点位置，从 1 开始计数，未找到返回 -1。
@@ -58,45 +46,98 @@ func E寻找文本(文本, 子文本 string, 起始搜寻位置 int, 是否不�
 	if 起始搜寻位置 < 1 {
 		起始搜寻位置 = 1
 	}
-	r, sub := runes(文本, 子文本, 是否不区分大小写)
-	for i := 起始搜寻位置 - 1; i <= len(r)-len(sub); i++ {
-		if prefix(r[i:], sub) {
-			return i + 1
-		}
+	s, sub := 搜索文本(文本, 子文本, 是否不区分大小写)
+	start, ok := 字节偏移(s, int64(起始搜寻位置-1))
+	if !ok {
+		return -1
 	}
-	return -1
+	s = s[start:]
+	i := strings.Index(s, sub)
+	if i < 0 {
+		return -1
+	}
+	return 起始搜寻位置 + 码点数(s[:i])
 }
 
 // E倒找文本 返回搜索范围内最后一次匹配的码点偏移，从 0 开始计数，未找到返回 -1。
 //
 // 起始搜寻位置指定从头起算的搜索长度，小于 1 或超过全文长度时搜索全文。空子串返回搜索长度。忽略大小写时先将双方转为小写。偏移可直接用于 [E取文本中间]。
 func E倒找文本(文本, 子文本 string, 起始搜寻位置 int, 是否不区分大小写 bool) int {
-	r, sub := runes(文本, 子文本, 是否不区分大小写)
-	if 起始搜寻位置 < 1 || 起始搜寻位置 > len(r) {
-		起始搜寻位置 = len(r)
+	s, sub := 搜索文本(文本, 子文本, 是否不区分大小写)
+	if 起始搜寻位置 > 0 {
+		end, _ := 字节偏移(s, int64(起始搜寻位置))
+		s = s[:end]
 	}
-	for i := 起始搜寻位置 - len(sub); i >= 0; i-- {
-		if prefix(r[i:], sub) {
-			return i
-		}
+	i := strings.LastIndex(s, sub)
+	if i < 0 {
+		return -1
 	}
-	return -1
+	return 码点数(s[:i])
 }
 
-// runes 将文本和子文本转成码点切片，fold 为真时先统一为小写。
-func runes(s, sub string, fold bool) ([]rune, []rune) {
+// 字节偏移 跳过至多 n 个码点。负数按零处理，到达末尾时区分恰好到达与越界。
+func 字节偏移(s string, n int64) (int, bool) {
+	if n <= 0 {
+		return 0, true
+	}
+	if n > int64(len(s)) {
+		return len(s), false
+	}
+	for i := range s {
+		if n == 0 {
+			return i, true
+		}
+		n--
+	}
+	return len(s), n == 0
+}
+
+// 尾部偏移 从末尾向前取至多 n 个码点，返回它们在原文中的起始字节偏移。
+func 尾部偏移(s string, n int64) int {
+	end := len(s)
+	for n > 0 && end > 0 {
+		_, width := utf8.DecodeLastRuneInString(s[:end])
+		end -= width
+		n--
+	}
+	return end
+}
+
+// 码点片段 保持逐个损坏字节转换为替代字符的行为。子串独立复制，避免小片段长期持有整个输入。
+func 码点片段(s string, total int) string {
+	if !utf8.ValidString(s) {
+		return string([]rune(s))
+	}
+	if len(s) < total {
+		return strings.Clone(s)
+	}
+	return s
+}
+
+// 搜索文本 先按约定转小写。有效子串的首字节一定在码点边界，除替代字符外可直接按字节匹配。
+// 子串含替代字符或损坏字节时，统一解码双方，保证一个损坏字节匹配一个替代字符。
+func 搜索文本(s, sub string, fold bool) (string, string) {
 	if fold {
 		s, sub = strings.ToLower(s), strings.ToLower(sub)
 	}
-	return []rune(s), []rune(sub)
+	if strings.ContainsRune(sub, utf8.RuneError) {
+		return string([]rune(s)), string([]rune(sub))
+	}
+	return s, sub
 }
 
-// prefix 检查 r 是否以 sub 开头。调用者保证 r 的长度至少为 sub 的长度。
-func prefix(r, sub []rune) bool {
-	for j, c := range sub {
-		if r[j] != c {
-			return false
+// 码点数 每次检查 32 个字节的最高位。纯 ASCII 块的字节数就是码点数。
+// 遇到首个非 ASCII 块时由标准库处理全部剩余文本，包括不完整的 UTF-8 序列。
+func 码点数(s string) int {
+	i := 0
+	for len(s)-i >= 32 {
+		block := []byte(s[i : i+32])
+		word := binary.LittleEndian.Uint64(block) | binary.LittleEndian.Uint64(block[8:]) |
+			binary.LittleEndian.Uint64(block[16:]) | binary.LittleEndian.Uint64(block[24:])
+		if word&0x8080808080808080 != 0 {
+			break
 		}
+		i += 32
 	}
-	return true
+	return i + utf8.RuneCountInString(s[i:])
 }

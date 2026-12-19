@@ -1,12 +1,10 @@
 package text
 
 import (
-	"bytes"
 	"fmt"
 	"regexp"
 	"strings"
 	"unicode"
-	"unicode/utf8"
 
 	"github.com/duolabmeng6/goefun/v3/convert"
 	"github.com/duolabmeng6/goefun/v3/random"
@@ -19,7 +17,7 @@ func E字符(欲取其字符的字符代码 int8) string {
 
 // E取代码 返回文本首个码点的整数值，空文本返回 0。
 func E取代码(欲取字符代码的文本 string) int {
-	for _, char := range []rune(欲取字符代码的文本) {
+	for _, char := range 欲取字符代码的文本 {
 		return int(char)
 	}
 	return 0
@@ -37,12 +35,17 @@ func E到小写(value string) string {
 
 // E到全角 将 ASCII 空格和可见字符转为全角，保留其他字符。
 func E到全角(value string) string {
-	return sBCtoDBC(value)
+	return strings.Map(toASCIISBC, value)
 }
 
-// E到半角 将全角空格和全角 ASCII 可见字符转为半角，保留其他字符。
+// E到半角 将全角空格和全角 ASCII 可见字符转为半角。沿用历史行为，U+FF00 也会转为空格。
 func E到半角(value string) string {
-	return dBCtoSBCNew(value)
+	return strings.Map(func(r rune) rune {
+		if r == '　' || r == 0xff00 {
+			return ' '
+		}
+		return toASCIIDBC(r)
+	}, value)
 }
 
 // E删首空 删除开头连续的半角空格，保留制表符等其他空白。
@@ -107,23 +110,15 @@ func E子文本替换(欲被替换的文本, 欲被替换的子文本, 用作替
 
 // E取空白文本 返回指定数量的半角空格，次数非正时返回空串。
 func E取空白文本(重复次数 int) string {
-	var str string
-	for i := 0; i < 重复次数; i++ {
-		str = str + " "
-	}
-	return str
+	return E取重复文本(重复次数, " ")
 }
 
 // E取重复文本 将文本连续拼接指定次数。次数非正或文本为空时返回空串。
 func E取重复文本(重复次数 int, 待重复文本 string) string {
-	if 待重复文本 == "" {
+	if 重复次数 <= 0 {
 		return ""
 	}
-	var 重复文本 bytes.Buffer
-	for i := 0; i < 重复次数; i++ {
-		重复文本.WriteString(待重复文本)
-	}
-	return 重复文本.String()
+	return strings.Repeat(待重复文本, 重复次数)
 }
 
 // E分割文本 用指定分隔串拆分文本，保留相邻分隔符之间的空串。空分隔串按 UTF-8 序列拆分。
@@ -140,14 +135,11 @@ func E格式化文本(format string, a ...interface{}) string {
 //
 // 省略美元符号时取左标记后的全部内容。存在多个美元符号或找不到标记时返回空串。
 func StrCut(内容 string, 表达式 string) string {
-	args := strings.Split(表达式, "$")
-	if len(args) == 2 {
-		return E文本取出中间文本(内容, args[0], args[1])
+	left, right, _ := strings.Cut(表达式, "$")
+	if strings.Contains(right, "$") {
+		return ""
 	}
-	if len(args) == 1 {
-		return E文本取出中间文本(内容, args[0], "")
-	}
-	return ""
+	return E文本取出中间文本(内容, left, right)
 }
 
 // E文本取左边 取首次匹配的标记之前的文本。找不到标记返回空串，标记为空返回全文。
@@ -164,24 +156,20 @@ func E文本取右边(被查找的文本 string, 欲寻找的文本 string) stri
 //
 // 任一非空标记未找到时返回空串。左标记为空时从开头取，右标记为空时取到末尾。
 func E文本取出中间文本(内容 string, 左边文本 string, 右边文本 string) string {
-	左边位置 := strings.Index(内容, 左边文本)
-	if 左边位置 == -1 {
+	_, s, found := strings.Cut(内容, 左边文本)
+	if !found {
 		return ""
 	}
-	左边位置 = 左边位置 + len(左边文本)
-	内容 = string([]byte(内容)[左边位置:])
-
-	var 右边位置 int
-	if 右边文本 == "" {
-		右边位置 = len(内容)
-	} else {
-		右边位置 = strings.Index(内容, 右边文本)
-		if 右边位置 == -1 {
+	if 右边文本 != "" {
+		s, _, found = strings.Cut(s, 右边文本)
+		if !found {
 			return ""
 		}
 	}
-	内容 = string([]byte(内容)[:右边位置])
-	return 内容
+	if len(s) == len(内容) {
+		return 内容
+	}
+	return strings.Clone(s)
 }
 
 // E文本取随机字母 生成指定长度的随机英文字母串。类型 0、1、2 分别表示小写、大写和大小写混合。
@@ -211,17 +199,26 @@ func E文本取随机数字(要取的字符数 int) string {
 
 // E文本删左边 从左端删除指定数量的码点，删除长度达到文本长度时返回空串。
 func E文本删左边(欲处理文本 string, 删除长度 int64) string {
-	return E取文本右边(欲处理文本, E取文本长度(欲处理文本)-删除长度)
+	i, _ := 字节偏移(欲处理文本, 删除长度)
+	return 码点片段(欲处理文本[i:], len(欲处理文本))
 }
 
 // E文本删右边 从右端删除指定数量的码点，删除长度达到文本长度时返回空串。
 func E文本删右边(欲处理文本 string, 删除长度 int64) string {
-	return E取文本左边(欲处理文本, E取文本长度(欲处理文本)-删除长度)
+	i := 尾部偏移(欲处理文本, 删除长度)
+	return 码点片段(欲处理文本[:i], len(欲处理文本))
 }
 
 // E文本删中间 从 0 起算的码点偏移处删除指定数量的码点，超出末尾的部分忽略。起点和长度应为非负数。
 func E文本删中间(欲处理文本 string, 起始位置 int64, 删除长度 int64) string {
-	return E取文本左边(欲处理文本, 起始位置) + E文本删左边(欲处理文本, 起始位置+删除长度)
+	if 起始位置 < 0 || 删除长度 < 0 {
+		return E取文本左边(欲处理文本, 起始位置) + E文本删左边(欲处理文本, 起始位置+删除长度)
+	}
+	i, _ := 字节偏移(欲处理文本, 起始位置)
+	n, _ := 字节偏移(欲处理文本[i:], 删除长度)
+	// 两侧先分别解码，避免原本无效的字节在拼接后组成另一个码点。
+	left, right := 欲处理文本[:i], 欲处理文本[i+n:]
+	return 码点片段(left, len(left)) + 码点片段(right, len(right))
 }
 
 // E文本取出文本中汉字 按原顺序保留文本中属于 Unicode 汉字脚本的码点。
@@ -259,103 +256,49 @@ func E文本自动补零(s string, len int) string {
 	return E格式化文本("%0*d", len, convert.E到整数(s))
 }
 
-//unicode的参数含义
-//https://www.cnblogs.com/golove/p/3269099.html
-//Golang学习 - unicode 包
-//https://www.cnblogs.com/golove/p/3273585.html
-
 // E文本是否为小写字母 报告文本中是否至少包含一个 Unicode 小写字母。
 func E文本是否为小写字母(s string) bool {
-	for _, r := range s {
-		if unicode.IsLower(r) {
-			return true
-		}
-	}
-	return false
+	return strings.IndexFunc(s, unicode.IsLower) >= 0
 }
 
 // E文本是否为大写字母 报告文本中是否至少包含一个 Unicode 大写字母。
 func E文本是否为大写字母(s string) bool {
-	for _, r := range s {
-		if unicode.IsUpper(r) {
-			return true
-		}
-	}
-	return false
+	return strings.IndexFunc(s, unicode.IsUpper) >= 0
 }
 
 // E文本是否为字母 报告文本中是否至少有一个具备大写或小写属性的字符，单独的汉字不满足此条件。
 func E文本是否为字母(s string) bool {
-	for _, r := range s {
-		if unicode.IsLower(r) || unicode.IsUpper(r) {
-			return true
-		}
-	}
-	return false
+	return strings.IndexFunc(s, 大小写字母) >= 0
 }
 
 // E文本是否为数字 报告文本中是否至少含有一个 Unicode 数字字符，包括非十进制数字。
 func E文本是否为数字(s string) bool {
-	for _, r := range s {
-		if unicode.IsNumber(r) {
-			return true
-		}
-	}
-	return false
+	return strings.IndexFunc(s, unicode.IsNumber) >= 0
 }
 
 // E文本是否为汉字 报告文本中是否至少含有一个 Unicode 汉字脚本字符。
 func E文本是否为汉字(s string) bool {
-	for _, r := range s {
-		if unicode.Is(unicode.Scripts["Han"], r) {
-			return true
-		}
-	}
-	return false
+	return strings.IndexFunc(s, 汉字) >= 0
 }
 
 // E文本区分_只取字母 按原顺序保留具有大写或小写属性的字母。
 func E文本区分_只取字母(s string) string {
-	str := ""
-	for _, r := range s {
-		if unicode.IsLower(r) || unicode.IsUpper(r) {
-			str = str + string(r)
-		}
-	}
-	return str
+	return 筛选字符(s, 大小写字母)
 }
 
 // E文本区分_只取数字 按原顺序保留 Unicode 数字字符。
 func E文本区分_只取数字(s string) string {
-	str := ""
-	for _, r := range s {
-		if unicode.IsNumber(r) {
-			str = str + string(r)
-		}
-	}
-	return str
+	return 筛选字符(s, unicode.IsNumber)
 }
 
 // E文本区分_只取汉子 按原顺序保留 Unicode 汉字脚本字符，另见 [E文本取出文本中汉字]。
 func E文本区分_只取汉子(s string) string {
-	str := ""
-	for _, r := range s {
-		if unicode.Is(unicode.Scripts["Han"], r) {
-			str = str + string(r)
-		}
-	}
-	return str
+	return 筛选字符(s, 汉字)
 }
 
 // E文本区分_只取符号 保留 Unicode 符号类别的字符，如货币和数学符号。一般标点会被滤掉。
 func E文本区分_只取符号(s string) string {
-	str := ""
-	for _, r := range s {
-		if unicode.IsSymbol(r) {
-			str = str + string(r)
-		}
-	}
-	return str
+	return 筛选字符(s, unicode.IsSymbol)
 }
 
 // E文本首字母改大写 若首个码点是 ASCII 小写字母，则将它改为大写，其他部分保持不变。
@@ -372,7 +315,7 @@ func E文本首字母改大写(s string) string {
 
 // E取文本字数 返回文本中的 Unicode 码点数，结果类型为 int。参见 [E取文本长度]。
 func E取文本字数(value string) int {
-	return utf8.RuneCountInString(value)
+	return 码点数(value)
 }
 
 // E判断文本 将关键字逐个转为文本，报告是否至少有一个出现在内容中。无关键字时返回 false。
@@ -482,4 +425,20 @@ func E文本搜索切片文本(a []string, s string) int {
 		}
 	}
 	return -1
+}
+
+// 大小写字母 判断码点是否具有大写或小写属性。
+func 大小写字母(r rune) bool { return unicode.IsLower(r) || unicode.IsUpper(r) }
+
+// 汉字 判断码点是否属于 Unicode 汉字脚本。
+func 汉字(r rune) bool { return unicode.Is(unicode.Han, r) }
+
+// 筛选字符 按顺序保留符合条件的码点，一次遍历完成输出。
+func 筛选字符(s string, keep func(rune) bool) string {
+	return strings.Map(func(r rune) rune {
+		if keep(r) {
+			return r
+		}
+		return -1
+	}, s)
 }
