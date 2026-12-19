@@ -4,6 +4,6 @@
 - 主分支实施[决策 0004](docs/决策记录/0004-统一核心与独立扩展.md)，导入路径使用 /v3/。保留中文命令、位置规则和点导入体验。按领域实现一次，core 只转调标准库及仓内的纯标准库包。第三方依赖放独立扩展。超出方案的破坏性变更先讨论。
 - 统一入口由 `go run ./internal/cmd/coregen` 按领域源码生成。改动后重新生成，避免手改生成文件。新入口在两个包均需有示例和测试。
 - 编写函数时按[函数注释](docs/开发规范/函数注释规范.md)、[示例](docs/开发规范/使用示例规范.md)和[单元测试](docs/开发规范/单元测试规范.md)执行。核对边界与错误，避免使用真实账号、外部数据或用户文件。
-- 在仓库根目录执行 `bash scripts/check.sh`。在 Linux amd64 使用 .go-version 指定版本执行 `bash scripts/check.sh --update-docs` 更新[接口索引](docs/函数手册/函数总索引.md)、[依赖清单](docs/技术资料/模块依赖关系.md)、[示例索引](docs/函数手册/使用示例索引.md)和[质量报告](docs/技术资料/函数文档质量报告.md)。审阅差异并复验。
+- 在仓库根目录执行 `bash scripts/check.sh`。在 Linux amd64 使用 .go-version 指定版本执行 `bash scripts/check.sh --update-docs` 更新[函数知识库](docs/函数手册/检索说明.md)、[接口索引](docs/函数手册/函数总索引.md)、[依赖清单](docs/技术资料/模块依赖关系.md)、[示例索引](docs/函数手册/使用示例索引.md)和[质量报告](docs/技术资料/函数文档质量报告.md)。审阅差异并复验。
 - docs 中使用中文目录和文档名。需求、结论、方案和验证分别记录，入口见[文档导航](docs/文档导航.md)。按阶段提交，发布遵循[版本发布规范](docs/开发规范/版本发布规范.md)。
 - [函数维护技能](.agents/skills/goefun-function/SKILL.md)和[项目记录技能](.agents/skills/project-memory/SKILL.md)提供具体步骤。

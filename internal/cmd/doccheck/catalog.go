@@ -14,8 +14,11 @@ import (
 
 // catalog 按包保存导航和示例源码链接，所有包检查结束后再写入文件。
 type catalog struct {
-	links    []string
-	sections bytes.Buffer
+	links     []string
+	sections  bytes.Buffer
+	locations map[string]token.Position
+	entries   []entry
+	domains   map[string]string
 }
 
 // relativePath 返回包相对模块根目录的路径，根包记作点号。
@@ -28,7 +31,10 @@ func (src source) relativePath() string {
 
 // add 按示例名排序并定位到声明首行，整个文件作为示例时也指向函数定义。
 func (c *catalog) add(src source, fs *token.FileSet, files []*ast.File, examples []*doc.Example) {
-	if len(examples) == 0 || strings.HasPrefix(src.relativePath(), "internal/") {
+	if src.relativePath() == "core" {
+		c.domains = coreDomains(src, fs, files)
+	}
+	if strings.HasPrefix(src.relativePath(), "internal/") {
 		return
 	}
 	locations := map[string]token.Position{}
@@ -38,6 +44,10 @@ func (c *catalog) add(src source, fs *token.FileSet, files []*ast.File, examples
 				locations[fn.Name.Name] = fs.Position(fn.Pos())
 			}
 		}
+	}
+	c.locations = locations
+	if len(examples) == 0 {
+		return
 	}
 	label := src.relativePath()
 	if label == "." {

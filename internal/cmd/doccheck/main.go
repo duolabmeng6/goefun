@@ -229,6 +229,11 @@ func inspect(src source, e evidence, listing *catalog) (stats, []string, error) 
 		}
 		if public {
 			s.public++
+			if listing != nil {
+				if err := listing.record(src, fs, f, byName[name]); err != nil {
+					return s, nil, err
+				}
+			}
 			if runnable[name] {
 				s.examples++
 			} else {
@@ -330,6 +335,7 @@ func run(out io.Writer, args []string) error {
 	tests := flags.String("tests", "", "单元测试的 go test -json 文件")
 	exampleCover := flags.String("example-cover", "", "仅示例的覆盖率文件")
 	catalogFile := flags.String("catalog", "", "写入使用示例索引的 Markdown 路径")
+	knowledgeFile := flags.String("knowledge", "", "写入函数知识库的 JSON 路径")
 	strict := flags.Bool("strict", false, "存在未达标项时返回错误")
 	verbose := flags.Bool("v", false, "输出逐项缺口")
 	if err := flags.Parse(args); err != nil {
@@ -361,7 +367,7 @@ func run(out io.Writer, args []string) error {
 	}
 	dec := json.NewDecoder(bytes.NewReader(data))
 	var listing *catalog
-	if *catalogFile != "" {
+	if *catalogFile != "" || *knowledgeFile != "" {
 		listing = &catalog{}
 	}
 	var total stats
@@ -401,7 +407,12 @@ func run(out io.Writer, args []string) error {
 	if *strict && gaps > 0 {
 		return fmt.Errorf("存在 %d 项文档或验证缺口，请使用 -v 查看详情", gaps)
 	}
-	if listing != nil {
+	if *knowledgeFile != "" {
+		if err := listing.saveKnowledge(*knowledgeFile); err != nil {
+			return err
+		}
+	}
+	if *catalogFile != "" {
 		return listing.save(*catalogFile)
 	}
 	return nil

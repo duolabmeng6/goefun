@@ -43,7 +43,7 @@ done
 go run ./internal/cmd/doccheck -strict -v \
   -tests "$tmp/Test.json" -cover "$tmp/Test.cover" \
   -events "$tmp/Example.json" -example-cover "$tmp/Example.cover" \
-  -catalog "$tmp/使用示例索引.md" ./... | tee "$tmp/report"
+  -catalog "$tmp/使用示例索引.md" -knowledge "$tmp/函数知识库.json" ./... | tee "$tmp/report"
 go tool cover -func="$tmp/Test.cover" | tail -1
 
 # 保留根包、迁移入口和历史上易与 Go 示例命名冲突的回归检查。
@@ -74,12 +74,12 @@ diff -u "$tmp/readme.want" "$tmp/readme.out"
 
 if [[ $pinned == true ]]; then
   go run ./internal/cmd/index -out "$tmp"
-  mv "$tmp/使用示例索引.md" "$tmp/函数手册/"
+  mv "$tmp/使用示例索引.md" "$tmp/函数知识库.json" "$tmp/函数手册/"
   report=技术资料/函数文档质量报告.md
   awk '{print} /^<!-- doccheck -->$/ {found=1; exit} END {if (!found) exit 1}' "docs/$report" > "$tmp/$report"
   printf '\n' >> "$tmp/$report"
   cat "$tmp/report" >> "$tmp/$report"
-  for file in 函数手册/函数总索引.md 函数手册/使用示例索引.md 技术资料/模块依赖关系.md "$report"; do
+  for file in 函数手册/函数总索引.md 函数手册/使用示例索引.md 函数手册/函数知识库.json 技术资料/模块依赖关系.md "$report"; do
     if [[ $update == true ]]; then
       cp "$tmp/$file" "docs/$file"
     else
