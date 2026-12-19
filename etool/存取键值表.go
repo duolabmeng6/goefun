@@ -1,13 +1,13 @@
 package etool
 
 import (
-	"github.com/duolabmeng6/goefun/v2/ecore"
-	"github.com/duolabmeng6/goefun/v2/src/gabs"
+	"github.com/duolabmeng6/goefun/v3/core"
+	"github.com/duolabmeng6/goefun/v3/jsondata"
 )
 
-// EJson 以 gabs 容器存放 JSON 数据。并发写入需由调用者同步。
+// EJson 以 jsondata 容器存放 JSON 数据。并发写入需由调用者同步。
 type EJson struct {
-	Json *gabs.Container
+	Json *jsondata.Container
 }
 
 // H 表示以字符串为键的通用映射。
@@ -27,14 +27,14 @@ func NewJson() *EJson {
 
 // Init 初始化空对象并返回接收者。对已有对象调用会替换全部数据。
 func (this *EJson) Init() *EJson {
-	this.Json = gabs.New()
+	this.Json = jsondata.New()
 
 	return this
 }
 
 // Clear 用空对象替换原内容并返回接收者。
 func (this *EJson) Clear() *EJson {
-	this.Json = gabs.New()
+	this.Json = jsondata.New()
 	return this
 }
 
@@ -53,7 +53,7 @@ func (this *EJson) GetString(key string) string {
 	if this.Json.ExistsP(key) {
 		//str := this.Json.Path(key).Data().(string)
 
-		return ecore.E到文本(this.Json.Path(key).Data())
+		return core.E到文本(this.Json.Path(key).Data())
 	}
 	return ""
 }
@@ -66,7 +66,7 @@ func (this *EJson) E取文本(key string) string {
 // GetInt 按点路径取值并转为 int64，缺少路径时返回 0。
 func (this *EJson) GetInt(key string) int64 {
 	if this.Json.ExistsP(key) {
-		value := ecore.E到整数(this.Json.Path(key).Data())
+		value := core.E到整数(this.Json.Path(key).Data())
 		return value
 	}
 	return 0
@@ -111,10 +111,10 @@ func (this *EJson) Data() interface{} {
 //
 // 返回 true 表示解析失败，false 表示成功。函数忽略文件读取错误，失败后应重新初始化再写入。
 func (this *EJson) LoadFromJsonFile(filepath string) bool {
-	data := ecore.E读入文件(filepath)
+	data := core.E读入文件(filepath)
 	//fmt.Printf(string(data))
 	var err error
-	this.Json, err = gabs.ParseJSON(data)
+	this.Json, err = jsondata.ParseJSON(data)
 	//fmt.Print(err)
 	return err != nil
 }
@@ -122,7 +122,7 @@ func (this *EJson) LoadFromJsonFile(filepath string) bool {
 // LoadFromJsonString 解析 JSON 文本并替换当前内容。返回 true 表示失败，false 表示成功。
 func (this *EJson) LoadFromJsonString(data string) bool {
 	var err error
-	this.Json, err = gabs.ParseJSON(ecore.E到字节集(data))
+	this.Json, err = jsondata.ParseJSON(core.E到字节集(data))
 	//fmt.Print(err)
 	return err != nil
 }
@@ -149,7 +149,7 @@ func (this *EJson) GetArrayCount(s string) int {
 }
 
 // GetArrayAllData 返回指定路径下的各个子项。数组保持原顺序，对象成员的顺序不固定。
-func (this *EJson) GetArrayAllData(s string) []*gabs.Container {
+func (this *EJson) GetArrayAllData(s string) []*jsondata.Container {
 	objects := this.Json.Path(s).Children()
 
 	return objects

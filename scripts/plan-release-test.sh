@@ -45,6 +45,16 @@ set_version v2.0.1
 expect_action publish v2.0.1
 set_version v2.1.0
 expect_action publish v2.1.0
+set_version v3.0.0-dev 3
+expect_action skip v3.0.0-dev
+set_version v2.0.0-dev 2
+reject
+set_version v3.0.0-dev 2
+reject
+set_version v4.0.0-dev 4
+reject
+set_version v3.0.1-dev 3
+reject
 set_version v3.0.0 3
 expect_action publish v3.0.0
 

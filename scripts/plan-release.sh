@@ -8,6 +8,12 @@ fail() {
 }
 
 version=$(awk '/^## / {print substr($0, 4); exit}' CHANGELOG.md)
+# 切换主版本后的日常提交保留开发标记，只有移除标记才允许创建正式标签。
+development=false
+if [[ $version =~ ^v[1-9][0-9]*\.0\.0-dev$ ]]; then
+  development=true
+  version=${version%-dev}
+fi
 pattern='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
 [[ $version =~ $pattern ]] || fail "CHANGELOG.md 首个二级标题必须为 ## v主版本.次版本.补丁号"
 major=${BASH_REMATCH[1]}
@@ -21,7 +27,12 @@ latest=$(git tag --sort=-version:refname | awk -v pattern="$pattern" '$0 ~ patte
 [[ -n $latest ]] || fail "缺少历史标签，请运行 git fetch --tags"
 git merge-base --is-ancestor "$latest" HEAD || fail "$latest 不在当前提交历史中"
 
-if [[ $version == "$latest" ]]; then
+if [[ $development == true ]]; then
+  IFS=. read -r x _ <<< "${latest#v}"
+  [[ $version == "v$((x+1)).0.0" ]] || fail "开发标记仅适用于下一个主版本"
+  version="$version-dev"
+  action=skip
+elif [[ $version == "$latest" ]]; then
   # 同一提交重跑只需复核发布并同步索引。日常提交保持原版本。
   if [[ $(git rev-parse HEAD) == "$(git rev-parse "$latest^{commit}")" ]]; then
     action=verify

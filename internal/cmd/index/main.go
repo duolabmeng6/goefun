@@ -86,7 +86,7 @@ func main() {
 		}
 		sort.Strings(callers[path])
 		fmt.Fprintf(&report, "| %s | %d | %s | %s | %s |\n", name, len(p.TestGoFiles)+len(p.XTestGoFiles), strings.Join(callers[path], ", "), modules(p.Imports), modules(p.Deps))
-		if p.Name == "main" {
+		if p.Name == "main" || strings.HasPrefix(name, "internal/") {
 			continue
 		}
 		lib, err := imp.Import(path)

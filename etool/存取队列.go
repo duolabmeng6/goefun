@@ -1,7 +1,7 @@
 package etool
 
 import (
-	"github.com/duolabmeng6/goefun/v2/ecore"
+	"github.com/duolabmeng6/goefun/v3/core"
 	"github.com/gogf/gf/v2/container/gqueue"
 )
 
@@ -29,7 +29,7 @@ func (this *E存取队列) E清空() {
 
 // E取数量 返回底层队列当前报告的待取数量。异步转移元素时数量可能变化，不宜据此判断下一次读取是否阻塞。
 func (this *E存取队列) E取数量() int64 {
-	return ecore.E到整数(this.queue.Len())
+	return core.E到整数(this.queue.Len())
 }
 
 // E压入队列 把值加入队尾。应在队列关闭前完成写入。

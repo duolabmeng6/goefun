@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/duolabmeng6/goefun/v2/encrypt"
+	"github.com/duolabmeng6/goefun/v3/encrypt"
 	"github.com/gogf/gf/crypto/gdes"
 )
 

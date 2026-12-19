@@ -107,10 +107,10 @@ func TestEvidence(t *testing.T) {
 // TestRun 用仓库的文本包验证命令行选包和严格模式。
 func TestRun(t *testing.T) {
 	var b bytes.Buffer
-	if err := run(&b, []string{"-strict", "../../../etext"}); err != nil {
+	if err := run(&b, []string{"-strict", "../../../text"}); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(b.String(), "| etext |") {
+	if !strings.Contains(b.String(), "| text |") {
 		t.Fatalf("未收到文本包结果 %s", b.String())
 	}
 }
@@ -142,7 +142,7 @@ func TestDoccheckCommand(t *testing.T) {
 	}
 	args, stdout := os.Args, os.Stdout
 	defer func() { os.Args, os.Stdout = args, stdout }()
-	os.Args, os.Stdout = []string{"doccheck", "-strict", "../../../etext"}, out
+	os.Args, os.Stdout = []string{"doccheck", "-strict", "../../../text"}, out
 	main()
 	os.Stdout = stdout
 	if err = out.Close(); err != nil {
@@ -152,7 +152,7 @@ func TestDoccheckCommand(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(b, []byte("| etext |")) || !bytes.Contains(b, []byte("| 合计 |")) {
+	if !bytes.Contains(b, []byte("| text |")) || !bytes.Contains(b, []byte("| 合计 |")) {
 		t.Fatalf("输出缺少包或合计 %s", b)
 	}
 }
@@ -219,7 +219,7 @@ func TestRunMissingEvidence(t *testing.T) {
 		if err := os.WriteFile(path, []byte(tc.content), 0600); err != nil {
 			t.Fatal(err)
 		}
-		err := run(&bytes.Buffer{}, []string{"-strict", tc.option, path, "../../../etext"})
+		err := run(&bytes.Buffer{}, []string{"-strict", tc.option, path, "../../../text"})
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("选项 %s 得到 %v，期望包含 %s", tc.option, err, tc.want)
 		}
@@ -233,7 +233,7 @@ func TestRunMissingEvidence(t *testing.T) {
 func TestCatalog(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "使用示例索引.md")
-	args := []string{"-strict", "-catalog", path, "../../..", "../../../ecore", "../../../etool"}
+	args := []string{"-strict", "-catalog", path, "../../..", "../../../core", "../../../etool"}
 	if err := run(&bytes.Buffer{}, args); err != nil {
 		t.Fatal(err)
 	}
@@ -242,7 +242,7 @@ func TestCatalog(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := string(contents)
-	for _, want := range []string{"[根包](#根包)", "[ecore](#ecore)", "[etool](#etool)", "[`ExampleE写到文件`]", "[`ExampleE获取本机ip`]"} {
+	for _, want := range []string{"[根包](#根包)", "[core](#core)", "[etool](#etool)", "[`ExampleE写到文件`]", "[`ExampleE获取本机ip`]"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("示例索引中缺少 %s", want)
 		}

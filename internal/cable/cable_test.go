@@ -1,0 +1,163 @@
+// * cable <https://github.com/jahnestacado/cable>
+// * Copyright (c) 2018 Ioannis Tzanellis
+// * Licensed under the MIT License (MIT).
+
+package cable_test
+
+import (
+	"fmt"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/duolabmeng6/goefun/v3/internal/cable"
+)
+
+// 首次调用时立即执行回调。
+func ExampleThrottle() {
+	n := 0
+	run := cable.Throttle(func() { n++ }, time.Second, cable.ThrottleOptions{})
+	run()
+	fmt.Println(n)
+	// Output:
+	// 1
+}
+
+// 停止输入后才提交搜索。
+func ExampleDebounce() {
+	done := make(chan string, 1)
+	run := cable.Debounce(func() { done <- "已提交" }, time.Millisecond, cable.DebounceOptions{})
+	run()
+	select {
+	case v := <-done:
+		fmt.Println(v)
+	case <-time.After(3 * time.Second):
+		panic("等待超时")
+	}
+	// Output:
+	// 已提交
+}
+
+// 延迟执行一次任务。
+func ExampleSetTimeout() {
+	done := make(chan string, 1)
+	cancel := cable.SetTimeout(func() { done <- "完成" }, time.Millisecond)
+	defer cancel()
+	select {
+	case v := <-done:
+		fmt.Println(v)
+	case <-time.After(3 * time.Second):
+		panic("等待超时")
+	}
+	// Output:
+	// 完成
+}
+
+// 让回调执行两次后自行停止。
+func ExampleSetInterval() {
+	done := make(chan int, 1)
+	n := 0
+	cancel := cable.SetInterval(func() bool {
+		n++
+		if n < 2 {
+			return true
+		}
+		done <- n
+		return false
+	}, time.Millisecond)
+	defer cancel()
+	select {
+	case v := <-done:
+		fmt.Println(v)
+	case <-time.After(3 * time.Second):
+		panic("等待超时")
+	}
+	// Output:
+	// 2
+}
+
+// TestThrottle 核对普通首调及 Immediate 开关的实际调用次数。
+func TestThrottle(t *testing.T) {
+	for _, immediate := range []bool{false, true} {
+		n := 0
+		run := cable.Throttle(func() { n++ }, time.Second, cable.ThrottleOptions{Immediate: immediate})
+		run()
+		want := 1
+		if immediate {
+			want++
+		}
+		if n != want {
+			t.Errorf("Immediate=%v 时调用 %d 次，期望 %d", immediate, n, want)
+		}
+	}
+}
+
+// TestDebounce 核对连续触发后回调执行，以及首次立即调用的行为。
+func TestDebounce(t *testing.T) {
+	done := make(chan int, 4)
+	var count atomic.Int32
+	run := cable.Debounce(func() { done <- int(count.Add(1)) }, 10*time.Millisecond, cable.DebounceOptions{Immediate: true})
+	run()
+	if got := <-done; got != 1 {
+		t.Fatalf("首次回调序号 %d", got)
+	}
+	run()
+	select {
+	case got := <-done:
+		if got != 2 {
+			t.Fatalf("延后回调序号 %d", got)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("延后回调超时")
+	}
+}
+
+// TestSetTimeout 检查回调不会提前触发，取消另一项延时任务。
+func TestSetTimeout(t *testing.T) {
+	start := time.Now()
+	done := make(chan time.Duration, 1)
+	cancel := cable.SetTimeout(func() { done <- time.Since(start) }, time.Millisecond)
+	defer cancel()
+	select {
+	case d := <-done:
+		if d < time.Millisecond {
+			t.Fatalf("回调过早 %v", d)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("延时回调超时")
+	}
+	stop := cable.SetTimeout(func() { done <- 0 }, 20*time.Millisecond)
+	stop()
+	select {
+	case <-done:
+		t.Fatal("取消后仍触发回调")
+	case <-time.After(40 * time.Millisecond):
+	}
+}
+
+// TestSetInterval 验证继续执行和主动停止两条路径。
+func TestSetInterval(t *testing.T) {
+	var n atomic.Int32
+	done := make(chan int32, 1)
+	cancel := cable.SetInterval(func() bool {
+		count := n.Add(1)
+		if count < 3 {
+			return true
+		}
+		done <- count
+		return false
+	}, time.Millisecond)
+	defer cancel()
+	select {
+	case got := <-done:
+		if got != 3 {
+			t.Fatalf("回调次数 %d", got)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("周期回调超时")
+	}
+	cancel()
+	if n.Load() != 3 {
+		t.Fatal("停止后仍触发回调")
+	}
+}

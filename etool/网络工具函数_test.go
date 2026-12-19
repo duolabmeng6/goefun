@@ -4,13 +4,13 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v2/ehttp"
+	"github.com/duolabmeng6/goefun/v3/httpclient"
 )
 
 // useLocalIPResponses 让当前用例只读取固定样本，返回恢复原请求方法的函数。
 func useLocalIPResponses() func() {
 	original := queryIP
-	queryIP = func(_ *ehttp.Ehttp, addr string, _ ...any) (string, error) {
+	queryIP = func(_ *httpclient.Ehttp, addr string, _ ...any) (string, error) {
 		switch addr {
 		case "https://www.taobao.com/help/getip.php":
 			return `{ip:"203.0.113.8"}`, nil
@@ -29,7 +29,7 @@ func TestE获取本机ip(t *testing.T) {
 	if got := E获取本机ip(); got != "203.0.113.8" {
 		t.Fatalf("出口地址 %q", got)
 	}
-	queryIP = func(_ *ehttp.Ehttp, _ string, _ ...any) (string, error) { return "", errors.New("offline") }
+	queryIP = func(_ *httpclient.Ehttp, _ string, _ ...any) (string, error) { return "", errors.New("offline") }
 	if got := E获取本机ip(); got != "" {
 		t.Fatalf("查询失败得到 %q", got)
 	}

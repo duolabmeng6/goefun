@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/duolabmeng6/goefun/v2/etool"
+	"github.com/duolabmeng6/goefun/v3/etool"
 )
 
 // 创建键值表并写入一个字段。

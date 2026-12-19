@@ -1,0 +1,235 @@
+package core_test
+
+import (
+	"testing"
+	"time"
+
+	"github.com/duolabmeng6/goefun/v3/core"
+)
+
+// TestNew日期时间型 用调用前后的时间界定结果。
+func TestNew日期时间型(t *testing.T) {
+	before := time.Now()
+	got := core.New日期时间型()
+	if got.Time == nil || got.Time.Time.Before(before) || got.Time.Time.After(time.Now()) {
+		t.Fatalf("时间不在调用区间内 %v", got.Time)
+	}
+}
+
+// TestE取现行时间 用调用前后的时间界定结果。
+func TestE取现行时间(t *testing.T) {
+	before := time.Now()
+	got := core.E取现行时间()
+	if got.Time == nil || got.Time.Time.Before(before) || got.Time.Time.After(time.Now()) {
+		t.Fatalf("时间不在调用区间内 %v", got.Time)
+	}
+}
+
+// TestE取时间戳 确认单位为 Unix 秒。
+func TestE取时间戳(t *testing.T) {
+	before := time.Now().Unix()
+	if got := core.E取时间戳(); got < before || got > time.Now().Unix() {
+		t.Fatalf("时间戳 %d 不在当前秒数范围内", got)
+	}
+}
+
+// TestE到时间 确认解析失败时返回对象中的时间字段为空。
+func TestE到时间(t *testing.T) {
+	if d := core.E到时间("无效日期"); d == nil || d.Time != nil {
+		t.Fatalf("无效输入得到 %#v", d)
+	}
+}
+
+// TestE到时间从时间戳 检查秒、毫秒和零值的解析。
+func TestE到时间从时间戳(t *testing.T) {
+	for _, v := range []int64{1700000000, 1700000000000} {
+		if got := core.E到时间从时间戳(v).E取时间戳(); got != 1700000000 {
+			t.Errorf("时间戳 %d 得到 %d 秒", v, got)
+		}
+	}
+	if !core.E到时间从时间戳(0).Time.Time.IsZero() {
+		t.Error("时间戳 0 应得到零值时间")
+	}
+}
+
+// TestE日期时间型_E取星期几 核对平年二月周日零点的星期几。
+func TestE日期时间型_E取星期几(t *testing.T) {
+	d := core.E到时间("2023-02-05 00:00:00")
+	if got := d.E取星期几(); got != 7 {
+		t.Errorf("得到 %v，期望 %v", got, 7)
+	}
+}
+
+// TestE日期时间型_E取月天数 核对平年二月周日零点的月天数。
+func TestE日期时间型_E取月天数(t *testing.T) {
+	d := core.E到时间("2023-02-05 00:00:00")
+	if got := d.E取月天数(); got != 28 {
+		t.Errorf("得到 %v，期望 %v", got, 28)
+	}
+}
+
+// TestE日期时间型_E取年份 核对平年二月周日零点的年份。
+func TestE日期时间型_E取年份(t *testing.T) {
+	d := core.E到时间("2023-02-05 00:00:00")
+	if got := d.E取年份(); got != 2023 {
+		t.Errorf("得到 %v，期望 %v", got, 2023)
+	}
+}
+
+// TestE日期时间型_E取月份 核对平年二月周日零点的月份。
+func TestE日期时间型_E取月份(t *testing.T) {
+	d := core.E到时间("2023-02-05 00:00:00")
+	if got := d.E取月份(); got != 2 {
+		t.Errorf("得到 %v，期望 %v", got, 2)
+	}
+}
+
+// TestE日期时间型_E取日 核对平年二月周日零点的日。
+func TestE日期时间型_E取日(t *testing.T) {
+	d := core.E到时间("2023-02-05 00:00:00")
+	if got := d.E取日(); got != 5 {
+		t.Errorf("得到 %v，期望 %v", got, 5)
+	}
+}
+
+// TestE日期时间型_E取小时 核对平年二月周日零点的小时。
+func TestE日期时间型_E取小时(t *testing.T) {
+	d := core.E到时间("2023-02-05 00:00:00")
+	if got := d.E取小时(); got != 0 {
+		t.Errorf("得到 %v，期望 %v", got, 0)
+	}
+}
+
+// TestE日期时间型_E取分钟 核对平年二月周日零点的分钟。
+func TestE日期时间型_E取分钟(t *testing.T) {
+	d := core.E到时间("2023-02-05 00:00:00")
+	if got := d.E取分钟(); got != 0 {
+		t.Errorf("得到 %v，期望 %v", got, 0)
+	}
+}
+
+// TestE日期时间型_E取秒 核对平年二月周日零点的秒。
+func TestE日期时间型_E取秒(t *testing.T) {
+	d := core.E到时间("2023-02-05 00:00:00")
+	if got := d.E取秒(); got != 0 {
+		t.Errorf("得到 %v，期望 %v", got, 0)
+	}
+}
+
+// TestE日期时间型_E取毫秒 核对高精度时间戳中的毫秒分量。
+func TestE日期时间型_E取毫秒(t *testing.T) {
+	d := core.E到时间从时间戳(1600000000987654321)
+	if got := d.E取毫秒(); got != 987 {
+		t.Errorf("得到 %v，期望 %v", got, 987)
+	}
+}
+
+// TestE日期时间型_E取微秒 核对高精度时间戳中的微秒分量。
+func TestE日期时间型_E取微秒(t *testing.T) {
+	d := core.E到时间从时间戳(1600000000987654321)
+	if got := d.E取微秒(); got != 987654 {
+		t.Errorf("得到 %v，期望 %v", got, 987654)
+	}
+}
+
+// TestE日期时间型_E取纳秒 核对高精度时间戳中的纳秒分量。
+func TestE日期时间型_E取纳秒(t *testing.T) {
+	d := core.E到时间从时间戳(1600000000987654321)
+	if got := d.E取纳秒(); got != 987654321 {
+		t.Errorf("得到 %v，期望 %v", got, 987654321)
+	}
+}
+
+// TestE日期时间型_E取时间戳 核对高精度时间戳中的时间戳分量。
+func TestE日期时间型_E取时间戳(t *testing.T) {
+	d := core.E到时间从时间戳(1600000000987654321)
+	if got := d.E取时间戳(); got != 1600000000 {
+		t.Errorf("得到 %v，期望 %v", got, 1600000000)
+	}
+}
+
+// TestE日期时间型_E取时间戳毫秒 核对高精度时间戳中的时间戳毫秒分量。
+func TestE日期时间型_E取时间戳毫秒(t *testing.T) {
+	d := core.E到时间从时间戳(1600000000987654321)
+	if got := d.E取时间戳毫秒(); got != 1600000000987 {
+		t.Errorf("得到 %v，期望 %v", got, 1600000000987)
+	}
+}
+
+// TestE日期时间型_E取时间戳微秒 核对高精度时间戳中的时间戳微秒分量。
+func TestE日期时间型_E取时间戳微秒(t *testing.T) {
+	d := core.E到时间从时间戳(1600000000987654321)
+	if got := d.E取时间戳微秒(); got != 1600000000987654 {
+		t.Errorf("得到 %v，期望 %v", got, 1600000000987654)
+	}
+}
+
+// TestE日期时间型_E取时间戳纳秒 核对高精度时间戳中的时间戳纳秒分量。
+func TestE日期时间型_E取时间戳纳秒(t *testing.T) {
+	d := core.E到时间从时间戳(1600000000987654321)
+	if got := d.E取时间戳纳秒(); got != 1600000000987654321 {
+		t.Errorf("得到 %v，期望 %v", got, 1600000000987654321)
+	}
+}
+
+// TestE日期时间型_E时间到文本 验证空格式包含时分秒。
+func TestE日期时间型_E时间到文本(t *testing.T) {
+	d := core.E到时间("2024-02-29 15:04:05")
+	if got := d.E时间到文本(""); got != "2024-02-29 15:04:05" {
+		t.Errorf("得到 %v，期望 %v", got, "2024-02-29 15:04:05")
+	}
+}
+
+// TestE日期时间型_E增减日期 检查跨年减一天和接收者更新。
+func TestE日期时间型_E增减日期(t *testing.T) {
+	d := core.E到时间("2024-01-01")
+	if got := d.E增减日期(0, 0, -1); got != d || d.E时间到文本("Y-m-d") != "2023-12-31" {
+		t.Fatalf("跨年结果 %v", got.Time)
+	}
+}
+
+// TestE日期时间型_E增减时间 记录当前实现未写回时间增量的行为。
+func TestE日期时间型_E增减时间(t *testing.T) {
+	d := core.E到时间("2024-02-29 15:04:05")
+	before := d.E取时间戳()
+	if got := d.E增减时间(1, -1, 3); got != d || got.E取时间戳() != before {
+		t.Fatalf("接收者或时间值发生变化 %v", got.Time)
+	}
+}
+
+// TestE日期时间型_E大于 检查相同时刻的比较结果。
+func TestE日期时间型_E大于(t *testing.T) {
+	d := core.E到时间("2024-02-29 15:04:05")
+	if got := d.E大于(core.E到时间("2024-02-29 15:04:05")); got != false {
+		t.Errorf("得到 %v，期望 %v", got, false)
+	}
+}
+
+// TestE日期时间型_E小于 检查相同时刻的比较结果。
+func TestE日期时间型_E小于(t *testing.T) {
+	d := core.E到时间("2024-02-29 15:04:05")
+	if got := d.E小于(core.E到时间("2024-02-29 15:04:05")); got != false {
+		t.Errorf("得到 %v，期望 %v", got, false)
+	}
+}
+
+// TestE日期时间型_E等于 检查相同时刻的比较结果。
+func TestE日期时间型_E等于(t *testing.T) {
+	d := core.E到时间("2024-02-29 15:04:05")
+	if got := d.E等于(core.E到时间("2024-02-29 15:04:05")); got != true {
+		t.Errorf("得到 %v，期望 %v", got, true)
+	}
+}
+
+// TestE日期时间型_E到友好时间 区分过去、未来及一年以上的时间。
+func TestE日期时间型_E到友好时间(t *testing.T) {
+	for _, tc := range []struct {
+		days int
+		want string
+	}{{-2, "2 天前"}, {-800, "很久以前"}, {800, "很久以后"}} {
+		d := core.E到时间从时间戳(time.Now().Add(time.Duration(tc.days) * 24 * time.Hour).Unix())
+		if got := d.E到友好时间(); got != tc.want {
+			t.Errorf("偏移 %d 天得到 %q，期望 %q", tc.days, got, tc.want)
+		}
+	}
+}

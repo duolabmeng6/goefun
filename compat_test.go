@@ -3,7 +3,7 @@ package goefun_test
 import (
 	"testing"
 
-	. "github.com/duolabmeng6/goefun/v2/ecore"
+	. "github.com/duolabmeng6/goefun/v3/core"
 )
 
 // TestLegacyText 核对点导入时的函数签名和文本结果。

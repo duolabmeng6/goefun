@@ -25,9 +25,9 @@ go build ./...
 go vet ./...
 go mod verify
 export GOPROXY=off
-go list -deps -f '{{if and (not .Standard) .DepOnly}}{{.ImportPath}}{{end}}' ./etext > "$tmp/deps"
+go list -deps -f '{{if and (not .Standard) .DepOnly}}{{.ImportPath}}{{end}}' ./text > "$tmp/deps"
 if [[ -s "$tmp/deps" ]]; then
-  echo "etext 引入了标准库之外的依赖" >&2
+  echo "text 引入了标准库之外的依赖" >&2
   cat "$tmp/deps" >&2
   exit 1
 fi

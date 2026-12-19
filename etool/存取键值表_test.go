@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v2/etool"
+	"github.com/duolabmeng6/goefun/v3/etool"
 )
 
 // TestNewJson 确认两个实例的内容彼此独立。

@@ -1,0 +1,172 @@
+package cache_test
+
+import (
+	"testing"
+
+	"github.com/duolabmeng6/goefun/v3/cache"
+)
+
+// TestNew缓存类 封装层能读到底层已有的值。
+func TestNew缓存类(t *testing.T) {
+	backend := cache.NewMem缓存器()
+	if err := backend.Set("lang", "zh", 60); err != nil {
+		t.Fatal(err)
+	}
+	if got := cache.New缓存类(backend).GetString("lang"); got != "zh" {
+		t.Errorf("得到 %v，期望 %v", got, "zh")
+	}
+}
+
+// TestE缓存类_Set 检查后端实际保存和删除的状态。
+func TestE缓存类_Set(t *testing.T) {
+	cache := cache.New缓存类(cache.NewMem缓存器())
+	if err := cache.Set("lang", "zh", 60); err != nil {
+		t.Fatal(err)
+	}
+	if got := cache.GetString("lang"); got != "zh" {
+		t.Errorf("得到 %v，期望 %v", got, "zh")
+	}
+}
+
+// TestE缓存类_E设置值 检查后端实际保存和删除的状态。
+func TestE缓存类_E设置值(t *testing.T) {
+	cache := cache.New缓存类(cache.NewMem缓存器())
+	if err := cache.E设置值("lang", "zh", 60); err != nil {
+		t.Fatal(err)
+	}
+	if got := cache.GetString("lang"); got != "zh" {
+		t.Errorf("得到 %v，期望 %v", got, "zh")
+	}
+}
+
+// TestE缓存类_Del 检查后端实际保存和删除的状态。
+func TestE缓存类_Del(t *testing.T) {
+	cache := cache.New缓存类(cache.NewMem缓存器())
+	if err := cache.Set("lang", "zh", 60); err != nil {
+		t.Fatal(err)
+	}
+	if err := cache.Del("lang"); err != nil {
+		t.Fatal(err)
+	}
+	if got := cache.GetString("lang"); got != "" {
+		t.Errorf("得到 %v，期望 %v", got, "")
+	}
+}
+
+// TestE缓存类_E删除 检查后端实际保存和删除的状态。
+func TestE缓存类_E删除(t *testing.T) {
+	cache := cache.New缓存类(cache.NewMem缓存器())
+	if err := cache.Set("lang", "zh", 60); err != nil {
+		t.Fatal(err)
+	}
+	if err := cache.E删除("lang"); err != nil {
+		t.Fatal(err)
+	}
+	if got := cache.GetString("lang"); got != "" {
+		t.Errorf("得到 %v，期望 %v", got, "")
+	}
+}
+
+// TestE缓存类_Get 核对命中结果与缺失键的默认值。
+func TestE缓存类_Get(t *testing.T) {
+	cache := cache.New缓存类(cache.NewMem缓存器())
+	if got := cache.Get("missing"); got != nil {
+		t.Fatalf("缺失键返回 %v", got)
+	}
+	if err := cache.Set("item", 42, 60); err != nil {
+		t.Fatal(err)
+	}
+	if got := cache.Get("item"); got != 42 {
+		t.Errorf("得到 %v，期望 %v", got, 42)
+	}
+}
+
+// TestE缓存类_E取值 核对命中结果与缺失键的默认值。
+func TestE缓存类_E取值(t *testing.T) {
+	cache := cache.New缓存类(cache.NewMem缓存器())
+	if got := cache.E取值("missing"); got != nil {
+		t.Fatalf("缺失键返回 %v", got)
+	}
+	if err := cache.Set("item", "桃", 60); err != nil {
+		t.Fatal(err)
+	}
+	if got := cache.E取值("item"); got != "桃" {
+		t.Errorf("得到 %v，期望 %v", got, "桃")
+	}
+}
+
+// TestE缓存类_GetString 核对命中结果与缺失键的默认值。
+func TestE缓存类_GetString(t *testing.T) {
+	cache := cache.New缓存类(cache.NewMem缓存器())
+	if got := cache.GetString("missing"); got != "" {
+		t.Errorf("得到 %v，期望 %v", got, "")
+	}
+	if err := cache.Set("item", "茶", 60); err != nil {
+		t.Fatal(err)
+	}
+	if got := cache.GetString("item"); got != "茶" {
+		t.Errorf("得到 %v，期望 %v", got, "茶")
+	}
+}
+
+// TestE缓存类_GetInt 核对命中结果与缺失键的默认值。
+func TestE缓存类_GetInt(t *testing.T) {
+	cache := cache.New缓存类(cache.NewMem缓存器())
+	if got := cache.GetInt("missing"); got != int64(0) {
+		t.Errorf("得到 %v，期望 %v", got, int64(0))
+	}
+	if err := cache.Set("item", "12", 60); err != nil {
+		t.Fatal(err)
+	}
+	if got := cache.GetInt("item"); got != int64(12) {
+		t.Errorf("得到 %v，期望 %v", got, int64(12))
+	}
+}
+
+// TestE缓存类_GetFloat 核对命中结果与缺失键的默认值。
+func TestE缓存类_GetFloat(t *testing.T) {
+	cache := cache.New缓存类(cache.NewMem缓存器())
+	if got := cache.GetFloat("missing"); got != 0 {
+		t.Errorf("得到 %v，期望 %v", got, 0)
+	}
+	if err := cache.Set("item", 1.25, 60); err != nil {
+		t.Fatal(err)
+	}
+	if got := cache.GetFloat("item"); got != 1.25 {
+		t.Errorf("得到 %v，期望 %v", got, 1.25)
+	}
+}
+
+// TestE缓存类_GetBool 核对命中结果与缺失键的默认值。
+func TestE缓存类_GetBool(t *testing.T) {
+	cache := cache.New缓存类(cache.NewMem缓存器())
+	if got := cache.GetBool("missing"); got != false {
+		t.Errorf("得到 %v，期望 %v", got, false)
+	}
+	if err := cache.Set("item", true, 60); err != nil {
+		t.Fatal(err)
+	}
+	if got := cache.GetBool("item"); got != true {
+		t.Errorf("得到 %v，期望 %v", got, true)
+	}
+}
+
+// TestE缓存类_GetBytes 核对命中结果与缺失键的默认值。
+func TestE缓存类_GetBytes(t *testing.T) {
+	cache := cache.New缓存类(cache.NewMem缓存器())
+	if got := cache.GetBytes("missing"); got != nil {
+		t.Fatalf("缺失键返回 %v", got)
+	}
+	if err := cache.Set("item", "R28=", 60); err != nil {
+		t.Fatal(err)
+	}
+	if got := string(cache.GetBytes("item")); got != "Go" {
+		t.Errorf("得到 %v，期望 %v", got, "Go")
+	}
+	if err := cache.Set("item", "%", 60); err != nil {
+		t.Fatal(err)
+	}
+	if cache.GetBytes("item") != nil {
+		t.Fatal("损坏的 Base64 应返回 nil")
+	}
+}

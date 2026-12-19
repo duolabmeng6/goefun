@@ -28,7 +28,7 @@ func (src source) relativePath() string {
 
 // add 按示例名排序并定位到声明首行，整个文件作为示例时也指向函数定义。
 func (c *catalog) add(src source, fs *token.FileSet, files []*ast.File, examples []*doc.Example) {
-	if len(examples) == 0 {
+	if len(examples) == 0 || strings.HasPrefix(src.relativePath(), "internal/") {
 		return
 	}
 	locations := map[string]token.Position{}
@@ -45,7 +45,7 @@ func (c *catalog) add(src source, fs *token.FileSet, files []*ast.File, examples
 	}
 	anchor := strings.ToLower(strings.ReplaceAll(label, "/", ""))
 	c.links = append(c.links, fmt.Sprintf("[%s](#%s)", label, anchor))
-	fmt.Fprintf(&c.sections, "\n## [%s](https://pkg.go.dev/%s)\n\n", label, src.ImportPath)
+	fmt.Fprintf(&c.sections, "\n## [%s](../../%s/)\n\n", label, src.relativePath())
 	fmt.Fprintln(&c.sections, "| 示例源码 | 使用场景 | 运行环境 |")
 	fmt.Fprintln(&c.sections, "| --- | --- | --- |")
 	sort.Slice(examples, func(i, j int) bool { return examples[i].Name < examples[j].Name })
@@ -68,9 +68,9 @@ func (c *catalog) add(src source, fs *token.FileSet, files []*ast.File, examples
 func (c *catalog) save(path string) error {
 	var out bytes.Buffer
 	fmt.Fprintln(&out, "# 使用示例索引")
-	fmt.Fprintln(&out, "\n点击示例名查看当前分支的源码和预期输出。点击包名标题查看 pkg.go.dev 的已发布版本。")
+	fmt.Fprintln(&out, "\n点击示例名查看当前分支的源码和预期输出。点击包名标题查看当前目录。")
 	fmt.Fprintln(&out, "\n在仓库根目录运行指定示例，例如将中文留言写到临时文件，再读回验证。")
-	fmt.Fprintln(&out, "\n```sh\ngo test -count=1 -v ./ecore -run '^ExampleE写到文件$'\n```")
+	fmt.Fprintln(&out, "\n```sh\ngo test -count=1 -v ./core -run '^ExampleE写到文件$'\n```")
 	fmt.Fprintln(&out, "\n换成表中的完整示例名和包路径即可运行其他示例。根包路径用 `.`。")
 	fmt.Fprintln(&out, "\n- **独立程序** 表示 go/doc 能提取独立的 main 程序。文件、进程和网络等操作仍受运行环境限制。")
 	fmt.Fprintln(&out, "- **包内测试** 使用未导出字段或本地测试辅助代码，请在仓库内用 go test 运行。")
