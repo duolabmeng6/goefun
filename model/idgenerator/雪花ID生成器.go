@@ -1,11 +1,14 @@
-// Package idgenerator 提供基于雪花算法的唯一ID生成功能
+// Package idgenerator 生成雪花 ID，并在整数和不同编码的文本之间转换。
+//
+// 用 [E创建] 为各节点分配不同编号，复用返回的生成器取得后续 ID。
+// [EID到文本] 和 [E文本到ID] 应使用相同的编码格式。
 package idgenerator
 
 import (
 	"github.com/bwmarrin/snowflake"
 )
 
-// EID编码格式 定义了ID的具体文本编码格式
+// EID编码格式 指定 ID 和文本之间的转换规则。
 type EID编码格式 int
 
 const (
@@ -17,11 +20,7 @@ const (
 	Base64 EID编码格式 = 64 // Base64文本编码格式
 )
 
-// E雪花算法类 提供基于雪花算法的ID生成功能
-// 雪花算法(Snowflake)是twitter公司内部分布式项目采用的ID生成算法
-// Snowflake算法产生是为了满足Twitter每秒上万条消息的请求,每条消息都必须分配一条唯一的id,
-// 这些id还需要一些大致的顺序(方便客户端排序),并且在分布式系统中不同机器产生的 ID 必须不同
-// 本类支持在多线程环境中安全使用
+// E雪花算法类 保存一个节点的雪花 ID 生成器。可由多个协程共享。
 type E雪花算法类 struct {
 	node *snowflake.Node
 }

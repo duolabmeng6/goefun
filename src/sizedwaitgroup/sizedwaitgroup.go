@@ -1,7 +1,9 @@
-// Package sizedwaitgroup 提供带并发限制能力的 WaitGroup 实现
-//
-// 基于 sync.WaitGroup，能够限制同时运行的协程数量，避免对下游资源造成过载。
 // Rémy Mathieu © 2016
+
+// Package sizedwaitgroup 在等待整批任务完成的同时限制并发任务数。
+//
+// 用 [New] 创建等待组。需要在等待名额时响应取消信号，可用 [SizedWaitGroup.AddWithContext]。
+// 每次成功登记都应配对调用 [SizedWaitGroup.Done]。
 package sizedwaitgroup
 
 import (

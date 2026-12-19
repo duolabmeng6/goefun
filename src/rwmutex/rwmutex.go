@@ -4,7 +4,9 @@
 // If a copy of the MIT was not distributed with this file,
 // You can obtain one at https://github.com/gogf/gf/v2/.
 
-// Package rwmutex 为 sync.RWMutex 提供可切换的并发安全特性
+// Package rwmutex 封装可选择是否启用的读写锁。
+//
+// [New] 不传参数时关闭加锁。需要同步并发读写时，用 New(true) 创建并共享同一把锁。
 package rwmutex
 
 import "sync"

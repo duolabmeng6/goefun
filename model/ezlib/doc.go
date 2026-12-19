@@ -1,3 +1,4 @@
-// Package ezlib Zlib 压缩与解压缩工具，面向二进制数据的体积压缩与还原，
-// 用于网络传输与本地存储的空间优化。
+// Package ezlib 在内存中处理 zlib 格式的数据。
+//
+// 输入少于 13 字节时，[Zlib压缩数据] 和 [Zlib解压数据] 都会直接返回原切片和 nil。
 package ezlib

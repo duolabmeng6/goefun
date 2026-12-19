@@ -1,3 +1,4 @@
-// Package eval 便捷的数据类型转换与 JSON 编解码工具集合，
-// 提供多种常用的到整数、浮点、字节、字符串与 JSON 的转换方法。
+// Package eval 提供数值、文本和字节转换，并将 Go 值序列化为 JSON。
+//
+// [E到Json] 输出紧凑文本，[E到Json美化] 使用四个空格缩进。编码失败时两者都返回空串。
 package eval

@@ -2,7 +2,10 @@
 // * Copyright (c) 2018 Ioannis Tzanellis
 // * Licensed under the MIT License (MIT).
 
-// Package cable 提供用于调度和限制函数调用频率的实用工具
+// Package cable 提供定时回调、防抖和节流函数。
+//
+// 需要等连续输入停止后再处理时可用 [Debounce]。需要限制执行频率时可用 [Throttle]。
+// 一次和周期回调分别使用 [SetTimeout]、[SetInterval]，都返回取消函数。
 package cable
 
 import (
