@@ -3,6 +3,7 @@ package array
 import (
 	"encoding/json"
 	"math"
+	"math/bits"
 	"reflect"
 	"sort"
 	"strconv"
@@ -157,11 +158,14 @@ func (a *StrArray) RemoveValue(value string) bool {
 	return true
 }
 
-// PushLeft 按参数顺序在数组头部加入元素并返回原数组对象。
+// PushLeft 按参数顺序在数组头部加入元素并返回原数组对象。不复用参数切片的底层存储。
 func (a *StrArray) PushLeft(value ...string) *StrArray {
 	a.mu.Lock()
-	a.Array = append(value, a.Array...)
-	a.mu.Unlock()
+	defer a.mu.Unlock()
+	next := make([]string, len(value)+len(a.Array))
+	copy(next, value)
+	copy(next[len(value):], a.Array)
+	a.Array = next
 	return a
 }
 
@@ -198,7 +202,7 @@ func (a *StrArray) PopRand() string {
 	return items[0]
 }
 
-// PopRands 随机移除并返回指定数量的元素。数量应非负，超过长度时取出全部元素。
+// PopRands 随机移除并返回指定数量的元素，保留剩余项的相对顺序。数量非正时返回空切片，超过长度时取出全部元素。
 func (a *StrArray) PopRands(size int) []string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -208,13 +212,79 @@ func (a *StrArray) PopRands(size int) []string {
 	if size > len(a.Array) {
 		size = len(a.Array)
 	}
-	Array := make([]string, size)
-	for i := 0; i < size; i++ {
+	out := make([]string, size)
+	// 小批量移动的成本低于建立索引。超过两道阈值后，按排名定位并统一整理剩余成员。
+	if len(a.Array) >= 1024 && size >= 64 {
+		removeSample(a.Array, out)
+		a.Array = a.Array[:len(a.Array)-size]
+		return out
+	}
+	for i := range out {
 		index := random.E取随机数(0, len(a.Array)-1)
-		Array[i] = a.Array[index]
+		out[i] = a.Array[index]
 		a.Array = append(a.Array[:index], a.Array[index+1:]...)
 	}
-	return Array
+	return out
+}
+
+// removeSample 按剩余位置抽取，用树状数组记录各段已移除的数量。原数组最后只整理一次。
+func removeSample(src, out []string) {
+	type block struct {
+		mask uint64 // 当前 64 项中的移除位置
+		lost int    // 以当前块为末端的树状数组节点中，已移除的总项数
+	}
+	blocks := make([]block, (len(src)+63)/64)
+	step := 1 << (bits.Len(uint(len(blocks))) - 1)
+	var ends []int
+	for i := range out {
+		last := len(src) - i - 1
+		rank := random.E取随机数(0, last)
+		if rank == last {
+			ends = append(ends, i)
+		}
+		// 每次尝试跳过一段完整块。末块多算的空位排在所有真实成员之后，不会被选中。
+		b := 0
+		for width := step; width > 0; width >>= 1 {
+			next := b + width
+			if next > len(blocks) {
+				continue
+			}
+			node := &blocks[next-1]
+			live := width*64 - node.lost
+			if rank < live {
+				node.lost++
+			} else {
+				b = next
+				rank -= live
+			}
+		}
+		// 从可用位置中清掉 rank 个最低位，下一位就是原下标。
+		avail := ^blocks[b].mask
+		for ; rank > 0; rank-- {
+			avail &= avail - 1
+		}
+		pos := bits.TrailingZeros64(avail)
+		blocks[b].mask |= 1 << pos
+		out[i] = src[b*64+pos]
+	}
+
+	write := 0
+	for i, value := range src {
+		if blocks[i/64].mask&(1<<(i%64)) == 0 {
+			src[write] = value
+			write++
+		}
+	}
+	// NewStrArrayFrom 允许调用者持有原切片。逐次左移时旧尾项会保留，按相反顺序还原这些位置。
+	for i := len(out) - 1; i >= 0; i-- {
+		tail := len(src) - i - 1
+		if n := len(ends); n > 0 && ends[n-1] == i {
+			src[tail] = out[i]
+			ends = ends[:n-1]
+		} else {
+			src[tail] = src[tail-1]
+		}
+	}
 }
 
 // PopLefts 从头部移除并返回最多 size 项。负数返回空切片，启用锁时返回副本。
@@ -491,12 +561,37 @@ func (a *StrArray) Rands(size int) []string {
 	if size > len(a.Array) {
 		size = len(a.Array)
 	}
+	if size == 1 {
+		return []string{a.Array[random.E取随机数(0, len(a.Array)-1)]}
+	}
+	// 样本很少时只记录交换过的位置，抽取比例较高时直接复制洗牌更省时。
+	if size <= len(a.Array)/32 {
+		return sparseSample(a.Array, size)
+	}
 	n := append([]string{}, a.Array...)
 	for i := 0; i < size; i++ {
 		j := random.E取随机数(i, len(n)-1)
 		n[i], n[j] = n[j], n[i]
 	}
 	return n[:size:size]
+}
+
+// sparseSample 按原来的部分洗牌顺序只记录被换过的位置。左侧已输出的成员不再被访问。
+func sparseSample(src []string, size int) []string {
+	swaps := make(map[int]string, size)
+	at := func(i int) string {
+		if v, ok := swaps[i]; ok {
+			return v
+		}
+		return src[i]
+	}
+	out := make([]string, size)
+	for i := range out {
+		j := random.E取随机数(i, len(src)-1)
+		out[i] = at(j)
+		swaps[j] = at(i)
+	}
+	return out
 }
 
 // Shuffle 原地打乱数组元素，返回原数组。

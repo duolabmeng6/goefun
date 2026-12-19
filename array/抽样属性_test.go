@@ -1,0 +1,107 @@
+package array_test
+
+import (
+	"fmt"
+	"reflect"
+	"testing"
+
+	"github.com/duolabmeng6/goefun/v3/array"
+	"github.com/duolabmeng6/goefun/v3/random"
+)
+
+// Test数组抽样属性 独立地逐次交换和删除，检查抽样顺序、剩余成员、共享存储及下一次取随机数的位置。
+func Test数组抽样属性(t *testing.T) {
+	defer random.E置随机数种子(0)
+	for _, safe := range []bool{false, true} {
+		for _, n := range []int{0, 1, 2, 8, 31, 32, 33, 63, 64, 65, 127, 128, 129, 191, 192, 193, 255, 256, 257, 511, 512, 513, 700, 1023, 1024, 1025, 1087, 1088, 1089, 4097} {
+			input := make([]string, n)
+			for i := range input {
+				input[i] = fmt.Sprint(i)
+				if i%19 == 0 {
+					input[i] = ""
+				}
+			}
+			for _, k := range []int{-1, 0, 1, 2, 7, 8, 9, 15, 16, 17, 31, 32, 33, 63, 64, 65, n / 32, n / 16, n / 8, n / 2, n - 1, n, n + 1} {
+				for _, seed := range []int64{1, 91, 65537} {
+					for _, remove := range []bool{false, true} {
+						checkSample(t, input, k, seed, safe, remove)
+					}
+				}
+			}
+		}
+	}
+}
+
+// checkSample 将一次抽样前后的所有可见状态与按位置逐次修改的模型对照。
+func checkSample(t *testing.T, input []string, k int, seed int64, safe, remove bool) {
+	t.Helper()
+	n := len(input)
+	wantBacking := append([]string{}, input...)
+	rest := wantBacking
+	want := []string{}
+	random.E置随机数种子(seed)
+	for i := 0; i < k && i < n; i++ {
+		if remove {
+			pos := random.E取随机数(0, len(rest)-1)
+			want = append(want, rest[pos])
+			copy(rest[pos:], rest[pos+1:])
+			rest = rest[:len(rest)-1]
+		} else {
+			pos := random.E取随机数(i, n-1)
+			want = append(want, rest[pos])
+			rest[i], rest[pos] = rest[pos], rest[i]
+		}
+	}
+	if !remove {
+		rest, wantBacking = input, input
+	}
+	next := random.E取随机数(0, 1<<30)
+	random.E置随机数种子(seed)
+	backing := append([]string{}, input...)
+	a := array.NewStrArrayFrom(backing, safe)
+	var got []string
+	if remove {
+		got = a.PopRands(k)
+	} else {
+		got = a.Rands(k)
+	}
+	if !reflect.DeepEqual(got, want) || cap(got) != len(got) ||
+		!reflect.DeepEqual(a.Array, rest) || !reflect.DeepEqual(backing, wantBacking) ||
+		random.E取随机数(0, 1<<30) != next {
+		t.Fatalf("锁 %t，n=%d，k=%d，种子 %d，移除 %t，抽样与逐次操作不等价", safe, n, k, seed, remove)
+	}
+	if len(got) > 0 {
+		got[0] = "changed"
+		if !reflect.DeepEqual(backing, wantBacking) {
+			t.Fatal("修改输出会影响输入")
+		}
+	}
+}
+
+// Test头插隔离属性 插入一个切片时不能覆盖它的其他成员，锁保护的数组不能继续引用参数的可写空间。
+func Test头插隔离属性(t *testing.T) {
+	for _, safe := range []bool{true, false} {
+		for n := 1; n <= 32; n++ {
+			for i := 0; i < n; i++ {
+				storage := make([]string, n+4)
+				for k := range storage {
+					storage[k] = fmt.Sprint(k)
+				}
+				before := append([]string{}, storage...)
+				a := array.NewStrArrayFrom([]string{"甲", "乙"}, safe)
+				a.PushLeft(storage[i:n]...)
+				if !reflect.DeepEqual(before, storage) {
+					t.Fatalf("从 %d 插入至 %d 覆盖了参数后的成员", i, n)
+				}
+				storage[i] = "改变"
+				if a.Get(0) != before[i] {
+					t.Fatal("调用后的参数修改影响数组")
+				}
+				a.Set(0, "更新")
+				if storage[i] != "改变" {
+					t.Fatal("修改数组影响参数")
+				}
+			}
+		}
+	}
+}
