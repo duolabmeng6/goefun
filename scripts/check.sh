@@ -26,9 +26,12 @@ go build ./...
 go vet ./...
 go mod verify
 export GOPROXY=off
-go list -deps -f '{{if and (not .Standard) .DepOnly}}{{.ImportPath}}{{end}}' ./text > "$tmp/deps"
+# 空模块缓存和关闭的代理可以发现未显式列出的传递依赖。
+pure=(./text ./convert ./file)
+GOMODCACHE="$tmp/empty" go build "${pure[@]}"
+GOMODCACHE="$tmp/empty" go list -deps -f '{{if and (not .Standard) (not .Module.Main)}}{{.ImportPath}}{{end}}' "${pure[@]}" > "$tmp/deps"
 if [[ -s "$tmp/deps" ]]; then
-  echo "text 引入了标准库之外的依赖" >&2
+  echo "基础包引入了第三方依赖" >&2
   cat "$tmp/deps" >&2
   exit 1
 fi

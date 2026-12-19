@@ -118,6 +118,27 @@ func 编辑(号 int, 数据 []byte, 移动 bool, 删除 int) bool {
 	if end != h.可访问末尾(pos, end) || (h.磁盘 == nil && end > 内存容量) {
 		return false
 	}
+	if h.保护 != nil {
+		if h.保护.写入失败 || end > 加密文件容量 {
+			return false
+		}
+		old := h.内存
+		h.内存 = append([]byte(nil), old...)
+		if !h.改动(pos, n, 数据, 移动, 删除) || !h.保存密文() {
+			h.内存 = old
+			return false
+		}
+	} else if !h.改动(pos, n, 数据, 移动, 删除) {
+		return false
+	}
+	if !移动 {
+		h.位置 += len(数据)
+	}
+	return true
+}
+
+// 改动 按检查过的范围执行搬移和写入，位置只在整个编辑成功后提交。
+func (h *打开项) 改动(pos, n int, 数据 []byte, 移动 bool, 删除 int) bool {
 	if 移动 && n > pos && (len(数据) > 0 || 删除 > 0) {
 		if !h.搬移(pos+删除, n, pos+len(数据)) {
 			return false
@@ -129,9 +150,6 @@ func 编辑(号 int, 数据 []byte, 移动 bool, 删除 int) bool {
 	if len(数据) > 0 && h.写入(数据, pos) != nil {
 		return false
 	}
-	if !移动 {
-		h.位置 += len(数据)
-	}
 	return true
 }
 
@@ -139,7 +157,7 @@ const 内存容量 = 256 << 20
 
 // 写入 在指定偏移覆盖字节。内存文件扩展时，跳过的空隙用零填充。
 func (h *打开项) 写入(b []byte, 位置 int) error {
-	if h.磁盘 != nil {
+	if h.磁盘 != nil && h.保护 == nil {
 		_, err := h.磁盘.WriteAt(b, int64(位置))
 		return err
 	}
@@ -156,7 +174,7 @@ func (h *打开项) 写入(b []byte, 位置 int) error {
 
 // 缩短 删除末尾的多余字节，调用前已检查偏移和权限。
 func (h *打开项) 缩短(n int) bool {
-	if h.磁盘 != nil {
+	if h.磁盘 != nil && h.保护 == nil {
 		return h.磁盘.Truncate(int64(n)) == nil
 	}
 	h.内存 = h.内存[:n]

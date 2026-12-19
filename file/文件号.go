@@ -41,6 +41,7 @@ type 文件组 struct {
 type 打开项 struct {
 	组      *文件组
 	磁盘     *os.File
+	保护     *文件保护
 	内存     []byte
 	位置     int
 	权限, 禁止 int
@@ -72,6 +73,11 @@ func E打开文件(文件名 string, 选项 ...int) int {
 	if len(选项) > 2 || 方式 < E读入 || 方式 > E改读 || 共享 < E无限制 || 共享 > E禁止读写 {
 		return 0
 	}
+	return 打开磁盘(文件名, 方式, 共享, nil)
+}
+
+// 打开磁盘 检查访问方式并在同一个文件表中登记普通文件和加密文件。
+func 打开磁盘(文件名 string, 方式, 共享 int, 保护 *文件保护) int {
 	if info, err := os.Stat(文件名); err == nil && !info.Mode().IsRegular() {
 		return 0
 	}
@@ -81,7 +87,14 @@ func E打开文件(文件名 string, 选项 ...int) int {
 	if 方式 >= E重写 {
 		标志 |= os.O_CREATE
 	}
-	f, err := os.OpenFile(文件名, 标志, 0666)
+	perm := os.FileMode(0666)
+	if 保护 != nil {
+		perm = 0600
+		if 权限 == E写出 {
+			标志 = 标志&^os.O_WRONLY | os.O_RDWR
+		}
+	}
+	f, err := os.OpenFile(文件名, 标志, perm)
 	if err != nil {
 		return 0
 	}
@@ -90,7 +103,7 @@ func E打开文件(文件名 string, 选项 ...int) int {
 		f.Close()
 		return 0
 	}
-	h := &打开项{磁盘: f, 权限: 权限, 禁止: 共享 - 1}
+	h := &打开项{磁盘: f, 保护: 保护, 权限: 权限, 禁止: 共享 - 1}
 	号 := 登记(h, info, 方式 == E重写)
 	if 号 == 0 {
 		f.Close()
@@ -126,7 +139,11 @@ func 登记(h *打开项, info os.FileInfo, 清空 bool) int {
 			return 0
 		}
 	}
-	if 清空 && h.磁盘.Truncate(0) != nil {
+	if h.保护 != nil {
+		if !h.加载密文(清空) {
+			return 0
+		}
+	} else if 清空 && h.磁盘.Truncate(0) != nil {
 		return 0
 	}
 	for {
@@ -191,7 +208,7 @@ func E关闭所有文件() {
 
 // 长度 重新查询磁盘长度，避免其他文件号写入后的缓存过期。
 func (h *打开项) 长度() int {
-	if h.磁盘 == nil {
+	if h.磁盘 == nil || h.保护 != nil {
 		return len(h.内存)
 	}
 	info, err := h.磁盘.Stat()
@@ -279,7 +296,7 @@ func (h *打开项) ReadAt(p []byte, off int64) (int, error) {
 	p = p[:limit-start]
 	var got int
 	var err error
-	if h.磁盘 != nil {
+	if h.磁盘 != nil && h.保护 == nil {
 		got, err = h.磁盘.ReadAt(p, off)
 	} else if start < len(h.内存) {
 		got = copy(p, h.内存[start:])
