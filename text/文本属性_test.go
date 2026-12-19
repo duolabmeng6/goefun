@@ -348,3 +348,25 @@ func Fuzz码点计数(f *testing.F) {
 		}
 	})
 }
+
+// Test截取块边界属性 穷举两个相邻字节在纯 ASCII 块之间的组合，以逐码点结果核对双向扫描。
+func Test截取块边界属性(t *testing.T) {
+	for pair := 0; pair < 1<<16; pair++ {
+		s := "abcdefgh" + string([]byte{byte(pair >> 8), byte(pair)}) + "12345678"
+		r := []rune(s)
+		for _, n := range []int{7, 8, 9, 10, 16, 17} {
+			left, right := text.E取文本左边(s, int64(n)), text.E取文本右边(s, int64(n))
+			if left != string(r[:n]) || right != string(r[len(r)-n:]) {
+				t.Fatalf("字节 %04x 长度 %d，得到 %q、%q", pair, n, left, right)
+			}
+		}
+	}
+	for _, n := range []int{255, 256, 257, 511, 512, 513, 4096} {
+		s := strings.Repeat("a", n) + "中文\xf0\x9f" + strings.Repeat("b", n)
+		for _, start := range []int{0, n - 1, n, n + 1, n + 3, 2 * n} {
+			for _, width := range []int{0, 1, 7, 8, n - 1, n, n + 1, 2*n + 4} {
+				验证码点(t, s, "文", start, int64(width), false)
+			}
+		}
+	}
+}

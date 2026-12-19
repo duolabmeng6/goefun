@@ -397,3 +397,24 @@
 (assert (not (and (>= index 0) (< index size))))
 (check-sat)
 (pop 1)
+
+; P18 八字节均为单字节码点，等价于掩码为零。合并四个字后仍等价于逐块检查。
+(echo "P18")
+(push 1)
+(declare-const a (_ BitVec 64))
+(declare-const b (_ BitVec 64))
+(declare-const c (_ BitVec 64))
+(declare-const d (_ BitVec 64))
+(define-fun ascii ((w (_ BitVec 64))) Bool
+  (and (bvult ((_ extract 7 0) w) #x80) (bvult ((_ extract 15 8) w) #x80)
+       (bvult ((_ extract 23 16) w) #x80) (bvult ((_ extract 31 24) w) #x80)
+       (bvult ((_ extract 39 32) w) #x80) (bvult ((_ extract 47 40) w) #x80)
+       (bvult ((_ extract 55 48) w) #x80) (bvult ((_ extract 63 56) w) #x80)))
+(define-fun quick ((w (_ BitVec 64))) Bool
+  (= (bvand w #x8080808080808080) #x0000000000000000))
+(check-sat)
+(assert (or (distinct (ascii a) (quick a))
+            (distinct (and (ascii a) (ascii b) (ascii c) (ascii d))
+                      (quick (bvor (bvor a b) (bvor c d))))))
+(check-sat)
+(pop 1)

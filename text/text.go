@@ -24,8 +24,8 @@ func E取文本右边(文本 string, 数目 int64) string {
 	if 数目 <= 0 {
 		return ""
 	}
-	start := 尾部偏移(文本, 数目)
-	return 码点片段(文本[start:], len(文本))
+	start, bad := 尾部偏移(文本, 数目)
+	return 截取片段(文本[start:], len(文本), bad)
 }
 
 // E取文本中间 从指定的码点偏移开始截取文本，首个码点的偏移为 0。
@@ -36,8 +36,8 @@ func E取文本中间(文本 string, 起始位置, 数目 int64) string {
 		return ""
 	}
 	first, _ := 字节偏移(文本, 起始位置)
-	end, _ := 字节偏移(文本[first:], 数目)
-	return 码点片段(文本[first:first+end], len(文本))
+	end, _, bad := 前移(文本[first:], 数目)
+	return 截取片段(文本[first:first+end], len(文本), bad)
 }
 
 // E寻找文本 返回首次匹配的码点位置，从 1 开始计数，未找到返回 -1。
@@ -87,38 +87,72 @@ func E倒找文本(文本, 子文本 string, 起始搜寻位置 int, 是否不�
 
 // 字节偏移 跳过至多 n 个码点。负数按零处理，到达末尾时区分恰好到达与越界。
 func 字节偏移(s string, n int64) (int, bool) {
-	if n <= 0 {
-		return 0, true
-	}
 	if n > int64(len(s)) {
 		return len(s), false
 	}
-	for i := range s {
-		if n == 0 {
-			return i, true
+	i, ok, _ := 前移(s, n)
+	return i, ok
+}
+
+// 前移 同时检查选中范围内的损坏字节，避免在截取后再次验证整段 UTF-8。
+func 前移(s string, n int64) (int, bool, bool) {
+	if n <= 0 {
+		return 0, true, false
+	}
+	i := 0
+	bad := false
+	for n >= 8 && len(s)-i >= 8 && binary.LittleEndian.Uint64([]byte(s[i:i+8]))&0x8080808080808080 == 0 {
+		n -= 8
+		i += 8
+	}
+	for n > 0 && i < len(s) {
+		if s[i] < utf8.RuneSelf {
+			i++
+		} else {
+			_, width := utf8.DecodeRuneInString(s[i:])
+			bad = bad || width == 1
+			i += width
 		}
 		n--
 	}
-	return len(s), n == 0
+	return i, n == 0, bad
 }
 
-// 尾部偏移 从末尾向前取至多 n 个码点，返回它们在原文中的起始字节偏移。
-func 尾部偏移(s string, n int64) int {
+// 尾部偏移 从末尾跳过至多 n 个码点，并记录遇到的损坏字节。
+func 尾部偏移(s string, n int64) (int, bool) {
 	end := len(s)
+	bad := false
+	for n >= 8 && end >= 8 && binary.LittleEndian.Uint64([]byte(s[end-8:end]))&0x8080808080808080 == 0 {
+		n -= 8
+		end -= 8
+	}
 	for n > 0 && end > 0 {
-		_, width := utf8.DecodeLastRuneInString(s[:end])
-		end -= width
+		if s[end-1] < utf8.RuneSelf {
+			end--
+		} else {
+			_, width := utf8.DecodeLastRuneInString(s[:end])
+			bad = bad || width == 1
+			end -= width
+		}
 		n--
 	}
-	return end
+	return end, bad
 }
 
-// 码点片段 保持逐个损坏字节转换为替代字符的行为。子串独立复制，避免小片段长期持有整个输入。
+// 码点片段 检查未经扫描的剩余部分并按码点规则返回结果。
 func 码点片段(s string, total int) string {
-	if !utf8.ValidString(s) {
+	return 截取片段(s, total, !utf8.ValidString(s))
+}
+
+// 截取片段 每个损坏字节替换为一个替代字符，从较大文本取出小片段时独立复制。
+func 截取片段(s string, total int, bad bool) string {
+	if s == "" {
+		return ""
+	}
+	if bad {
 		return string([]rune(s))
 	}
-	if len(s) < total {
+	if total > 256 && len(s) < total/2 {
 		return strings.Clone(s)
 	}
 	return s
