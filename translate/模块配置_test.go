@@ -219,3 +219,37 @@ func Test阿里云翻译_配置检查(t *testing.T) {
 		t.Errorf("缺少配置时得到 %q，错误 %v", v, err)
 	}
 }
+
+// Test服务语言表属性 验证九个共享语言表的服务只在自动检测值上有区别，实例间可以独立修改。
+func Test服务语言表属性(t *testing.T) {
+	base := translate.NewDeepL翻译("").E语言转转换键值
+	for _, tc := range []struct {
+		name  string
+		codes map[string]string
+		auto  string
+	}{
+
+		{"DeepL免费翻译", translate.NewDeepL免费翻译().E语言转转换键值, ""},
+		{"DeepL翻译", translate.NewDeepL翻译("").E语言转转换键值, ""},
+		{"OpenAI翻译", translate.NewOpenAI翻译("", "").E语言转转换键值, "auto"},
+		{"必应免费翻译", translate.New必应免费翻译().E语言转转换键值, ""},
+		{"搜狗免费翻译", translate.New搜狗免费翻译().E语言转转换键值, ""},
+		{"爱词霸免费翻译", translate.New爱词霸免费翻译().E语言转转换键值, ""},
+		{"腾讯翻译", translate.New腾讯翻译("", "").E语言转转换键值, "auto"},
+		{"阿里云免费翻译", translate.New阿里云免费翻译().E语言转转换键值, "auto"},
+		{"阿里云翻译", translate.New阿里云翻译("", "").E语言转转换键值, "auto"},
+	} {
+		if len(tc.codes) != len(base) || tc.codes["Auto"] != tc.auto {
+			t.Fatalf("%s 自动检测值不符", tc.name)
+		}
+		for k, v := range base {
+			if k != "Auto" && tc.codes[k] != v {
+				t.Fatalf("%s 语言 %s", tc.name, k)
+			}
+		}
+		delete(tc.codes, "English")
+		if base["English"] != "en" {
+			t.Fatalf("%s 的修改影响了其他实例", tc.name)
+		}
+	}
+}
