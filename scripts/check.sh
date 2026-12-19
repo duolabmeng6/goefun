@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# 在仓库根目录验证库，不调用云服务或外部数据库。
+set -euo pipefail
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+export GOFLAGS="-mod=readonly"
+go version
+go build ./...
+go vet ./...
+go mod verify
+export GOPROXY=off
+go list -deps -f '{{if and (not .Standard) (ne .ImportPath "github.com/duolabmeng6/goefun/etext")}}{{.ImportPath}}{{end}}' ./etext > "$tmp/deps"
+if [[ -s "$tmp/deps" ]]; then
+  echo "etext 引入了标准库之外的依赖" >&2
+  cat "$tmp/deps" >&2
+  exit 1
+fi
+
+# 只从已经审查过的本地测试文件中选取用例，避免执行网络或系统集成测试。
+text_tests=$(sed -n 's/^func \(Test[^(]*\)(.*/\1/p' ecore/文本操作_test.go | paste -sd '|' -)
+test -n "$text_tests"
+go test -count=1 -v ./ecore -run "^(Example.*|TestLegacyText|TestTextCompatibility|TestNew时钟|$text_tests)$" > "$tmp/core.log" || { cat "$tmp/core.log"; exit 1; }
+go test -count=1 -v ./etext ./src/gabs ./src/sizedwaitgroup > "$tmp/other.log" || { cat "$tmp/other.log"; exit 1; }
+for name in TestLegacyText TestTextCompatibility ExampleE取十六进制文本 ExampleE取八进制文本 ExampleE十六进制 ExampleE二进制 ExampleE日期时间型_E到友好时间; do
+  grep -q "^--- PASS: $name " "$tmp/core.log"
+done
+grep -q '^--- PASS: Example ' "$tmp/other.log"
+grep -hE '^(ok[[:space:]]|--- SKIP:)' "$tmp"/*.log
+printf '通过顶层用例数 '
+grep -h '^--- PASS:' "$tmp"/*.log | wc -l
+
+sed -n '/^~~~go$/,/^~~~$/p' docs/text.md | sed '1d;$d' > "$tmp/example.go"
+go run "$tmp/example.go" > "$tmp/out"
+printf 'Go\n未找到\n' > "$tmp/want"
+diff -u "$tmp/want" "$tmp/out"
+sed -n '/^```go$/,/^```$/p' README.MD | sed '1d;$d' > "$tmp/classic.go"
+go build -o "$tmp/classic" "$tmp/classic.go"
+
+if [[ $(go env GOVERSION) == "go$(cat .go-version)" && $(go env GOOS) == linux && $(go env GOARCH) == amd64 ]]; then
+  go run ./internal/cmd/index -out "$tmp"
+  diff -u docs/API.md "$tmp/API.md"
+  diff -u docs/dependencies.md "$tmp/dependencies.md"
+else
+  echo "索引一致性只在 Linux amd64 和 .go-version 指定版本校验"
+fi

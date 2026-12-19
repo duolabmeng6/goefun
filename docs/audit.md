@@ -52,3 +52,25 @@ Go 1.26.12 执行 go test -count=1 -v ./etext，通过 3 项（含 19 组表格�
 参考 Go 官方模块布局和代码评审指南。另下载审阅了 [ECC golang-patterns](https://github.com/affaan-m/everything-claude-code/blob/f3b439f4c137b8eaca6c733514e3b00314cdb05e/skills/golang-patterns/SKILL.md)（同提交根目录为 MIT 许可）。其通用示例包含全仓测试、go mod tidy 和批量格式化，本仓库有真实外部服务用例，故未执行其命令或安装第三方技能。仓内两份技能为本项目编写，未验证外部客户端自动发现。
 
 Go 1.27 对类型别名的显示与 1.26 有差异，文档统一采用 Linux amd64、Go 1.27.5。两次生成后两份索引 SHA-256 一致。回退时可还原 README 和文档、移除本轮新增的技能目录，不影响 Go API。
+
+## 第五阶段 · 验收与后续
+
+在仓库根目录运行 `bash scripts/check.sh`。先用只读模式构建所有包、执行全仓 go vet 与 go mod verify，再关闭模块代理运行选定的本地测试。验证轻量依赖边界、手册程序输出及 README 示例编译。指定开发版本另在临时目录生成索引并与仓库比较。CI 见 [.github/workflows/check.yml](../.github/workflows/check.yml)。
+
+| Linux amd64 | 构建、vet、模块校验 | 顶层测试与示例 | 索引比较 |
+|---|---|---|---|
+| Go 1.20.14 | 通过 | 98 通过，0 失败，0 跳过 | 不适用 |
+| Go 1.26.12 | 通过 | 98 通过，0 失败，0 跳过 | 不适用 |
+| Go 1.27.5 | 通过 | 98 通过，0 失败，0 跳过 | 通过 |
+
+统计为 ecore 52、etext 3、src/gabs 39、src/sizedwaitgroup 4。若连同 gabs 子测试一起计数，共 130 项。Go 1.27.5 执行 `go test -cover -count=1 ./etext` 的语句覆盖率为 100%，范围仅为 etext。Go 1.26.12 在沙箱中提示模块元数据缓存只读，检查正常完成。复验时可使用可写的 GOCACHE 和 GOMODCACHE。
+
+Windows 和 macOS 仅使用 Go 1.27.5 对 etext 执行 GOARCH=amd64、CGO_ENABLED=0 的 go test -c 交叉编译，均成功。原生 CI 尚未运行。未执行真实云服务、数据库、公网、进程或有文件副作用的集成用例。需指定独立测试资源、核对目标地址和文件路径，并按包与测试名称显式运行，例如仅在配置 PowerShell 的 Windows 上执行 `go test -count=1 ./ecore -run '^TestE运行_win$'`。默认测试不发送消息或使用真实凭据。
+
+当前共 40 个库包、819 条直接导出声明及方法，另有一个内部索引命令。回退自动验证可单独撤销工作流和脚本，无需改变库。未发布版本。
+
+下一批建议按以下顺序推进，优先级基于仓内依赖和迁移风险，缺少仓外调用统计。
+
+1. 从文件操作提取本地实现，隔离云存储 SDK，先补临时目录往返测试。
+2. 对照 ecore、etool 与 ehttp 的网络工具，保留各自的错误语义后再共享实现。
+3. 为双 SQLite 驱动和 GoFrame 依赖建立历史数据样本，再评估合并。追踪 src/chardet 的授权，补充原版易语言命令的对照证据。
