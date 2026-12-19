@@ -14,6 +14,28 @@ func testDB(t *testing.T) *Mysql数据库操作类 {
 	return db
 }
 
+type testItem struct {
+	Name string
+	Qty  int
+}
+
+// checkItems 从连接池读取全部商品，按名称顺序核对行数和每行内容。
+func checkItems(t *testing.T, db *Mysql数据库操作类, want []testItem) {
+	t.Helper()
+	var got []testItem
+	if err := db.db.Select(&got, "SELECT name, qty FROM items ORDER BY name"); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != len(want) {
+		t.Fatalf("记录数 %d，期望 %d，商品 %v", len(got), len(want), got)
+	}
+	for i, item := range want {
+		if got[i] != item {
+			t.Errorf("第 %d 行 %v，期望 %v", i+1, got[i], item)
+		}
+	}
+}
+
 // TestMysql数据库操作类_E关闭数据库 关闭连接池后不再接受请求，未连接的实例也可安全关闭。
 func TestMysql数据库操作类_E关闭数据库(t *testing.T) {
 	db := exampleDB()
@@ -60,107 +82,46 @@ func TestMysql数据库操作类_QueryRaw(t *testing.T) {
 	}
 }
 
-// TestMysql数据库操作类_Insert 核对返回值、实际写入结果和语句错误。
-func TestMysql数据库操作类_Insert(t *testing.T) {
-	db := testDB(t)
-	v, err := db.Insert("INSERT INTO items(name) VALUES (:name)", H{"name": "梨"})
-	if err != nil || v != 2 {
-		t.Fatalf("返回 %d，错误 %v", v, err)
+// TestMysql数据库操作类_命名写入 核对中英文写入方法的插入编号或影响行数、实际记录和语句错误。
+func TestMysql数据库操作类_命名写入(t *testing.T) {
+	type statement struct {
+		query  string
+		args   H
+		result int64
+		want   []testItem
 	}
-	var count int
-	if err := db.db.Get(&count, "SELECT COUNT(*) FROM items"); err != nil || count != 2 {
-		t.Fatalf("记录数 %d，错误 %v", count, err)
+	insert := statement{
+		"INSERT INTO items(name) VALUES (:name)", H{"name": "梨"},
+		2, []testItem{{"梨", 1}, {"茶", 2}},
 	}
-	if _, err = db.Insert("INVALID STATEMENT", nil); err == nil {
-		t.Error("无效语句应报错")
+	update := statement{
+		"UPDATE items SET qty = :qty WHERE name = :name", H{"qty": 5, "name": "茶"},
+		1, []testItem{{"茶", 5}},
 	}
-}
-
-// TestMysql数据库操作类_E插入 核对返回值、实际写入结果和语句错误。
-func TestMysql数据库操作类_E插入(t *testing.T) {
-	db := testDB(t)
-	v, err := db.E插入("INSERT INTO items(name) VALUES (:name)", H{"name": "梨"})
-	if err != nil || v != 2 {
-		t.Fatalf("返回 %d，错误 %v", v, err)
-	}
-	var count int
-	if err := db.db.Get(&count, "SELECT COUNT(*) FROM items"); err != nil || count != 2 {
-		t.Fatalf("记录数 %d，错误 %v", count, err)
-	}
-	if _, err = db.E插入("INVALID STATEMENT", nil); err == nil {
-		t.Error("无效语句应报错")
-	}
-}
-
-// TestMysql数据库操作类_Update 核对返回值、实际写入结果和语句错误。
-func TestMysql数据库操作类_Update(t *testing.T) {
-	db := testDB(t)
-	v, err := db.Update("UPDATE items SET qty = :qty WHERE name = :name", H{"qty": 5, "name": "茶"})
-	if err != nil || v != 1 {
-		t.Fatalf("返回 %d，错误 %v", v, err)
-	}
-	var count int
-	if err := db.db.Get(&count, "SELECT COUNT(*) FROM items"); err != nil || count != 1 {
-		t.Fatalf("记录数 %d，错误 %v", count, err)
-	}
-	var qty int
-	if err := db.db.Get(&qty, "SELECT qty FROM items WHERE name = ?", "茶"); err != nil || qty != 5 {
-		t.Errorf("数量 %d，错误 %v", qty, err)
-	}
-	if _, err = db.Update("INVALID STATEMENT", nil); err == nil {
-		t.Error("无效语句应报错")
-	}
-}
-
-// TestMysql数据库操作类_E更新 核对返回值、实际写入结果和语句错误。
-func TestMysql数据库操作类_E更新(t *testing.T) {
-	db := testDB(t)
-	v, err := db.E更新("UPDATE items SET qty = :qty WHERE name = :name", H{"qty": 5, "name": "茶"})
-	if err != nil || v != 1 {
-		t.Fatalf("返回 %d，错误 %v", v, err)
-	}
-	var count int
-	if err := db.db.Get(&count, "SELECT COUNT(*) FROM items"); err != nil || count != 1 {
-		t.Fatalf("记录数 %d，错误 %v", count, err)
-	}
-	var qty int
-	if err := db.db.Get(&qty, "SELECT qty FROM items WHERE name = ?", "茶"); err != nil || qty != 5 {
-		t.Errorf("数量 %d，错误 %v", qty, err)
-	}
-	if _, err = db.E更新("INVALID STATEMENT", nil); err == nil {
-		t.Error("无效语句应报错")
-	}
-}
-
-// TestMysql数据库操作类_Delete 核对返回值、实际写入结果和语句错误。
-func TestMysql数据库操作类_Delete(t *testing.T) {
-	db := testDB(t)
-	v, err := db.Delete("DELETE FROM items WHERE name = :name", H{"name": "茶"})
-	if err != nil || v != 1 {
-		t.Fatalf("返回 %d，错误 %v", v, err)
-	}
-	var count int
-	if err := db.db.Get(&count, "SELECT COUNT(*) FROM items"); err != nil || count != 0 {
-		t.Fatalf("记录数 %d，错误 %v", count, err)
-	}
-	if _, err = db.Delete("INVALID STATEMENT", nil); err == nil {
-		t.Error("无效语句应报错")
-	}
-}
-
-// TestMysql数据库操作类_E删除 核对返回值、实际写入结果和语句错误。
-func TestMysql数据库操作类_E删除(t *testing.T) {
-	db := testDB(t)
-	v, err := db.E删除("DELETE FROM items WHERE name = :name", H{"name": "茶"})
-	if err != nil || v != 1 {
-		t.Fatalf("返回 %d，错误 %v", v, err)
-	}
-	var count int
-	if err := db.db.Get(&count, "SELECT COUNT(*) FROM items"); err != nil || count != 0 {
-		t.Fatalf("记录数 %d，错误 %v", count, err)
-	}
-	if _, err = db.E删除("INVALID STATEMENT", nil); err == nil {
-		t.Error("无效语句应报错")
+	remove := statement{"DELETE FROM items WHERE name = :name", H{"name": "茶"}, 1, nil}
+	for _, tc := range []struct {
+		name string
+		exec func(*Mysql数据库操作类, string, map[string]any) (int64, error)
+		statement
+	}{
+		{"Insert", (*Mysql数据库操作类).Insert, insert},
+		{"E插入", (*Mysql数据库操作类).E插入, insert},
+		{"Update", (*Mysql数据库操作类).Update, update},
+		{"E更新", (*Mysql数据库操作类).E更新, update},
+		{"Delete", (*Mysql数据库操作类).Delete, remove},
+		{"E删除", (*Mysql数据库操作类).E删除, remove},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			db := testDB(t)
+			got, err := tc.exec(db, tc.query, tc.args)
+			if err != nil || got != tc.result {
+				t.Fatalf("返回 %d，期望 %d，错误 %v", got, tc.result, err)
+			}
+			checkItems(t, db, tc.want)
+			if _, err := tc.exec(db, "INVALID STATEMENT", nil); err == nil {
+				t.Error("无效语句应报错")
+			}
+		})
 	}
 }
 
@@ -208,153 +169,52 @@ func TestMysql数据库操作类_CountRaw(t *testing.T) {
 	}
 }
 
-// TestMysql数据库操作类_E开始事务 用包内事务句柄执行写入，并检查结束后的记录数及重复调用错误。
-func TestMysql数据库操作类_E开始事务(t *testing.T) {
-	db := testDB(t)
-	if err := db.E开始事务(); err != nil {
-		t.Fatal(err)
+// TestMysql数据库操作类_事务 交叉使用中英文事务入口，核对提交、回滚和重复结束的结果。
+func TestMysql数据库操作类_事务(t *testing.T) {
+	begins := []struct {
+		name  string
+		begin func(*Mysql数据库操作类) error
+	}{
+		{"BeginTransaction", (*Mysql数据库操作类).BeginTransaction},
+		{"E开始事务", (*Mysql数据库操作类).E开始事务},
 	}
-	if db.tx == nil {
-		t.Fatal("未建立事务")
+	committed := []testItem{{"苹果", 1}, {"茶", 2}}
+	rolledBack := []testItem{{"茶", 2}}
+	ends := []struct {
+		name string
+		end  func(*Mysql数据库操作类) error
+		want []testItem
+	}{
+		{"CommitTransaction", (*Mysql数据库操作类).CommitTransaction, committed},
+		{"E提交事务", (*Mysql数据库操作类).E提交事务, committed},
+		{"RollbackTransaction", (*Mysql数据库操作类).RollbackTransaction, rolledBack},
+		{"E回滚事务", (*Mysql数据库操作类).E回滚事务, rolledBack},
 	}
-	if _, err := db.tx.Exec("INSERT INTO items(name) VALUES (?)", "苹果"); err != nil {
-		db.tx.Rollback()
-		t.Fatal(err)
-	}
-	if err := db.E回滚事务(); err != nil {
-		t.Fatal(err)
-	}
-	if db.tx != nil || db.E回滚事务() == nil {
-		t.Error("事务结束后应清除句柄")
-	}
-	var total int
-	if err := db.db.Get(&total, "SELECT COUNT(*) FROM items"); err != nil || total != 1 {
-		t.Fatalf("提交或回滚后有 %d 行，错误 %v", total, err)
-	}
-}
-
-// TestMysql数据库操作类_E提交事务 用包内事务句柄执行写入，并检查结束后的记录数及重复调用错误。
-func TestMysql数据库操作类_E提交事务(t *testing.T) {
-	db := testDB(t)
-	if err := db.E开始事务(); err != nil {
-		t.Fatal(err)
-	}
-	if db.tx == nil {
-		t.Fatal("未建立事务")
-	}
-	if _, err := db.tx.Exec("INSERT INTO items(name) VALUES (?)", "苹果"); err != nil {
-		db.tx.Rollback()
-		t.Fatal(err)
-	}
-	if err := db.E提交事务(); err != nil {
-		t.Fatal(err)
-	}
-	if db.tx != nil || db.E提交事务() == nil {
-		t.Error("事务结束后应清除句柄")
-	}
-	var total int
-	if err := db.db.Get(&total, "SELECT COUNT(*) FROM items"); err != nil || total != 2 {
-		t.Fatalf("提交或回滚后有 %d 行，错误 %v", total, err)
-	}
-}
-
-// TestMysql数据库操作类_E回滚事务 用包内事务句柄执行写入，并检查结束后的记录数及重复调用错误。
-func TestMysql数据库操作类_E回滚事务(t *testing.T) {
-	db := testDB(t)
-	if err := db.E开始事务(); err != nil {
-		t.Fatal(err)
-	}
-	if db.tx == nil {
-		t.Fatal("未建立事务")
-	}
-	if _, err := db.tx.Exec("INSERT INTO items(name) VALUES (?)", "苹果"); err != nil {
-		db.tx.Rollback()
-		t.Fatal(err)
-	}
-	if err := db.E回滚事务(); err != nil {
-		t.Fatal(err)
-	}
-	if db.tx != nil || db.E回滚事务() == nil {
-		t.Error("事务结束后应清除句柄")
-	}
-	var total int
-	if err := db.db.Get(&total, "SELECT COUNT(*) FROM items"); err != nil || total != 1 {
-		t.Fatalf("提交或回滚后有 %d 行，错误 %v", total, err)
-	}
-}
-
-// TestMysql数据库操作类_BeginTransaction 用包内事务句柄执行写入，并检查结束后的记录数及重复调用错误。
-func TestMysql数据库操作类_BeginTransaction(t *testing.T) {
-	db := testDB(t)
-	if err := db.BeginTransaction(); err != nil {
-		t.Fatal(err)
-	}
-	if db.tx == nil {
-		t.Fatal("未建立事务")
-	}
-	if _, err := db.tx.Exec("INSERT INTO items(name) VALUES (?)", "苹果"); err != nil {
-		db.tx.Rollback()
-		t.Fatal(err)
-	}
-	if err := db.RollbackTransaction(); err != nil {
-		t.Fatal(err)
-	}
-	if db.tx != nil || db.RollbackTransaction() == nil {
-		t.Error("事务结束后应清除句柄")
-	}
-	var total int
-	if err := db.db.Get(&total, "SELECT COUNT(*) FROM items"); err != nil || total != 1 {
-		t.Fatalf("提交或回滚后有 %d 行，错误 %v", total, err)
-	}
-}
-
-// TestMysql数据库操作类_CommitTransaction 用包内事务句柄执行写入，并检查结束后的记录数及重复调用错误。
-func TestMysql数据库操作类_CommitTransaction(t *testing.T) {
-	db := testDB(t)
-	if err := db.BeginTransaction(); err != nil {
-		t.Fatal(err)
-	}
-	if db.tx == nil {
-		t.Fatal("未建立事务")
-	}
-	if _, err := db.tx.Exec("INSERT INTO items(name) VALUES (?)", "苹果"); err != nil {
-		db.tx.Rollback()
-		t.Fatal(err)
-	}
-	if err := db.CommitTransaction(); err != nil {
-		t.Fatal(err)
-	}
-	if db.tx != nil || db.CommitTransaction() == nil {
-		t.Error("事务结束后应清除句柄")
-	}
-	var total int
-	if err := db.db.Get(&total, "SELECT COUNT(*) FROM items"); err != nil || total != 2 {
-		t.Fatalf("提交或回滚后有 %d 行，错误 %v", total, err)
-	}
-}
-
-// TestMysql数据库操作类_RollbackTransaction 用包内事务句柄执行写入，并检查结束后的记录数及重复调用错误。
-func TestMysql数据库操作类_RollbackTransaction(t *testing.T) {
-	db := testDB(t)
-	if err := db.BeginTransaction(); err != nil {
-		t.Fatal(err)
-	}
-	if db.tx == nil {
-		t.Fatal("未建立事务")
-	}
-	if _, err := db.tx.Exec("INSERT INTO items(name) VALUES (?)", "苹果"); err != nil {
-		db.tx.Rollback()
-		t.Fatal(err)
-	}
-	if err := db.RollbackTransaction(); err != nil {
-		t.Fatal(err)
-	}
-	if db.tx != nil || db.RollbackTransaction() == nil {
-		t.Error("事务结束后应清除句柄")
-	}
-	var total int
-	if err := db.db.Get(&total, "SELECT COUNT(*) FROM items"); err != nil || total != 1 {
-		t.Fatalf("提交或回滚后有 %d 行，错误 %v", total, err)
+	for _, start := range begins {
+		for _, finish := range ends {
+			t.Run(start.name+"/"+finish.name, func(t *testing.T) {
+				db := testDB(t)
+				if err := start.begin(db); err != nil {
+					t.Fatal(err)
+				}
+				if db.tx == nil {
+					t.Fatal("未建立事务")
+				}
+				if _, err := db.tx.Exec("INSERT INTO items(name) VALUES (?)", "苹果"); err != nil {
+					t.Fatal(err)
+				}
+				if err := finish.end(db); err != nil {
+					t.Fatal(err)
+				}
+				if db.tx != nil {
+					t.Fatal("事务结束后应清除句柄")
+				}
+				if err := finish.end(db); err == nil {
+					t.Error("重复结束事务应报错")
+				}
+				checkItems(t, db, finish.want)
+			})
+		}
 	}
 }
 

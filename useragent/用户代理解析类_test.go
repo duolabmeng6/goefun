@@ -6,274 +6,113 @@ import (
 	"github.com/duolabmeng6/goefun/v3/useragent"
 )
 
+const windowsFirefox = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Gecko/20100101 Firefox/120.1.3"
+
 // TestE解析 核对系统和客户端的原始名称。
 func TestE解析(t *testing.T) {
-	ua := useragent.E解析("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Gecko/20100101 Firefox/120.1.3")
+	ua := useragent.E解析(windowsFirefox)
 	if ua.Name != "Firefox" || ua.OS != "Windows" {
-		t.Fatalf("识别为 %q / %q", ua.OS, ua.Name)
+		t.Fatalf("输入 %q 识别为 %q / %q，期望 Windows / Firefox", windowsFirefox, ua.OS, ua.Name)
 	}
 }
 
-// TestE用户代理解析类_E为安卓系统 比较已知样本和空标识。
-func TestE用户代理解析类_E为安卓系统(t *testing.T) {
-	ua := useragent.E解析("Mozilla/5.0 (Linux; Android 12; Pixel 5) Chrome/98.0")
-	if !ua.E为安卓系统() {
-		t.Fatalf("未识别 %q / %q", ua.OS, ua.Name)
-	}
-	if useragent.E解析("").E为安卓系统() {
-		t.Fatal("空标识不应匹配")
+// TestE用户代理解析类_分类 检查每个标识的系统、浏览器或机器人名称，以及各自的判断结果。
+func TestE用户代理解析类_分类(t *testing.T) {
+	for _, tc := range []struct{ os, client, input string }{
+		{useragent.E安卓系统, useragent.E谷歌浏览器, "Mozilla/5.0 (Linux; Android 12; Pixel 5) Chrome/98.0"},
+		{useragent.E谷歌系统, useragent.E谷歌浏览器, "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) Chrome/101.0"},
+		{useragent.EIOS系统, "未知名称", "Mozilla/5.0 (iPhone; CPU iPhone OS 16_1 like Mac OS X) Mobile/15E148"},
+		{useragent.EMacOS系统, useragent.ESafari浏览器, "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1"},
+		{useragent.ELinux系统, useragent.E火狐浏览器, "Mozilla/5.0 (X11; Linux x86_64) Firefox/118.0"},
+		{useragent.EWindows系统, useragent.E火狐浏览器, windowsFirefox},
+		{useragent.ELinux系统, useragent.E谷歌浏览器, "Mozilla/5.0 (X11; Linux x86_64) Chrome/120.0.0.0 Safari/537.36"},
+		{useragent.EWindows系统, useragent.EEdge浏览器, "Mozilla/5.0 (Windows NT 10.0) Chrome/120.0 Edg/120.0"},
+		{"未知系统", useragent.EOpera浏览器, "Mozilla/5.0 Chrome/87.0 OPR/73.0"},
+		{useragent.E安卓系统, useragent.EOperaMini浏览器, "Opera/9.80 (Android; Opera Mini/36.2.2254/191.255; U; en) Presto/2.12"},
+		{useragent.EMacOS系统, useragent.ESafari浏览器, "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/15.4 Safari/605.1.15"},
+		{useragent.EWindows系统, useragent.EIE浏览器, "Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.2; Trident/6.0)"},
+		{"未知系统", useragent.E脸书机器人, "facebookexternalhit/1.1"},
+		{"未知系统", useragent.E谷歌机器人, "Mozilla/5.0 (compatible; Googlebot/2.1)"},
+		{"未知系统", useragent.E推特机器人, "Twitterbot/1.0"},
+		{"未知系统", "未知名称", ""},
+	} {
+		t.Run(tc.os+"/"+tc.client, func(t *testing.T) {
+			ua := useragent.E解析(tc.input)
+			核对分类(t, tc.input, ua.E取系统名称(), tc.os, map[string]bool{
+				useragent.E安卓系统:      ua.E为安卓系统(),
+				useragent.E谷歌系统:      ua.E为谷歌系统(),
+				useragent.EIOS系统:     ua.E为IOS系统(),
+				useragent.EMacOS系统:   ua.E为MacOS系统(),
+				useragent.ELinux系统:   ua.E为Linux系统(),
+				useragent.EWindows系统: ua.E为Windows系统(),
+			})
+			核对分类(t, tc.input, ua.E取浏览器名称(), tc.client, map[string]bool{
+				useragent.E谷歌浏览器:        ua.E为谷歌浏览器(),
+				useragent.E火狐浏览器:        ua.E为火狐浏览器(),
+				useragent.EEdge浏览器:      ua.E为Edge浏览器(),
+				useragent.EOpera浏览器:     ua.E为Opera浏览器(),
+				useragent.EOperaMini浏览器: ua.E为OperaMini浏览器(),
+				useragent.ESafari浏览器:    ua.E为Safari浏览器(),
+				useragent.EIE浏览器:        ua.E为IE浏览器(),
+				useragent.E脸书机器人:        ua.E为脸书机器人(),
+				useragent.E谷歌机器人:        ua.E为谷歌机器人(),
+				useragent.E推特机器人:        ua.E为推特机器人(),
+			})
+		})
 	}
 }
 
-// TestE用户代理解析类_E为谷歌系统 比较已知样本和空标识。
+// 核对分类 检查名称和同组的每个判断，未知类别应全部不匹配。
+func 核对分类(t *testing.T, input, got, want string, matches map[string]bool) {
+	t.Helper()
+	if got != want {
+		t.Errorf("输入 %q 识别为 %q，期望 %q", input, got, want)
+	}
+	for name, matched := range matches {
+		if expected := name == want; matched != expected {
+			t.Errorf("输入 %q，E为%s() 得到 %t，期望 %t", input, name, matched, expected)
+		}
+	}
+}
+
+// TestE用户代理解析类_E为谷歌系统 检查系统字段的两种 Chrome OS 写法。
 func TestE用户代理解析类_E为谷歌系统(t *testing.T) {
-	ua := useragent.E解析("Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) Chrome/101.0")
-	if !ua.E为谷歌系统() {
-		t.Fatalf("未识别 %q / %q", ua.OS, ua.Name)
-	}
-	if useragent.E解析("").E为谷歌系统() {
-		t.Fatal("空标识不应匹配")
-	}
-}
-
-// TestE用户代理解析类_E为IOS系统 比较已知样本和空标识。
-func TestE用户代理解析类_E为IOS系统(t *testing.T) {
-	ua := useragent.E解析("Mozilla/5.0 (iPhone; CPU iPhone OS 16_1 like Mac OS X) Mobile/15E148")
-	if !ua.E为IOS系统() {
-		t.Fatalf("未识别 %q / %q", ua.OS, ua.Name)
-	}
-	if useragent.E解析("").E为IOS系统() {
-		t.Fatal("空标识不应匹配")
-	}
-}
-
-// TestE用户代理解析类_E为MacOS系统 比较已知样本和空标识。
-func TestE用户代理解析类_E为MacOS系统(t *testing.T) {
-	ua := useragent.E解析("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1")
-	if !ua.E为MacOS系统() {
-		t.Fatalf("未识别 %q / %q", ua.OS, ua.Name)
-	}
-	if useragent.E解析("").E为MacOS系统() {
-		t.Fatal("空标识不应匹配")
-	}
-}
-
-// TestE用户代理解析类_E为Linux系统 比较已知样本和空标识。
-func TestE用户代理解析类_E为Linux系统(t *testing.T) {
-	ua := useragent.E解析("Mozilla/5.0 (X11; Linux x86_64) Firefox/118.0")
-	if !ua.E为Linux系统() {
-		t.Fatalf("未识别 %q / %q", ua.OS, ua.Name)
-	}
-	if useragent.E解析("").E为Linux系统() {
-		t.Fatal("空标识不应匹配")
-	}
-}
-
-// TestE用户代理解析类_E为Windows系统 比较已知样本和空标识。
-func TestE用户代理解析类_E为Windows系统(t *testing.T) {
-	ua := useragent.E解析("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Gecko/20100101 Firefox/120.1.3")
-	if !ua.E为Windows系统() {
-		t.Fatalf("未识别 %q / %q", ua.OS, ua.Name)
-	}
-	if useragent.E解析("").E为Windows系统() {
-		t.Fatal("空标识不应匹配")
-	}
-}
-
-// TestE用户代理解析类_E为谷歌浏览器 比较已知样本和空标识。
-func TestE用户代理解析类_E为谷歌浏览器(t *testing.T) {
-	ua := useragent.E解析("Mozilla/5.0 (X11; Linux x86_64) Chrome/120.0.0.0 Safari/537.36")
-	if !ua.E为谷歌浏览器() {
-		t.Fatalf("未识别 %q / %q", ua.OS, ua.Name)
-	}
-	if useragent.E解析("").E为谷歌浏览器() {
-		t.Fatal("空标识不应匹配")
-	}
-}
-
-// TestE用户代理解析类_E为火狐浏览器 比较已知样本和空标识。
-func TestE用户代理解析类_E为火狐浏览器(t *testing.T) {
-	ua := useragent.E解析("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Gecko/20100101 Firefox/120.1.3")
-	if !ua.E为火狐浏览器() {
-		t.Fatalf("未识别 %q / %q", ua.OS, ua.Name)
-	}
-	if useragent.E解析("").E为火狐浏览器() {
-		t.Fatal("空标识不应匹配")
-	}
-}
-
-// TestE用户代理解析类_E为Edge浏览器 比较已知样本和空标识。
-func TestE用户代理解析类_E为Edge浏览器(t *testing.T) {
-	ua := useragent.E解析("Mozilla/5.0 (Windows NT 10.0) Chrome/120.0 Edg/120.0")
-	if !ua.E为Edge浏览器() {
-		t.Fatalf("未识别 %q / %q", ua.OS, ua.Name)
-	}
-	if useragent.E解析("").E为Edge浏览器() {
-		t.Fatal("空标识不应匹配")
-	}
-}
-
-// TestE用户代理解析类_E为Opera浏览器 比较已知样本和空标识。
-func TestE用户代理解析类_E为Opera浏览器(t *testing.T) {
-	ua := useragent.E解析("Mozilla/5.0 Chrome/87.0 OPR/73.0")
-	if !ua.E为Opera浏览器() {
-		t.Fatalf("未识别 %q / %q", ua.OS, ua.Name)
-	}
-	if useragent.E解析("").E为Opera浏览器() {
-		t.Fatal("空标识不应匹配")
-	}
-}
-
-// TestE用户代理解析类_E为OperaMini浏览器 比较已知样本和空标识。
-func TestE用户代理解析类_E为OperaMini浏览器(t *testing.T) {
-	ua := useragent.E解析("Opera/9.80 (Android; Opera Mini/36.2.2254/191.255; U; en) Presto/2.12")
-	if !ua.E为OperaMini浏览器() {
-		t.Fatalf("未识别 %q / %q", ua.OS, ua.Name)
-	}
-	if useragent.E解析("").E为OperaMini浏览器() {
-		t.Fatal("空标识不应匹配")
-	}
-}
-
-// TestE用户代理解析类_E为Safari浏览器 比较已知样本和空标识。
-func TestE用户代理解析类_E为Safari浏览器(t *testing.T) {
-	ua := useragent.E解析("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/15.4 Safari/605.1.15")
-	if !ua.E为Safari浏览器() {
-		t.Fatalf("未识别 %q / %q", ua.OS, ua.Name)
-	}
-	if useragent.E解析("").E为Safari浏览器() {
-		t.Fatal("空标识不应匹配")
-	}
-}
-
-// TestE用户代理解析类_E为IE浏览器 比较已知样本和空标识。
-func TestE用户代理解析类_E为IE浏览器(t *testing.T) {
-	ua := useragent.E解析("Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.2; Trident/6.0)")
-	if !ua.E为IE浏览器() {
-		t.Fatalf("未识别 %q / %q", ua.OS, ua.Name)
-	}
-	if useragent.E解析("").E为IE浏览器() {
-		t.Fatal("空标识不应匹配")
-	}
-}
-
-// TestE用户代理解析类_E为脸书机器人 比较已知样本和空标识。
-func TestE用户代理解析类_E为脸书机器人(t *testing.T) {
-	ua := useragent.E解析("facebookexternalhit/1.1")
-	if !ua.E为脸书机器人() {
-		t.Fatalf("未识别 %q / %q", ua.OS, ua.Name)
-	}
-	if useragent.E解析("").E为脸书机器人() {
-		t.Fatal("空标识不应匹配")
-	}
-}
-
-// TestE用户代理解析类_E为谷歌机器人 比较已知样本和空标识。
-func TestE用户代理解析类_E为谷歌机器人(t *testing.T) {
-	ua := useragent.E解析("Mozilla/5.0 (compatible; Googlebot/2.1)")
-	if !ua.E为谷歌机器人() {
-		t.Fatalf("未识别 %q / %q", ua.OS, ua.Name)
-	}
-	if useragent.E解析("").E为谷歌机器人() {
-		t.Fatal("空标识不应匹配")
-	}
-}
-
-// TestE用户代理解析类_E为推特机器人 比较已知样本和空标识。
-func TestE用户代理解析类_E为推特机器人(t *testing.T) {
-	ua := useragent.E解析("Twitterbot/1.0")
-	if !ua.E为推特机器人() {
-		t.Fatalf("未识别 %q / %q", ua.OS, ua.Name)
-	}
-	if useragent.E解析("").E为推特机器人() {
-		t.Fatal("空标识不应匹配")
-	}
-}
-
-// TestE用户代理解析类_E取系统名称 核对六种系统的中文名称与缺省值。
-func TestE用户代理解析类_E取系统名称(t *testing.T) {
-	for _, tc := range []struct{ ua, want string }{
-		{"Mozilla/5.0 (Linux; Android 12; Pixel 5) Chrome/98.0", useragent.E安卓系统},
-		{"Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) Chrome/101.0", useragent.E谷歌系统},
-		{"Mozilla/5.0 (iPhone; CPU iPhone OS 16_1 like Mac OS X) Mobile/15E148", useragent.EIOS系统},
-		{"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1", useragent.EMacOS系统},
-		{"Mozilla/5.0 (X11; Linux x86_64) Firefox/118.0", useragent.ELinux系统},
-		{"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Gecko/20100101 Firefox/120.1.3", useragent.EWindows系统},
-		{"", "未知系统"},
-	} {
-		if got := useragent.E解析(tc.ua).E取系统名称(); got != tc.want {
-			t.Errorf("输入 %q 识别为 %q，期望 %q", tc.ua, got, tc.want)
+	for _, os := range []string{"CrOS", "ChromeOS"} {
+		ua := useragent.E用户代理解析类{OS: os}
+		if !ua.E为谷歌系统() {
+			t.Errorf("系统 %q 未识别为 Chrome OS", os)
+		}
+		if got := ua.E取系统名称(); got != useragent.E谷歌系统 {
+			t.Errorf("系统 %q 识别为 %q，期望 %q", os, got, useragent.E谷歌系统)
 		}
 	}
 }
 
-// TestE用户代理解析类_E取浏览器名称 核对浏览器、机器人和未知客户端的中文名称。
-func TestE用户代理解析类_E取浏览器名称(t *testing.T) {
-	for _, tc := range []struct{ ua, want string }{
-		{"Mozilla/5.0 (X11; Linux x86_64) Chrome/120.0.0.0 Safari/537.36", useragent.E谷歌浏览器},
-		{"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Gecko/20100101 Firefox/120.1.3", useragent.E火狐浏览器},
-		{"Mozilla/5.0 (Windows NT 10.0) Chrome/120.0 Edg/120.0", useragent.EEdge浏览器},
-		{"Mozilla/5.0 Chrome/87.0 OPR/73.0", useragent.EOpera浏览器},
-		{"Opera/9.80 (Android; Opera Mini/36.2.2254/191.255; U; en) Presto/2.12", useragent.EOperaMini浏览器},
-		{"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/15.4 Safari/605.1.15", useragent.ESafari浏览器},
-		{"Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.2; Trident/6.0)", useragent.EIE浏览器},
-		{"facebookexternalhit/1.1", useragent.E脸书机器人},
-		{"Mozilla/5.0 (compatible; Googlebot/2.1)", useragent.E谷歌机器人},
-		{"Twitterbot/1.0", useragent.E推特机器人},
-		{"", "未知名称"},
+// TestE用户代理解析类_版本 核对已知标识和空标识的解析状态、系统版本和客户端版本。
+func TestE用户代理解析类_版本(t *testing.T) {
+	for _, tc := range []struct {
+		input                        string
+		ok                           bool
+		osFull, osShort, full, short string
+	}{
+		{windowsFirefox, true, "10.0.0", "10.0", "120.1.3", "120.1"},
+		{"", false, "", "", "", ""},
 	} {
-		if got := useragent.E解析(tc.ua).E取浏览器名称(); got != tc.want {
-			t.Errorf("输入 %q 识别为 %q，期望 %q", tc.ua, got, tc.want)
+		ua := useragent.E解析(tc.input)
+		if got := ua.E是否解析成功(); got != tc.ok {
+			t.Errorf("输入 %q，E是否解析成功() 得到 %t，期望 %t", tc.input, got, tc.ok)
 		}
-	}
-}
-
-// TestE用户代理解析类_E是否解析成功 检查版本已知和信息缺失两种输入。
-func TestE用户代理解析类_E是否解析成功(t *testing.T) {
-	if got := useragent.E解析("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Gecko/20100101 Firefox/120.1.3").E是否解析成功(); got != true {
-		t.Errorf("得到 %v，期望 %v", got, true)
-	}
-	if got := useragent.E解析("").E是否解析成功(); got != false {
-		t.Errorf("得到 %v，期望 %v", got, false)
-	}
-}
-
-// TestE用户代理解析类_E取系统版本号 检查版本已知和信息缺失两种输入。
-func TestE用户代理解析类_E取系统版本号(t *testing.T) {
-	if got := useragent.E解析("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Gecko/20100101 Firefox/120.1.3").E取系统版本号(); got != "10.0.0" {
-		t.Errorf("得到 %v，期望 %v", got, "10.0.0")
-	}
-	if got := useragent.E解析("").E取系统版本号(); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-}
-
-// TestE用户代理解析类_E取系统版本号2 检查版本已知和信息缺失两种输入。
-func TestE用户代理解析类_E取系统版本号2(t *testing.T) {
-	if got := useragent.E解析("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Gecko/20100101 Firefox/120.1.3").E取系统版本号2(); got != "10.0" {
-		t.Errorf("得到 %v，期望 %v", got, "10.0")
-	}
-	if got := useragent.E解析("").E取系统版本号2(); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-}
-
-// TestE用户代理解析类_E取版本号 检查版本已知和信息缺失两种输入。
-func TestE用户代理解析类_E取版本号(t *testing.T) {
-	if got := useragent.E解析("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Gecko/20100101 Firefox/120.1.3").E取版本号(); got != "120.1.3" {
-		t.Errorf("得到 %v，期望 %v", got, "120.1.3")
-	}
-	if got := useragent.E解析("").E取版本号(); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-}
-
-// TestE用户代理解析类_E取版本号2 检查版本已知和信息缺失两种输入。
-func TestE用户代理解析类_E取版本号2(t *testing.T) {
-	if got := useragent.E解析("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Gecko/20100101 Firefox/120.1.3").E取版本号2(); got != "120.1" {
-		t.Errorf("得到 %v，期望 %v", got, "120.1")
-	}
-	if got := useragent.E解析("").E取版本号2(); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
+		if got := ua.E取系统版本号(); got != tc.osFull {
+			t.Errorf("输入 %q，E取系统版本号() 得到 %q，期望 %q", tc.input, got, tc.osFull)
+		}
+		if got := ua.E取系统版本号2(); got != tc.osShort {
+			t.Errorf("输入 %q，E取系统版本号2() 得到 %q，期望 %q", tc.input, got, tc.osShort)
+		}
+		if got := ua.E取版本号(); got != tc.full {
+			t.Errorf("输入 %q，E取版本号() 得到 %q，期望 %q", tc.input, got, tc.full)
+		}
+		if got := ua.E取版本号2(); got != tc.short {
+			t.Errorf("输入 %q，E取版本号2() 得到 %q，期望 %q", tc.input, got, tc.short)
+		}
 	}
 }
