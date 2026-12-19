@@ -17,8 +17,6 @@ import (
 	"strings"
 )
 
-const root = "github.com/duolabmeng6/goefun/"
-
 type pkg struct {
 	ImportPath, Name, Export                 string
 	Imports, Deps, TestGoFiles, XTestGoFiles []string
@@ -26,6 +24,13 @@ type pkg struct {
 		Path string
 		Main bool
 	}
+}
+
+func (p pkg) relativePath() string {
+	if p.ImportPath == p.Module.Path {
+		return "."
+	}
+	return strings.TrimPrefix(p.ImportPath, p.Module.Path+"/")
 }
 
 func check(err error) {
@@ -52,7 +57,7 @@ func main() {
 		if p.Module != nil && p.Module.Main {
 			paths = append(paths, p.ImportPath)
 			for _, i := range p.Imports {
-				callers[i] = append(callers[i], strings.TrimPrefix(p.ImportPath, root))
+				callers[i] = append(callers[i], p.relativePath())
 			}
 		}
 	}
@@ -63,7 +68,7 @@ func main() {
 	fmt.Fprintln(&report, "# 生产依赖清单\n\n由 internal/cmd/index 生成。测试列为测试文件数，调用方仅统计仓内直接导入，不含测试。模块列列出直接与全部外部模块。\n\n| 包 | 测试 | 调用方 | 直接模块 | 全部模块 |\n|---|---:|---|---|---|")
 	for _, path := range paths {
 		p := all[path]
-		name := strings.TrimPrefix(path, root)
+		name := p.relativePath()
 		modules := func(deps []string) string {
 			seen := map[string]bool{}
 			var names []string
@@ -83,6 +88,9 @@ func main() {
 		}
 		lib, err := imp.Import(path)
 		check(err)
+		if lib.Scope().Len() == 0 {
+			continue // 根包只提供文档和示例。
+		}
 		fmt.Fprintf(&index, "\n## %s (%s)\n\n~~~go\n", name, p.Name)
 		qual := types.RelativeTo(lib)
 		for _, id := range lib.Scope().Names() {

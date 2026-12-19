@@ -4,6 +4,7 @@
 
 | 包 | 测试 | 调用方 | 直接模块 | 全部模块 |
 |---|---:|---|---|---|
+| . | 1 |  | 0  | 0  |
 | dingding | 1 |  | 0  | 0  |
 | ecache | 1 | model/eDingtalkBot | 5 github.com/gogf/gf/v2, github.com/gomodule/redigo, gorm.io/driver/mysql, gorm.io/driver/sqlite, gorm.io/gorm | 19 github.com/Knetic/govaluate, github.com/axgle/mahonia, github.com/go-sql-driver/mysql, github.com/gogf/gf/v2, github.com/gomodule/redigo, github.com/jinzhu/inflection, github.com/jinzhu/now, github.com/joho/godotenv, github.com/kr/pretty, github.com/kr/text, github.com/mattn/go-sqlite3, github.com/mozillazg/go-pinyin, github.com/rogpeppe/go-internal, go.opentelemetry.io/otel, go.opentelemetry.io/otel/trace, golang.org/x/text, gorm.io/driver/mysql, gorm.io/driver/sqlite, gorm.io/gorm |
 | ecore | 18 | ecache, edb, efile, egin, ehttp, etool, etranslation, model/eDingtalkBot, model/eini, model/essh, model/etts, model/ezip, src/gabs | 7 github.com/Knetic/govaluate, github.com/axgle/mahonia, github.com/gogf/gf/v2, github.com/joho/godotenv, github.com/kr/pretty, github.com/mozillazg/go-pinyin, golang.org/x/text | 11 github.com/Knetic/govaluate, github.com/axgle/mahonia, github.com/gogf/gf/v2, github.com/joho/godotenv, github.com/kr/pretty, github.com/kr/text, github.com/mozillazg/go-pinyin, github.com/rogpeppe/go-internal, go.opentelemetry.io/otel, go.opentelemetry.io/otel/trace, golang.org/x/text |

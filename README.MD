@@ -1,63 +1,74 @@
 # GoEfun 易函数
 
-GoEfun 为易语言开发者、Go 项目和 AI 编程助手提供中文函数。旧代码可继续使用 ecore。新项目仅需查找和截取文本时，可直接使用只依赖标准库的 etext。
+[![GoEfun 最新版本](https://img.shields.io/github/v/tag/duolabmeng6/goefun?label=GoEfun&color=007d9c)](https://github.com/duolabmeng6/goefun/tags)
+[![最低 Go 版本](https://img.shields.io/github/go-mod/go-version/duolabmeng6/goefun)](go.mod)
+[![Go Reference](https://pkg.go.dev/badge/github.com/duolabmeng6/goefun.svg)](https://pkg.go.dev/github.com/duolabmeng6/goefun)
+[![Go checks](https://github.com/duolabmeng6/goefun/actions/workflows/check.yml/badge.svg?branch=master)](https://github.com/duolabmeng6/goefun/actions/workflows/check.yml)
+[![MIT License](https://img.shields.io/github/license/duolabmeng6/goefun)](LICENSE)
 
-- [按易语言命令查文本用法](docs/text.md) · [按 Go 包查公开接口](docs/API.md)
-- [模块审计与验证范围](docs/audit.md) · [生产依赖](docs/dependencies.md)
-- [使用技能](.agents/skills/goefun/SKILL.md) · [开发技能](.agents/skills/goefun-development/SKILL.md)
+**用熟悉的易语言命令写 Go。** GoEfun 是一套中文函数库，涵盖文本处理、时间换算、文件读写、HTTP 请求和数据解析。函数名保留中文，前缀 `E` 让 Go 可以跨包调用，例如 `E取文本左边`、`E分割文本`、`E取现行时间`。
 
-开发版本见 .go-version，最低 Go 1.20。在仓库根目录运行 `go test ./etext` 快速验证。安装依赖后运行 `bash scripts/check.sh` 检查构建、静态分析和选定的离线测试。公网、数据库、云服务和本机系统集成用例需独立准备，验证范围见审计记录。
+[快速开始](#快速开始) · [中文函数索引](docs/API.md) · [易语言迁移手册](docs/text.md) · [Go 包文档](https://pkg.go.dev/github.com/duolabmeng6/goefun#section-directories)
 
-## 使用方法
+## 快速开始
 
-完整的离线示例见[文本手册](docs/text.md)。以下传统点导入示例涉及公网请求，服务可用性由第三方决定。
+安装 [Go](https://go.dev/dl/) 1.20 或更高版本。在空目录中初始化示例项目并安装核心包。
 
-### 引入模块
+```sh
+go mod init example.com/goefun-demo
+go get github.com/duolabmeng6/goefun/ecore@latest
+```
+
+把下面的代码保存为 `main.go`。试着从一条取件短信中提取门店和取件码。
 
 ```go
 package main
 
 import (
-	. "github.com/duolabmeng6/goefun/ecore"
-	. "github.com/duolabmeng6/goefun/ehttp"
-	. "github.com/duolabmeng6/goefun/etool"
+	"fmt"
+
+	"github.com/duolabmeng6/goefun/ecore"
 )
 
 func main() {
-	E调试输出("欢迎使用 go-efun")
-	http := NewHttp()
-	返回文本, err := http.Get("https://example.com/")
-	if err != nil {
-		E调试输出("访问失败", err)
-		return
-	}
-	E调试输出(返回文本)
-
-	data := New存取键值表()
-	data.Set("aaa", "111")
-	data.Set("bbb", "222")
-	data.Set("ccc", "333")
-	data.SetArray("list", "a")
-	data.SetArray("list", "b")
-	data.SetArray("list", "c")
-
-	E调试输出(data.ToJson(true))
-
-	E调试输出(E取md5从文本("1234567"))
-
-	E调试输出(E取现行时间().E时间到文本("Y-m-d H:i:s"))
-
+	短信 := "【青禾书店】您的取件码为 0386，请于今日领取。"
+	门店 := ecore.E文本取出中间文本(短信, "【", "】")
+	取件码 := ecore.E文本取出中间文本(短信, "取件码为 ", "，")
+	fmt.Printf("%s · 取件码 %s\n", 门店, 取件码)
 }
-
-
 ```
 
-# 文档
+运行 `go run .`，输出如下。
 
-https://pkg.go.dev/github.com/duolabmeng6/goefun#section-sourcefiles
+```text
+青禾书店 · 取件码 0386
+```
 
-# 赞赏
+[查看函数说明](https://pkg.go.dev/github.com/duolabmeng6/goefun/ecore#E文本取出中间文本)，或在项目目录运行 `go doc github.com/duolabmeng6/goefun/ecore E文本取出中间文本`。
 
-如果觉得不错，可以请作者喝杯咖啡
+## 按任务查文档
 
-![赞赏](swskm.jpg)
+| 想做什么 | Go 包 | 常用入口 |
+| --- | --- | --- |
+| 查找和截取中英文混排文本 | [etext](https://pkg.go.dev/github.com/duolabmeng6/goefun/etext#pkg-index) | `E取文本长度`、`E取文本左边`、`E寻找文本` |
+| 转拼音、处理日期、读写本地文件 | [ecore](https://pkg.go.dev/github.com/duolabmeng6/goefun/ecore#pkg-index) | `E取拼音`、`E取现行时间`、`E写到文件` |
+| 发送 HTTP 请求，读取响应状态 | [ehttp](https://pkg.go.dev/github.com/duolabmeng6/goefun/ehttp#pkg-index) | `NewHttp`、`Get`、`E取状态码` |
+| 操作键值表和队列 | [etool](https://pkg.go.dev/github.com/duolabmeng6/goefun/etool#pkg-index) | `New存取键值表`、`New存取队列` |
+| 解析 JSON、YAML 和 TOML | [model/ejson](https://pkg.go.dev/github.com/duolabmeng6/goefun/model/ejson#pkg-index) | `NewEJson`、`E加载`、`E取值` |
+| 压缩和解压文件 | [model/ezip](https://pkg.go.dev/github.com/duolabmeng6/goefun/model/ezip#pkg-index) | `Zip压缩到文件`、`Zip解压从文件` |
+| 读写 SQLite 数据库 | [model/esqlite](https://pkg.go.dev/github.com/duolabmeng6/goefun/model/esqlite#pkg-index) | `NewESqlite`、`E打开数据库`、`E执行查询SQL` |
+
+> **文本位置怎么数？** `E寻找文本` 从 1 开始计数，`E取文本中间` 从 0 开始计数。查找成功后先减 1 再截取。详见[查找与截取示例](docs/text.md)。
+
+## 参与开发
+
+欢迎[提交问题或建议](https://github.com/duolabmeng6/goefun/issues)。报告兼容性问题时，请附上 Go 版本、最小示例、预期输出和实际输出。
+
+在仓库根目录运行 `go test ./etext` 验证文本操作，运行 `bash scripts/check.sh` 检查构建、静态分析、离线测试和文档示例。开发工具链版本见 [`.go-version`](.go-version)。
+
+- [模块与测试范围](docs/audit.md) · [依赖清单](docs/dependencies.md)
+- AI 编程助手可参考[使用指南](.agents/skills/goefun/SKILL.md)和[开发指南](.agents/skills/goefun-development/SKILL.md)。
+
+## 许可证
+
+本项目采用 [MIT 许可证](LICENSE)。

@@ -10,7 +10,7 @@ go build ./...
 go vet ./...
 go mod verify
 export GOPROXY=off
-go list -deps -f '{{if and (not .Standard) (ne .ImportPath "github.com/duolabmeng6/goefun/etext")}}{{.ImportPath}}{{end}}' ./etext > "$tmp/deps"
+go list -deps -f '{{if and (not .Standard) .DepOnly}}{{.ImportPath}}{{end}}' ./etext > "$tmp/deps"
 if [[ -s "$tmp/deps" ]]; then
   echo "etext 引入了标准库之外的依赖" >&2
   cat "$tmp/deps" >&2
@@ -21,11 +21,11 @@ fi
 text_tests=$(sed -n 's/^func \(Test[^(]*\)(.*/\1/p' ecore/文本操作_test.go | paste -sd '|' -)
 test -n "$text_tests"
 go test -count=1 -v ./ecore -run "^(Example.*|TestLegacyText|TestTextCompatibility|TestNew时钟|$text_tests)$" > "$tmp/core.log" || { cat "$tmp/core.log"; exit 1; }
-go test -count=1 -v ./etext ./src/gabs ./src/sizedwaitgroup > "$tmp/other.log" || { cat "$tmp/other.log"; exit 1; }
+go test -count=1 -v . ./etext ./src/gabs ./src/sizedwaitgroup > "$tmp/other.log" || { cat "$tmp/other.log"; exit 1; }
 for name in TestLegacyText TestTextCompatibility ExampleE取十六进制文本 ExampleE取八进制文本 ExampleE十六进制 ExampleE二进制 ExampleE日期时间型_E到友好时间; do
   grep -q "^--- PASS: $name " "$tmp/core.log"
 done
-grep -q '^--- PASS: Example ' "$tmp/other.log"
+test "$(grep -c '^--- PASS: Example ' "$tmp/other.log")" -ge 2
 grep -hE '^(ok[[:space:]]|--- SKIP:)' "$tmp"/*.log
 printf '通过顶层用例数 '
 grep -h '^--- PASS:' "$tmp"/*.log | wc -l
@@ -34,8 +34,11 @@ sed -n '/^~~~go$/,/^~~~$/p' docs/text.md | sed '1d;$d' > "$tmp/example.go"
 go run "$tmp/example.go" > "$tmp/out"
 printf 'Go\n未找到\n' > "$tmp/want"
 diff -u "$tmp/want" "$tmp/out"
-sed -n '/^```go$/,/^```$/p' README.MD | sed '1d;$d' > "$tmp/classic.go"
-go build -o "$tmp/classic" "$tmp/classic.go"
+sed -n '/^```go$/,/^```$/p' README.MD | sed '1d;$d' > "$tmp/readme.go"
+sed -n '/^```text$/,/^```$/p' README.MD | sed '1d;$d' > "$tmp/readme.want"
+test -s "$tmp/readme.want"
+go run "$tmp/readme.go" > "$tmp/readme.out"
+diff -u "$tmp/readme.want" "$tmp/readme.out"
 
 if [[ $(go env GOVERSION) == "go$(cat .go-version)" && $(go env GOOS) == linux && $(go env GOARCH) == amd64 ]]; then
   go run ./internal/cmd/index -out "$tmp"
