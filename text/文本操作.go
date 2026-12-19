@@ -100,7 +100,13 @@ func E子文本替换(欲被替换的文本, 欲被替换的子文本, 用作替
 		start = 进行替换的起始位置 - 1
 	}
 	part := 欲被替换的文本[start:]
-	if 是否区分大小写 {
+	// 正则会拒绝无效的 UTF-8 查找串，并让 U+FFFD 匹配原文中的无效字节。
+	needsRegexp := func(r rune) bool {
+		return r == unicode.ReplacementChar || unicode.SimpleFold(r) != r
+	}
+	// strings.Replace 即使限次也会先统计所有匹配。超过 1 MiB 的查找串仍由正则检查大小。
+	if 是否区分大小写 || (替换进行的次数 < 0 && len(欲被替换的子文本) <= 1<<20 &&
+		strings.IndexFunc(欲被替换的子文本, needsRegexp) < 0) {
 		return 欲被替换的文本[:start] + strings.Replace(part, 欲被替换的子文本, 用作替换的子文本, 替换进行的次数)
 	}
 	re, err := regexp.Compile("(?i)" + regexp.QuoteMeta(欲被替换的子文本))

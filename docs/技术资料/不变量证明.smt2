@@ -1587,3 +1587,45 @@
                   (= (+ (+ off cut) (- size cut)) (+ off size)))))
 (check-sat)
 (pop 1)
+
+; P65 任意 Unicode 标量的 UTF-8 首字节不是续字节。相同首字节确定相同长度，
+; 相同码字确定相同标量。短码字在右边补零，比较首字节时不计补位。
+(echo "P65")
+(push 1)
+(define-sort U () (_ BitVec 21))
+(define-sort B () (_ BitVec 8))
+(define-fun valid ((r U)) Bool (and (bvule r (_ bv1114111 21))
+  (or (bvult r (_ bv55296 21)) (bvugt r (_ bv57343 21)))))
+(define-fun width ((r U)) Int
+  (ite (bvult r (_ bv128 21)) 1 (ite (bvult r (_ bv2048 21)) 2 (ite (bvult r (_ bv65536 21)) 3 4))))
+(define-fun lead ((r U)) B
+  (ite (= (width r) 1) ((_ extract 7 0) r)
+  (ite (= (width r) 2) (concat #b110 ((_ extract 10 6) r))
+  (ite (= (width r) 3) (concat #b1110 ((_ extract 15 12) r))
+                       (concat #b11110 ((_ extract 20 18) r))))))
+(define-fun pack ((r U)) (_ BitVec 32)
+  (let ((a (concat #b10 ((_ extract 5 0) r)))
+        (b (concat #b10 ((_ extract 11 6) r)))
+        (c (concat #b10 ((_ extract 17 12) r))))
+    (concat (lead r) (ite (= (width r) 1) #x000000
+            (ite (= (width r) 2) (concat a #x0000)
+            (ite (= (width r) 3) (concat b a #x00) (concat c b a)))))))
+(declare-const x U)
+(declare-const y U)
+(assert (and (valid x) (valid y)))
+(check-sat)
+(assert (or (= (bvand (lead x) #xc0) #x80) (bvuge (lead x) #xf5)
+            (and (= (lead x) (lead y)) (distinct (width x) (width y)))
+            (and (= (pack x) (pack y)) (distinct x y))))
+(check-sat)
+(pop 1)
+
+; C24 只有一个字节的输入。ASCII 原样解码，其余单独出现的字节都解码成 U+FFFD。
+; 字节 FF 能按解码值匹配 U+FFFD，但不包含其合法 UTF-8 编码 EF BF BD。
+(echo "C24")
+(push 1)
+(define-fun b () (_ BitVec 8) #xff)
+(define-fun decoded () (_ BitVec 16) (ite (bvult b #x80) ((_ zero_extend 8) b) #xfffd))
+(assert (and (= decoded #xfffd) (distinct b ((_ extract 23 16) #xefbfbd))))
+(check-sat)
+(pop 1)

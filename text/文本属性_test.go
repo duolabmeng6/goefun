@@ -169,6 +169,30 @@ func Test变长替换属性(t *testing.T) {
 	}
 }
 
+// Test子文本折叠属性 核对大小写等价的码点、无效字节及替换串中的字面量符号。
+func Test子文本折叠属性(t *testing.T) {
+	check := func(s, old string, start, n int) {
+		t.Helper()
+		want := 替换参考(s, old, "$1\\", start, n, false)
+		if got := text.E子文本替换(s, old, "$1\\", start, n, false); got != want {
+			t.Fatalf("输入 %q 查找 %q 起点 %d 次数 %d，得到 %q，期望 %q", s, old, start, n, got, want)
+		}
+	}
+	for r := rune(0); r <= utf8.MaxRune; r++ {
+		if next := unicode.SimpleFold(r); next != r {
+			check("甲"+string(next)+string(r), string(r), 2, -1)
+		}
+	}
+	for _, old := range []string{"梨", "。*", "\n", "�", "\xff", "K", "ſ", "Σ", "ß", "Ⅰ", "Ka"} {
+		s := "中\xff\xfe" + old + "kSςẞⅰKA" + old
+		for _, n := range []int{math.MinInt, -1, 0, 1, 2, math.MaxInt} {
+			for at := 1; at <= len(s)+1; at++ {
+				check(s, old, at, n)
+			}
+		}
+	}
+}
+
 // Test逐字分割属性 穷举所有双字节输入，逐项核对码点，确保每个损坏字节各占一项。
 func Test逐字分割属性(t *testing.T) {
 	check := func(s string) {
