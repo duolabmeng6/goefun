@@ -1473,3 +1473,33 @@
             (<= (* expanded 10) 9223372036854775808)))
 (check-sat)
 (pop 1)
+
+; P61 依绝对值位数还原时间戳。将秒、毫秒、微秒或纳秒先拆解成秒和非负纳秒，再按原单位读回。
+(echo "P61")
+(push 1)
+(declare-const stamp Int)
+(assert (and (distinct stamp 0) (<= (- 9223372036854775808) stamp) (<= stamp 9223372036854775807)))
+(define-fun magnitude () Int (ite (< stamp 0) (- stamp) stamp))
+(define-fun scale () Int (ite (< magnitude 10000000000) 1
+                         (ite (< magnitude 10000000000000) 1000
+                         (ite (< magnitude 10000000000000000) 1000000 1000000000))))
+(define-fun perUnit () Int (div 1000000000 scale))
+(define-fun seconds () Int (div stamp scale))
+(define-fun nanos () Int (* (mod stamp scale) perUnit))
+(define-fun result () Int (+ (* seconds scale) (div nanos perUnit)))
+(check-sat)
+(assert (or (distinct stamp result) (< nanos 0) (>= nanos 1000000000)
+            (<= seconds (- 10000000001)) (>= seconds 10000000000)))
+(check-sat)
+(pop 1)
+
+; C21 秒可表示，纳秒可能先回绕，随后再除以 1000 也无法得到微秒数。
+(echo "C21")
+(push 1)
+(define-fun seconds () (_ BitVec 64) (bvneg (_ bv9999999999 64)))
+(define-fun viaNS () (_ BitVec 64) (bvsdiv (bvmul seconds (_ bv1000000000 64)) (_ bv1000 64)))
+(define-fun direct () (_ BitVec 64) (bvmul seconds (_ bv1000000 64)))
+(assert (and (= viaNS (_ bv8446744074709551 64))
+             (= direct (bvneg (_ bv9999999999000000 64))) (distinct viaNS direct)))
+(check-sat)
+(pop 1)

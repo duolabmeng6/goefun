@@ -1,6 +1,7 @@
 package datetime_test
 
 import (
+	"math"
 	"testing"
 	"time"
 
@@ -140,35 +141,40 @@ func TestE日期时间型_E取纳秒(t *testing.T) {
 	}
 }
 
-// TestE日期时间型_E取时间戳 核对高精度时间戳中的时间戳分量。
+// TestE日期时间型_E取时间戳 核对正负时间戳在单位切换处的往返结果和跨单位换算。
 func TestE日期时间型_E取时间戳(t *testing.T) {
-	d := datetime.E到时间从时间戳(1600000000987654321)
-	if got := d.E取时间戳(); got != 1600000000 {
-		t.Errorf("得到 %v，期望 %v", got, 1600000000)
-	}
-}
-
-// TestE日期时间型_E取时间戳毫秒 核对高精度时间戳中的时间戳毫秒分量。
-func TestE日期时间型_E取时间戳毫秒(t *testing.T) {
-	d := datetime.E到时间从时间戳(1600000000987654321)
-	if got := d.E取时间戳毫秒(); got != 1600000000987 {
-		t.Errorf("得到 %v，期望 %v", got, 1600000000987)
-	}
-}
-
-// TestE日期时间型_E取时间戳微秒 核对高精度时间戳中的时间戳微秒分量。
-func TestE日期时间型_E取时间戳微秒(t *testing.T) {
-	d := datetime.E到时间从时间戳(1600000000987654321)
-	if got := d.E取时间戳微秒(); got != 1600000000987654 {
-		t.Errorf("得到 %v，期望 %v", got, 1600000000987654)
-	}
-}
-
-// TestE日期时间型_E取时间戳纳秒 核对高精度时间戳中的时间戳纳秒分量。
-func TestE日期时间型_E取时间戳纳秒(t *testing.T) {
-	d := datetime.E到时间从时间戳(1600000000987654321)
-	if got := d.E取时间戳纳秒(); got != 1600000000987654321 {
-		t.Errorf("得到 %v，期望 %v", got, 1600000000987654321)
+	for _, tc := range []struct {
+		unit   time.Duration
+		stamps []int64
+	}{
+		{time.Second, []int64{-1e10 + 1, -1, 1, 1e10 - 1}},
+		{time.Millisecond, []int64{-1e13 + 1, -1e10 - 1, -1e10, 1e10, 1e10 + 1, 1e13 - 1}},
+		{time.Microsecond, []int64{-1e16 + 1, -1e13 - 1, -1e13, 1e13, 1e13 + 1, 1e16 - 1}},
+		{time.Nanosecond, []int64{math.MinInt64, -1e16 - 1, -1e16, 1e16, 1e16 + 1, 1600000000987654321, math.MaxInt64}},
+	} {
+		perSecond := int64(time.Second / tc.unit)
+		for _, stamp := range tc.stamps {
+			// 先拆出整秒，避免把整个时间戳换算为纳秒时溢出。
+			want := time.Unix(stamp/perSecond, stamp%perSecond*int64(tc.unit))
+			d := datetime.E到时间从时间戳(stamp)
+			if d.Time == nil || !d.Time.Equal(want) {
+				t.Fatalf("时间戳 %d 得到 %v，期望 %v", stamp, d.Time, want)
+			}
+			check := func(unit time.Duration, got, expected int64) {
+				if unit == tc.unit {
+					expected = stamp
+				}
+				if got != expected {
+					t.Errorf("时间戳 %d 按 %v 读取为 %d，期望 %d", stamp, unit, got, expected)
+				}
+			}
+			check(time.Second, d.E取时间戳(), want.Unix())
+			check(time.Millisecond, d.E取时间戳毫秒(), want.UnixMilli())
+			check(time.Microsecond, d.E取时间戳微秒(), want.UnixMicro())
+			if stamp >= math.MinInt64/int64(tc.unit) && stamp <= math.MaxInt64/int64(tc.unit) {
+				check(time.Nanosecond, d.E取时间戳纳秒(), want.UnixNano())
+			}
+		}
 	}
 }
 

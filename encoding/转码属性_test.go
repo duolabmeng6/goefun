@@ -27,3 +27,25 @@ func TestGBK往返属性(t *testing.T) {
 		}
 	}
 }
+
+// Test转码回退属性 覆盖所有单字节、截断序列与不可表示的有效文本，核对原始字节不变。
+func Test转码回退属性(t *testing.T) {
+	for i := 0; i < 256; i++ {
+		for _, raw := range [][]byte{{byte(i)}, {byte(i), 0, 0xff, 'A', 0xe4, 0xb8}} {
+			for _, codes := range [][2]string{
+				{"utf-8", "UTF-8"}, {"GBK", "gbk"}, {"unknown", "utf-8"}, {"utf-8", "unknown"}, {"gbk", ""}, {"", ""},
+			} {
+				want := string(raw)
+				for _, input := range []any{raw, want} {
+					if got := encoding.E文本编码转换(input, codes[0], codes[1]); got != want || string(raw) != want {
+						t.Fatalf("%q 到 %q，输入 %x，得到 %x，原切片 %x", codes[0], codes[1], want, got, raw)
+					}
+				}
+			}
+		}
+		s := "中文" + string(rune(0x1f600+i)) + "A"
+		if got := encoding.E文本编码转换(s, "utf-8", "gbk"); got != s {
+			t.Fatalf("转换失败时得到 %q，期望 %q", got, s)
+		}
+	}
+}

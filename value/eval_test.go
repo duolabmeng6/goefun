@@ -2,6 +2,7 @@ package value_test
 
 import (
 	"fmt"
+	"math"
 	"reflect"
 	"testing"
 
@@ -83,23 +84,24 @@ func TestE到字节(t *testing.T) {
 	}
 }
 
-// TestE到整数64位 验证大整数和非法文本。
-func TestE到整数64位(t *testing.T) {
-	if got := value.E到整数64位("4294967297"); got != 4294967297 {
-		t.Errorf("得到 %v，期望 %v", got, 4294967297)
-	}
-	if got := value.E到整数64位("abc"); got != 0 {
-		t.Errorf("得到 %v，期望 %v", got, 0)
-	}
-}
-
-// TestE到整数 核对负数与数字文本。
+// TestE到整数 核对平台 int 和 int64 在有符号边界、小数和非法文本上的转换。
 func TestE到整数(t *testing.T) {
-	if got := value.E到整数(-1.9); got != -1 {
-		t.Errorf("得到 %v，期望 %v", got, -1)
-	}
-	if got := value.E到整数("42"); got != 42 {
-		t.Errorf("得到 %v，期望 %v", got, 42)
+	for _, tc := range []struct {
+		input any
+		want  int64
+	}{
+		{"abc", 0}, {"42", 42}, {-1.9, -1},
+		{"-2147483649", math.MinInt32 - 1}, {"-2147483648", math.MinInt32},
+		{"2147483647", math.MaxInt32}, {"2147483648", math.MaxInt32 + 1},
+		{"4294967297", 4294967297}, {int64(4294967297), 4294967297},
+		{"-9223372036854775808", math.MinInt64}, {"9223372036854775807", math.MaxInt64},
+	} {
+		if got := value.E到整数64位(tc.input); got != tc.want {
+			t.Errorf("E到整数64位(%#v) 得到 %d，期望 %d", tc.input, got, tc.want)
+		}
+		if got, want := value.E到整数(tc.input), int(tc.want); got != want {
+			t.Errorf("E到整数(%#v) 得到 %d，期望 %d", tc.input, got, want)
+		}
 	}
 }
 

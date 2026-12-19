@@ -24,6 +24,9 @@ bash scripts/plan-release-test.sh
 go run ./internal/cmd/coregen -check
 go build ./...
 go vet ./...
+if [[ $pinned == true ]]; then
+  CGO_ENABLED=0 GOARCH=386 go vet ./...
+fi
 go mod verify
 export GOPROXY=off
 bash scripts/check-core.sh
