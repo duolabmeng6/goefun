@@ -14,7 +14,8 @@ case "${BENCHSET:-core}" in
   similar) pattern='^Benchmark相似文本$'; baseline=71feca2 ;;
   record) pattern='^Benchmark格式数据$'; baseline=b13e79d ;;
   fixed) pattern='^Benchmark定长文本$'; baseline=0c00417 ;;
-  *) echo 'BENCHSET 只能为 core、array、orders、offset、replace、similar、record 或 fixed' >&2; exit 2 ;;
+  validate) pattern='^Benchmark长文校验$'; baseline=e2d56eb ;;
+  *) echo 'BENCHSET 只能为 core、array、orders、offset、replace、similar、record、fixed 或 validate' >&2; exit 2 ;;
 esac
 export GOPROXY=off GOMAXPROCS=1 GOWORK=off GOFLAGS=-mod=readonly
 case "${PUREGO:-0}" in

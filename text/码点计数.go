@@ -40,7 +40,50 @@ func 周期计数(s string) int {
 
 // 无向量实现或 CPU 不支持时保留 nil。只在包初始化阶段选择实现。
 var 续字节数 func(s string, n int) int
+var 有效字节数 func(s string, n int) int
 var 跳过整块 func(s string, mark byte) int
+
+// 整块计数 从各批字节数中扣除 bulk 统计的续字节数或有效字节数，返回差值之和与未处理的尾部。
+func 整块计数(s string, bulk func(string, int) int) (int, string) {
+	count := 0
+	// 每个 64 字节块保留三个后继字节。每批至多处理 1 MiB，限制单次汇编调用时间。
+	for len(s) >= 67 {
+		n := (len(s) - 3) &^ 63
+		if n > 1<<20 {
+			n = 1 << 20
+		}
+		// 跨界的续字节在首字节所在批次扣除，差值可能为负。
+		// 仍前进 n 字节，下一批或尾部开头的续字节会补回多扣的部分。
+		count += n - bulk(s, n)
+		s = s[n:]
+	}
+	return count, s
+}
+
+// 有效编码 判断 s 是否为合法的 UTF-8。
+func 有效编码(s string) bool {
+	if 有效字节数 == nil || len(s) < 256 {
+		return utf8.ValidString(s)
+	}
+	return 损坏字节数(s) == 0
+}
+
+// 损坏字节数 返回 s 中无法解码的字节数，合法编码的 U+FFFD 不计入。
+func 损坏字节数(s string) int {
+	bad := 0
+	if 有效字节数 != nil && len(s) >= 256 {
+		bad, s = 整块计数(s, 有效字节数)
+	}
+	if utf8.ValidString(s) {
+		return bad
+	}
+	for i, r := range s {
+		if r == utf8.RuneError && !strings.HasPrefix(s[i:], "\ufffd") {
+			bad++
+		}
+	}
+	return bad
+}
 
 // 码点数 对大段重复文本先验证周期。跳过完整 ASCII 块后，按剩余长度分开处理。
 func 码点数(s string) int {
@@ -54,20 +97,12 @@ func 码点数(s string) int {
 
 // 直接计数 不推断数据周期。未命中周期的余下部分也走这条路径。
 func 直接计数(s string) int {
-	i := 0
 	if 续字节数 != nil && len(s) >= 256 {
-		// 每块保留三个后继字节，供最后一个起点判定宽度。分批返回 Go，限制单次运行时间。
-		for len(s) >= 67 {
-			n := (len(s) - 3) &^ 63
-			if n > 1<<20 {
-				n = 1 << 20
-			}
-			i += n - 续字节数(s, n)
-			s = s[n:]
-		}
-		return i + utf8.RuneCountInString(s)
+		count, tail := 整块计数(s, 续字节数)
+		return count + utf8.RuneCountInString(tail)
 	}
 
+	i := 0
 	for len(s)-i >= 64 {
 		b := []byte(s[i : i+64])
 		a := binary.LittleEndian.Uint64(b) | binary.LittleEndian.Uint64(b[8:]) |

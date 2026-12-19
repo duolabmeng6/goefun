@@ -33,7 +33,7 @@ bash scripts/check-core.sh
 bash scripts/check-deps.sh
 go test -run '^$' -bench '^Benchmark' \
   -cpu=1 -benchtime=1x ./core > "$tmp/bench" || { cat "$tmp/bench" >&2; exit 1; }
-test "$(grep -c '^Benchmark' "$tmp/bench")" -eq 175 || { cat "$tmp/bench" >&2; exit 1; }
+test "$(grep -c '^Benchmark' "$tmp/bench")" -eq 199 || { cat "$tmp/bench" >&2; exit 1; }
 if [[ $pinned == true ]] && command -v python3 >/dev/null; then
   python3 -B scripts/measure_test.py
 fi

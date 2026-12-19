@@ -6,6 +6,7 @@ package text
 func init() {
 	if simdOK() {
 		续字节数 = bulkCount
+		有效字节数 = bulkValid
 		跳过整块 = skipBlocks
 	}
 }
@@ -18,6 +19,12 @@ func simdOK() bool
 //
 //go:noescape
 func bulkCount(s string, n int) int
+
+// bulkValid 统计从 s 前 n 个字节开始的合法 UTF-8 序列的总字节数，包含跨界的续字节。
+// n 是正的 64 倍数，不超过 1 MiB，后面至少保留三个字节。
+//
+//go:noescape
+func bulkValid(s string, n int) int
 
 // 首字节 C0 至 FF 按低六位索引，每行对应 16 个首字节。第二字节通常不小于 80，E0 和 F0 例外。
 var secondMin = [64]byte{

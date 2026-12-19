@@ -1,0 +1,206 @@
+go: go1.27.5
+flags: -mod=readonly -tags=purego
+benchtime: 160ms
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark长文校验/随机汉字/取长度                               	    8005	     21890 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/随机汉字/删首字                               	     790	    224976 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/随机汉字/首字母                               	     862	    215654 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/随机汉字/覆盖两字                              	     670	    277376 ns/op	  303104 B/op	       1 allocs/op
+Benchmark长文校验/中外文混排/取长度                              	     834	    213536 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/中外文混排/删首字                              	     356	    521936 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/中外文混排/首字母                              	     362	    531233 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/中外文混排/覆盖两字                             	     272	    700196 ns/op	  262144 B/op	       1 allocs/op
+Benchmark长文校验/英文字符/取长度                               	   30504	      6985 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/英文字符/删首字                               	   30688	      6160 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/英文字符/首字母                               	    7755	     24804 ns/op	  294912 B/op	       1 allocs/op
+Benchmark长文校验/英文字符/覆盖两字                              	    5518	     29363 ns/op	  303104 B/op	       1 allocs/op
+Benchmark长文校验/带编号日志/取长度                              	    1698	    111841 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/带编号日志/删首字                              	     936	    211147 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/带编号日志/首字母                              	     950	    228112 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/带编号日志/覆盖两字                             	     578	    369014 ns/op	  319488 B/op	       1 allocs/op
+Benchmark长文校验/末段改变/取长度                               	   34473	      5397 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/末段改变/删首字                               	     884	    270798 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/末段改变/首字母                               	     942	    308534 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/末段改变/覆盖两字                              	     376	    490079 ns/op	  319488 B/op	       1 allocs/op
+Benchmark长文校验/不完整编码/取长度                              	     634	    292898 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/不完整编码/删首字                              	      63	   2807464 ns/op	  663552 B/op	       2 allocs/op
+Benchmark长文校验/不完整编码/首字母                              	      92	   2712156 ns/op	  663552 B/op	       2 allocs/op
+Benchmark长文校验/不完整编码/覆盖两字                             	      63	   2821040 ns/op	  663552 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark长文校验/随机汉字/取长度                               	    8970	     25164 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/随机汉字/删首字                               	     620	    362700 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/随机汉字/首字母                               	     548	    324557 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/随机汉字/覆盖两字                              	     589	    406121 ns/op	  303104 B/op	       1 allocs/op
+Benchmark长文校验/中外文混排/取长度                              	     952	    202764 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/中外文混排/删首字                              	     376	    541080 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/中外文混排/首字母                              	     378	    658277 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/中外文混排/覆盖两字                             	     207	    866654 ns/op	  262144 B/op	       1 allocs/op
+Benchmark长文校验/英文字符/取长度                               	   27571	      7919 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/英文字符/删首字                               	   33097	      8349 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/英文字符/首字母                               	    5215	     36068 ns/op	  294912 B/op	       1 allocs/op
+Benchmark长文校验/英文字符/覆盖两字                              	    3954	     41633 ns/op	  303104 B/op	       1 allocs/op
+Benchmark长文校验/带编号日志/取长度                              	    1711	    102912 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/带编号日志/删首字                              	     937	    204236 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/带编号日志/首字母                              	     951	    205691 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/带编号日志/覆盖两字                             	     675	    388578 ns/op	  319488 B/op	       1 allocs/op
+Benchmark长文校验/末段改变/取长度                               	   36259	      6840 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/末段改变/删首字                               	     702	    263760 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/末段改变/首字母                               	     792	    222140 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/末段改变/覆盖两字                              	     572	    381214 ns/op	  319488 B/op	       1 allocs/op
+Benchmark长文校验/不完整编码/取长度                              	     637	    262963 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/不完整编码/删首字                              	      63	   2804237 ns/op	  663552 B/op	       2 allocs/op
+Benchmark长文校验/不完整编码/首字母                              	      66	   2910872 ns/op	  663552 B/op	       2 allocs/op
+Benchmark长文校验/不完整编码/覆盖两字                             	      64	   2873775 ns/op	  663552 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark长文校验/随机汉字/取长度                               	    8071	     30529 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/随机汉字/删首字                               	     922	    284580 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/随机汉字/首字母                               	     829	    286602 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/随机汉字/覆盖两字                              	     668	    289808 ns/op	  303104 B/op	       1 allocs/op
+Benchmark长文校验/中外文混排/取长度                              	     867	    212313 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/中外文混排/删首字                              	     312	    619151 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/中外文混排/首字母                              	     327	    566653 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/中外文混排/覆盖两字                             	     223	    795983 ns/op	  262144 B/op	       1 allocs/op
+Benchmark长文校验/英文字符/取长度                               	   24498	      6545 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/英文字符/删首字                               	   25256	      8590 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/英文字符/首字母                               	    7202	     31232 ns/op	  294912 B/op	       1 allocs/op
+Benchmark长文校验/英文字符/覆盖两字                              	    4585	     42656 ns/op	  303104 B/op	       1 allocs/op
+Benchmark长文校验/带编号日志/取长度                              	    1520	    105864 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/带编号日志/删首字                              	     914	    201706 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/带编号日志/首字母                              	     914	    259225 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/带编号日志/覆盖两字                             	     391	    524111 ns/op	  319488 B/op	       1 allocs/op
+Benchmark长文校验/末段改变/取长度                               	   29413	      7358 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/末段改变/删首字                               	     888	    212808 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/末段改变/首字母                               	     936	    209894 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/末段改变/覆盖两字                              	     592	    280032 ns/op	  319488 B/op	       1 allocs/op
+Benchmark长文校验/不完整编码/取长度                              	     949	    208334 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/不完整编码/删首字                              	      82	   2593284 ns/op	  663552 B/op	       2 allocs/op
+Benchmark长文校验/不完整编码/首字母                              	      68	   2790456 ns/op	  663552 B/op	       2 allocs/op
+Benchmark长文校验/不完整编码/覆盖两字                             	      87	   2134652 ns/op	  663552 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark长文校验/随机汉字/取长度                               	    9464	     22012 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/随机汉字/删首字                               	     631	    263860 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/随机汉字/首字母                               	     894	    220588 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/随机汉字/覆盖两字                              	     680	    273487 ns/op	  303104 B/op	       1 allocs/op
+Benchmark长文校验/中外文混排/取长度                              	     954	    184016 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/中外文混排/删首字                              	     327	    503397 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/中外文混排/首字母                              	     390	    557535 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/中外文混排/覆盖两字                             	     228	    715727 ns/op	  262144 B/op	       1 allocs/op
+Benchmark长文校验/英文字符/取长度                               	   30464	      7729 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/英文字符/删首字                               	   24976	      6949 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/英文字符/首字母                               	    6505	     28788 ns/op	  294912 B/op	       1 allocs/op
+Benchmark长文校验/英文字符/覆盖两字                              	    5983	     35477 ns/op	  303104 B/op	       1 allocs/op
+Benchmark长文校验/带编号日志/取长度                              	    1330	    154937 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/带编号日志/删首字                              	     849	    258726 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/带编号日志/首字母                              	     774	    211080 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/带编号日志/覆盖两字                             	     560	    392199 ns/op	  319488 B/op	       1 allocs/op
+Benchmark长文校验/末段改变/取长度                               	   37778	      5112 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/末段改变/删首字                               	     924	    207751 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/末段改变/首字母                               	     883	    269302 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/末段改变/覆盖两字                              	     690	    272169 ns/op	  319488 B/op	       1 allocs/op
+Benchmark长文校验/不完整编码/取长度                              	     828	    260090 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/不完整编码/删首字                              	      76	   2144918 ns/op	  663552 B/op	       2 allocs/op
+Benchmark长文校验/不完整编码/首字母                              	      93	   2175894 ns/op	  663552 B/op	       2 allocs/op
+Benchmark长文校验/不完整编码/覆盖两字                             	      96	   2804154 ns/op	  663552 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark长文校验/随机汉字/取长度                               	    5155	     37907 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/随机汉字/删首字                               	     766	    240006 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/随机汉字/首字母                               	     936	    217170 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/随机汉字/覆盖两字                              	     650	    390425 ns/op	  303104 B/op	       1 allocs/op
+Benchmark长文校验/中外文混排/取长度                              	     950	    239798 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/中外文混排/删首字                              	     354	    521739 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/中外文混排/首字母                              	     360	    497858 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/中外文混排/覆盖两字                             	     219	    897102 ns/op	  262144 B/op	       1 allocs/op
+Benchmark长文校验/英文字符/取长度                               	   14905	     11024 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/英文字符/删首字                               	   31208	      6010 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/英文字符/首字母                               	    7839	     22056 ns/op	  294912 B/op	       1 allocs/op
+Benchmark长文校验/英文字符/覆盖两字                              	    6235	     26130 ns/op	  303104 B/op	       1 allocs/op
+Benchmark长文校验/带编号日志/取长度                              	    1900	    133661 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/带编号日志/删首字                              	     963	    200076 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/带编号日志/首字母                              	     962	    207483 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/带编号日志/覆盖两字                             	     654	    338143 ns/op	  319488 B/op	       1 allocs/op
+Benchmark长文校验/末段改变/取长度                               	   37774	      5195 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/末段改变/删首字                               	     920	    221431 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/末段改变/首字母                               	     915	    209058 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/末段改变/覆盖两字                              	     670	    264384 ns/op	  319488 B/op	       1 allocs/op
+Benchmark长文校验/不完整编码/取长度                              	     882	    263720 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/不完整编码/删首字                              	      85	   2227519 ns/op	  663552 B/op	       2 allocs/op
+Benchmark长文校验/不完整编码/首字母                              	      90	   2224298 ns/op	  663552 B/op	       2 allocs/op
+Benchmark长文校验/不完整编码/覆盖两字                             	      93	   2124490 ns/op	  663552 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark长文校验/随机汉字/取长度                               	    9094	     20586 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/随机汉字/删首字                               	     925	    203497 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/随机汉字/首字母                               	     961	    210667 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/随机汉字/覆盖两字                              	      96	   2499409 ns/op	  303104 B/op	       1 allocs/op
+Benchmark长文校验/中外文混排/取长度                              	     973	    199281 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/中外文混排/删首字                              	     382	    523302 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/中外文混排/首字母                              	     381	    477786 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/中外文混排/覆盖两字                             	     237	    736430 ns/op	  262144 B/op	       1 allocs/op
+Benchmark长文校验/英文字符/取长度                               	   33184	      6469 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/英文字符/删首字                               	   32726	      5941 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/英文字符/首字母                               	    8672	     23242 ns/op	  294912 B/op	       1 allocs/op
+Benchmark长文校验/英文字符/覆盖两字                              	    5998	     27042 ns/op	  303104 B/op	       1 allocs/op
+Benchmark长文校验/带编号日志/取长度                              	    1593	    102860 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/带编号日志/删首字                              	     981	    200486 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/带编号日志/首字母                              	     950	    198403 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/带编号日志/覆盖两字                             	     686	    278811 ns/op	  319488 B/op	       1 allocs/op
+Benchmark长文校验/末段改变/取长度                               	   37904	      5145 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/末段改变/删首字                               	     932	    208006 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/末段改变/首字母                               	     931	    229901 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/末段改变/覆盖两字                              	     606	    284414 ns/op	  319488 B/op	       1 allocs/op
+Benchmark长文校验/不完整编码/取长度                              	     798	    205091 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/不完整编码/删首字                              	      69	   2330619 ns/op	  663552 B/op	       2 allocs/op
+Benchmark长文校验/不完整编码/首字母                              	      82	   2194538 ns/op	  663552 B/op	       2 allocs/op
+Benchmark长文校验/不完整编码/覆盖两字                             	      96	   2297646 ns/op	  663552 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark长文校验/随机汉字/取长度                               	    9493	     24550 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/随机汉字/删首字                               	     770	    232072 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/随机汉字/首字母                               	     848	    213882 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/随机汉字/覆盖两字                              	     632	    268008 ns/op	  303104 B/op	       1 allocs/op
+Benchmark长文校验/中外文混排/取长度                              	     859	    240451 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/中外文混排/删首字                              	     376	    521375 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/中外文混排/首字母                              	     372	    498741 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/中外文混排/覆盖两字                             	     282	    712669 ns/op	  262144 B/op	       1 allocs/op
+Benchmark长文校验/英文字符/取长度                               	   32516	      6152 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/英文字符/删首字                               	   31904	      6445 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/英文字符/首字母                               	    8348	     26003 ns/op	  294912 B/op	       1 allocs/op
+Benchmark长文校验/英文字符/覆盖两字                              	    5965	     32507 ns/op	  303104 B/op	       1 allocs/op
+Benchmark长文校验/带编号日志/取长度                              	    1503	    220402 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/带编号日志/删首字                              	     950	    212205 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/带编号日志/首字母                              	     898	    226605 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/带编号日志/覆盖两字                             	     675	    290835 ns/op	  319488 B/op	       1 allocs/op
+Benchmark长文校验/末段改变/取长度                               	   37210	      5215 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/末段改变/删首字                               	     946	    210445 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/末段改变/首字母                               	     919	    218796 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/末段改变/覆盖两字                              	     742	    271113 ns/op	  319488 B/op	       1 allocs/op
+Benchmark长文校验/不完整编码/取长度                              	     912	    246088 ns/op	       0 B/op	       0 allocs/op
+Benchmark长文校验/不完整编码/删首字                              	      76	   2348990 ns/op	  663552 B/op	       2 allocs/op
+Benchmark长文校验/不完整编码/首字母                              	      88	   2175038 ns/op	  663552 B/op	       2 allocs/op
+Benchmark长文校验/不完整编码/覆盖两字                             	      86	   2185815 ns/op	  663552 B/op	       2 allocs/op
+PASS

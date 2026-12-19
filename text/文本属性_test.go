@@ -440,6 +440,10 @@ func Fuzz码点计数(f *testing.F) {
 			t.Skip()
 		}
 		n := utf8.RuneCountInString(s)
+		want := string([]rune(s))
+		if text.E文本删左边(s, 0) != want || text.E取文本右边(s, int64(n)) != want || text.E取文本左边(s, int64(n)) != want {
+			t.Fatalf("损坏字节处理与标准库不同，输入 %x", s)
+		}
 		if text.E取文本字数(s) != n || text.E取文本长度(s) != int64(n) {
 			t.Fatalf("输入 %x 期望 %d", s, n)
 		}

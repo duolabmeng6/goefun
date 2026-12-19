@@ -126,13 +126,12 @@ func 字节偏移(s string, n int64) (int, bool) {
 	}
 }
 
-// 前移 同时检查选中范围内的损坏字节，避免在截取后再次验证整段 UTF-8。
-func 前移(s string, n int64) (int, bool, bool) {
+// 前移 跳过至多 n 个码点，返回字节偏移、是否达到指定数量和跳过的损坏字节数。
+func 前移(s string, n int64) (int, bool, int) {
 	if n <= 0 {
-		return 0, true, false
+		return 0, true, 0
 	}
-	i := 0
-	bad := false
+	i, bad := 0, 0
 	for n >= 8 && len(s)-i >= 8 && binary.LittleEndian.Uint64([]byte(s[i:i+8]))&0x8080808080808080 == 0 {
 		n -= 8
 		i += 8
@@ -142,7 +141,9 @@ func 前移(s string, n int64) (int, bool, bool) {
 			i++
 		} else {
 			_, width := utf8.DecodeRuneInString(s[i:])
-			bad = bad || width == 1
+			if width == 1 {
+				bad++
+			}
 			i += width
 		}
 		n--
@@ -150,10 +151,9 @@ func 前移(s string, n int64) (int, bool, bool) {
 	return i, n == 0, bad
 }
 
-// 尾部偏移 从末尾跳过至多 n 个码点，并记录遇到的损坏字节。
-func 尾部偏移(s string, n int64) (int, bool) {
-	end := len(s)
-	bad := false
+// 尾部偏移 从末尾跳过至多 n 个码点，返回字节偏移和跳过的损坏字节数。
+func 尾部偏移(s string, n int64) (int, int) {
+	end, bad := len(s), 0
 	for n >= 8 && end >= 8 && binary.LittleEndian.Uint64([]byte(s[end-8:end]))&0x8080808080808080 == 0 {
 		n -= 8
 		end -= 8
@@ -163,7 +163,9 @@ func 尾部偏移(s string, n int64) (int, bool) {
 			end--
 		} else {
 			_, width := utf8.DecodeLastRuneInString(s[:end])
-			bad = bad || width == 1
+			if width == 1 {
+				bad++
+			}
 			end -= width
 		}
 		n--
@@ -173,21 +175,65 @@ func 尾部偏移(s string, n int64) (int, bool) {
 
 // 码点片段 检查未经扫描的剩余部分并按码点规则返回结果。
 func 码点片段(s string, total int) string {
-	return 截取片段(s, total, !utf8.ValidString(s))
+	return 截取片段(s, total, 损坏字节数(s))
 }
 
 // 截取片段 每个损坏字节替换为一个替代字符，从较大文本取出小片段时独立复制。
-func 截取片段(s string, total int, bad bool) string {
+func 截取片段(s string, total, bad int) string {
 	if s == "" {
 		return ""
 	}
-	if bad {
-		return string([]rune(s))
+	if bad != 0 {
+		return 修复码点(bad, s)
 	}
 	if total > 256 && len(s) < total/2 {
 		return strings.Clone(s)
 	}
 	return s
+}
+
+// 修复码点 将每段中的每个损坏字节替换为一个 U+FFFD，再拼接各段。bad 必须是各段单独解码时的损坏字节数之和。
+func 修复码点(bad int, parts ...string) string {
+	var out strings.Builder
+	size := 2 * bad
+	for _, s := range parts {
+		size += len(s)
+	}
+	out.Grow(size)
+	for _, s := range parts {
+		for len(s) > 0 && bad > 0 {
+			// 向量检查 4 KiB 需要三个后继字节。切口再向后移至多三字节，避免截断合法码点。
+			const block = 4096 + 3
+			n := len(s)
+			if n > block+3 {
+				n = block
+				for n < block+3 && !utf8.RuneStart(s[n]) {
+					n++
+				}
+			}
+			chunk := s[:n]
+			s = s[n:]
+			if n >= 256 && 有效编码(chunk) {
+				out.WriteString(chunk)
+				continue
+			}
+			start := 0
+			for i, r := range chunk {
+				if r == utf8.RuneError && !strings.HasPrefix(chunk[i:], "\ufffd") {
+					out.WriteString(chunk[start:i])
+					out.WriteString("\ufffd")
+					start = i + 1
+					bad--
+					if bad == 0 {
+						break
+					}
+				}
+			}
+			out.WriteString(chunk[start:])
+		}
+		out.WriteString(s)
+	}
+	return out.String()
 }
 
 // 搜索文本 先按约定转小写。有效子串的首字节一定在码点边界，除替代字符外可直接按字节匹配。

@@ -106,16 +106,11 @@ func E文本替换(欲被替换的文本 string, 起始替换位置, 替换长�
 
 // 拼接码点 分段解码后拼接，避免相邻的损坏字节拼成有效码点。
 func 拼接码点(left, sub, right string) string {
-	if utf8.ValidString(left) && utf8.ValidString(sub) && utf8.ValidString(right) {
+	bad := 损坏字节数(left) + 损坏字节数(sub) + 损坏字节数(right)
+	if bad == 0 {
 		return left + sub + right
 	}
-	result := make([]rune, 0, 码点数(left)+码点数(sub)+码点数(right))
-	for _, part := range [...]string{left, sub, right} {
-		for _, r := range part {
-			result = append(result, r)
-		}
-	}
-	return string(result)
+	return 修复码点(bad, left, sub, right)
 }
 
 // E子文本替换 从指定字节位置开始替换非重叠子串，首字节位置为 1。起点小于 1 时从头开始。
@@ -317,7 +312,7 @@ func E文本逐字分割(s string) []string {
 
 // E文本颠倒 按 Unicode 码点逆序排列文本，组合字符的各部分也会逆序。每个无效 UTF-8 字节按一个 U+FFFD 处理。
 func E文本颠倒(s string) string {
-	if !utf8.ValidString(s) {
+	if !有效编码(s) {
 		runes := []rune(s)
 		for from, to := 0, len(runes)-1; from < to; from, to = from+1, to-1 {
 			runes[from], runes[to] = runes[to], runes[from]
