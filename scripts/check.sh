@@ -89,3 +89,8 @@ if [[ $pinned == true ]]; then
 else
   echo "索引一致性只在 Linux amd64 和 .go-version 指定版本校验"
 fi
+if command -v "${Z3:-z3}" >/dev/null; then
+  bash scripts/check-proofs.sh
+else
+  echo "当前环境未安装 Z3，形式模型另行运行 bash scripts/check-proofs.sh"
+fi

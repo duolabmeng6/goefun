@@ -332,3 +332,26 @@ func Test日期舍入边界属性(t *testing.T) {
 		}
 	}
 }
+
+// Test插入还原前提 对所有小文件长度验证模型中的还原前提。超过末尾时保留补齐的零字节。
+func Test插入还原前提(t *testing.T) {
+	for n := 0; n <= 8; n++ {
+		for p := 0; p <= 10; p++ {
+			for k := 1; k <= 4; k++ {
+				h := file.E打开内存文件()
+				data := strings.Repeat("a", n)
+				ok := file.E写出文本(h, data) && file.E移动读写位置(h, p) && file.E插入文本(h, strings.Repeat("b", k)) && file.E删除数据(h, k)
+				position := file.E取读写位置(h)
+				file.E移到文件首(h)
+				got := string(file.E读入字节集(h, math.MaxInt))
+				file.E关闭文件(h)
+				if p > n {
+					data += strings.Repeat("\x00", p-n)
+				}
+				if !ok || position != p || got != data {
+					t.Fatalf("文件长度 %d 位置 %d 插入长度 %d，结果 %q 位置 %d", n, p, k, got, position)
+				}
+			}
+		}
+	}
+}
