@@ -1,4 +1,4 @@
-// Package egin gin 的封装
+// Package egin 为 Gin 提供请求取值、结构体校验、上传和路由辅助函数。
 package egin
 
 import (
@@ -17,6 +17,7 @@ import (
 	"strings"
 )
 
+// iauto 依次查找路径、查询、表单、Cookie、请求头和 JSON 中的非空值，全部缺失时使用默认值。
 func iauto(c *gin.Context, 规则 string, 默认值 string) string {
 	//如果没有则为自动模式 从path,get,post,cookie,header,json中获取
 	var 变量值 string
@@ -43,10 +44,13 @@ func iauto(c *gin.Context, 规则 string, 默认值 string) string {
 	}
 	return 默认值
 }
+
+// ItoInt64 将 [I] 取得的文本按 ecore 的转换规则转为 int64。需要明确的格式错误时请先验证输入。
 func ItoInt64(c *gin.Context, 规则 string, 默认值 string) int64 {
 	return ecore.E到整数(I(c, 规则, 默认值))
 }
 
+// IVerify 用 [I] 取值并应用 GoFrame 校验规则及错误消息。校验失败时仍返回取到的文本，并同时返回错误。
 func IVerify(c *gin.Context, 规则 string, 默认值 string, 验证规则 string, 验证规则消息 string) (string, error) {
 	Val := I(c, 规则, 默认值)
 	err := gvalid.New().Rules(验证规则).
@@ -55,6 +59,9 @@ func IVerify(c *gin.Context, 规则 string, 默认值 string, 验证规则 strin
 	return Val, err
 }
 
+// I 从 Gin 请求中读取单个参数。可用 get、post、path、header、cookie 或 json 加点号和字段名指定来源。
+//
+// 不指定来源时依次取路径、查询、表单、Cookie、请求头和 JSON 的首个非空值。仅对 application/json 请求自动检查 JSON。空值使用默认值，显式读取损坏的 JSON 时返回空串。规则只使用前两段。
 func I(c *gin.Context, 规则 string, 默认值 string) string {
 	//	c.JSON(http.StatusOK, gin.H{
 	//		"getid":    egin.I(c, "get.getid", "0"),
@@ -108,7 +115,9 @@ func I(c *gin.Context, 规则 string, 默认值 string) string {
 	}
 }
 
-// 在gin中获取所有的参数 从json,post,get中获取 优先级 json>post>get 返回map[string]interface{}
+// IAll 合并 JSON 对象或表单与 URL 查询参数，同名字段以查询参数为准。表单与查询每键只取首个值，解析错误会被忽略。
+//
+// 不包含路径、Cookie 和请求头。如需这些来源可用 [I]。
 func IAll(c *gin.Context) map[string]interface{} {
 	result := make(map[string]interface{})
 	// 判断是否是 json 请求
@@ -141,6 +150,9 @@ func IAll(c *gin.Context) map[string]interface{} {
 	return result
 }
 
+// E获取文件 保存指定表单字段中的一个上传文件，返回目标路径或错误。
+//
+// 目录参数与上传文件名直接拼接，应传入以路径分隔符结尾的受控目录。传空串时使用 ./upload/。同名文件可能被覆盖，请先校验文件名、大小和内容。
 func E获取文件(c *gin.Context, 表单名称 string, 上传路径 string) (string, error) {
 	if 上传路径 == "" {
 		上传路径 = "./upload/"
@@ -157,6 +169,9 @@ func E获取文件(c *gin.Context, 表单名称 string, 上传路径 string) (st
 	return 上传路径, nil
 }
 
+// E获取多个文件 保存名为“表单名称[]”的多份上传文件，路径规则见 [E获取文件]。
+//
+// 需先确保请求是有效的 multipart 表单，解析失败时可能 panic。返回路径按上传顺序排列，全部成功时错误切片为 nil，否则每个位置记录相应的错误或 nil。
 func E获取多个文件(c *gin.Context, 表单名称 string, 上传路径 string) ([]string, []error) {
 	if 上传路径 == "" {
 		上传路径 = "./upload/"
@@ -180,6 +195,7 @@ func E获取多个文件(c *gin.Context, 表单名称 string, 上传路径 strin
 	return 上传文件路径, nil
 }
 
+// E加载html模板路径 按文件匹配模式为 Gin 引擎加载 HTML 模板。应在注册路由前调用，模式无匹配或模板无效可能 panic。
 func E加载html模板路径(r *gin.Engine, 模板路径 string) {
 	//加载模板路径
 	//     例如 模板文件在 /view/index.html
@@ -191,20 +207,11 @@ func E加载html模板路径(r *gin.Engine, 模板路径 string) {
 	r.LoadHTMLGlob(模板路径)
 }
 
-// Verify 验证参数
+// Verify 依据结构体标签读取并校验参数，依次写入 dst 指向的可导出字段。dst 须为非 nil 的结构体指针。
 //
-//	func (b *AutoController) Get(c *gin.Context) {
-//		var req struct {
-//			TableName string `json:"tableName"`
-//		}
-//		if err := egin.Verify(c, &req); err != nil {
-//			c.JSON(200, gin.H{
-//				"status": 1,
-//				"msg":    err.Error(),
-//				"data":   "",
-//			})
-//			return
-//		}
+// 优先读取 i 标签，其次读取完整的 json 标签。default、rule、msg 分别提供默认值、校验规则和错误消息。首个错误即停止，先前赋值不会回滚。
+//
+// 支持字符串、布尔值和 int、uint 及其 16、32、64 位类型。仅文本 true 表示真，数字转换错误不会单独返回。
 func Verify(c *gin.Context, dst interface{}) error {
 	typ := reflect.TypeOf(dst)
 	// 首先判断传入参数的类型
@@ -273,6 +280,9 @@ func Verify(c *gin.Context, dst interface{}) error {
 	return nil
 }
 
+// AutoVerifyHandler 将控制器包装成 Gin 路由。支持只接收 *gin.Context 的函数，或同时接收请求结构体指针的函数。
+//
+// 两参数形式先执行 [Verify]，处理函数可自行响应，或返回 (gin.H, error)。校验或业务失败时按 HTTP 200 输出含 status、code、msg 的 JSON。函数签名不匹配可能 panic。
 func AutoVerifyHandler(handlerFunc interface{}) func(*gin.Context) {
 	// 获取参数数量
 	paramNum := reflect.TypeOf(handlerFunc).NumIn()
@@ -299,6 +309,7 @@ func AutoVerifyHandler(handlerFunc interface{}) func(*gin.Context) {
 	}
 }
 
+// proxyHandlerFunc 为控制器的第二个参数创建请求结构体，校验后反射调用，并写入成功或错误响应。
 func proxyHandlerFunc(ctx *gin.Context, handlerFunc interface{}) {
 	funcType := reflect.TypeOf(handlerFunc)
 	// 获取第二个参数的类型
@@ -350,6 +361,7 @@ func proxyHandlerFunc(ctx *gin.Context, handlerFunc interface{}) {
 
 }
 
+// valOf 将实参依次转换为反射调用需要的值列表。
 func valOf(i ...interface{}) []reflect.Value {
 	var rt []reflect.Value
 	for _, i2 := range i {
@@ -358,10 +370,14 @@ func valOf(i ...interface{}) []reflect.Value {
 	return rt
 }
 
+// NewError 构造带业务码和消息的错误。由 [AutoVerifyHandler] 处理时，业务码放在响应体的 code 字段中。
 func NewError(code int, msg string) error {
 	return errorx.NewCodeError(code, msg)
 }
 
+// CopyStruct 按字段顺序浅复制两个非 nil 结构体指针指向的值。目标须有足够的可写字段，名称和类型须一一匹配。
+//
+// 字段不匹配时返回错误，已写入的字段不会回滚。字段数不足、空指针或不可写字段可能导致 panic。
 func CopyStruct(src interface{}, dst interface{}) error {
 	srcType := reflect.TypeOf(src)
 	dstType := reflect.TypeOf(dst)
@@ -390,9 +406,7 @@ func CopyStruct(src interface{}, dst interface{}) error {
 	return nil
 }
 
-// E绑定静态文件目录 绑定静态文件目录
-// 静态目录路径 静态文件目录路径
-// 例如 E绑定静态文件目录(r, "./public")
+// E绑定静态文件目录 将目录下的直接子目录和文件按名称注册到网站根路径。请使用仅含公开资源的目录，避免与已有路由冲突。
 func E绑定静态文件目录(r *gin.Engine, 静态目录路径 string) {
 	var 目录名数组 []string
 	var 文件名数组 []string

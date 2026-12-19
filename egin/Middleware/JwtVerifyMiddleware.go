@@ -6,10 +6,9 @@ import (
 	"strconv"
 )
 
-// JwtVerifyMiddleware
-// @description: jwt验证中间件 未授权跳转到登录页面 已授权将uid写入上下文 通过c.Get("uid")获取
-// @param RedirectUrl string 未授权跳转地址 例如 /admin/login
-// @return gin.HandlerFunc
+// JwtVerifyMiddleware 从 Authorization 头或名为 jwt 的 Cookie 获取原始令牌。有效时将十进制用户编号字符串写入上下文的 uid。
+//
+// 缺失或验证返回无效时重定向至 RedirectUrl。仅用于本地示例，受 jwt.ParseToken 的固定密钥和无效输入处理限制。
 func JwtVerifyMiddleware(RedirectUrl string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// 获取Authorization

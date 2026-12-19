@@ -1,4 +1,4 @@
-// gin日志类 可以保存访问日志和错误恢复日志
+// Package logger 提供 Gin 访问日志和异常恢复中间件。
 package logger
 
 import (
@@ -17,17 +17,12 @@ import (
 
 var 日志 *elog.E日志类
 
-// E初始化Gin日志类 初始化GinLogger
-//
-// 例子
-//
-//	logger.E初始化Gin日志类("./log/elog.log", "debug")
-//	r.Use(logger.GinLogger(), logger.GinRecovery(true))
+// E初始化Gin日志类 配置访问与恢复中间件共用的日志器，并替换全局 zap 日志器。应在处理请求前调用。文件级别可用 debug、info 或 error。
 func E初始化Gin日志类(日志文件路径 string, 日志级别 string) {
 	日志 = elog.New日志类(日志文件路径, 日志级别)
 }
 
-// GinLogger 接收gin框架默认的日志
+// GinLogger 返回在请求处理后写入方法、路径、查询参数、状态和耗时的中间件。须先调用 [E初始化Gin日志类]，避免将敏感信息放入查询参数。
 func GinLogger() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		开始时间 := time.Now()
@@ -49,7 +44,9 @@ func GinLogger() gin.HandlerFunc {
 	}
 }
 
-// GinRecovery recover掉项目可能出现的panic，并使用zap记录相关日志
+// GinRecovery 返回捕获下游 panic 的中间件。须先调用 [E初始化Gin日志类]。
+//
+// 一般异常会中止请求并尝试返回 500。连接中断时只记录错误并中止。stack 为 true 时记录堆栈，日志可能包含请求头，应控制日志访问权限。
 func GinRecovery(stack bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		defer func() {

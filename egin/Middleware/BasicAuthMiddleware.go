@@ -5,14 +5,9 @@ import (
 	"strconv"
 )
 
-// BasicAuthMiddleware http基本认证中间件
+// BasicAuthMiddleware 创建检查 HTTP 基本认证的中间件。缺少凭据或不匹配时写入 WWW-Authenticate 并返回 401。
 //
-// Example:
-//
-//	r := gin.Default()
-//	r.GET("/secret", BasicAuth("User Login", "admin", "admin"), func(c *gin.Context) {
-//		c.String(200, "Secret content")
-//	})
+// 仅适合受控演示。当前闭包会在缺少凭据时改写 realm，不适合并发共用。
 func BasicAuthMiddleware(realm string, username, password string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// 从请求头获取用户名和密码
