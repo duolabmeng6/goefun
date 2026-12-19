@@ -1,0 +1,136 @@
+go: go1.27.5
+flags: -mod=readonly
+benchtime: 160ms
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark格式数据/单项/写                       	  950529	       245.9 ns/op	     136 B/op	       3 allocs/op
+Benchmark格式数据/单项/读                       	  197274	      1028 ns/op	    4296 B/op	       7 allocs/op
+Benchmark格式数据/单项/往返                      	  134134	      1383 ns/op	    4432 B/op	      10 allocs/op
+Benchmark格式数据/单项/截断                      	  269042	       645.0 ns/op	    4264 B/op	       4 allocs/op
+Benchmark格式数据/一批/写                       	   16764	     10798 ns/op	   16456 B/op	       3 allocs/op
+Benchmark格式数据/一批/读                       	   14415	     13823 ns/op	   37056 B/op	       7 allocs/op
+Benchmark格式数据/一批/往返                      	    7954	     25280 ns/op	   53514 B/op	      10 allocs/op
+Benchmark格式数据/一批/磁盘往返                             	    5422	     31359 ns/op	   53512 B/op	      10 allocs/op
+Benchmark格式数据/一批/截断                               	  273430	      1060 ns/op	    4264 B/op	       4 allocs/op
+Benchmark格式数据/一批/字节集                              	   20744	      8343 ns/op	   60624 B/op	      24 allocs/op
+Benchmark格式数据/大批/写                                	    1107	    176422 ns/op	  262452 B/op	       3 allocs/op
+Benchmark格式数据/大批/读                                	     912	    189035 ns/op	  332112 B/op	      13 allocs/op
+Benchmark格式数据/大批/往返                               	     570	    343384 ns/op	  594787 B/op	      16 allocs/op
+Benchmark格式数据/大批/截断                               	  271172	       671.2 ns/op	    4264 B/op	       4 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark格式数据/单项/写                       	 1130908	       182.2 ns/op	     136 B/op	       3 allocs/op
+Benchmark格式数据/单项/读                       	  213201	       829.0 ns/op	    4296 B/op	       7 allocs/op
+Benchmark格式数据/单项/往返                      	  158028	      2091 ns/op	    4432 B/op	      10 allocs/op
+Benchmark格式数据/单项/截断                      	  306153	       629.5 ns/op	    4264 B/op	       4 allocs/op
+Benchmark格式数据/一批/写                       	   14547	     11481 ns/op	   16457 B/op	       3 allocs/op
+Benchmark格式数据/一批/读                       	   14282	     13457 ns/op	   37056 B/op	       7 allocs/op
+Benchmark格式数据/一批/往返                      	    7726	     27757 ns/op	   53514 B/op	      10 allocs/op
+Benchmark格式数据/一批/磁盘往返                             	    5898	     28592 ns/op	   53512 B/op	      10 allocs/op
+Benchmark格式数据/一批/截断                               	  272622	       586.9 ns/op	    4264 B/op	       4 allocs/op
+Benchmark格式数据/一批/字节集                              	   23472	     15404 ns/op	   60624 B/op	      24 allocs/op
+Benchmark格式数据/大批/写                                	    1152	    165862 ns/op	  262443 B/op	       3 allocs/op
+Benchmark格式数据/大批/读                                	    1087	    172180 ns/op	  332112 B/op	      13 allocs/op
+Benchmark格式数据/大批/往返                               	     438	    420394 ns/op	  594926 B/op	      16 allocs/op
+Benchmark格式数据/大批/截断                               	  270284	       593.9 ns/op	    4264 B/op	       4 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark格式数据/单项/写                       	 1104267	       179.7 ns/op	     136 B/op	       3 allocs/op
+Benchmark格式数据/单项/读                       	  202722	       845.5 ns/op	    4296 B/op	       7 allocs/op
+Benchmark格式数据/单项/往返                      	  173170	      1117 ns/op	    4432 B/op	      10 allocs/op
+Benchmark格式数据/单项/截断                      	  309230	       773.4 ns/op	    4264 B/op	       4 allocs/op
+Benchmark格式数据/一批/写                       	   19434	      9818 ns/op	   16456 B/op	       3 allocs/op
+Benchmark格式数据/一批/读                       	   16003	     12046 ns/op	   37056 B/op	       7 allocs/op
+Benchmark格式数据/一批/往返                      	    8754	     22126 ns/op	   53513 B/op	      10 allocs/op
+Benchmark格式数据/一批/磁盘往返                             	    7476	     25855 ns/op	   53512 B/op	      10 allocs/op
+Benchmark格式数据/一批/截断                               	  311020	       545.0 ns/op	    4264 B/op	       4 allocs/op
+Benchmark格式数据/一批/字节集                              	   23437	      7728 ns/op	   60624 B/op	      24 allocs/op
+Benchmark格式数据/大批/写                                	    1201	    160341 ns/op	  262434 B/op	       3 allocs/op
+Benchmark格式数据/大批/读                                	    1063	    169257 ns/op	  332112 B/op	      13 allocs/op
+Benchmark格式数据/大批/往返                               	     582	    327489 ns/op	  594778 B/op	      16 allocs/op
+Benchmark格式数据/大批/截断                               	  310140	       674.2 ns/op	    4264 B/op	       4 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark格式数据/单项/写                       	 1000000	       185.8 ns/op	     136 B/op	       3 allocs/op
+Benchmark格式数据/单项/读                       	  238927	       810.6 ns/op	    4296 B/op	       7 allocs/op
+Benchmark格式数据/单项/往返                      	  154968	      1068 ns/op	    4432 B/op	      10 allocs/op
+Benchmark格式数据/单项/截断                      	  353031	       965.1 ns/op	    4264 B/op	       4 allocs/op
+Benchmark格式数据/一批/写                       	   19580	      9701 ns/op	   16456 B/op	       3 allocs/op
+Benchmark格式数据/一批/读                       	   15482	     12043 ns/op	   37056 B/op	       7 allocs/op
+Benchmark格式数据/一批/往返                      	    8772	     22289 ns/op	   53513 B/op	      10 allocs/op
+Benchmark格式数据/一批/磁盘往返                             	    6897	     25257 ns/op	   53512 B/op	      10 allocs/op
+Benchmark格式数据/一批/截断                               	  321063	       515.5 ns/op	    4264 B/op	       4 allocs/op
+Benchmark格式数据/一批/字节集                              	   26443	      7610 ns/op	   60624 B/op	      24 allocs/op
+Benchmark格式数据/大批/写                                	    1273	    150604 ns/op	  262421 B/op	       3 allocs/op
+Benchmark格式数据/大批/读                                	    1119	    163205 ns/op	  332112 B/op	      13 allocs/op
+Benchmark格式数据/大批/往返                               	     595	    327284 ns/op	  594768 B/op	      16 allocs/op
+Benchmark格式数据/大批/截断                               	  295797	       612.0 ns/op	    4264 B/op	       4 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark格式数据/单项/写                       	 1181388	       180.2 ns/op	     136 B/op	       3 allocs/op
+Benchmark格式数据/单项/读                       	  180438	       956.3 ns/op	    4296 B/op	       7 allocs/op
+Benchmark格式数据/单项/往返                      	  147422	      1552 ns/op	    4432 B/op	      10 allocs/op
+Benchmark格式数据/单项/截断                      	  324070	       560.7 ns/op	    4264 B/op	       4 allocs/op
+Benchmark格式数据/一批/写                       	   17242	     10793 ns/op	   16456 B/op	       3 allocs/op
+Benchmark格式数据/一批/读                       	   13711	     12526 ns/op	   37056 B/op	       7 allocs/op
+Benchmark格式数据/一批/往返                      	    8401	     23523 ns/op	   53513 B/op	      10 allocs/op
+Benchmark格式数据/一批/磁盘往返                             	    7003	     36924 ns/op	   53512 B/op	      10 allocs/op
+Benchmark格式数据/一批/截断                               	  288264	       569.8 ns/op	    4264 B/op	       4 allocs/op
+Benchmark格式数据/一批/字节集                              	   23857	      8680 ns/op	   60624 B/op	      24 allocs/op
+Benchmark格式数据/大批/写                                	    1108	    184239 ns/op	  262452 B/op	       3 allocs/op
+Benchmark格式数据/大批/读                                	    1165	    166575 ns/op	  332112 B/op	      13 allocs/op
+Benchmark格式数据/大批/往返                               	     565	    485860 ns/op	  594791 B/op	      16 allocs/op
+Benchmark格式数据/大批/截断                               	  183139	       976.6 ns/op	    4264 B/op	       4 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark格式数据/单项/写                       	 1142102	       162.7 ns/op	     136 B/op	       3 allocs/op
+Benchmark格式数据/单项/读                       	  219133	       747.2 ns/op	    4296 B/op	       7 allocs/op
+Benchmark格式数据/单项/往返                      	  184286	      1067 ns/op	    4432 B/op	      10 allocs/op
+Benchmark格式数据/单项/截断                      	  322086	       655.3 ns/op	    4264 B/op	       4 allocs/op
+Benchmark格式数据/一批/写                       	   10000	     16552 ns/op	   16457 B/op	       3 allocs/op
+Benchmark格式数据/一批/读                       	   10000	     16196 ns/op	   37056 B/op	       7 allocs/op
+Benchmark格式数据/一批/往返                      	    7045	     26090 ns/op	   53514 B/op	      10 allocs/op
+Benchmark格式数据/一批/磁盘往返                             	    6775	     30526 ns/op	   53512 B/op	      10 allocs/op
+Benchmark格式数据/一批/截断                               	  233509	       787.9 ns/op	    4264 B/op	       4 allocs/op
+Benchmark格式数据/一批/字节集                              	   17572	     11826 ns/op	   60625 B/op	      24 allocs/op
+Benchmark格式数据/大批/写                                	     693	    263587 ns/op	  262594 B/op	       3 allocs/op
+Benchmark格式数据/大批/读                                	     652	    274906 ns/op	  332112 B/op	      13 allocs/op
+Benchmark格式数据/大批/往返                               	     547	    472745 ns/op	  594807 B/op	      16 allocs/op
+Benchmark格式数据/大批/截断                               	  296931	       573.8 ns/op	    4264 B/op	       4 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/core
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark格式数据/单项/写                       	  999986	       187.6 ns/op	     136 B/op	       3 allocs/op
+Benchmark格式数据/单项/读                       	  213210	       832.0 ns/op	    4296 B/op	       7 allocs/op
+Benchmark格式数据/单项/往返                      	  167937	      1024 ns/op	    4432 B/op	      10 allocs/op
+Benchmark格式数据/单项/截断                      	  289494	       559.9 ns/op	    4264 B/op	       4 allocs/op
+Benchmark格式数据/一批/写                       	   18010	     10244 ns/op	   16456 B/op	       3 allocs/op
+Benchmark格式数据/一批/读                       	   15836	     12512 ns/op	   37056 B/op	       7 allocs/op
+Benchmark格式数据/一批/往返                      	    8768	     25835 ns/op	   53513 B/op	      10 allocs/op
+Benchmark格式数据/一批/磁盘往返                             	    5790	     27797 ns/op	   53512 B/op	      10 allocs/op
+Benchmark格式数据/一批/截断                               	  317556	       574.6 ns/op	    4264 B/op	       4 allocs/op
+Benchmark格式数据/一批/字节集                              	   25050	      7863 ns/op	   60624 B/op	      24 allocs/op
+Benchmark格式数据/大批/写                                	    1132	    154162 ns/op	  262447 B/op	       3 allocs/op
+Benchmark格式数据/大批/读                                	    1021	    179275 ns/op	  332112 B/op	      13 allocs/op
+Benchmark格式数据/大批/往返                               	     524	    411943 ns/op	  594828 B/op	      16 allocs/op
+Benchmark格式数据/大批/截断                               	  163990	      1000 ns/op	    4264 B/op	       4 allocs/op
+PASS

@@ -87,7 +87,8 @@ func 编码字段(b *bytes.Buffer, v reflect.Value) bool {
 			return false
 		}
 		data = uint32(x)
-	case int8, uint8, int16, uint16, int32, uint32, int64, uint64, float32, float64:
+	case int8, uint8, int16, uint16, int32, uint32, int64, uint64, float32, float64,
+		[]int8, []int16, []uint16, []int32, []uint32, []int64, []uint64, []float32, []float64:
 	default:
 		if v.Type().PkgPath() != "" || (v.Kind() != reflect.Array && v.Kind() != reflect.Slice) {
 			return false
@@ -99,7 +100,7 @@ func 编码字段(b *bytes.Buffer, v reflect.Value) bool {
 		}
 		return true
 	}
-	return binary.Write(b, binary.LittleEndian, data) == nil
+	return 编码定宽数值(b, data)
 }
 
 // E读入数据 从当前位置将 [E写出数据] 的格式数据读到一个或多个非空指针中。
@@ -118,6 +119,9 @@ func E读入数据(文件号 int, 目标 ...any) bool {
 	if n < h.位置 || h.权限&E读入 == 0 {
 		return false
 	}
+	if len(h.组.成员) > 1 {
+		n = h.本地可访问末尾(h.位置, n)
+	}
 	section := io.NewSectionReader(h, int64(h.位置), int64(n-h.位置))
 	r := bufio.NewReader(section)
 	values := make([]reflect.Value, len(目标))
@@ -127,7 +131,7 @@ func E读入数据(文件号 int, 目标 ...any) bool {
 			return false
 		}
 		values[i] = reflect.New(v.Elem().Type()).Elem()
-		if !解码字段(r, v.Elem(), values[i]) {
+		if !解码字段(r, section, v.Elem(), values[i]) {
 			return false
 		}
 	}
@@ -142,8 +146,8 @@ func E读入数据(文件号 int, 目标 ...any) bool {
 	return true
 }
 
-// 解码字段 解码到临时值。只根据原切片的长度分配元素，字节集按实际可读数据增长。
-func 解码字段(r *bufio.Reader, original, dst reflect.Value) bool {
+// 解码字段 解码到临时值。定宽数值切片在分配前核对剩余字节数，字节集按实际可读数据增长。
+func 解码字段(r *bufio.Reader, section *io.SectionReader, original, dst reflect.Value) bool {
 	if !dst.CanAddr() || !dst.Addr().CanInterface() {
 		return false
 	}
@@ -191,6 +195,28 @@ func 解码字段(r *bufio.Reader, original, dst reflect.Value) bool {
 		*target = uint(x)
 	case *int8, *uint8, *int16, *uint16, *int32, *uint32, *int64, *uint64, *float32, *float64:
 		return read(target)
+	case *[]int8, *[]int16, *[]uint16, *[]int32, *[]uint32, *[]int64, *[]uint64, *[]float32, *[]float64:
+		used, err := section.Seek(0, io.SeekCurrent)
+		if err != nil {
+			return false
+		}
+		// section 的位置包含预读字节，r.Buffered() 返回其中尚未消费的字节数。
+		remaining := section.Size() - (used - int64(r.Buffered()))
+		width := int(dst.Type().Elem().Size())
+		if int64(original.Len()) > remaining/int64(width) {
+			return false
+		}
+		s := reflect.MakeSlice(dst.Type(), original.Len(), original.Len())
+		dst.Set(s)
+		var buf []byte
+		chunk := (64 << 10) / width
+		for s.Len() > chunk {
+			if !解码定宽数值块(r, &buf, s.Slice(0, chunk).Interface()) {
+				return false
+			}
+			s = s.Slice(chunk, s.Len())
+		}
+		return 解码定宽数值块(r, &buf, s.Interface())
 	default:
 		if dst.Type().PkgPath() != "" || (dst.Kind() != reflect.Array && dst.Kind() != reflect.Slice) {
 			return false
@@ -199,7 +225,7 @@ func 解码字段(r *bufio.Reader, original, dst reflect.Value) bool {
 			dst.Set(reflect.MakeSlice(dst.Type(), original.Len(), original.Len()))
 		}
 		for i := 0; i < original.Len(); i++ {
-			if !解码字段(r, original.Index(i), dst.Index(i)) {
+			if !解码字段(r, section, original.Index(i), dst.Index(i)) {
 				return false
 			}
 		}
