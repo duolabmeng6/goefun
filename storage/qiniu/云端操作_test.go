@@ -3,6 +3,7 @@ package qiniu
 import (
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v3/internal/storagetest"
 	"github.com/duolabmeng6/goefun/v3/storage"
 )
 
@@ -10,7 +11,9 @@ import (
 func Test七牛KODO储存器(t *testing.T) {
 	disk, closeServer := newLocalKODO()
 	defer closeServer()
-	checkDisk(t, disk)
+	if err := storagetest.Check(disk); err != nil {
+		t.Fatal(err)
+	}
 	if data, err := disk.Get("missing"); err == nil || data != nil {
 		t.Fatal("错误响应不应作为文件返回")
 	}

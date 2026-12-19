@@ -3,6 +3,7 @@ package oss
 import (
 	"bytes"
 	"io"
+	"io/fs"
 	"strconv"
 	"strings"
 	"sync"
@@ -36,146 +37,129 @@ func New阿里云OSS储存器(配置 E配置) *E阿里云OSS储存器 {
 	if err != nil {
 		panic(err)
 	}
-	//检查路径后缀是否有 / 如果没有则加上
 	if 配置.PathPrefix != "" && !strings.HasSuffix(配置.PathPrefix, "/") {
-		配置.PathPrefix = 配置.PathPrefix + "/"
+		配置.PathPrefix += "/"
 	}
 
 	return &E阿里云OSS储存器{
-		互斥锁: sync.Mutex{},
 		Oss: client,
 		配置:  配置,
 	}
+}
+
+// bucket 按当前客户端取得配置的存储桶。公开字段未初始化时返回错误。
+func (fc *E阿里云OSS储存器) bucket() (*oss.Bucket, error) {
+	if fc.Oss == nil {
+		return nil, fs.ErrInvalid
+	}
+	return fc.Oss.Bucket(fc.配置.Bucket)
 }
 
 // Put 将值转换为字节，上传到带配置前缀的对象键。获取存储桶或写入失败时返回错误。
 func (fc *E阿里云OSS储存器) Put(key string, data interface{}) error {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
-	// 创建存储空间。
-	bucket, err := fc.Oss.Bucket(fc.配置.Bucket)
+	bucket, err := fc.bucket()
 	if err != nil {
 		return err
 	}
-	// 上传文件。
-	数据 := convert.E到字节集(data)
-	err = bucket.PutObject(fc.配置.PathPrefix+key, bytes.NewReader(数据))
-	if err != nil {
-		return err
-	}
-	return nil
+	return bucket.PutObject(fc.配置.PathPrefix+key, bytes.NewReader(convert.E到字节集(data)))
 }
 
 // Get 读取对象全部内容并关闭响应体。获取存储桶、下载或读取失败时返回错误。
 func (fc *E阿里云OSS储存器) Get(key string) ([]byte, error) {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
-	// 创建存储空间。
-	bucket, err := fc.Oss.Bucket(fc.配置.Bucket)
+	bucket, err := fc.bucket()
 	if err != nil {
 		return nil, err
 	}
-	// 下载文件到流。
 	body, err := bucket.GetObject(fc.配置.PathPrefix + key)
 	if err != nil {
 		return nil, err
 	}
 	defer body.Close()
-	数据, err := io.ReadAll(body)
+	data, err := io.ReadAll(body)
 	if err != nil {
 		return nil, err
 	}
-	return 数据, err
+	return data, nil
 }
 
 // Delete 删除带配置前缀的对象，返回获取存储桶或删除时的错误。
 func (fc *E阿里云OSS储存器) Delete(key string) error {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
-	// 创建存储空间。
-	bucket, err := fc.Oss.Bucket(fc.配置.Bucket)
+	bucket, err := fc.bucket()
 	if err != nil {
 		return err
 	}
-	// 删除文件。
-	err = bucket.DeleteObject(fc.配置.PathPrefix + key)
-	if err != nil {
-		return err
-	}
-	return nil
+	return bucket.DeleteObject(fc.配置.PathPrefix + key)
 }
 
-// Move 先复制对象再删除源对象，成功返回 true。操作并非原子操作，删除失败时可能保留两个对象。
+// Move 先复制对象再删除源对象，成功返回 true。源键与目标键相同时返回错误。操作并非原子操作，删除失败时可能保留两个对象。
 func (fc *E阿里云OSS储存器) Move(key string, tokey string) (bool, error) {
-	fc.互斥锁.Lock()
-	defer fc.互斥锁.Unlock()
-	// 创建存储空间。
-	bucket, err := fc.Oss.Bucket(fc.配置.Bucket)
-	if err != nil {
-		return false, err
-	}
-	// 移动文件。
-	_, err = bucket.CopyObject(fc.配置.PathPrefix+key, fc.配置.PathPrefix+tokey)
-	if err != nil {
-		return false, err
-	}
-	// 删除文件
-	err = bucket.DeleteObject(fc.配置.PathPrefix + key)
-	if err != nil {
-		return false, err
-	}
-	return true, nil
+	return fc.transfer(key, tokey, true)
 }
 
 // Copy 在同一存储桶内复制对象，成功时返回 true，失败返回 false 和错误。
 func (fc *E阿里云OSS储存器) Copy(key string, tokey string) (bool, error) {
+	return fc.transfer(key, tokey, false)
+}
+
+// transfer 在同一个临界区内复制对象，移动时只有复制成功才删除源键。
+func (fc *E阿里云OSS储存器) transfer(key, to string, move bool) (bool, error) {
+	if move && key == to {
+		return false, fs.ErrInvalid
+	}
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
-	// 创建存储空间。
-	bucket, err := fc.Oss.Bucket(fc.配置.Bucket)
+	bucket, err := fc.bucket()
 	if err != nil {
 		return false, err
 	}
-	// 移动文件。
-	_, err = bucket.CopyObject(fc.配置.PathPrefix+key, fc.配置.PathPrefix+tokey)
-	if err != nil {
-		return false, err
+	prefix := fc.配置.PathPrefix
+	_, err = bucket.CopyObject(prefix+key, prefix+to)
+	if err == nil && move {
+		err = bucket.DeleteObject(prefix + key)
 	}
-	return true, nil
+	return err == nil, err
 }
 
 // Exists 查询对象是否存在。请先检查错误，区分不存在和查询失败。
 func (fc *E阿里云OSS储存器) Exists(key string) (bool, error) {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
-	// 创建存储空间。
-	bucket, err := fc.Oss.Bucket(fc.配置.Bucket)
+	bucket, err := fc.bucket()
 	if err != nil {
 		return false, err
 	}
-	// 判断文件是否存在。
 	found, err := bucket.IsObjectExist(fc.配置.PathPrefix + key)
+	return found && err == nil, err
+}
+
+// metadata 从同一对象的元数据中读取指定的响应头。
+func (fc *E阿里云OSS储存器) metadata(key, header string) (string, error) {
+	fc.互斥锁.Lock()
+	defer fc.互斥锁.Unlock()
+	bucket, err := fc.bucket()
 	if err != nil {
-		return false, err
+		return "", err
 	}
-	return found, nil
+	props, err := bucket.GetObjectMeta(fc.配置.PathPrefix + key)
+	if err != nil {
+		return "", err
+	}
+	return props.Get(header), nil
 }
 
 // Size 从对象元数据的 Content-Length 读取字节数，查询或解析失败时返回错误。
 func (fc *E阿里云OSS储存器) Size(key string) (int64, error) {
-	fc.互斥锁.Lock()
-	defer fc.互斥锁.Unlock()
-	// 创建存储空间。
-	bucket, err := fc.Oss.Bucket(fc.配置.Bucket)
+	length, err := fc.metadata(key, "Content-Length")
 	if err != nil {
 		return 0, err
 	}
-	// 获取文件基本信息。
-	props, err := bucket.GetObjectMeta(fc.配置.PathPrefix + key)
-	if err != nil {
-		return 0, err
-	}
-	size, err := strconv.ParseInt(props.Get("content-length"), 10, 64)
+	size, err := strconv.ParseInt(length, 10, 64)
 	if err != nil {
 		return 0, err
 	}
@@ -186,43 +170,23 @@ func (fc *E阿里云OSS储存器) Size(key string) (int64, error) {
 func (fc *E阿里云OSS储存器) List(key string) ([]string, error) {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
-	keys := []string{}
-
-	// 创建存储空间。
-	bucket, err := fc.Oss.Bucket(fc.配置.Bucket)
+	bucket, err := fc.bucket()
 	if err != nil {
-		return keys, err
+		return []string{}, err
 	}
-	// 获取文件列表。
-	marker := oss.Marker("")
-	prefix := oss.Prefix(fc.配置.PathPrefix + key)
-	lsRes, err := bucket.ListObjectsV2(marker, prefix)
+	prefix := fc.配置.PathPrefix
+	res, err := bucket.ListObjectsV2(oss.Marker(""), oss.Prefix(prefix+key))
 	if err != nil {
-		return keys, err
+		return []string{}, err
 	}
-
-	for _, object := range lsRes.Objects {
-		// object.Key 替换 PathPrefix 为空
-		object.Key = strings.TrimPrefix(object.Key, fc.配置.PathPrefix)
-		keys = append(keys, object.Key)
+	keys := make([]string, len(res.Objects))
+	for i, obj := range res.Objects {
+		keys[i] = strings.TrimPrefix(obj.Key, prefix)
 	}
 	return keys, nil
 }
 
 // MimeType 返回对象元数据中的 Content-Type。查询失败返回错误，缺少该字段时返回空串。
 func (fc *E阿里云OSS储存器) MimeType(key string) (string, error) {
-	fc.互斥锁.Lock()
-	defer fc.互斥锁.Unlock()
-	// 创建存储空间。
-	bucket, err := fc.Oss.Bucket(fc.配置.Bucket)
-	if err != nil {
-		return "", err
-	}
-	// 获取文件基本信息。
-	props, err := bucket.GetObjectMeta(fc.配置.PathPrefix + key)
-	if err != nil {
-		return "", err
-	}
-	return props.Get("content-type"), nil
-
+	return fc.metadata(key, "Content-Type")
 }

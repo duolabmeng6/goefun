@@ -43,7 +43,8 @@ func (d *E本地文件储存器) path(key string, list bool) (string, error) {
 		return "", fs.ErrInvalid
 	}
 	path := d.root
-	for _, part := range strings.Split(key, "/") {
+	parts := strings.Split(key, "/")
+	for i, part := range parts {
 		path = filepath.Join(path, part)
 		info, err := os.Lstat(path)
 		if errors.Is(err, fs.ErrNotExist) {
@@ -52,12 +53,12 @@ func (d *E本地文件储存器) path(key string, list bool) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		if !info.IsDir() && !info.Mode().IsRegular() {
-			return "", fs.ErrInvalid
-		}
-	}
-	if !list {
-		if info, err := os.Lstat(path); err == nil && info.IsDir() {
+		// 中间分量和列表目标必须为目录，读写目标必须为普通文件。
+		if list || i < len(parts)-1 {
+			if !info.IsDir() {
+				return "", fs.ErrInvalid
+			}
+		} else if !info.Mode().IsRegular() {
 			return "", fs.ErrInvalid
 		}
 	}
