@@ -150,6 +150,7 @@ var punycodeTestCases = [...]struct {
 	},
 }
 
+// TestPunycode 对照多个语言的域名标签及预期 ASCII 结果。
 func TestPunycode(t *testing.T) {
 	for _, tc := range punycodeTestCases {
 		if got, err := encode("", tc.s); err != nil {

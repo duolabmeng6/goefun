@@ -20,13 +20,17 @@ var tNow = time.Date(2013, 1, 1, 12, 0, 0, 0, time.UTC)
 // testPSL implements PublicSuffixList with just two rules: "co.uk"
 // and the default rule "*".
 // The implementation has two intentional bugs:
-//    PublicSuffix("www.buggy.psl") == "xy"
-//    PublicSuffix("www2.buggy.psl") == "com"
+//
+//	PublicSuffix("www.buggy.psl") == "xy"
+//	PublicSuffix("www2.buggy.psl") == "com"
 type testPSL struct{}
 
+// String 标识测试用的后缀表。
 func (testPSL) String() string {
 	return "testPSL"
 }
+
+// PublicSuffix 模拟常规域名、多段后缀和两种异常后缀响应。
 func (testPSL) PublicSuffix(d string) string {
 	if d == "co.uk" || strings.HasSuffix(d, ".co.uk") {
 		return "co.uk"
@@ -40,7 +44,7 @@ func (testPSL) PublicSuffix(d string) string {
 	return d[strings.LastIndex(d, ".")+1:]
 }
 
-// newTestJar creates an empty Jar with testPSL as the public suffix list.
+// newTestJar 用测试后缀表创建空容器，失败时终止测试。
 func newTestJar() *Jar {
 	jar, err := New(&Options{PublicSuffixList: testPSL{}})
 	if err != nil {
@@ -113,6 +117,7 @@ var hasDotSuffixTests = [...]struct {
 	{"foo.com", "rg"},
 }
 
+// TestHasDotSuffix 验证域名后缀要求完整的点号边界。
 func TestHasDotSuffix(t *testing.T) {
 	for _, tc := range hasDotSuffixTests {
 		got := hasDotSuffix(tc.s, tc.suffix)
@@ -148,6 +153,7 @@ var canonicalHostTests = map[string]string{
 	"[bad.unmatched.bracket:": "error",
 }
 
+// TestCanonicalHost 核对主机、端口和国际化域名的规范化。
 func TestCanonicalHost(t *testing.T) {
 	for h, want := range canonicalHostTests {
 		got, err := canonicalHost(h)
@@ -177,6 +183,7 @@ var hasPortTests = map[string]bool{
 	"[2001::0:::68]:80":    true,
 }
 
+// TestHasPort 检查 IPv4、IPv6 与普通域名的端口识别。
 func TestHasPort(t *testing.T) {
 	for host, want := range hasPortTests {
 		if got := hasPort(host); got != want {
@@ -209,6 +216,7 @@ var jarKeyTests = map[string]string{
 	"weird.stuff..": ".",
 }
 
+// TestJarKey 验证公共后缀和异常后缀对站点键的影响。
 func TestJarKey(t *testing.T) {
 	for host, want := range jarKeyTests {
 		if got := jarKey(host, testPSL{}); got != want {
@@ -239,6 +247,7 @@ var jarKeyNilPSLTests = map[string]string{
 	"weird.stuff..": "stuff..",
 }
 
+// TestJarKeyNilPSL 验证未提供公共后缀表时的站点分组。
 func TestJarKeyNilPSL(t *testing.T) {
 	for host, want := range jarKeyNilPSLTests {
 		if got := jarKey(host, nil); got != want {
@@ -257,6 +266,7 @@ var isIPTests = map[string]bool{
 	"123.foo.bar.net":      false,
 }
 
+// TestIsIP 区分 IP 与普通域名。
 func TestIsIP(t *testing.T) {
 	for host, want := range isIPTests {
 		if got := isIP(host); got != want {
@@ -280,6 +290,7 @@ var defaultPathTests = map[string]string{
 	"/a/../b":     "/a/..",
 }
 
+// TestDefaultPath 验证空路径、相对路径和多级目录的默认路径。
 func TestDefaultPath(t *testing.T) {
 	for path, want := range defaultPathTests {
 		if got := defaultPath(path); got != want {
@@ -322,6 +333,7 @@ var domainAndTypeTests = [...]struct {
 	{"co.uk", ".co.uk", "co.uk", true, nil},
 }
 
+// TestDomainAndType 核对 host-only、子域和非法域的判断。
 func TestDomainAndType(t *testing.T) {
 	jar := newTestJar()
 	for _, tc := range domainAndTypeTests {
@@ -342,13 +354,13 @@ func TestDomainAndType(t *testing.T) {
 	}
 }
 
-// expiresIn creates an expires attribute delta seconds from tNow.
+// expiresIn 构造相对测试时钟的到期字段。
 func expiresIn(delta int) string {
 	t := tNow.Add(time.Duration(delta) * time.Second)
 	return "expires=" + t.Format(time.RFC1123)
 }
 
-// mustParseURL parses s to an URL and panics on error.
+// mustParseURL 解析测试地址，非法样本会触发 panic。
 func mustParseURL(s string) *url.URL {
 	u, err := url.Parse(s)
 	if err != nil || u.Scheme == "" || u.Host == "" {
@@ -358,13 +370,13 @@ func mustParseURL(s string) *url.URL {
 }
 
 // jarTest encapsulates the following actions on a jar:
-//   1. Perform SetCookies with fromURL and the cookies from setCookies.
-//      (Done at time tNow + 0 ms.)
-//   2. Check that the entries in the jar matches content.
-//      (Done at time tNow + 1001 ms.)
-//   3. For each query in tests: Check that Cookies with toURL yields the
-//      cookies in want.
-//      (Query n done at tNow + (n+2)*1001 ms.)
+//  1. Perform SetCookies with fromURL and the cookies from setCookies.
+//     (Done at time tNow + 0 ms.)
+//  2. Check that the entries in the jar matches content.
+//     (Done at time tNow + 1001 ms.)
+//  3. For each query in tests: Check that Cookies with toURL yields the
+//     cookies in want.
+//     (Query n done at tNow + (n+2)*1001 ms.)
 type jarTest struct {
 	description string   // The description of what this test is supposed to test
 	fromURL     string   // The full URL of the request from which Set-Cookie headers where received
@@ -379,7 +391,7 @@ type query struct {
 	want  string // the expected list of cookies (order matters)
 }
 
-// run runs the jarTest.
+// run 在统一时钟下核对存储结果和按地址选出的 Cookie。
 func (test jarTest) run(t *testing.T, jar *Jar) {
 	now := tNow
 
@@ -615,6 +627,7 @@ var basicsTests = [...]jarTest{
 	},
 }
 
+// TestBasics 验证基本存取及匹配顺序。
 func TestBasics(t *testing.T) {
 	for _, test := range basicsTests {
 		jar := newTestJar()
@@ -764,6 +777,7 @@ var updateAndDeleteTests = [...]jarTest{
 	},
 }
 
+// TestUpdateAndDelete 验证覆盖与删除后的条目集合。
 func TestUpdateAndDelete(t *testing.T) {
 	jar := newTestJar()
 	for _, test := range updateAndDeleteTests {
@@ -771,6 +785,7 @@ func TestUpdateAndDelete(t *testing.T) {
 	}
 }
 
+// TestExpiration 验证有效期和删除时刻。
 func TestExpiration(t *testing.T) {
 	jar := newTestJar()
 	jarTest{
@@ -996,6 +1011,7 @@ var chromiumBasicsTests = [...]jarTest{
 	},
 }
 
+// TestChromiumBasics 复核来自 Chromium 的基础行为样本。
 func TestChromiumBasics(t *testing.T) {
 	for _, test := range chromiumBasicsTests {
 		jar := newTestJar()
@@ -1057,6 +1073,7 @@ var chromiumDomainTests = [...]jarTest{
 	},
 }
 
+// TestChromiumDomain 复核来自 Chromium 的域名匹配样本。
 func TestChromiumDomain(t *testing.T) {
 	jar := newTestJar()
 	for _, test := range chromiumDomainTests {
@@ -1125,6 +1142,7 @@ var chromiumDeletionTests = [...]jarTest{
 	},
 }
 
+// TestChromiumDeletion 复核来自 Chromium 的删除样本。
 func TestChromiumDeletion(t *testing.T) {
 	jar := newTestJar()
 	for _, test := range chromiumDeletionTests {
@@ -1299,6 +1317,7 @@ var domainHandlingTests = [...]jarTest{
 	},
 }
 
+// TestDomainHandling 核对域属性与主机范围。
 func TestDomainHandling(t *testing.T) {
 	for _, test := range domainHandlingTests {
 		jar := newTestJar()
@@ -1306,6 +1325,7 @@ func TestDomainHandling(t *testing.T) {
 	}
 }
 
+// TestIssue19384 验证空主机和只含点的主机名也能读写 Cookie。
 func TestIssue19384(t *testing.T) {
 	cookies := []*http.Cookie{{Name: "name", Value: "value"}}
 	for _, host := range []string{"", ".", "..", "..."} {

@@ -26,11 +26,7 @@ const (
 	tmin        int32 = 1
 )
 
-// encode encodes a string as specified in section 6.3 and prepends prefix to
-// the result.
-//
-// The "while h < length(input)" line in the specification becomes "for
-// remaining != 0" in the Go code, because len(s) in Go is in bytes, not runes.
+// encode 按 RFC 3492 编码单个标签并加上前缀。按码点计数，使用 int32 保持不同平台的溢出行为一致。
 func encode(prefix, s string) (string, error) {
 	output := make([]byte, len(prefix), len(prefix)+1+2*len(s))
 	copy(output, prefix)
@@ -97,6 +93,7 @@ func encode(prefix, s string) (string, error) {
 	return string(output), nil
 }
 
+// encodeDigit 将 0 至 35 的 Punycode 数字映射到字母或数字字符，超出范围会 panic。
 func encodeDigit(digit int32) byte {
 	switch {
 	case 0 <= digit && digit < 26:
@@ -107,7 +104,7 @@ func encodeDigit(digit int32) byte {
 	panic("cookiejar: internal error in punycode encoding")
 }
 
-// adapt is the bias adaptation function specified in section 6.1.
+// adapt 根据已处理码点数和本轮增量调整 Punycode 偏置，见 RFC 3492 第 6.1 节。
 func adapt(delta, numPoints int32, firstTime bool) int32 {
 	if firstTime {
 		delta /= damp
@@ -129,9 +126,7 @@ func adapt(delta, numPoints int32, firstTime bool) int32 {
 // acePrefix is the ASCII Compatible Encoding prefix.
 const acePrefix = "xn--"
 
-// toASCII converts a domain or domain label to its ASCII form. For example,
-// toASCII("bücher.example.com") is "xn--bcher-kva.example.com", and
-// toASCII("golang") is "golang".
+// toASCII 逐标签转换非 ASCII 域名，保留纯 ASCII 标签，编码失败时返回错误。
 func toASCII(s string) (string, error) {
 	if ascii(s) {
 		return s, nil
@@ -149,6 +144,7 @@ func toASCII(s string) (string, error) {
 	return strings.Join(labels, "."), nil
 }
 
+// ascii 检查字符串是否全部由单字节 ASCII 字符组成。
 func ascii(s string) bool {
 	for i := 0; i < len(s); i++ {
 		if s[i] >= utf8.RuneSelf {

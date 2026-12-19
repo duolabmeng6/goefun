@@ -65,10 +65,12 @@ type shiftJIS struct {
 	ttld int
 }
 
+// String 返回检测器的编码名称 shift-jis。
 func (s shiftJIS) String() string {
 	return "shift-jis"
 }
 
+// Feed 检查下一个字节是否符合 shift-jis 的编码序列并更新状态，返回 false 时应排除此候选。
 func (s *shiftJIS) Feed(x byte) bool {
 	defer func() {
 		if s.byte != 0 {
@@ -106,6 +108,7 @@ func (s *shiftJIS) Feed(x byte) bool {
 	return false
 }
 
+// Priority 按 shift-jis 的单字及相邻字对的统计分布为候选评分。
 func (s *shiftJIS) Priority() float64 {
 	f := 0.0
 	if s.ttls > 0 {

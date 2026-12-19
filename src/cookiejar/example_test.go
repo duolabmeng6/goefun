@@ -6,60 +6,45 @@ package cookiejar_test
 
 import (
 	"fmt"
-	"github.com/duolabmeng6/goefun/v2/src/cookiejar"
-	"log"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"time"
+
+	"github.com/duolabmeng6/goefun/v2/src/cookiejar"
+	"golang.org/x/net/publicsuffix"
 )
 
+// 用本地服务演示两次请求之间的 Cookie 更新。
 func ExampleNew() {
-	// Start a server to give us cookies.
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if cookie, err := r.Cookie("Flavor"); err != nil {
-			http.SetCookie(w, &http.Cookie{Name: "Flavor", Value: "Chocolate Chip"})
-		} else {
-			cookie.Value = "Oatmeal Raisin"
-			http.SetCookie(w, cookie)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		flavor := "Chocolate"
+		if _, err := r.Cookie("Flavor"); err == nil {
+			flavor = "Oatmeal"
 		}
+		http.SetCookie(w, &http.Cookie{Name: "Flavor", Value: flavor})
 	}))
-	defer ts.Close()
-
-	u, err := url.Parse(ts.URL)
+	defer server.Close()
+	u, err := url.Parse(server.URL)
 	if err != nil {
-		log.Fatal(err)
+		panic(err)
 	}
-
-	// All users of cookiejar should import "golang.org/x/net/publicsuffix"
 	jar, err := cookiejar.New(&cookiejar.Options{PublicSuffixList: publicsuffix.List})
 	if err != nil {
-		log.Fatal(err)
+		panic(err)
 	}
-
-	client := &http.Client{
-		Jar: jar,
-	}
-
-	if _, err = client.Get(u.String()); err != nil {
-		log.Fatal(err)
-	}
-
-	fmt.Println("After 1st request:")
-	for _, cookie := range jar.Cookies(u) {
-		fmt.Printf("  %s: %s\n", cookie.Name, cookie.Value)
-	}
-
-	if _, err = client.Get(u.String()); err != nil {
-		log.Fatal(err)
-	}
-
-	fmt.Println("After 2nd request:")
-	for _, cookie := range jar.Cookies(u) {
-		fmt.Printf("  %s: %s\n", cookie.Name, cookie.Value)
+	client := &http.Client{Jar: jar, Timeout: 3 * time.Second}
+	for i := 0; i < 2; i++ {
+		resp, err := client.Get(server.URL)
+		if err != nil {
+			panic(err)
+		}
+		resp.Body.Close()
+		for _, c := range jar.Cookies(u) {
+			fmt.Println(c.Value)
+		}
 	}
 	// Output:
-	// After 1st request:
-	//   Flavor: Chocolate Chip
-	// After 2nd request:
-	//   Flavor: Oatmeal Raisin
+	// Chocolate
+	// Oatmeal
 }

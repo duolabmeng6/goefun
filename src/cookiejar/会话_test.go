@@ -1,0 +1,49 @@
+package cookiejar_test
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/url"
+	"testing"
+
+	"github.com/duolabmeng6/goefun/v2/src/cookiejar"
+	"golang.org/x/net/publicsuffix"
+)
+
+// TestJar_JsonDeserialize 保留会话和 Secure 属性，非法 JSON 不覆盖原记录。
+func TestJar_JsonDeserialize(t *testing.T) {
+	jar, err := cookiejar.New(&cookiejar.Options{PublicSuffixList: publicsuffix.List})
+	if err != nil {
+		t.Fatal(err)
+	}
+	u := &url.URL{Scheme: "https", Host: "example.com", Path: "/"}
+	jar.SetCookies(u, []*http.Cookie{{Name: "lang", Value: "zh", Secure: true}})
+	data, err := jar.JsonSerialize()
+	if err != nil || !json.Valid(data) {
+		t.Fatalf("未生成有效数据 %v", err)
+	}
+	next, err := cookiejar.New(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = next.JsonDeserialize(data); err != nil {
+		t.Fatal(err)
+	}
+	if err = next.JsonDeserialize([]byte("{")); err == nil {
+		t.Fatal("损坏的输入应返回错误")
+	}
+	if next.Get("lang") != "zh" || next.Get("absent") != "" || len(next.Entries()) != 1 {
+		t.Fatal("记录未还原")
+	}
+	if got := next.Cookies(u); len(got) != 1 || got[0].Value != "zh" {
+		t.Fatalf("未还原 HTTPS Cookie %v", got)
+	}
+	u.Scheme = "http"
+	if len(next.Cookies(u)) != 0 {
+		t.Fatal("HTTP 请求不应携带 Secure 条目")
+	}
+	next.SetEntries(make(map[string]map[string]cookiejar.Entry))
+	if next.Get("lang") != "" || len(next.Entries()) != 0 || jar.Get("lang") != "zh" {
+		t.Error("替换容器相互干扰")
+	}
+}

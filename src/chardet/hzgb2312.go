@@ -7,10 +7,12 @@ type hzgb2312 struct {
 	ttls int
 }
 
+// String 返回检测器的编码名称 hz-gb2312。
 func (h hzgb2312) String() string {
 	return "hz-gb2312"
 }
 
+// Feed 检查下一个字节是否符合 hz-gb2312 的编码序列并更新状态，返回 false 时应排除此候选。
 func (h *hzgb2312) Feed(x byte) bool {
 	switch h.byte {
 	case 0:
@@ -56,6 +58,7 @@ func (h *hzgb2312) Feed(x byte) bool {
 	return false
 }
 
+// Priority 根据 hz-gb2312 的已知汉字频率与参考分布的偏差打分，无命中时返回 0。
 func (h *hzgb2312) Priority() float64 {
 	if h.ttls == 0 {
 		return 0
@@ -72,6 +75,7 @@ func (h *hzgb2312) Priority() float64 {
 	return 100 - f
 }
 
+// count 累计 hz-gb2312 字典内的汉字命中数和总次数。
 func (h *hzgb2312) count() {
 	if i, ok := dict_gb[uint32(h.rune)]; ok {
 		h.hold[i]++

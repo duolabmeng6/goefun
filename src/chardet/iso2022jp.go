@@ -62,10 +62,12 @@ type iso2022JP struct {
 	ttld int
 }
 
+// String 返回检测器的编码名称 iso-2022-jp。
 func (i iso2022JP) String() string {
 	return "iso-2022-jp"
 }
 
+// Feed 检查下一个字节是否符合 iso-2022-jp 的编码序列并更新状态，返回 false 时应排除此候选。
 func (i *iso2022JP) Feed(x byte) bool {
 	if i.byte&15 == 0 {
 		if x == 0x1B {
@@ -138,6 +140,7 @@ func (i *iso2022JP) Feed(x byte) bool {
 	return false
 }
 
+// Priority 按 iso-2022-jp 的单字及相邻字对的统计分布为候选评分。
 func (i *iso2022JP) Priority() float64 {
 	f := 0.0
 	if i.ttls > 0 {
@@ -167,6 +170,7 @@ func (i *iso2022JP) Priority() float64 {
 	return 100 - f/2
 }
 
+// count 累计 iso-2022-jp 的单字及相邻字对命中次数，并保留当前字符供下一次比较。
 func (i *iso2022JP) count() {
 	if j, ok := dict_ij[uint32(i.curr)]; ok {
 		i.hold[j]++

@@ -66,10 +66,12 @@ type eucJP struct {
 	ttld int
 }
 
+// String 返回检测器的编码名称 euc-jp。
 func (e eucJP) String() string {
 	return "euc-jp"
 }
 
+// Feed 检查下一个字节是否符合 euc-jp 的编码序列并更新状态，返回 false 时应排除此候选。
 func (e *eucJP) Feed(x byte) bool {
 	switch e.byte {
 	case 0:
@@ -115,6 +117,7 @@ func (e *eucJP) Feed(x byte) bool {
 	return false
 }
 
+// Priority 按 euc-jp 的单字及相邻字对的统计分布为候选评分。
 func (e *eucJP) Priority() float64 {
 	f := 0.0
 	if e.ttls > 0 {
@@ -144,6 +147,7 @@ func (e *eucJP) Priority() float64 {
 	return 100 - f/2
 }
 
+// count 累计 euc-jp 的单字及相邻字对命中次数，并保留当前字符供下一次比较。
 func (e *eucJP) count() {
 	if i, ok := dict_ej[uint32(e.curr)]; ok {
 		e.hold[i]++

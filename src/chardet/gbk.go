@@ -92,10 +92,12 @@ type gbk struct {
 	ttls int
 }
 
+// String 返回检测器的编码名称 gbk。
 func (g gbk) String() string {
 	return "gbk"
 }
 
+// Feed 检查下一个字节是否符合 gbk 的编码序列并更新状态，返回 false 时应排除此候选。
 func (g *gbk) Feed(x byte) (ans bool) {
 	if g.byte == 0 {
 		if x >= 0x00 && x <= 0x7F {
@@ -117,6 +119,7 @@ func (g *gbk) Feed(x byte) (ans bool) {
 	return false
 }
 
+// Priority 根据 gbk 的已知汉字频率与参考分布的偏差打分，无命中时返回 0。
 func (g *gbk) Priority() float64 {
 	if g.ttls == 0 {
 		return 0
@@ -133,6 +136,7 @@ func (g *gbk) Priority() float64 {
 	return 100 - f
 }
 
+// count 累计 gbk 字典内的汉字命中数和总次数。
 func (g *gbk) count() {
 	if i, ok := dict_gb[uint32(g.rune)]; ok {
 		g.hold[i]++
@@ -147,10 +151,12 @@ type gb18030 struct {
 	byte
 }
 
+// String 返回检测器的编码名称 gb18030。
 func (g gb18030) String() string {
 	return "gb18030"
 }
 
+// Feed 检查下一个字节是否符合 gb18030 的编码序列并更新状态，返回 false 时应排除此候选。
 func (g *gb18030) Feed(x byte) bool {
 	switch g.byte {
 	case 0:
@@ -184,6 +190,7 @@ func (g *gb18030) Feed(x byte) bool {
 	return false
 }
 
+// Priority 为 GB 18030 返回固定的后备分数 -100。
 func (g *gb18030) Priority() float64 {
 	return -100
 }

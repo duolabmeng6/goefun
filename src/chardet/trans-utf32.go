@@ -5,9 +5,10 @@ import (
 	. "unicode/utf8"
 )
 
-// 提供给用户使用的并发安全的编解码器接口
 var (
+	// UTF32BE 提供大端 UTF-32 编解码器工厂，未注册到 [Codec]。
 	UTF32BE = &utf32be{}
+	// UTF32LE 提供小端 UTF-32 编解码器工厂，未注册到 [Codec]。
 	UTF32LE = &utf32le{}
 )
 
@@ -15,7 +16,7 @@ type u32bt8 struct {
 	hold []byte
 }
 
-// UTF-16BE => UTF-8
+// Transform 将 UTF-32BE 转为 UTF-8，返回写入和消耗的字节数。目标空间不足时保留余下输出，处理新输入前须重置。
 func (u *u32bt8) Transform(dst, src []byte, atEOF bool) (nDst, nSrc int, err error) {
 	ld, ls := len(dst), len(src)
 	us := []rune{}
@@ -52,6 +53,7 @@ func (u *u32bt8) Transform(dst, src []byte, atEOF bool) (nDst, nSrc int, err err
 	return
 }
 
+// Reset 清除前一次转换保留的输出，以便重新处理独立的输入。
 func (u *u32bt8) Reset() {
 	u.hold = nil
 }
@@ -60,7 +62,7 @@ type u32lt8 struct {
 	hold []byte
 }
 
-// UTF-16BE => UTF-8
+// Transform 将 UTF-32LE 转为 UTF-8，返回写入和消耗的字节数。目标空间不足时保留余下输出，处理新输入前须重置。
 func (u *u32lt8) Transform(dst, src []byte, atEOF bool) (nDst, nSrc int, err error) {
 	ld, ls := len(dst), len(src)
 	us := []rune{}
@@ -97,6 +99,7 @@ func (u *u32lt8) Transform(dst, src []byte, atEOF bool) (nDst, nSrc int, err err
 	return
 }
 
+// Reset 清除前一次转换保留的输出，以便重新处理独立的输入。
 func (u *u32lt8) Reset() {
 	u.hold = nil
 }
@@ -105,7 +108,7 @@ type u8t32b struct {
 	hold []byte
 }
 
-// UTF-8 => UTF-16BE
+// Transform 将 UTF-8 转为 UTF-32BE，返回写入和消耗的字节数。目标空间不足时保留余下输出，处理新输入前须重置。
 func (u *u8t32b) Transform(dst, src []byte, atEOF bool) (nDst, nSrc int, err error) {
 	ld, ls := len(dst), len(src)
 	rs := []rune{}
@@ -139,6 +142,7 @@ func (u *u8t32b) Transform(dst, src []byte, atEOF bool) (nDst, nSrc int, err err
 	return
 }
 
+// Reset 清除前一次转换保留的输出，以便重新处理独立的输入。
 func (u *u8t32b) Reset() {
 	u.hold = nil
 }
@@ -147,7 +151,7 @@ type u8t32l struct {
 	hold []byte
 }
 
-// UTF-8 => UTF-16BE
+// Transform 将 UTF-8 转为 UTF-32LE，返回写入和消耗的字节数。目标空间不足时保留余下输出，处理新输入前须重置。
 func (u *u8t32l) Transform(dst, src []byte, atEOF bool) (nDst, nSrc int, err error) {
 	ld, ls := len(dst), len(src)
 	rs := []rune{}
@@ -181,30 +185,31 @@ func (u *u8t32l) Transform(dst, src []byte, atEOF bool) (nDst, nSrc int, err err
 	return
 }
 
+// Reset 清除前一次转换保留的输出，以便重新处理独立的输入。
 func (u *u8t32l) Reset() {
 	u.hold = nil
 }
 
 type utf32le struct{}
 
-// 返回解码小端在前的UTF-16到UTF-8的解码器
+// NewDecoder 创建独立的 UTF-32LE 到 UTF-8 的解码器。
 func (u utf32le) NewDecoder() transform.Transformer {
 	return new(u32lt8)
 }
 
-// 返回编码UTF-8到小端在前的UTF-16的编码器
+// NewEncoder 创建独立的 UTF-32LE 编码器，输入应为 UTF-8。
 func (u utf32le) NewEncoder() transform.Transformer {
 	return new(u8t32l)
 }
 
 type utf32be struct{}
 
-// 返回编码UTF-8到大端在前的UTF-16的解码器
+// NewDecoder 创建独立的 UTF-32BE 到 UTF-8 的解码器。
 func (u utf32be) NewDecoder() transform.Transformer {
 	return new(u32bt8)
 }
 
-// 返回解码大端在前的UTF-16到UTF-8的解码器
+// NewEncoder 创建独立的 UTF-32BE 编码器，输入应为 UTF-8。
 func (u utf32be) NewEncoder() transform.Transformer {
 	return new(u8t32b)
 }

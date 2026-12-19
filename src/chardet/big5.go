@@ -92,10 +92,12 @@ type big5 struct {
 	ttls int
 }
 
+// String 返回检测器的编码名称 big5。
 func (b big5) String() string {
 	return "big5"
 }
 
+// Feed 检查下一个字节是否符合 big5 的编码序列并更新状态，返回 false 时应排除此候选。
 func (b *big5) Feed(x byte) (ans bool) {
 	if b.byte == 0 {
 		if x >= 0x00 && x <= 0x7F {
@@ -117,6 +119,7 @@ func (b *big5) Feed(x byte) (ans bool) {
 	return false
 }
 
+// Priority 根据 big5 的已知汉字频率与参考分布的偏差打分，无命中时返回 0。
 func (b *big5) Priority() float64 {
 	if b.ttls == 0 {
 		return 0
@@ -133,6 +136,7 @@ func (b *big5) Priority() float64 {
 	return 100 - f
 }
 
+// count 累计 big5 字典内的汉字命中数和总次数。
 func (b *big5) count() {
 	if i, ok := dict_b5[uint32(b.rune)]; ok {
 		b.hold[i]++

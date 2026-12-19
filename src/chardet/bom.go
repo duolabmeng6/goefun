@@ -1,6 +1,6 @@
 package chardet
 
-// 使用bom来确定编码格式
+// checkbom 检查起始字节中的编码标记。匹配时返回历史名称，例如 utf8 或 utf16-le，没有标记时返回空串。
 func checkbom(data []byte) string {
 	if len(data) >= 2 {
 		if string(data[:2]) == "\xFE\xFF" {

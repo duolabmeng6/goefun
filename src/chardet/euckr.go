@@ -64,10 +64,12 @@ type eucKR struct {
 	ttld int
 }
 
+// String 返回检测器的编码名称 euc-kr。
 func (e eucKR) String() string {
 	return "euc-kr"
 }
 
+// Feed 检查下一个字节是否符合 euc-kr 的编码序列并更新状态，返回 false 时应排除此候选。
 func (e *eucKR) Feed(x byte) bool {
 	if e.byte == 0 {
 		if x >= 0x00 && x <= 0x7F {
@@ -89,6 +91,7 @@ func (e *eucKR) Feed(x byte) bool {
 	return false
 }
 
+// Priority 按 euc-kr 的单字及相邻字对的统计分布为候选评分。
 func (e *eucKR) Priority() float64 {
 	f := 0.0
 	if e.ttls > 0 {
@@ -118,6 +121,7 @@ func (e *eucKR) Priority() float64 {
 	return 100 - f/2
 }
 
+// count 累计 euc-kr 的单字及相邻字对命中次数，并保留当前字符供下一次比较。
 func (e *eucKR) count() {
 	if i, ok := dict_kr[uint32(e.curr)]; ok {
 		e.hold[i]++

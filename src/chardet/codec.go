@@ -13,16 +13,15 @@ import (
 	"io"
 )
 
-// 提供的编码格式字符串未知时，会返回本错误
+// ErrUnknown 表示未注册的编码名称。
 var ErrUnknown = errors.New("unknown codec")
 
-// Codec映射编码格式字符串到对应的编解码器，因此不需在导入encoding等包
+// Codec 按名称提供编解码器。读取器和写入器严格按这些名称查找。
 var Codec = map[string]encoding.Encoding{
 	"utf-8":    encoding.Nop,
 	"utf-16be": unicode.UTF16(unicode.BigEndian, unicode.IgnoreBOM),
 	"utf-16le": unicode.UTF16(unicode.LittleEndian, unicode.IgnoreBOM),
-	//"utf-32be":    UTF32BE,
-	//"utf-32le":    UTF32LE,
+
 	"hz-gb2312":   simplifiedchinese.HZGB2312,
 	"gbk":         simplifiedchinese.GBK,
 	"big5":        traditionalchinese.Big5,
@@ -33,9 +32,9 @@ var Codec = map[string]encoding.Encoding{
 	"shift-jis":   japanese.ShiftJIS,
 }
 
-// 函数返回一个Reader接口，该接口将从r读取的数据解码后返回；
-// codec参数指定编码格式，data为从r读取以检测编码格式的数据；
-// 函数会首先解码data，以便返回完整的解码后文本，会自动处理BOM。
+// NewReader 依次解码预读的 data 和剩余输入 r，返回提供 UTF-8 字节的读取器。调用方应将 r 定位在 data 之后。
+//
+// codec 必须是 [Codec] 中的键，未知名称返回 [ErrUnknown]。只有 data 开头与编码匹配的字节顺序标记会被移除。
 func NewReader(r io.Reader, codec string, data []byte) (io.Reader, error) {
 	switch codec {
 	case "utf-16be":
@@ -70,8 +69,9 @@ func NewReader(r io.Reader, codec string, data []byte) (io.Reader, error) {
 	}
 }
 
-// 函数返回一个Writer接口，该接口将提供的数据编码后写入w；
-// codec参数指定编码格式，如果bom为真，会在w开始处写入BOM标识。
+// NeWriter 创建把 UTF-8 转为指定编码并写入 w 的写入器。codec 必须是 [Codec] 中的键，未知名称返回 [ErrUnknown]。
+//
+// bom 为 true 时先尝试写入支持的字节顺序标记，再查找编码器，写入标记的错误会被忽略。用完后应关闭返回的 [io.Closer] 以刷新缓冲区。
 func NeWriter(w io.Writer, codec string, bom bool) (io.Writer, error) {
 	if bom {
 		switch codec {
