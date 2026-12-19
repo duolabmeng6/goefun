@@ -1,21 +1,53 @@
-# 下面是一个基础的工作流，你可以基于它来编写自己的 Github Actions
-name: auto_tag
-
-# 控制工作流何时运行
+name: Publish GoEfun
 on:
-  push:
-    branches: [ master ]
-  workflow_dispatch:
+  workflow_call:
 
-#权限
 permissions:
   contents: write
-# 工作流由一个或多个作业( job )组成，这些作业可以顺序运行也可以并行运行
+
+concurrency:
+  group: goefun-release
+  cancel-in-progress: false
+
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@master
-      - uses: duolabmeng6/action-autotag-python@master
+      - uses: actions/checkout@v4
         with:
-          token: ${{ secrets.GITHUB_TOKEN }} # 需要用自己的秘钥
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check version and prepare notes
+        id: plan
+        run: bash scripts/plan-release.sh "$RUNNER_TEMP/notes.md" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the tested commit
+        if: steps.plan.outputs.action == 'publish'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq '.object.sha')
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "master has advanced. The latest run will handle publication."
+            exit 0
+          fi
+          gh release create "$VERSION" --target "$GITHUB_SHA" --latest \
+            --title "GoEfun $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          echo "PUBLISHED=true" >> "$GITHUB_ENV"
+
+      - name: Verify the release and request Go module indexing
+        if: steps.plan.outputs.action == 'verify' || env.PUBLISHED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.plan.outputs.version }}
+          MODULE: ${{ steps.plan.outputs.module }}
+        run: |
+          test "$(gh release view "$VERSION" --json isDraft,isPrerelease,tagName --jq 'select(.isDraft == false and .isPrerelease == false) | .tagName')" = "$VERSION"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$VERSION" --jq .sha)" = "$GITHUB_SHA"
+          curl --fail --silent --show-error --retry 7 --retry-all-errors --retry-max-time 180 \
+            "https://proxy.golang.org/$MODULE/@v/$VERSION.info" -o "$RUNNER_TEMP/module.json"
+          jq -e --arg v "$VERSION" '.Version == $v' "$RUNNER_TEMP/module.json"
+          echo "[$VERSION on pkg.go.dev](https://pkg.go.dev/$MODULE@$VERSION)" >> "$GITHUB_STEP_SUMMARY"

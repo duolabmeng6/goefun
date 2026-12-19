@@ -1,5 +1,9 @@
 # 模块审计与实施记录
 
+## v2.0.0 验证范围
+
+下方五阶段记录对应 [v1.6.8](https://github.com/duolabmeng6/goefun/tree/v1.6.8)。v2 将模块路径改为 `github.com/duolabmeng6/goefun/v2`，新增根包文档与示例。除模块路径外，原有 819 条导出声明及方法没有变化。Linux amd64 在 Go 1.20.14、1.26.12、1.27.5 各通过 99 项顶层检查，包含新增的根包示例。README 短信示例实际执行并比对输出。参见[版本与发布](releases.md)。
+
 ## 第一阶段 · 基线
 
 Linux amd64，提交 c0d5a2d，Go 1.26.12。原 39 个库包构建成功，默认测试被 5 个示例名称错误阻断。修正 4 个函数示例和 1 个方法示例并补上时间输出断言。运行 `go test -count=1 -v ./ecore -run '^(Example|TestLegacyText)'`，22 项通过，0 失败，0 跳过。其余测试未计入。回退可单独还原这两份示例文件及新增调用方测试，原有 vet 错误会重现。
@@ -65,9 +69,9 @@ Go 1.27 对类型别名的显示与 1.26 有差异，文档统一采用 Linux am
 
 统计为 ecore 52、etext 3、src/gabs 39、src/sizedwaitgroup 4。若连同 gabs 子测试一起计数，共 130 项。Go 1.27.5 执行 `go test -cover -count=1 ./etext` 的语句覆盖率为 100%，范围仅为 etext。Go 1.26.12 在沙箱中提示模块元数据缓存只读，检查正常完成。复验时可使用可写的 GOCACHE 和 GOMODCACHE。
 
-Windows 和 macOS 仅使用 Go 1.27.5 对 etext 执行 GOARCH=amd64、CGO_ENABLED=0 的 go test -c 交叉编译，均成功。原生 CI 尚未运行。未执行真实云服务、数据库、公网、进程或有文件副作用的集成用例。需指定独立测试资源、核对目标地址和文件路径，并按包与测试名称显式运行，例如仅在配置 PowerShell 的 Windows 上执行 `go test -count=1 ./ecore -run '^TestE运行_win$'`。默认测试不发送消息或使用真实凭据。
+Windows 和 macOS 仅使用 Go 1.27.5 对 etext 执行 GOARCH=amd64、CGO_ENABLED=0 的 go test -c 交叉编译，均成功。[v1.6.8 原生 CI](https://github.com/duolabmeng6/goefun/actions/runs/50491913161) 后续已通过。未执行真实云服务、数据库、公网、进程或有文件副作用的集成用例。需指定独立测试资源、核对目标地址和文件路径，并按包与测试名称显式运行，例如仅在配置 PowerShell 的 Windows 上执行 `go test -count=1 ./ecore -run '^TestE运行_win$'`。默认测试不发送消息或使用真实凭据。
 
-当前共 40 个库包、819 条直接导出声明及方法，另有一个内部索引命令。回退自动验证可单独撤销工作流和脚本，无需改变库。未发布版本。
+v1.6.8 共 40 个库包、819 条直接导出声明及方法，另有一个内部索引命令。回退自动验证可单独撤销工作流和脚本，无需改变库。
 
 下一批建议按以下顺序推进，优先级基于仓内依赖和迁移风险，缺少仓外调用统计。
 

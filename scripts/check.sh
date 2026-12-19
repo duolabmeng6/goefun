@@ -6,6 +6,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 export GOFLAGS="-mod=readonly"
 go version
+bash scripts/plan-release-test.sh
 go build ./...
 go vet ./...
 go mod verify

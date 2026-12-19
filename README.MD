@@ -8,7 +8,7 @@
 
 **用熟悉的易语言命令写 Go。** GoEfun 是一套中文函数库，涵盖文本处理、时间换算、文件读写、HTTP 请求和数据解析。函数名保留中文，前缀 `E` 让 Go 可以跨包调用，例如 `E取文本左边`、`E分割文本`、`E取现行时间`。
 
-[快速开始](#快速开始) · [中文函数索引](docs/API.md) · [易语言迁移手册](docs/text.md) · [Go 包文档](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2#section-directories)
+[快速开始](#快速开始) · [中文函数索引](docs/API.md) · [易语言迁移手册](docs/text.md) · [Go 包文档](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2#section-directories) · [版本记录](CHANGELOG.md)
 
 ## 快速开始
 
@@ -77,7 +77,7 @@ GoEfun 遵循 [Go 主版本规则](https://go.dev/doc/modules/major-version)。�
 
 在仓库根目录运行 `go test ./etext` 验证文本操作，运行 `bash scripts/check.sh` 检查构建、静态分析、离线测试和文档示例。开发工具链版本见 [`.go-version`](.go-version)。
 
-- [模块与测试范围](docs/audit.md) · [依赖清单](docs/dependencies.md)
+- [模块与测试范围](docs/audit.md) · [依赖清单](docs/dependencies.md) · [版本与发布](docs/releases.md)
 - AI 编程助手可参考[使用指南](.agents/skills/goefun/SKILL.md)和[开发指南](.agents/skills/goefun-development/SKILL.md)。
 
 ## 许可证

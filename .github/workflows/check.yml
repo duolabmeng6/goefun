@@ -26,3 +26,10 @@ jobs:
         with:
           go-version-file: .go-version
       - run: go test -count=1 -mod=readonly ./etext
+
+  publish:
+    needs: [library, text]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.repository == 'duolabmeng6/goefun'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/auto_tag.yml
