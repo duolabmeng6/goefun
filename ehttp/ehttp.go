@@ -1,4 +1,6 @@
-// Package ehttp 简单易用的http客户端
+// Package ehttp 提供含请求头、Cookie 和代理设置的 HTTP 客户端。
+//
+// 客户端跳过 TLS 证书校验且会打印请求地址。仅在可信环境使用，避免发送敏感数据。
 package ehttp
 
 import (
@@ -21,6 +23,7 @@ import (
 	"time"
 )
 
+// Ehttp 保存一次会话的请求设置和最近响应。使用 [NewHttp] 创建，不宜并发共用。
 type Ehttp struct {
 	client         *http.Client
 	transport      *http.Transport
@@ -30,32 +33,37 @@ type Ehttp struct {
 	Cookies        *cookiejar.Jar
 	状态码            int
 	cookieFilePath string
-	//E重定向方式 重定向 1，不允许重定向。2，自动重定向
+	// E重定向方式 为 0 时保留响应，1 时另记跳转地址，2 时跟随 301 和 302。
 	E重定向方式 int
-	//重定向地址
+	// Location 保存记录到的跳转地址。
 	Location string
-	//E代理方式  0 使用全局代理ip访问 1 不使用代理ip访问
+	// E代理方式 为 1 时暂时忽略实例代理。
 	E代理方式 int
-	//代理ip
+	// Proxy 保存实例代理地址。
 	Proxy string
-	//代理用户名:代理密码
+	// ProxyAuth 保存代理凭据。
 	ProxyAuth string
-	//全局头信息
+	// 全局头信息 由设置方法维护。
 	全局头信息 string
-	//默认头信息
+	// 默认头信息 在初始化时写入。
 	默认头信息 string
-	//超时时间
+	// TimeOut 是本次请求的超时秒数。
 	TimeOut int
 }
 
+// E设置本次不使用代理 暂时停用当前实例的代理，返回同一实例。正常读完响应并重置后恢复原代理配置。
 func (this *Ehttp) E设置本次不使用代理() *Ehttp {
 	this.E代理方式 = 1
 	return this
 }
+
+// E设置超时时间 设置本次请求超时秒数并返回同一实例。与 [Ehttp.SetTimeOut] 相同。
 func (this *Ehttp) E设置超时时间(超时时间 int) *Ehttp {
 	this.TimeOut = 超时时间
 	return this
 }
+
+// reset 在完成请求后恢复 15 秒超时、自动重定向和实例级代理，保留响应和 Cookie。
 func (this *Ehttp) reset() *Ehttp {
 	this.TimeOut = 15
 	this.E重定向方式 = 2
@@ -63,6 +71,9 @@ func (this *Ehttp) reset() *Ehttp {
 	return this
 }
 
+// Get 发送 GET 请求并将正文作为字符串返回。网络错误通过 error 返回，HTTP 状态请查 [Ehttp.E取状态码]。
+//
+// 只有提供至少两个可选参数时，第一个才作为附加请求头使用。建议用 [Ehttp.E设置全局头信息] 指定请求头。
 func (this *Ehttp) Get(url string, v ...interface{}) (string, error) {
 	var 附加头信息 string
 	if len(v) > 1 {
@@ -79,6 +90,9 @@ func (this *Ehttp) Get(url string, v ...interface{}) (string, error) {
 	return string(body), err
 }
 
+// GetByte 发送 GET 请求并返回正文和读取错误。与 [Ehttp.Get] 使用相同的可选参数规则。
+//
+// [Ehttp.E访问] 可能对响应转码，返回的字节可能与原始响应不同。
 func (this *Ehttp) GetByte(url string, v ...interface{}) ([]byte, error) {
 	var 附加头信息 string
 	if len(v) > 1 {
@@ -95,7 +109,9 @@ func (this *Ehttp) GetByte(url string, v ...interface{}) ([]byte, error) {
 	return body, err
 }
 
-// token=token&name=1.txt&file=@file:文件的绝对路径
+// PostByte 提交非 nil 的字符串或映射，返回可能经过转码的正文和请求错误。
+//
+// 请求头含有 “Content-Type: application/json” 时将映射编码为 JSON，否则用 & 连接未转义的键值对。附加头以最后一个字符串或映射为准。含有 @file: 的正文会触发 [Ehttp.E访问] 的本地文件读取逻辑，只能使用可信输入。
 func (this *Ehttp) PostByte(url string, s interface{}, headers ...interface{}) ([]byte, error) {
 	附加头信息 := this._附加协议头处理(headers...)
 	//检查 s 的类型如果是string 则直接使用 如果是map 则转换为string
@@ -129,6 +145,7 @@ func (this *Ehttp) PostByte(url string, s interface{}, headers ...interface{}) (
 	return body, err
 }
 
+// _附加协议头处理 将最后一组字符串或映射转换为换行分隔的请求头。参数不能为 nil。
 func (this *Ehttp) _附加协议头处理(v ...interface{}) string {
 	var 附加头信息 string
 	for _, item := range v {
@@ -149,11 +166,15 @@ func (this *Ehttp) _附加协议头处理(v ...interface{}) string {
 	return 附加头信息
 }
 
-// token=token&name=1.txt&file=@file:文件的绝对路径
+// Post 以 [Ehttp.PostByte] 的规则发送 POST 请求，将响应按字符串返回。请求失败时检查 error。
 func (this *Ehttp) Post(url string, s interface{}, headers ...interface{}) (string, error) {
 	body, err := this.PostByte(url, s, headers...)
 	return string(body), err
 }
+
+// PostFile 用 multipart/form-data 提交映射中的字符串字段，返回原始正文和错误。
+//
+// 字段值不能为 nil。此方法把文件路径当作普通文本发送。上传文件内容请使用 [Ehttp.E访问] 的文件字段语法。
 func (this *Ehttp) PostFile(url string, s interface{}, headers ...interface{}) ([]byte, error) {
 	this.setObj()
 	附加头信息 := this._附加协议头处理(headers...)
@@ -243,6 +264,12 @@ func (this *Ehttp) PostFile(url string, s interface{}, headers ...interface{}) (
 	this.reset()
 	return content, err
 }
+
+// E访问 执行请求并返回响应正文和错误。访问方法仅在等于 “GET” 时发送 GET，其余按 POST 处理。
+//
+// 附加头按行分隔。含 @file: 的 POST 正文按 & 拆分，每段须形如 键=值，否则可能 panic。值为 @file:路径 时读取本地文件并上传，只能使用可信路径和正文。
+//
+// 响应类型未标注 UTF-8 时可能自动转码。状态码由 [Ehttp.E取状态码] 获取。读完响应通常会保存 Cookie 并重置临时设置。重定向方式为 2 时递归跟随 301 和 302，请避免循环地址。
 func (this *Ehttp) E访问(url string, 访问方法 string, 发送文本 string, 附加头信息 string) ([]byte, error) {
 	this.setObj()
 
@@ -367,7 +394,7 @@ func (this *Ehttp) E访问(url string, 访问方法 string, 发送文本 string,
 	return content, err
 }
 
-// 访问失败 返回真 成功 返回假
+// E访问失败 判断最近记录的状态码是否在 200 和 302 之外。请求前也返回 true，网络错误应另外检查。
 func (this *Ehttp) E访问失败() bool {
 	if this.状态码 == 200 {
 		return false
@@ -380,15 +407,22 @@ func (this *Ehttp) E访问失败() bool {
 
 }
 
+// E取状态码 返回最近一次收到的 HTTP 状态码，尚无响应时返回 0。请求失败时可能保留先前的值。
 func (this *Ehttp) E取状态码() int {
 	return this.状态码
 }
+
+// GetLcation 读取最近响应中的 Location 头，缺少时返回空串。调用前须确保 Response 非 nil。
 func (this *Ehttp) GetLcation() string {
 	return this.Response.Header.Get("Location")
 }
+
+// E取头信息 按不区分大小写的名称取最近响应头的首个值。缺失时返回空串，Response 为 nil 时会 panic。
 func (this *Ehttp) E取头信息(s string) string {
 	return this.Response.Header.Get(s)
 }
+
+// E取所有头信息 将最近响应的每种头的首个值拼成以回车换行结尾的多行文本，行序不固定。Response 必须非 nil。
 func (this *Ehttp) E取所有头信息() string {
 	str := ""
 	for k, v := range this.Response.Header {
@@ -397,6 +431,10 @@ func (this *Ehttp) E取所有头信息() string {
 	}
 	return str
 }
+
+// NewHttp 创建带独立 Cookie 容器和默认表单头的客户端。首次请求没有总超时，可先调用 [Ehttp.SetTimeOut]。
+//
+// 客户端会记录访问地址，且跳过 HTTPS 服务端证书校验。请仅在可信、隔离的环境中使用，不要在地址中放置凭据。
 func NewHttp() *Ehttp {
 	ehttp := new(Ehttp)
 	ehttp.client = &http.Client{}
@@ -411,6 +449,7 @@ func NewHttp() *Ehttp {
 	return ehttp
 }
 
+// setObj 按当前代理、Cookie 和超时重建传输层，禁用自动跳转并由调用方处理重定向。当前实现不校验 TLS 证书。
 func (this *Ehttp) setObj() *Ehttp {
 
 	trans := &http.Transport{
@@ -443,17 +482,16 @@ func (this *Ehttp) setObj() *Ehttp {
 		trans.Proxy = func(_ *http.Request) (*url.URL, error) {
 			return url.Parse(this.Proxy)
 		}
-		if len(this.ProxyAuth) > 3 && strings.Index(this.ProxyAuth, ":") > -1{
+		if len(this.ProxyAuth) > 3 && strings.Index(this.ProxyAuth, ":") > -1 {
 			encodedAuth := base64.StdEncoding.EncodeToString([]byte(this.ProxyAuth))
 
 			trans.ProxyConnectHeader = http.Header{
 				"Proxy-Authorization": []string{"Basic " + encodedAuth},
 			}
-		}else{
+		} else {
 			trans.ProxyConnectHeader = nil
 		}
 	}
-
 
 	client := &http.Client{
 		Transport: trans,
@@ -469,10 +507,8 @@ func (this *Ehttp) setObj() *Ehttp {
 	return this
 }
 
-// SetProxy 设置代理访问, 如果没有 用户名 密码，则留"",带用户名和密码的用法：SetProxy("127.0.0.1:8888","user:pass") 不带的用法：SetProxy("127.0.0.1:8888","")
-//
-//	SetProxy("http://127.0.0.1:8888")
-func (this *Ehttp) SetProxy(proxy string,proxyAuth string) *Ehttp {
+// SetProxy 为当前实例设置代理地址和可选的用户凭据。省略协议时使用 http，凭据格式为用户名和密码以冒号分隔。
+func (this *Ehttp) SetProxy(proxy string, proxyAuth string) *Ehttp {
 	//检查 前面是否带有 http:// 或者 https:// 如果没有则自动添加 socks5:// 则不自动添加
 	if strings.Index(proxy, "://") == -1 {
 		proxy = "http://" + proxy
@@ -483,38 +519,51 @@ func (this *Ehttp) SetProxy(proxy string,proxyAuth string) *Ehttp {
 
 	return this
 }
-func (this *Ehttp) E设置全局HTTP代理(proxy string,proxyAuth string) *Ehttp {
-	return this.SetProxy(proxy,proxyAuth)
+
+// E设置全局HTTP代理 为当前实例的后续请求设置代理。参数与 [Ehttp.SetProxy] 相同。
+func (this *Ehttp) E设置全局HTTP代理(proxy string, proxyAuth string) *Ehttp {
+	return this.SetProxy(proxy, proxyAuth)
 }
+
+// SetTimeOut 按秒设置请求超时并返回当前实例。0 表示不设总超时，请求完成后通常会重置为 15 秒。
 func (this *Ehttp) SetTimeOut(超时时间 int) *Ehttp {
 	this.TimeOut = 超时时间
 	return this
 }
 
+// E取伪造代理ip头信息 返回带随机 IPv4 文本的 X-Forwarded-For 头字符串，不发送请求。此类头不能作为可信身份依据。
 func (this *Ehttp) E取伪造代理ip头信息() string {
 	return "X-Forwarded-For: " + E取随机ip()
 }
+
+// SetGlobalHeaders 用换行分隔的头文本替换实例的全局请求头。传空串可清除。
 func (this *Ehttp) SetGlobalHeaders(str string) *Ehttp {
 	this.全局头信息 = str
 	return this
 }
+
+// E设置全局头信息 将字符串或映射设置为当前实例的请求头，覆盖原全局头。参数不能为 nil。
 func (this *Ehttp) E设置全局头信息(s interface{}) *Ehttp {
 	全局头信息 := this._附加协议头处理(s)
 
 	return this.SetGlobalHeaders(全局头信息)
 }
+
+// E设置自动管理cookie 加载指定文件中的 Cookie 并在后续请求结束时尝试保存。参见 [Ehttp.SetAutoSaveCookie]。
 func (this *Ehttp) E设置自动管理cookie(cookie文件路径 string) *Ehttp {
 	return this.SetAutoSaveCookie(cookie文件路径)
 }
 
-// 设置自动保存cookie文件
+// SetAutoSaveCookie 立即尝试从指定文件加载 Cookie，随后在读完响应时写回。传空串停用持久化。
+//
+// 文件中包含明文会话数据，应限制访问权限。读取、解析和写入错误不会返回给调用者。
 func (this *Ehttp) SetAutoSaveCookie(filepath string) *Ehttp {
 	this.cookieFilePath = filepath
 	this.cookie_load()
 	return this
 }
 
-// cookie_load 从文件中加载cookie
+// cookie_load 从非空路径读取已保存的 Cookie，忽略读取和反序列化错误。
 func (this *Ehttp) cookie_load() *Ehttp {
 	if this.cookieFilePath == "" {
 		return this
@@ -524,7 +573,7 @@ func (this *Ehttp) cookie_load() *Ehttp {
 	return this
 }
 
-// cookie_save 保存cookie到文件
+// cookie_save 将非空的 Cookie 集合序列化到已配置的文件，忽略写入错误。
 func (this *Ehttp) cookie_save() *Ehttp {
 	if this.cookieFilePath == "" {
 		return this
