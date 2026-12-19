@@ -182,7 +182,8 @@ func E文本取出文本中汉字(s string) string {
 	return text.E文本取出文本中汉字(s)
 }
 
-// E文本逐字分割 将每个 Unicode 码点存入单独的字符串，空串返回空切片。
+// E文本逐字分割 按 Unicode 码点分割文本，每个无效 UTF-8 字节替换为一个 U+FFFD。空串返回非 nil 的空切片。
+// 各项共享底层字符串。若只需长期保留其中一项，可用 [strings.Clone] 复制该项，避免占用整段文本的内存。
 func E文本逐字分割(s string) []string {
 	return text.E文本逐字分割(s)
 }

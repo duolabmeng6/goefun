@@ -168,6 +168,28 @@ func Test变长替换属性(t *testing.T) {
 	}
 }
 
+// Test逐字分割属性 穷举所有双字节输入，逐项核对码点，确保每个损坏字节各占一项。
+func Test逐字分割属性(t *testing.T) {
+	check := func(s string) {
+		t.Helper()
+		got, want := text.E文本逐字分割(s), []rune(s)
+		if got == nil || len(got) != len(want) {
+			t.Fatalf("分割 %q 得到 %#v，期望非 nil 切片且长度为 %d", s, got, len(want))
+		}
+		for i, r := range want {
+			if got[i] != string(r) {
+				t.Fatalf("分割 %q 下标 %d 得到 %q，期望 %q", s, i, got[i], string(r))
+			}
+		}
+	}
+	for _, s := range []string{"", "e\u0301甲🙂", "\xff�\xfe", "甲\xf0\x9f乙\xe2\x82"} {
+		check(s)
+	}
+	for pair := 0; pair < 1<<16; pair++ {
+		check(string([]byte{byte(pair >> 8), byte(pair)}))
+	}
+}
+
 // Test字符分类属性 各类筛选保留原顺序、允许重复，重复筛选保持结果不变。
 func Test字符分类属性(t *testing.T) {
 	for _, tc := range []struct {
@@ -533,5 +555,33 @@ func Test搜索分块属性(t *testing.T) {
 		if got := text.E寻找文本(s, "结束", 1, false); got != pos+1 {
 			t.Fatalf("预筛上限 %d，位置 %d", pos, got)
 		}
+	}
+}
+
+// Benchmark逐字分割 分别测量短消息、长英文、汉字和损坏字节，计时后逐项核对最后一批。
+func Benchmark逐字分割(b *testing.B) {
+	for _, tc := range []struct{ name, input string }{
+		{"短信", "订单 23 🌱"},
+		{"英文", strings.Repeat("abc", 4096)},
+		{"汉字", strings.Repeat("甲乙中", 4096)},
+		{"损坏", strings.Repeat("中\xffA", 4096)},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			var parts []string
+			b.ReportAllocs()
+			for i := 0; i < b.N; i++ {
+				parts = text.E文本逐字分割(tc.input)
+			}
+			b.StopTimer()
+			runes := []rune(tc.input)
+			if len(runes) != len(parts) {
+				b.Fatal("分割数量错误")
+			}
+			for i, c := range runes {
+				if parts[i] != string(c) {
+					b.Fatalf("第 %d 项不一致", i)
+				}
+			}
+		})
 	}
 }

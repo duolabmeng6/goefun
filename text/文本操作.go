@@ -237,14 +237,10 @@ func E文本取出文本中汉字(s string) string {
 	return E文本区分_只取汉子(s)
 }
 
-// E文本逐字分割 将每个 Unicode 码点存入单独的字符串，空串返回空切片。
+// E文本逐字分割 按 Unicode 码点分割文本，每个无效 UTF-8 字节替换为一个 U+FFFD。空串返回非 nil 的空切片。
+// 各项共享底层字符串。若只需长期保留其中一项，可用 [strings.Clone] 复制该项，避免占用整段文本的内存。
 func E文本逐字分割(s string) []string {
-	r := []rune(s)
-	strarr := []string{}
-	for _, s := range r {
-		strarr = append(strarr, string(s))
-	}
-	return strarr
+	return strings.Split(码点片段(s, len(s)), "")
 }
 
 // E文本颠倒 按 Unicode 码点逆序排列文本，组合字符的各部分也会逆序。
@@ -333,7 +329,7 @@ func E取文本字数(value string) int {
 func E判断文本(内容 string, 关键字 ...interface{}) bool {
 	for _, v := range 关键字 {
 		str := convert.E到文本(v)
-		if strings.Index(内容, str) != -1 {
+		if strings.Contains(内容, str) {
 			return true
 		}
 	}
@@ -344,7 +340,7 @@ func E判断文本(内容 string, 关键字 ...interface{}) bool {
 func E判断文本s(内容 string, 关键字 ...interface{}) string {
 	for _, v := range 关键字 {
 		str := convert.E到文本(v)
-		if strings.Index(内容, str) != -1 {
+		if strings.Contains(内容, str) {
 			return str
 		}
 	}
