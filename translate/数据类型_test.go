@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v3/translate"
+	"github.com/duolabmeng6/goefun/v3/translate/deepl"
+	"github.com/duolabmeng6/goefun/v3/translate/system"
 )
 
 // TestE内容语言类型检测 按字符集顺序处理混合语言、韩文和空文本。
@@ -99,7 +101,7 @@ func TestG语言列表_E从区域标识取接口标识(t *testing.T) {
 // TestNew翻译 注册表之间相互独立。
 func TestNew翻译(t *testing.T) {
 	reg := translate.New翻译()
-	reg.E注册服务("demo", translate.NewDeepL翻译(""))
+	reg.E注册服务("demo", deepl.NewDeepL翻译(""))
 	if translate.New翻译().E模块是否存在("demo") {
 		t.Fatal("不同注册表共享服务")
 	}
@@ -108,8 +110,8 @@ func TestNew翻译(t *testing.T) {
 // TestE翻译_E注册服务 同名注册覆盖已有模块。
 func TestE翻译_E注册服务(t *testing.T) {
 	reg := translate.New翻译()
-	reg.E注册服务("demo", translate.NewDeepL翻译(""))
-	replacement := translate.New系统翻译()
+	reg.E注册服务("demo", deepl.NewDeepL翻译(""))
+	replacement := system.New系统翻译()
 	reg.E注册服务("demo", replacement)
 	if reg.E取翻译模块("demo") != replacement || len(reg.E列出翻译模块()) != 1 {
 		t.Fatal("同名注册没有替换")
@@ -119,7 +121,7 @@ func TestE翻译_E注册服务(t *testing.T) {
 // TestE翻译_E取翻译模块 核对已注册服务的对象身份，未注册名称返回 nil。
 func TestE翻译_E取翻译模块(t *testing.T) {
 	reg := translate.New翻译()
-	svc := translate.New系统翻译()
+	svc := system.New系统翻译()
 	reg.E注册服务("local", svc)
 	if reg.E取翻译模块("local") != svc || reg.E取翻译模块("other") != nil {
 		t.Error("按名称查找错误")
@@ -129,7 +131,7 @@ func TestE翻译_E取翻译模块(t *testing.T) {
 // TestE翻译_E模块是否存在 只识别完全一致的注册名。
 func TestE翻译_E模块是否存在(t *testing.T) {
 	reg := translate.New翻译()
-	reg.E注册服务("demo", translate.NewDeepL翻译(""))
+	reg.E注册服务("demo", deepl.NewDeepL翻译(""))
 	if got := reg.E模块是否存在("demo"); got != true {
 		t.Errorf("得到 %v，期望 %v", got, true)
 	}
@@ -141,8 +143,8 @@ func TestE翻译_E模块是否存在(t *testing.T) {
 // TestE翻译_E列出翻译模块 无关注册顺序地核对全部名称。
 func TestE翻译_E列出翻译模块(t *testing.T) {
 	reg := translate.New翻译()
-	reg.E注册服务("demo", translate.NewDeepL翻译(""))
-	reg.E注册服务("local", translate.New系统翻译())
+	reg.E注册服务("demo", deepl.NewDeepL翻译(""))
+	reg.E注册服务("local", system.New系统翻译())
 	items := reg.E列出翻译模块()
 	sort.Strings(items)
 	if got, want := items, []string{"demo", "local"}; !reflect.DeepEqual(got, want) {
@@ -153,7 +155,7 @@ func TestE翻译_E列出翻译模块(t *testing.T) {
 // TestE翻译_E列出翻译模块和初始化参数 核对注册名和服务要求的参数名。
 func TestE翻译_E列出翻译模块和初始化参数(t *testing.T) {
 	reg := translate.New翻译()
-	reg.E注册服务("demo", translate.NewDeepL翻译(""))
+	reg.E注册服务("demo", deepl.NewDeepL翻译(""))
 	items := reg.E列出翻译模块和初始化参数()
 	if len(items) != 1 || items[0].Name != "demo" || !reflect.DeepEqual(items[0].Params, []string{"AuthKey"}) {
 		t.Errorf("配置清单 %v", items)

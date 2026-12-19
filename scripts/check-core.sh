@@ -7,7 +7,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 export GOWORK=off GOPROXY=off GOMODCACHE="$tmp/empty" GOFLAGS="-mod=readonly"
 go build ./core
-go build ./cache ./cache/memory ./cache/file ./queue ./keyvalue ./digest ./storage ./storage/local
+go build ./cache ./cache/memory ./cache/file ./queue ./keyvalue ./digest ./storage ./storage/local ./translate ./translate/system
 go list -deps -f '{{if and (not .Standard) (not .Module.Main)}}{{.ImportPath}}{{end}}' ./core > "$tmp/deps"
 if [[ -s "$tmp/deps" ]]; then
   echo "核心支持库引入了第三方依赖" >&2
@@ -30,4 +30,11 @@ sed -n '/^~~~go$/,/^~~~$/p' "$root/docs/使用教程/文件与对象存储.md" |
 go run storage.go > "$tmp/storage.out"
 printf '海边日记\n' > "$tmp/storage.want"
 diff -u "$tmp/storage.want" "$tmp/storage.out"
+test ! -s go.sum
+
+# 只识别语言与注册本机翻译，无需云服务依赖。
+sed -n '/^~~~go$/,/^~~~$/p' "$root/docs/使用教程/翻译.md" | sed '1d;$d' > "$tmp/client/translate.go"
+go run translate.go > "$tmp/translate.out"
+printf 'zh_CN\n[本机]\ntrue\n' > "$tmp/translate.want"
+diff -u "$tmp/translate.want" "$tmp/translate.out"
 test ! -s go.sum

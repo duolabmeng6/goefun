@@ -5,6 +5,8 @@ import (
 	"sort"
 
 	"github.com/duolabmeng6/goefun/v3/translate"
+	"github.com/duolabmeng6/goefun/v3/translate/deepl"
+	"github.com/duolabmeng6/goefun/v3/translate/system"
 )
 
 // 含假名与汉字时优先识别日文。
@@ -71,7 +73,7 @@ func ExampleNew翻译() {
 // 添加一个服务配置，注册阶段不发请求。
 func ExampleE翻译_E注册服务() {
 	reg := translate.New翻译()
-	reg.E注册服务("demo", translate.NewDeepL翻译(""))
+	reg.E注册服务("demo", deepl.NewDeepL翻译(""))
 	fmt.Println(reg.E模块是否存在("demo"))
 	// Output:
 	// true
@@ -80,7 +82,7 @@ func ExampleE翻译_E注册服务() {
 // 查询已注册服务所需的参数。
 func ExampleE翻译_E取翻译模块() {
 	reg := translate.New翻译()
-	reg.E注册服务("demo", translate.NewDeepL翻译(""))
+	reg.E注册服务("demo", deepl.NewDeepL翻译(""))
 	if svc := reg.E取翻译模块("demo"); svc != nil {
 		fmt.Println(svc.E取初始化参数())
 	}
@@ -91,7 +93,7 @@ func ExampleE翻译_E取翻译模块() {
 // 分别检查已注册和未注册的名称。
 func ExampleE翻译_E模块是否存在() {
 	reg := translate.New翻译()
-	reg.E注册服务("demo", translate.NewDeepL翻译(""))
+	reg.E注册服务("demo", deepl.NewDeepL翻译(""))
 	fmt.Println(reg.E模块是否存在("demo"), reg.E模块是否存在("other"))
 	// Output:
 	// true false
@@ -100,8 +102,8 @@ func ExampleE翻译_E模块是否存在() {
 // 按名称排序以获得稳定的显示顺序。
 func ExampleE翻译_E列出翻译模块() {
 	reg := translate.New翻译()
-	reg.E注册服务("demo", translate.NewDeepL翻译(""))
-	reg.E注册服务("local", translate.New系统翻译())
+	reg.E注册服务("demo", deepl.NewDeepL翻译(""))
+	reg.E注册服务("local", system.New系统翻译())
 	items := reg.E列出翻译模块()
 	sort.Strings(items)
 	fmt.Println(items)
@@ -112,7 +114,7 @@ func ExampleE翻译_E列出翻译模块() {
 // 显示服务名和参数名，不读取凭据。
 func ExampleE翻译_E列出翻译模块和初始化参数() {
 	reg := translate.New翻译()
-	reg.E注册服务("demo", translate.NewDeepL翻译(""))
+	reg.E注册服务("demo", deepl.NewDeepL翻译(""))
 	for _, item := range reg.E列出翻译模块和初始化参数() {
 		fmt.Println(item.Name, item.Params)
 	}

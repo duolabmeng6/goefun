@@ -32,3 +32,13 @@ oss='github\.com/aliyun/aliyun-oss-go-sdk'
 qiniu='github\.com/qiniu/go-sdk'
 check_isolation storage/oss "$qiniu"
 check_isolation storage/qiniu "$oss"
+
+ali='github\.com/alibabacloud-go'
+tencent='github\.com/tencentcloud/tencentcloud-sdk-go'
+volc='github\.com/volcengine/volc-sdk-golang'
+check_isolation translate/aliyun "$tencent|$volc"
+check_isolation translate/tencent "$ali|$volc"
+check_isolation translate/volcengine "$ali|$tencent"
+for provider in aliyunweb baidu bing caiyun deepl iciba openai sogou youdao; do
+  check_isolation "translate/$provider" "$ali|$tencent|$volc"
+done
