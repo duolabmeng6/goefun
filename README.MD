@@ -6,13 +6,18 @@
 [![Go checks](https://github.com/duolabmeng6/goefun/actions/workflows/check.yml/badge.svg?branch=master)](https://github.com/duolabmeng6/goefun/actions/workflows/check.yml)
 [![MIT License](https://img.shields.io/github/license/duolabmeng6/goefun)](LICENSE)
 
-**用熟悉的易语言命令写 Go。** GoEfun 是一套中文函数库，涵盖文本处理、时间换算、文件读写、HTTP 请求和数据解析。函数名保留中文，前缀 `E` 让 Go 可以跨包调用，例如 `E取文本左边`、`E分割文本`、`E取现行时间`。
+**用熟悉的易语言命令写 Go。** 从短信里提取取件码，逐行整理一份清单，或把旧程序里的文本处理逻辑迁到 Go。GoEfun 提供中文函数名、可运行的例子和按任务组织的包。命令开头的 `E` 让中文标识符符合 Go 的导出规则。
 
-[快速开始](#快速开始) · [文档导航](docs/文档导航.md) · [中文函数索引](docs/函数手册/函数总索引.md) · [可运行示例](docs/函数手册/使用示例索引.md) · [易语言迁移手册](docs/使用教程/文本处理.md) · [Go 包文档](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2#section-directories) · [版本记录](CHANGELOG.md)
+[快速开始](#快速开始) · [文档导航](docs/文档导航.md) · [中文函数索引](docs/函数手册/函数总索引.md) · [可运行示例](docs/函数手册/使用示例索引.md) · [易语言迁移手册](docs/使用教程/文本处理.md) · [v2 Go 包文档](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2#section-directories) · [版本记录](CHANGELOG.md)
 
 ## 快速开始
 
-**当前稳定版为 [v2.0.1](https://github.com/duolabmeng6/goefun/tree/v2.0.1)**。以下示例使用主分支开发中的 v3。已发布版本的说明见 [v2 使用手册](https://github.com/duolabmeng6/goefun/blob/v2.0.1/README.MD)。
+| 版本 | 安装命令 | 文档 |
+| --- | --- | --- |
+| 稳定版 [v2.0.1](https://github.com/duolabmeng6/goefun/releases/tag/v2.0.1) | `go get github.com/duolabmeng6/goefun/v2/ecore@v2.0.1` | [v2 手册](https://github.com/duolabmeng6/goefun/blob/v2.0.1/README.MD) · [Go Reference](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2@v2.0.1/ecore) |
+| 开发版 v3.0.0-dev | `go get github.com/duolabmeng6/goefun/v3/core@master` | [v3 函数索引](docs/函数手册/函数总索引.md) · [迁移指南](docs/使用教程/从第二代迁移到第三代.md) |
+
+**下面的程序使用主分支 v3。** `core` 只依赖 Go 标准库和仓内的基础包。也可以直接导入 `text`、`file`、`datetime` 等领域包。第三方服务按需导入，见[模块划分](docs/项目介绍/模块划分.md)。
 
 安装 [Go](https://go.dev/dl/) 1.20 或更高版本。在空目录中初始化示例项目并安装核心包。
 
@@ -46,7 +51,7 @@ func main() {
 青禾书店 · 取件码 0386
 ```
 
-在项目目录运行 `go doc github.com/duolabmeng6/goefun/v3/core E文本取出中间文本`。
+想去掉调用处的 `core.` 前缀，可以把导入改为 `. "github.com/duolabmeng6/goefun/v3/core"`，然后直接写 `E文本取出中间文本(短信, "【", "】")`。一个文件里只点导入一个中文命令包，避免重名。
 
 ## 按任务查文档
 
@@ -78,16 +83,19 @@ go test -count=1 -v ./core -run '^(Example|Test)E写到文件$'
 
 在[使用示例索引](docs/函数手册/使用示例索引.md)里按包和场景查找其他用法。索引链接到当前分支的源码，[pkg.go.dev](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2) 展示已发布的 v2。
 
-## 从 v1 升级到 v2
+## 版本迁移
 
-GoEfun 遵循 [Go 主版本规则](https://go.dev/doc/modules/major-version)。使用 [v1.6.8](https://pkg.go.dev/github.com/duolabmeng6/goefun@v1.6.8) 的项目可以保持原有依赖。升级时，把项目中所有 GoEfun 导入路径的 `goefun/` 改为 `goefun/v2/`，包括测试文件。
+v3 按职责组织包。常用中文命令集中在 `core`，文件读写覆盖 [25 条易语言风格的命令](docs/使用教程/文件读写.md)。缓存、对象存储和翻译可分别选择后端。
 
-```diff
-- "github.com/duolabmeng6/goefun/ecore"
-+ "github.com/duolabmeng6/goefun/v2/ecore"
-```
+- [从第二代迁移到第三代](docs/使用教程/从第二代迁移到第三代.md)列出原包、新导入路径、移出核心的 11 个函数，以及日期、文本和文件操作的差异。
+- [翻译服务迁移对照](docs/使用教程/翻译服务迁移对照.md)逐项列出 14 个构造函数和 3 个类型。
+- 已有项目可以继续固定原标签。v3 正式发布前，`@master` 会解析为对应提交的伪版本。详见[安装与升级](docs/使用教程/安装与升级.md)。
 
-运行 `go mod tidy` 和 `go test ./...` 验证升级。v1 和 v2 的同名类型来自不同包，跨包传递结构体时要一并更新相关导入。
+## 给开发者与 AI 的检索入口
+
+在[函数知识库](docs/函数手册/函数知识库.json)中搜索中文命令，可以找到声明、接收者、所属领域包、核心别名与通过测试的示例。按[检索说明](docs/函数手册/检索说明.md)筛选结果，再用 `go doc` 确认边界与错误处理。
+
+[性能实测](docs/技术资料/核心性能与代码量.md)列出短信、长文本、损坏编码、内存文件和数组抽样的结果。行为变更可查[历史缺陷回归](docs/技术资料/历史缺陷与属性回归.md)和[不变量与反例](docs/技术资料/不变量与反例.md)。使用外部服务前请核对[依赖风险与 Go 版本](docs/技术资料/依赖安全与Go版本.md)。
 
 ## 参与开发
 
@@ -100,4 +108,4 @@ GoEfun 遵循 [Go 主版本规则](https://go.dev/doc/modules/major-version)。�
 
 ## 许可证
 
-本项目采用 [MIT 许可证](LICENSE)。
+仓库提供 [MIT 许可证](LICENSE)。内嵌代码的来源、原有许可与尚待核实的字符集检测代码见[内嵌源码与许可](docs/技术资料/内嵌源码与许可.md)。

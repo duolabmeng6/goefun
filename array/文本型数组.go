@@ -1,3 +1,11 @@
+// Copyright 2018 gf Author(https://github.com/gogf/gf). All Rights Reserved.
+//
+// This Source Code Form is subject to the terms of the MIT License.
+// If a copy of the MIT was not distributed with this file,
+// You can obtain one at https://github.com/gogf/gf.
+//
+// 字符串数组源自 GoFrame garray，含 GoEfun 的中文接口、边界处理与抽样实现。
+
 package array
 
 import (
