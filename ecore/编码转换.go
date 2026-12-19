@@ -19,16 +19,6 @@ func Base64解码(data string) string {
 	return str
 }
 
-//HTML关键字编码
-//将HTML中的关键字 &、"、'、<、> 转换成转义符 &amp;、&quot;、&apos;、&lt;、&gt;。
-//参数<1>的名称为“HTML文本”，类型为“文本型（text）”。待编码的HTML文本。
-//
-
-//HTML关键字解码
-//将转义的HTML中的转义符 &amp;、&quot;、&apos;、&lt;、&gt; 恢复成关键字 &、"、'、<、>。
-//参数<1>的名称为“HTML文本”，类型为“文本型（text）”。待解码的HTML文本。
-//
-
 // URL编码 转义单个 URL 查询参数值。空格编码为加号，原有加号编码为 %2B。
 func URL编码(str string) string {
 	return gurl.Encode(str)

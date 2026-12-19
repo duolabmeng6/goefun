@@ -1,23 +1,16 @@
 package ecore
 
 import (
-    "fmt"
-    "github.com/kr/pretty"
+	"fmt"
+	"github.com/kr/pretty"
 )
 
-// E调试输出 格式化输出调试信息到控制台
-//
-// 参数：
-//   a ...interface{} - 要输出的内容
+// E调试输出 使用 pretty 将参数写到标准输出并换行，部分类型会附带类型名。
 func E调试输出(a ...interface{}) {
-    pretty.Println(a...)
+	pretty.Println(a...)
 }
 
-// E调试输出格式化 使用格式化字符串输出调试信息到控制台
-//
-// 参数：
-//   s string - 格式化字符串
-//   a ...interface{} - 格式化参数
+// E调试输出格式化 按 [fmt.Printf] 的格式把参数写到标准输出，换行符由格式串指定。
 func E调试输出格式化(s string, a ...interface{}) {
-    fmt.Printf(s, a...)
+	fmt.Printf(s, a...)
 }
