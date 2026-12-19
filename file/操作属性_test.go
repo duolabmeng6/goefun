@@ -251,8 +251,34 @@ func Test时间格式范围属性(t *testing.T) {
 	}
 }
 
-// Test边界与锁属性 锁前的终止标记可以正常结束，跨入锁的读取必须失败。CR 后的 LF 若被锁住，位置停在 LF 前。
+// Test边界与锁属性 每次读取都要遵守其他文件号的最新写入和区域锁。锁前的终止标记可以正常结束，
+// 跨入锁的读取必须失败。CR 后的 LF 若被锁住，位置停在 LF 前。
 func Test边界与锁属性(t *testing.T) {
+	t.Run("预读后覆盖和加锁", func(t *testing.T) {
+		const data = "a\nb\ncd"
+		path := fixtureFile(t, data)
+		reader, writer := file.E打开文件(path, file.E读入), file.E打开文件(path)
+		defer file.E关闭文件(reader)
+		defer file.E关闭文件(writer)
+		if reader == 0 || writer == 0 {
+			t.Fatal("打开文件失败")
+		}
+		first := file.E读入一行(reader)
+		if !file.E写出文本(writer, "x\ny") {
+			t.Fatal("覆盖前两行失败")
+		}
+		second := file.E读入一行(reader)
+		if pos := file.E取读写位置(reader); first != "a" || second != "y" || pos != 4 {
+			t.Fatalf("覆盖前后读到 %q、%q，位置 %d，期望 a、y 和位置 4", first, second, pos)
+		}
+		if !file.E锁住文件(writer, len(data)-1, 1) {
+			t.Fatal("锁住末字节失败")
+		}
+		last := file.E读入一行(reader)
+		if pos := file.E取读写位置(reader); last != "" || pos != len(data) {
+			t.Fatalf("跨锁读到 %q，位置 %d，期望空串和位置 %d", last, pos, len(data))
+		}
+	})
 	for _, size := range []int{0, 1, 4094, 4095, 4096, 8191} {
 		for _, marker := range []string{"\r", "\n", "\r\n", "\x00", "\x1a", ""} {
 			prefix := strings.Repeat("x", size)

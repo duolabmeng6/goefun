@@ -109,17 +109,17 @@ func 读取文本(文件号 int, 按行 bool, 限制 []int) string {
 	end := h.位置 + 余量
 	if h.磁盘 == nil {
 		if h.原文 != "" {
-			return 内存文本(h, h.原文, end, 按行, strings.IndexByte)
+			return 内存文本(h, h.原文, end, 按行)
 		}
-		return 内存文本(h, h.内存, end, 按行, bytes.IndexByte)
+		return 内存文本(h, h.内存, end, 按行)
 	}
 	return h.读取磁盘文本(end, n, 按行)
 }
 
 // 内存文本 从不可变原文或可编辑的字节集返回独立文本。小片段单独复制，避免长期持有大文件。
-func 内存文本[T string | []byte](h *打开项, raw T, end int, line bool, find func(T, byte) int) string {
+func 内存文本[T string | []byte](h *打开项, raw T, end int, line bool) string {
 	data := raw[h.位置:end]
-	i := 分隔位置(data, line, find)
+	i := 分隔位置(data, line)
 	h.位置 += i
 	if i < len(data) {
 		h.位置++
@@ -135,7 +135,14 @@ func 内存文本[T string | []byte](h *打开项, raw T, end int, line bool, fi
 }
 
 // 分隔位置 查找首个行尾或终止标记，未找到时返回长度。分块限制另一类标记的额外扫描范围。
-func 分隔位置[T string | []byte](data T, line bool, find func(T, byte) int) int {
+func 分隔位置[T string | []byte](data T, line bool) int {
+	// 直接调用对应的 IndexByte，避免通过回调传递切片时磁盘缓冲区逃逸到堆上。
+	find := func(part T, c byte) int {
+		if s, ok := any(part).(string); ok {
+			return strings.IndexByte(s, c)
+		}
+		return bytes.IndexByte(any(part).([]byte), c)
+	}
 	a, b := byte(0), byte(26)
 	if line {
 		a, b = '\n', '\r'
@@ -170,7 +177,7 @@ func (h *打开项) 读取磁盘文本(end, n int, line bool) string {
 			want = len(buf)
 		}
 		got, err := h.ReadAt(buf[:want], int64(h.位置))
-		i := 分隔位置(buf[:got], line, bytes.IndexByte)
+		i := 分隔位置(buf[:got], line)
 		h.位置 += i
 		out.Write(buf[:i])
 		if i < got {
