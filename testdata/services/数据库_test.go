@@ -208,3 +208,39 @@ func Test真实缓存到期属性(t *testing.T) {
 		t.Fatal("读取过期记录删除了服务端数据")
 	}
 }
+
+// Test真实空日期属性 同时读取三类可空日期，按位枚举所有空值组合，最后回到全空。
+func Test真实空日期属性(t *testing.T) {
+	db := mysql.NewMysql数据库操作类()
+	if err := db.Connect(dsn(t)); err != nil {
+		t.Fatal(err)
+	}
+	defer db.E关闭数据库()
+	if _, err := db.ExecRaw("CREATE TABLE dates (n INT PRIMARY KEY,d DATE NULL,dt DATETIME(6) NULL,ts TIMESTAMP(6) NULL)", nil); err != nil {
+		t.Fatal(err)
+	}
+	const insert = `INSERT INTO dates VALUES(?,
+ IF(?, '2024-02-29', NULL),
+ IF(?, '2024-02-29 12:34:56.123456', NULL),
+ IF(?, '2024-02-29 23:59:59.000001', NULL))`
+	for i := 0; i <= 8; i++ {
+		if _, err := db.ExecRaw(insert, []any{i, i & 1, i & 2, i & 4}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rows, err := db.QueryRaw("SELECT d,dt,ts FROM dates ORDER BY n", nil)
+	if err != nil || len(rows) != 9 {
+		t.Fatalf("得到 %d 行，错误 %v", len(rows), err)
+	}
+	for i, row := range rows {
+		for bit, col := range []string{"d", "dt", "ts"} {
+			var want any
+			if i&(1<<bit) != 0 {
+				want = []string{"2024-02-29T00:00:00Z", "2024-02-29T12:34:56.123456Z", "2024-02-29T23:59:59.000001Z"}[bit]
+			}
+			if v, ok := row[col]; !ok || v != want {
+				t.Fatalf("组合 %03b 列 %s，存在 %t，得到 %v，期望 %v", i, col, ok, v, want)
+			}
+		}
+	}
+}

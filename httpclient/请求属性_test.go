@@ -181,3 +181,29 @@ func Test会话隐私属性(t *testing.T) {
 		t.Fatal("请求向标准输出写入信息")
 	}
 }
+
+// Test多段表单属性 PostFile 按原字节提交文本，忽略空值、整数、切片和映射，路径和 JSON 文本均不自动展开。
+func Test多段表单属性(t *testing.T) {
+	type label string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseMultipartForm(1 << 16); err != nil {
+			t.Error(err)
+			return
+		}
+		if len(r.MultipartForm.File) != 0 || len(r.MultipartForm.Value) != 1 || len(r.MultipartForm.Value["text"]) != 1 {
+			t.Error("提交了额外字段或缺失文本")
+		}
+		w.Header().Set("Content-Type", "application/octet-stream")
+		fmt.Fprint(w, r.FormValue("text"))
+	}))
+	defer server.Close()
+	c := httpclient.NewHttp().SetTimeOut(2)
+	for _, value := range []string{"", "中文", "@file:data.txt", `["a","b"]`, "\x00\xff"} {
+		for _, extra := range []any{nil, 42, []string{"a", "b"}, []byte("bytes"), map[string]string{"a": "b"}} {
+			b, err := c.PostFile(server.URL, map[string]any{"text": label(value), "extra": extra})
+			if err != nil || string(b) != value {
+				t.Fatalf("附加字段 %T，收到 %q，期望 %q，错误 %v", extra, b, value, err)
+			}
+		}
+	}
+}

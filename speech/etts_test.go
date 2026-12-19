@@ -78,3 +78,39 @@ func TestETTS_E文本转语音(t *testing.T) {
 		t.Errorf("失败返回 %q，错误 %v", p, err)
 	}
 }
+
+// Test音色与客户端属性 切换音色和重建客户端后，合成仍应使用当前实例、地区与输出路径。
+func Test音色与客户端属性(t *testing.T) {
+	old := textToMP3
+	defer func() { textToMP3 = old }()
+	dir := t.TempDir()
+	v := NewETTS(dir)
+	for _, name := range []string{"晓晓(女)", "晓伊(女)", "云健(中年男人)", "云希(男孩)", "云夏(女孩)", "云扬(男青年)", "女粤语1", "女粤语2", "男粤语", "小北东北人", "未知"} {
+		v.E设置音色(name)
+		locale := "zh-CN-"
+		if strings.Contains(name, "粤语") {
+			locale = "zh-HK-"
+		}
+		selected := v.E当前音色
+		if name == "未知" && selected != "" || name != "未知" && (!strings.HasPrefix(selected, locale) || !strings.HasSuffix(selected, "Neural")) {
+			t.Fatalf("%s 得到 %q", name, selected)
+		}
+		previous := v.TTS
+		if err := v.E创建(); err != nil || v.TTS == nil || v.TTS == previous {
+			t.Fatalf("没有重建语音客户端，错误 %v", err)
+		}
+		current := v.TTS
+		var file string
+		textToMP3 = func(client edgetts.TTS, text, lang, path string) error {
+			if client != current || lang != selected || text != name {
+				t.Fatalf("当前客户端 %t，文本 %q，音色 %q", client == current, text, lang)
+			}
+			file = path
+			return nil
+		}
+		path, err := v.E文本转语音(name)
+		if err != nil || path != file || filepath.Dir(path) != dir || filepath.Ext(path) != ".mp3" {
+			t.Fatalf("%s 输出 %q，错误 %v", name, path, err)
+		}
+	}
+}

@@ -145,3 +145,34 @@ func Test路由请求独立属性(t *testing.T) {
 		}
 	}
 }
+
+// Test标签选择属性 只在 i 标签为空或缺失时选用 json 标签，指定参数没有值时使用默认值。
+func Test标签选择属性(t *testing.T) {
+	defer gin.SetMode(gin.Mode())
+	gin.SetMode(gin.TestMode)
+	type params struct {
+		First    string `i:"get.first" json:"other" default:"甲"`
+		Empty    string `i:"" json:"empty" default:"乙"`
+		Absent   string `json:"absent" default:"乙"`
+		Untagged string
+	}
+	values := []string{"", "0", "文本", "a + b&=?"}
+	for _, first := range values {
+		for _, other := range values {
+			c, _ := gin.CreateTestContext(httptest.NewRecorder())
+			q := url.Values{"first": {first}, "other": {"次选"}, "empty": {other}, "absent": {other}, "Untagged": {"改变"}}
+			c.Request = httptest.NewRequest("GET", "/?"+q.Encode(), nil)
+			want := params{first, other, other, "保留"}
+			if first == "" {
+				want.First = "甲"
+			}
+			if other == "" {
+				want.Empty, want.Absent = "乙", "乙"
+			}
+			got := params{Untagged: "保留"}
+			if err := ginhelper.Verify(c, &got); err != nil || got != want {
+				t.Fatalf("查询 %v，得到 %+v，期望 %+v，错误 %v", q, got, want, err)
+			}
+		}
+	}
+}
