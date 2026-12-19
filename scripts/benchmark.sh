@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# 使用同一份外部调用基准测试基线与当前工作区，保留每次测量，避免只选最快结果。
+set -euo pipefail
+cd "$(dirname "$0")/.."
+baseline=5e9c0b2
+target=${1:-$(mktemp -d)}
+mkdir -p "$target"
+target=$(cd "$target" && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+git archive "$baseline" | tar -x -C "$tmp"
+cp core/基准_test.go "$tmp/core/"
+export GOPROXY=off GOMAXPROCS=1 GOWORK=off GOFLAGS=-mod=readonly
+printf '基准结果目录 %s\n' "$target"
+go version
+run_benchmarks() {
+    (cd "$1"
+     go test -run '^$' -bench '^Benchmark核心' -benchtime="${BENCHTIME:-160ms}" \
+       -count="${COUNT:-7}" -benchmem -cpu=1 ./core) | tee "$target/$2.txt"
+}
+run_benchmarks "$tmp" before
+run_benchmarks . after
