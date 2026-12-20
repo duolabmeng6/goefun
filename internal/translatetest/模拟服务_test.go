@@ -5,8 +5,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/internal/translatehttp"
-	"github.com/duolabmeng6/goefun/v3/internal/translatetest"
+	"github.com/duolabmeng6/goefun/v2/internal/translatehttp"
+	"github.com/duolabmeng6/goefun/v2/internal/translatetest"
 )
 
 // Test模拟服务 核对工厂恢复、请求类型、固定响应及凭据拦截。

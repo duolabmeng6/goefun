@@ -6,8 +6,8 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/duolabmeng6/goefun/v3/internal/langmap"
-	"github.com/duolabmeng6/goefun/v3/internal/translatehttp"
+	"github.com/duolabmeng6/goefun/v2/internal/langmap"
+	"github.com/duolabmeng6/goefun/v2/internal/translatehttp"
 )
 
 // E必应免费翻译 保存必应免费翻译所需的设置及语言映射。

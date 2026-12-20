@@ -13,8 +13,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
-	"github.com/duolabmeng6/goefun/v3/internal/requestlog"
-	"github.com/duolabmeng6/goefun/v3/logging"
+	"github.com/duolabmeng6/goefun/v2/internal/requestlog"
+	"github.com/duolabmeng6/goefun/v2/logging"
 )
 
 var 日志 atomic.Pointer[logging.E日志类]

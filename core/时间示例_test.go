@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/core"
+	"github.com/duolabmeng6/goefun/v2/core"
 )
 
 // 检查当前日期对象已初始化。

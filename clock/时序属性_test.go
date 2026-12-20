@@ -11,7 +11,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/clock"
+	"github.com/duolabmeng6/goefun/v2/clock"
 )
 
 // Test时钟间隔属性 用虚拟时钟核对两种公开入口，非正周期不启动，超大正延时不会立即执行。

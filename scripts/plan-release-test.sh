@@ -45,6 +45,12 @@ set_version v2.0.1
 expect_action publish v2.0.1
 set_version v2.1.0
 expect_action publish v2.1.0
+set_version v2.1.0-dev
+expect_action skip v2.1.0-dev
+for version in v2.0.1-dev v2.1.1-dev v2.2.0-dev v2.01.0-dev v2.1.0-dev-dev; do
+  set_version "$version"
+  reject
+done
 set_version v3.0.0-dev 3
 expect_action skip v3.0.0-dev
 set_version v2.0.0-dev 2

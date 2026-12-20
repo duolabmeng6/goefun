@@ -11,7 +11,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/cookiejar"
+	"github.com/duolabmeng6/goefun/v2/cookiejar"
 	"golang.org/x/net/publicsuffix"
 )
 

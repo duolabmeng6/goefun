@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/html"
+	"github.com/duolabmeng6/goefun/v2/html"
 )
 
 // 用 CSS 选择器读取文章标题。

@@ -5,7 +5,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/array"
+	"github.com/duolabmeng6/goefun/v2/array"
 )
 
 // TestStableDedup 多个相邻重复项只留一份，启用锁的副本和分组也不应泄露内部切片。

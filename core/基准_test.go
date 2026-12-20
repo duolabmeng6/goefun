@@ -9,7 +9,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/duolabmeng6/goefun/v3/core"
+	"github.com/duolabmeng6/goefun/v2/core"
 )
 
 // 保存结果以避免编译器消去基准中的调用。

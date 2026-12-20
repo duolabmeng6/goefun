@@ -3,7 +3,7 @@ package text
 import (
 	"strings"
 
-	"github.com/duolabmeng6/goefun/v3/random"
+	"github.com/duolabmeng6/goefun/v2/random"
 )
 
 // 随机文本 从给定码点表中有放回地抽样，空表或非正长度返回空串。

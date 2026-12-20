@@ -7,8 +7,8 @@ import (
 	"io"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/gzip"
-	"github.com/duolabmeng6/goefun/v3/zlib"
+	"github.com/duolabmeng6/goefun/v2/gzip"
+	"github.com/duolabmeng6/goefun/v2/zlib"
 )
 
 // 压缩一段中文并检查格式头。

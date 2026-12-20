@@ -3,8 +3,8 @@ package qiniu
 import (
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/internal/storagetest"
-	"github.com/duolabmeng6/goefun/v3/storage"
+	"github.com/duolabmeng6/goefun/v2/internal/storagetest"
+	"github.com/duolabmeng6/goefun/v2/storage"
 )
 
 // Test七牛KODO储存器 在回环服务验证 SDK 请求、对象内容及前缀处理。

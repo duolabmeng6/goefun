@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/file"
-	"github.com/duolabmeng6/goefun/v3/file/secure"
+	"github.com/duolabmeng6/goefun/v2/file"
+	"github.com/duolabmeng6/goefun/v2/file/secure"
 )
 
 // 使用临时口令，保留前四个字节供文件识别。

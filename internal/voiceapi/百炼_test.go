@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/voice"
+	"github.com/duolabmeng6/goefun/v2/voice"
 )
 
 // dashDemo 用本地服务同时模拟音频下载和事件流。

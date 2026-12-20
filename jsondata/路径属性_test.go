@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/jsondata"
+	"github.com/duolabmeng6/goefun/v2/jsondata"
 )
 
 // Test数字读取属性 对默认解码的精确整数和 UseNumber 的整个 int64 范围验证两种读取入口。

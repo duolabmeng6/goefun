@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/voice"
+	"github.com/duolabmeng6/goefun/v2/voice"
 )
 
 // Audio 读取并关闭音频响应，避免把 HTTP 200 中的 JSON 错误或 HTML 页面写成音频。

@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"unicode/utf8"
 
-	"github.com/duolabmeng6/goefun/v3/core"
+	"github.com/duolabmeng6/goefun/v2/core"
 )
 
 // 统计带有表情符号的文本长度。

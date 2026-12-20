@@ -7,8 +7,8 @@ import (
 	"net/http/httptest"
 	"strings"
 
-	"github.com/duolabmeng6/goefun/v3/voice"
-	"github.com/duolabmeng6/goefun/v3/voice/cosyvoice/ws"
+	"github.com/duolabmeng6/goefun/v2/voice"
+	"github.com/duolabmeng6/goefun/v2/voice/cosyvoice/ws"
 	"golang.org/x/net/websocket"
 )
 

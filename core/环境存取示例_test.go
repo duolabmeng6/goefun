@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/duolabmeng6/goefun/v3/core"
+	"github.com/duolabmeng6/goefun/v2/core"
 )
 
 // 跳过程序名，读取示例中的选项。

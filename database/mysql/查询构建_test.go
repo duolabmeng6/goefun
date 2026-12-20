@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/database/mysql"
+	"github.com/duolabmeng6/goefun/v2/database/mysql"
 )
 
 // TestLIMIT 页码从一开始，保留前导空格。

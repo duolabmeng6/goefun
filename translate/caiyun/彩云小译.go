@@ -3,8 +3,8 @@ package caiyun
 import (
 	"errors"
 
-	"github.com/duolabmeng6/goefun/v3/internal/langmap"
-	"github.com/duolabmeng6/goefun/v3/internal/translatehttp"
+	"github.com/duolabmeng6/goefun/v2/internal/langmap"
+	"github.com/duolabmeng6/goefun/v2/internal/translatehttp"
 )
 
 // E彩云小译 保存彩云小译所需的设置及语言映射。

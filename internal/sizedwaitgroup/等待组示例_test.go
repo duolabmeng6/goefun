@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"sync/atomic"
 
-	"github.com/duolabmeng6/goefun/v3/internal/sizedwaitgroup"
+	"github.com/duolabmeng6/goefun/v2/internal/sizedwaitgroup"
 )
 
 // 指定最多四个并发任务。

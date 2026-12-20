@@ -3,14 +3,14 @@ package translate_test
 import (
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/translate/aliyun"
-	"github.com/duolabmeng6/goefun/v3/translate/aliyunweb"
-	"github.com/duolabmeng6/goefun/v3/translate/bing"
-	"github.com/duolabmeng6/goefun/v3/translate/deepl"
-	"github.com/duolabmeng6/goefun/v3/translate/iciba"
-	"github.com/duolabmeng6/goefun/v3/translate/openai"
-	"github.com/duolabmeng6/goefun/v3/translate/sogou"
-	"github.com/duolabmeng6/goefun/v3/translate/tencent"
+	"github.com/duolabmeng6/goefun/v2/translate/aliyun"
+	"github.com/duolabmeng6/goefun/v2/translate/aliyunweb"
+	"github.com/duolabmeng6/goefun/v2/translate/bing"
+	"github.com/duolabmeng6/goefun/v2/translate/deepl"
+	"github.com/duolabmeng6/goefun/v2/translate/iciba"
+	"github.com/duolabmeng6/goefun/v2/translate/openai"
+	"github.com/duolabmeng6/goefun/v2/translate/sogou"
+	"github.com/duolabmeng6/goefun/v2/translate/tencent"
 )
 
 // Test服务语言表属性 验证九个共享语言表的服务只在自动检测值上有区别，实例间可以独立修改。

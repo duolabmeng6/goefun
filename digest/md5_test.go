@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/digest"
+	"github.com/duolabmeng6/goefun/v2/digest"
 )
 
 // 核对文本的历史摘要格式。

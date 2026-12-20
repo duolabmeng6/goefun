@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/internal/translatetest"
+	"github.com/duolabmeng6/goefun/v2/internal/translatetest"
 )
 
 // Test彩云小译_E翻译 核对彩云小译的请求方法、样本文本、译文提取和请求错误。

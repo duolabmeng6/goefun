@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/convert"
+	"github.com/duolabmeng6/goefun/v2/convert"
 )
 
 // Test十进制截断属性 核对整数边界、长尾小数和科学计数法的向零截断结果。

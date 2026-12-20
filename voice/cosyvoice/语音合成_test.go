@@ -12,8 +12,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/voice"
-	"github.com/duolabmeng6/goefun/v3/voice/cosyvoice"
+	"github.com/duolabmeng6/goefun/v2/voice"
+	"github.com/duolabmeng6/goefun/v2/voice/cosyvoice"
 )
 
 // TestNew 核对环境变量、地区和默认的配置校验。

@@ -14,7 +14,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/dingtalk/webhook"
+	"github.com/duolabmeng6/goefun/v2/dingtalk/webhook"
 )
 
 // Test提醒与查询属性 在回环地址逐个验证签名查询参数的往返、提醒选择和文本转义，不向真实平台发送请求。

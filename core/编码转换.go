@@ -3,7 +3,7 @@
 package core
 
 import (
-	"github.com/duolabmeng6/goefun/v3/codec"
+	"github.com/duolabmeng6/goefun/v2/codec"
 )
 
 // Base64编码 按标准 Base64 编码字节切片，必要时在末尾添加等号填充。

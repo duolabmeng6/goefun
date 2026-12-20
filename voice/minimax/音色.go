@@ -1,6 +1,6 @@
 package minimax
 
-import "github.com/duolabmeng6/goefun/v3/voice"
+import "github.com/duolabmeng6/goefun/v2/voice"
 
 // Voices 按音色表原顺序返回独立列表，位置加一即为表中的序号。可选传入语言名筛选，如“中文 (粤语)”。
 func Voices(languages ...string) []voice.Voice {

@@ -5,7 +5,7 @@ package postgres
 import (
 	"database/sql"
 
-	"github.com/duolabmeng6/goefun/v3/internal/sqlcache"
+	"github.com/duolabmeng6/goefun/v2/internal/sqlcache"
 )
 
 // PostgreSQL缓存器 使用独立的缓存表，可注册到 cache 包的缓存管理器。

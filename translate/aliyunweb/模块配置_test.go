@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/translate/aliyunweb"
+	"github.com/duolabmeng6/goefun/v2/translate/aliyunweb"
 )
 
 // TestNew阿里云免费翻译 验证阿里云免费翻译的语言映射和初始化参数约定。

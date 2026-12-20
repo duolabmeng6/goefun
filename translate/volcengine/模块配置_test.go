@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/translate/volcengine"
+	"github.com/duolabmeng6/goefun/v2/translate/volcengine"
 )
 
 // TestNew火山翻译 验证火山翻译的语言映射和初始化参数约定。

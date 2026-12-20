@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/voice"
+	"github.com/duolabmeng6/goefun/v2/voice"
 )
 
 // TestClient_Download 确保临时地址没有鉴权头和 Cookies，下载错误不泄漏签名。

@@ -7,9 +7,9 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/duolabmeng6/goefun/v3/convert"
-	"github.com/duolabmeng6/goefun/v3/internal/utf8scan"
-	"github.com/duolabmeng6/goefun/v3/random"
+	"github.com/duolabmeng6/goefun/v2/convert"
+	"github.com/duolabmeng6/goefun/v2/internal/utf8scan"
+	"github.com/duolabmeng6/goefun/v2/random"
 )
 
 // E字符 将有符号字节先转为无符号字节，再返回相应 Unicode 码点的字符串。

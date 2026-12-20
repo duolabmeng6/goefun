@@ -16,8 +16,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/duolabmeng6/goefun/v3/convert"
-	"github.com/duolabmeng6/goefun/v3/internal/rwmutex"
+	"github.com/duolabmeng6/goefun/v2/convert"
+	"github.com/duolabmeng6/goefun/v2/internal/rwmutex"
 )
 
 // StrArray 保存有序字符串。零值为空且不启用锁。需要内部加锁时使用 [NewStrArray] 并传入 true 或使用 [New文本型数组]。

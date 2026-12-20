@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/ginhelper/jwt"
+	"github.com/duolabmeng6/goefun/v2/ginhelper/jwt"
 	jwtlib "github.com/golang-jwt/jwt/v4"
 )
 

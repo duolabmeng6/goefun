@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/core"
+	"github.com/duolabmeng6/goefun/v2/core"
 )
 
 // 拼接多段相对路径。

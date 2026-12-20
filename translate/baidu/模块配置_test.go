@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/translate/baidu"
+	"github.com/duolabmeng6/goefun/v2/translate/baidu"
 )
 
 // TestNew百度翻译 验证百度翻译的语言映射和初始化参数约定。

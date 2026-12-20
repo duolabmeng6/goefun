@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/translate"
-	"github.com/duolabmeng6/goefun/v3/translate/openai"
+	"github.com/duolabmeng6/goefun/v2/translate"
+	"github.com/duolabmeng6/goefun/v2/translate/openai"
 )
 
 type 本地应答 func(*http.Request) (*http.Response, error)

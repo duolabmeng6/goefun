@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/text"
+	"github.com/duolabmeng6/goefun/v2/text"
 )
 
 // 相似参考 先试最长的连续片段，再按两串各自的起点先后取首个匹配。

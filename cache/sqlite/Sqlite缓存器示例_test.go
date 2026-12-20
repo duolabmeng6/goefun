@@ -3,7 +3,7 @@ package sqlite_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/cache/sqlite"
+	"github.com/duolabmeng6/goefun/v2/cache/sqlite"
 )
 
 // 使用内存中的 SQLite 库。从新缓存读取不存在的键。

@@ -3,7 +3,7 @@ package core_test
 import (
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/core"
+	"github.com/duolabmeng6/goefun/v2/core"
 )
 
 // Benchmark长文校验 在六份长文本上测量码点计数、删除首字、首字母改大写和覆盖两个码点的耗时。

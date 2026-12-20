@@ -3,7 +3,7 @@ package text_test
 import (
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/text"
+	"github.com/duolabmeng6/goefun/v2/text"
 )
 
 // E文本区分 将同一组过滤函数用于混排测试。go vet 按下划线拆解示例名，

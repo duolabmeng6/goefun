@@ -6,7 +6,7 @@ import (
 
 	_ "github.com/mattn/go-sqlite3"
 
-	"github.com/duolabmeng6/goefun/v3/cache/postgres"
+	"github.com/duolabmeng6/goefun/v2/cache/postgres"
 )
 
 // 用内存 SQLite 演示两种数据库共用的 SQL，实际应用传入 PostgreSQL 连接池。

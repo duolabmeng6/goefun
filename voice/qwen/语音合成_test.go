@@ -14,8 +14,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/voice"
-	"github.com/duolabmeng6/goefun/v3/voice/qwen"
+	"github.com/duolabmeng6/goefun/v2/voice"
+	"github.com/duolabmeng6/goefun/v2/voice/qwen"
 )
 
 // TestNew 核对不同地域、音色列表、默认参数和无效的指令组合。

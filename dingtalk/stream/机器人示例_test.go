@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/dingtalk/stream"
+	"github.com/duolabmeng6/goefun/v2/dingtalk/stream"
 	"github.com/open-dingtalk/dingtalk-stream-sdk-go/chatbot"
 )
 

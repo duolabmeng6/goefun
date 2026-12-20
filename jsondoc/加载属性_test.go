@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/jsondoc"
+	"github.com/duolabmeng6/goefun/v2/jsondoc"
 )
 
 // Test加载事务属性 验证零值与 null 后均可写，合法对象只替换同名键，解码失败不留下部分更新。

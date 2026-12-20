@@ -8,9 +8,9 @@ fail() {
 }
 
 version=$(awk '/^## / {print substr($0, 4); exit}' CHANGELOG.md)
-# 切换主版本后的日常提交保留开发标记，只有移除标记才允许创建正式标签。
+# 开发标记仅用于下一次版本或主版本，永远不触发发布。
 development=false
-if [[ $version =~ ^v[1-9][0-9]*\.0\.0-dev$ ]]; then
+if [[ $version == *-dev ]]; then
   development=true
   version=${version%-dev}
 fi
@@ -28,8 +28,8 @@ latest=$(git tag --sort=-version:refname | awk -v pattern="$pattern" '$0 ~ patte
 git merge-base --is-ancestor "$latest" HEAD || fail "$latest 不在当前提交历史中"
 
 if [[ $development == true ]]; then
-  IFS=. read -r x _ <<< "${latest#v}"
-  [[ $version == "v$((x+1)).0.0" ]] || fail "开发标记仅适用于下一个主版本"
+  IFS=. read -r x y _ <<< "${latest#v}"
+  [[ $version == "v$x.$((y+1)).0" || $version == "v$((x+1)).0.0" ]] || fail "开发标记仅适用于下一个次版本或主版本"
   version="$version-dev"
   action=skip
 elif [[ $version == "$latest" ]]; then

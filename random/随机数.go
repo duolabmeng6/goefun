@@ -1,7 +1,7 @@
 // Package random 提供适用于模拟、抽样及测试的伪随机整数和地址文本。请勿用于生成密钥。
 package random
 
-import "github.com/duolabmeng6/goefun/v3/internal/prng"
+import "github.com/duolabmeng6/goefun/v2/internal/prng"
 
 // E置随机数种子 重置本包的伪随机序列，传入 0 时以当前纳秒时间戳为种子。
 // 固定非零种子可复现顺序调用的结果，不修改 math/rand 的全局状态。

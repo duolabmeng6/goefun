@@ -3,7 +3,7 @@ package jsonconv_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/ginhelper/jsonconv"
+	"github.com/duolabmeng6/goefun/v2/ginhelper/jsonconv"
 )
 
 // 在大写字母前插入下划线。

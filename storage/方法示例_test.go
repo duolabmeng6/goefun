@@ -5,8 +5,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/duolabmeng6/goefun/v3/storage"
-	"github.com/duolabmeng6/goefun/v3/storage/local"
+	"github.com/duolabmeng6/goefun/v2/storage"
+	"github.com/duolabmeng6/goefun/v2/storage/local"
 )
 
 // 写入一段中文文本。

@@ -3,7 +3,7 @@ package translatehttp
 import (
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/httpclient"
+	"github.com/duolabmeng6/goefun/v2/httpclient"
 )
 
 // Test默认翻译客户端 默认工厂每次创建相互独立的 HTTP 客户端。

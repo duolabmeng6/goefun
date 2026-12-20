@@ -10,7 +10,7 @@ import (
 	"net/url"
 	"testing"
 
-	local "github.com/duolabmeng6/goefun/v3/cookiejar"
+	local "github.com/duolabmeng6/goefun/v2/cookiejar"
 )
 
 type dummypsl struct{}

@@ -10,8 +10,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/translate"
-	"github.com/duolabmeng6/goefun/v3/translate/system"
+	"github.com/duolabmeng6/goefun/v2/translate"
+	"github.com/duolabmeng6/goefun/v2/translate/system"
 )
 
 // 回调服务 在列举过程中注销自身，验证注册表在调用外部方法前释放锁。

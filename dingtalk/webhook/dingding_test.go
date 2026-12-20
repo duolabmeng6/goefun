@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/dingtalk/webhook"
+	"github.com/duolabmeng6/goefun/v2/dingtalk/webhook"
 )
 
 // localHook 用本地回调核对签名字段和消息内容，返回指定的服务端应答。

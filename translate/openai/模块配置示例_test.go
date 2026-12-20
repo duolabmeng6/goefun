@@ -3,8 +3,8 @@ package openai_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/translate"
-	"github.com/duolabmeng6/goefun/v3/translate/openai"
+	"github.com/duolabmeng6/goefun/v2/translate"
+	"github.com/duolabmeng6/goefun/v2/translate/openai"
 )
 
 // 省略模板时使用内置提示词，不提交请求。

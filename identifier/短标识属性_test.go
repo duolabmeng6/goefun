@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/identifier"
+	"github.com/duolabmeng6/goefun/v2/identifier"
 )
 
 // Test短标识兼容性 按历史默认字母表还原时间、节点和计数，检查并发调用没有复用同一组值。

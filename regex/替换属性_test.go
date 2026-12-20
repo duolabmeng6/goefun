@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/regex"
+	"github.com/duolabmeng6/goefun/v2/regex"
 )
 
 // Test重复替换属性 对照标准库，检查复用对象时命中、未命中、分组引用和结果独立性。

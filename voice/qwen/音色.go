@@ -1,6 +1,6 @@
 package qwen
 
-import "github.com/duolabmeng6/goefun/v3/voice"
+import "github.com/duolabmeng6/goefun/v2/voice"
 
 // Qwen TTS 系统音色 ID，保留服务要求的大小写和空格。
 const (

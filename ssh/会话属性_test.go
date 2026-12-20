@@ -14,7 +14,7 @@ import (
 	protocol "golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/knownhosts"
 
-	"github.com/duolabmeng6/goefun/v3/ssh"
+	"github.com/duolabmeng6/goefun/v2/ssh"
 )
 
 // Test传输进度属性 对照真实临时文件和回环内存服务，核对边界长度、覆盖、百分比单调性与完成通知。

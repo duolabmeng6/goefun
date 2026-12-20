@@ -3,7 +3,7 @@ package pinyin_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/pinyin"
+	"github.com/duolabmeng6/goefun/v2/pinyin"
 )
 
 // 查看“中”的两个带声调读音。

@@ -10,8 +10,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/duolabmeng6/goefun/v3/voice"
-	"github.com/duolabmeng6/goefun/v3/voice/mimo"
+	"github.com/duolabmeng6/goefun/v2/voice"
+	"github.com/duolabmeng6/goefun/v2/voice/mimo"
 )
 
 // 选择冰糖作为默认音色并检查请求配置。

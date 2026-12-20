@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/logging"
+	"github.com/duolabmeng6/goefun/v2/logging"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
 )

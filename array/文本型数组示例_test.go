@@ -3,7 +3,7 @@ package array_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/array"
+	"github.com/duolabmeng6/goefun/v2/array"
 )
 
 // 新建数组并连续追加元素。

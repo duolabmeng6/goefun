@@ -3,7 +3,7 @@ package text_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/text"
+	"github.com/duolabmeng6/goefun/v2/text"
 )
 
 // 统计含中文和表情的码点数。

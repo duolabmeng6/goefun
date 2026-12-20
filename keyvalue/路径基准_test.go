@@ -3,7 +3,7 @@ package keyvalue_test
 import (
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/keyvalue"
+	"github.com/duolabmeng6/goefun/v2/keyvalue"
 )
 
 // Benchmark点路径 逐次验证订单属性读取，区分单段、转义、数组、未命中及加载成本。

@@ -4,7 +4,7 @@ import (
 	"math/rand"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/queue"
+	"github.com/duolabmeng6/goefun/v2/queue"
 )
 
 // Test双端队列状态属性 逐步比较切片模型和双端队列，覆盖清空后忽略写入和重新初始化。

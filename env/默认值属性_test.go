@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/env"
+	"github.com/duolabmeng6/goefun/v2/env"
 )
 
 // Test环境默认值属性 逐项比较缺失、显式空值和非空值，包含单个默认值和多个候选值。

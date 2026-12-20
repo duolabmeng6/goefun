@@ -3,7 +3,7 @@ package tencent_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/translate/tencent"
+	"github.com/duolabmeng6/goefun/v2/translate/tencent"
 )
 
 // 查看腾讯翻译的参数名称，不提交文本。

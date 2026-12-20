@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/ginhelper/jwt"
+	"github.com/duolabmeng6/goefun/v2/ginhelper/jwt"
 )
 
 // Test声明往返属性 同一进程生成再解析，保留完整整数编号和独立的有效期。

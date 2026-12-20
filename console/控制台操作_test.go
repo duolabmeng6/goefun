@@ -6,7 +6,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/console"
+	"github.com/duolabmeng6/goefun/v2/console"
 )
 
 // captureOutput 将短小的同步输出写入临时文件并恢复原标准输出。

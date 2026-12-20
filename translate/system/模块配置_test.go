@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/translate/system"
+	"github.com/duolabmeng6/goefun/v2/translate/system"
 )
 
 // TestNew系统翻译 验证系统翻译的语言映射和初始化参数约定。

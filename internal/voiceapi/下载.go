@@ -8,7 +8,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/duolabmeng6/goefun/v3/voice"
+	"github.com/duolabmeng6/goefun/v2/voice"
 )
 
 // Download 下载可信语音服务返回的临时 HTTPS 地址，不发送认证头、Cookie 或跟随重定向。

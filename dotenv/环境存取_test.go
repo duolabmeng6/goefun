@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/dotenv"
+	"github.com/duolabmeng6/goefun/v2/dotenv"
 )
 
 // E加载环境变量 使用同一组配置检查文件加载和纯文本解析的不同副作用。

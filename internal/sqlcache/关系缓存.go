@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 
-	"github.com/duolabmeng6/goefun/v3/internal/cachedata"
+	"github.com/duolabmeng6/goefun/v2/internal/cachedata"
 )
 
 // Store 保存连接池和在打开时根据数据库方言、表名生成的参数化语句。

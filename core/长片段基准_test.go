@@ -3,7 +3,7 @@ package core_test
 import (
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/core"
+	"github.com/duolabmeng6/goefun/v2/core"
 )
 
 // Benchmark长片段 测量取左、取右、取中和删右。计时后用 []rune 切片核对每项的最后一次结果。

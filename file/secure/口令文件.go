@@ -1,7 +1,7 @@
 // Package secure 用 PBKDF2 将口令派生为文件密钥。读写、定位和关闭使用 file 或 core 的文件号命令。
 package secure
 
-import "github.com/duolabmeng6/goefun/v3/file"
+import "github.com/duolabmeng6/goefun/v2/file"
 
 // 两个工具链使用相同的文件格式和派生参数。
 const iterations = 600000

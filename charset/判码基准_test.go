@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/charset"
-	"github.com/duolabmeng6/goefun/v3/encoding"
+	"github.com/duolabmeng6/goefun/v2/charset"
+	"github.com/duolabmeng6/goefun/v2/encoding"
 )
 
 var benchmarkText string

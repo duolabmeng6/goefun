@@ -3,7 +3,7 @@ package core_test
 import (
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/core"
+	"github.com/duolabmeng6/goefun/v2/core"
 )
 
 // TestNewStrArray 检查新数组没有元素。

@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/duolabmeng6/goefun/v3/encrypt"
+	"github.com/duolabmeng6/goefun/v2/encrypt"
 )
 
 // 按八位十六进制显示 IEEE 校验值。

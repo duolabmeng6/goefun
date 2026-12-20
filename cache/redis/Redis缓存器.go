@@ -9,7 +9,7 @@ import (
 
 	"github.com/gomodule/redigo/redis"
 
-	"github.com/duolabmeng6/goefun/v3/internal/cachedata"
+	"github.com/duolabmeng6/goefun/v2/internal/cachedata"
 )
 
 // Redis缓存器 通过连接池读写具有过期时间的 Redis 键。

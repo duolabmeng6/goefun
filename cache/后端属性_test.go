@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/cache"
-	filecache "github.com/duolabmeng6/goefun/v3/cache/file"
-	"github.com/duolabmeng6/goefun/v3/cache/memory"
+	"github.com/duolabmeng6/goefun/v2/cache"
+	filecache "github.com/duolabmeng6/goefun/v2/cache/file"
+	"github.com/duolabmeng6/goefun/v2/cache/memory"
 )
 
 // Test文件缓存边界属性 非法键不能访问目录外，损坏的记录不能冒充一次成功读取。

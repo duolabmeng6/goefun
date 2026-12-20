@@ -15,15 +15,15 @@
 | 版本 | 安装命令 | 文档 |
 | --- | --- | --- |
 | 稳定版 [v2.0.1](https://github.com/duolabmeng6/goefun/releases/tag/v2.0.1) | `go get github.com/duolabmeng6/goefun/v2/ecore@v2.0.1` | [v2 手册](https://github.com/duolabmeng6/goefun/blob/v2.0.1/README.MD) · [Go Reference](https://pkg.go.dev/github.com/duolabmeng6/goefun/v2@v2.0.1/ecore) |
-| 开发版 v3.0.0-dev | `go get github.com/duolabmeng6/goefun/v3/core@master` | [v3 函数索引](docs/函数手册/函数总索引.md) · [迁移指南](docs/使用教程/从第二代迁移到第三代.md) |
+| 开发版 v2.1.0-dev | `go get github.com/duolabmeng6/goefun/v2/core@master` | [开发版函数索引](docs/函数手册/函数总索引.md) · [迁移指南](docs/使用教程/从旧版迁移到新版核心库.md) |
 
-**下面的程序使用主分支 v3。** `core` 只依赖 Go 标准库和仓内的基础包。也可以直接导入 `text`、`file`、`datetime` 等领域包。第三方服务按需导入，见[模块划分](docs/项目介绍/模块划分.md)。
+**下面的程序使用主分支的 `/v2/core`。** `core` 只依赖 Go 标准库和仓内的基础包。也可以直接导入 `text`、`file`、`datetime` 等领域包。第三方服务按需导入，见[模块划分](docs/项目介绍/模块划分.md)。
 
 安装 [Go](https://go.dev/dl/) 1.20 或更高版本。在空目录中初始化示例项目并安装核心包。
 
 ```sh
 go mod init example.com/goefun-demo
-go get github.com/duolabmeng6/goefun/v3/core@master
+go get github.com/duolabmeng6/goefun/v2/core@master
 ```
 
 把下面的代码保存为 `main.go`。试着从一条取件短信中提取门店和取件码。
@@ -34,7 +34,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/core"
+	"github.com/duolabmeng6/goefun/v2/core"
 )
 
 func main() {
@@ -51,7 +51,7 @@ func main() {
 青禾书店 · 取件码 0386
 ```
 
-想去掉调用处的 `core.` 前缀，可以把导入改为 `. "github.com/duolabmeng6/goefun/v3/core"`，然后直接写 `E文本取出中间文本(短信, "【", "】")`。一个文件里只点导入一个中文命令包，避免重名。
+想去掉调用处的 `core.` 前缀，可以把导入改为 `. "github.com/duolabmeng6/goefun/v2/core"`，然后直接写 `E文本取出中间文本(短信, "【", "】")`。一个文件里只点导入一个中文命令包，避免重名。
 
 ## 按任务查文档
 
@@ -85,13 +85,13 @@ go test -count=1 -v ./core -run '^(Example|Test)E写到文件$'
 
 ## 版本迁移
 
-v3 按职责组织包。常用中文命令集中在 `core`，文件读写覆盖 [25 条易语言风格的命令](docs/使用教程/文件读写.md)。[缓存管理器](docs/使用教程/缓存.md)支持默认后端和按名选择。[语音合成](docs/使用教程/语音合成.md)可为不同角色选择智谱 GLM、小米 MiMo、通义 Qwen、MiniMax 或 CosyVoice，支持保存音频和流式输出。
+新版按职责组织包。常用中文命令集中在 `core`，文件读写覆盖 [25 条易语言风格的命令](docs/使用教程/文件读写.md)。[缓存管理器](docs/使用教程/缓存.md)支持默认后端和按名选择。[语音合成](docs/使用教程/语音合成.md)可为不同角色选择智谱 GLM、小米 MiMo、通义 Qwen、MiniMax 或 CosyVoice，支持保存音频和流式输出。
 
 [文件系统扩展](docs/使用教程/文件系统扩展.md)将 go-filesystem 的本地、WebDAV、S3 和 OSS 磁盘接入同一套中文文件命令。扩展独立安装，要求 Go 1.25。原有 `storage` 和 `storage/local` 仍支持 Go 1.20。
 
-- [从第二代迁移到第三代](docs/使用教程/从第二代迁移到第三代.md)列出原包、新导入路径、移出核心的 11 个函数，以及日期、文本和文件操作的差异。
+- [从旧版迁移到新版核心库](docs/使用教程/从旧版迁移到新版核心库.md)列出原包、新导入路径、移出核心的 11 个函数，以及日期、文本和文件操作的差异。
 - [翻译服务迁移对照](docs/使用教程/翻译服务迁移对照.md)逐项列出 14 个构造函数和 3 个类型。
-- 已有项目可以继续固定原标签。v3 正式发布前，`@master` 会解析为对应提交的伪版本。详见[安装与升级](docs/使用教程/安装与升级.md)。
+- 主分支与 v2.0.1 共用 `/v2`，包布局不兼容。`@master` 会解析为对应提交的伪版本。详见[安装与升级](docs/使用教程/安装与升级.md)。
 
 ## 给开发者与 AI 的检索入口
 

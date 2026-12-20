@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/random"
+	"github.com/duolabmeng6/goefun/v2/random"
 )
 
 // Test闭区间序列属性 用任意精度整数对照拒绝取样、跨零区间和整个 int 范围，检查随机序列消耗。

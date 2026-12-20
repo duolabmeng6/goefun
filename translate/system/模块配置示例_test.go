@@ -3,7 +3,7 @@ package system_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/translate/system"
+	"github.com/duolabmeng6/goefun/v2/translate/system"
 )
 
 // 检查系统翻译无需额外配置的约定。

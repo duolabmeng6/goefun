@@ -11,8 +11,8 @@ package array
 import (
 	"math/bits"
 
-	"github.com/duolabmeng6/goefun/v3/internal/prng"
-	"github.com/duolabmeng6/goefun/v3/random"
+	"github.com/duolabmeng6/goefun/v2/internal/prng"
+	"github.com/duolabmeng6/goefun/v2/random"
 )
 
 // Rand 随机读取一项，保留原元素。空数组返回空串。

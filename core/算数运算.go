@@ -3,7 +3,7 @@
 package core
 
 import (
-	"github.com/duolabmeng6/goefun/v3/number"
+	"github.com/duolabmeng6/goefun/v2/number"
 )
 
 // E四舍五入 保留指定小数位数，中点向远离零的方向舍入。位数非正时取整。

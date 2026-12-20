@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/duolabmeng6/goefun/v3/dotenv"
+	"github.com/duolabmeng6/goefun/v2/dotenv"
 )
 
 // 从临时配置文件载入未设置的环境变量。

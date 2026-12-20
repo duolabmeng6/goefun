@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/internal/requestlog"
+	"github.com/duolabmeng6/goefun/v2/internal/requestlog"
 )
 
 // Test查询脱敏属性 核对大小写、重复值、转义名称和错误编码，重复处理结果保持不变。

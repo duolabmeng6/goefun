@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/regex"
+	"github.com/duolabmeng6/goefun/v2/regex"
 )
 
 // 查找所有带编号的条目。

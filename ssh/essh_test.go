@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	ssh "github.com/duolabmeng6/goefun/v3/ssh"
+	ssh "github.com/duolabmeng6/goefun/v2/ssh"
 )
 
 // TestNewESSH 验证本地连接关闭后不能再创建命令会话。

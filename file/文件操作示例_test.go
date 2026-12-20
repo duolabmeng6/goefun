@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/duolabmeng6/goefun/v3/file"
+	"github.com/duolabmeng6/goefun/v2/file"
 )
 
 // 以字节形式读取中文内容。

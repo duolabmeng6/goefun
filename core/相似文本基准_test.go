@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/core"
+	"github.com/duolabmeng6/goefun/v2/core"
 )
 
 // Benchmark相似文本 逐次核对按字节匹配的长度和百分比，覆盖订单单处变动、短串、无公共字节及重复片段。

@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/duolabmeng6/goefun/v3/voice"
+	"github.com/duolabmeng6/goefun/v2/voice"
 )
 
 // exampleEngine 每次只输出一个有标记的 PCM 样本，用于离线演示角色选择。

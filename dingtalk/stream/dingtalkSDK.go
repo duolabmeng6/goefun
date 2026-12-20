@@ -17,8 +17,8 @@ import (
 	"strings"
 	"time"
 
-	filecache "github.com/duolabmeng6/goefun/v3/cache/file"
-	"github.com/duolabmeng6/goefun/v3/internal/dingapi"
+	filecache "github.com/duolabmeng6/goefun/v2/cache/file"
+	"github.com/duolabmeng6/goefun/v2/internal/dingapi"
 )
 
 // dingtalkAPI 保存令牌和媒体接口共用的服务地址，包内测试可使用回环服务。

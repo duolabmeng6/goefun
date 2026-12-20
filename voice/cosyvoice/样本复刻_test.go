@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/voice"
-	"github.com/duolabmeng6/goefun/v3/voice/cosyvoice"
+	"github.com/duolabmeng6/goefun/v2/voice"
+	"github.com/duolabmeng6/goefun/v2/voice/cosyvoice"
 )
 
 // fixture 写入仅用于本地请求测试的字节。

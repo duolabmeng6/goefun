@@ -3,7 +3,7 @@ package mysql_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/database/mysql"
+	"github.com/duolabmeng6/goefun/v2/database/mysql"
 )
 
 // 预览第三页、每页十条的分页片段。

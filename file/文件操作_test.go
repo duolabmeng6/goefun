@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/file"
+	"github.com/duolabmeng6/goefun/v2/file"
 )
 
 // fixtureFile 在当前用例的临时目录创建一份可独立修改的文件。

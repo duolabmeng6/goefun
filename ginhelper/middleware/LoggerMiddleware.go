@@ -6,8 +6,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/duolabmeng6/goefun/v3/internal/requestlog"
-	"github.com/duolabmeng6/goefun/v3/logging"
+	"github.com/duolabmeng6/goefun/v2/internal/requestlog"
+	"github.com/duolabmeng6/goefun/v2/logging"
 )
 
 // LoggerMiddleware 为 ./log/gin.log 和控制台配置访问日志并替换全局 zap 日志器。

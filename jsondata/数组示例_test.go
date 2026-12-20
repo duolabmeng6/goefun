@@ -3,7 +3,7 @@ package jsondata_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/jsondata"
+	"github.com/duolabmeng6/goefun/v2/jsondata"
 )
 
 // 分别指定路径段，将列表整体作为一项追加。

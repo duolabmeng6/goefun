@@ -3,8 +3,8 @@ package cache_test
 import (
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/cache"
-	"github.com/duolabmeng6/goefun/v3/cache/memory"
+	"github.com/duolabmeng6/goefun/v2/cache"
+	"github.com/duolabmeng6/goefun/v2/cache/memory"
 )
 
 // TestNew缓存类 封装层能读到底层已有的值。

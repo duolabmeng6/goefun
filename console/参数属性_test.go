@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/console"
+	"github.com/duolabmeng6/goefun/v2/console"
 )
 
 // Test调试参数属性 变长参数按位置展开，每次调用追加一个换行，空参数也占一行。

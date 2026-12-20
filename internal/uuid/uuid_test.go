@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/internal/uuid"
+	"github.com/duolabmeng6/goefun/v2/internal/uuid"
 )
 
 // 检查版本字段。

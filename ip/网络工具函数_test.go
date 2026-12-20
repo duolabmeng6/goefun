@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/httpclient"
+	"github.com/duolabmeng6/goefun/v2/httpclient"
 )
 
 // useLocalIPResponses 让当前用例只读取固定样本，返回恢复原请求方法的函数。

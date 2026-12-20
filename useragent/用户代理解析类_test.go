@@ -3,7 +3,7 @@ package useragent_test
 import (
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/useragent"
+	"github.com/duolabmeng6/goefun/v2/useragent"
 )
 
 const windowsFirefox = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Gecko/20100101 Firefox/120.1.3"

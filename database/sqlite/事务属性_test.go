@@ -9,7 +9,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/duolabmeng6/goefun/v3/database/sqlite"
+	"github.com/duolabmeng6/goefun/v2/database/sqlite"
 )
 
 // Test连接生命周期属性 验证未打开、打开失败、重复打开、关闭和再次打开的状态边界。

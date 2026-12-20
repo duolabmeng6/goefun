@@ -3,8 +3,8 @@ package cache_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/cache"
-	"github.com/duolabmeng6/goefun/v3/cache/memory"
+	"github.com/duolabmeng6/goefun/v2/cache"
+	"github.com/duolabmeng6/goefun/v2/cache/memory"
 )
 
 // 包装内存后端，未命中时返回 nil。

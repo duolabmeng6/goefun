@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/httpclient"
+	"github.com/duolabmeng6/goefun/v2/httpclient"
 )
 
 // echoURL 在回环地址核对表单、请求头和字节正文，测试结束时关闭服务。

@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/convert"
+	"github.com/duolabmeng6/goefun/v2/convert"
 )
 
 // 查看字符串的原始字节。

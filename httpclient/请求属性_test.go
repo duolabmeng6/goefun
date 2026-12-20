@@ -17,7 +17,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/httpclient"
+	"github.com/duolabmeng6/goefun/v2/httpclient"
 )
 
 // Test请求正文属性 用回环服务逐字节回读正文，覆盖具名映射、特殊字符、空值、JSON 和字节切片。

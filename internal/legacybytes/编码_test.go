@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/internal/legacybytes"
+	"github.com/duolabmeng6/goefun/v2/internal/legacybytes"
 )
 
 // 同一个数作为 int 和 uint 时所需的空间不同。

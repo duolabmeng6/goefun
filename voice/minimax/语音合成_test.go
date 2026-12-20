@@ -13,8 +13,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/voice"
-	"github.com/duolabmeng6/goefun/v3/voice/minimax"
+	"github.com/duolabmeng6/goefun/v2/voice"
+	"github.com/duolabmeng6/goefun/v2/voice/minimax"
 )
 
 // TestVoices 检查全部 ID 的唯一性、顺序、备注、查找和语言筛选。

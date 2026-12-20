@@ -4,11 +4,11 @@ package main
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/array"
-	"github.com/duolabmeng6/goefun/v3/core"
-	"github.com/duolabmeng6/goefun/v3/datetime"
-	"github.com/duolabmeng6/goefun/v3/file"
-	"github.com/duolabmeng6/goefun/v3/text"
+	"github.com/duolabmeng6/goefun/v2/array"
+	"github.com/duolabmeng6/goefun/v2/core"
+	"github.com/duolabmeng6/goefun/v2/datetime"
+	"github.com/duolabmeng6/goefun/v2/file"
+	"github.com/duolabmeng6/goefun/v2/text"
 )
 
 // main 从统一入口构造对象，用领域包接收类型并读取点导入写入的数据。

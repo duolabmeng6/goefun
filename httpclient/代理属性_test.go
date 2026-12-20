@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/httpclient"
+	"github.com/duolabmeng6/goefun/v2/httpclient"
 )
 
 // Test代理切换属性 通过两个独立的本地服务验证代理选择、凭据轮换及单次直连后的恢复。

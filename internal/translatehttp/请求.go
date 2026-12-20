@@ -1,7 +1,7 @@
 // Package translatehttp 为网页翻译适配器提供共用的请求接口。
 package translatehttp
 
-import "github.com/duolabmeng6/goefun/v3/httpclient"
+import "github.com/duolabmeng6/goefun/v2/httpclient"
 
 // Client 只约定翻译模块实际使用的两种文本请求。
 type Client interface {

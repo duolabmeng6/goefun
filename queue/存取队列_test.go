@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/queue"
+	"github.com/duolabmeng6/goefun/v2/queue"
 )
 
 // 创建队列并取回首个任务。

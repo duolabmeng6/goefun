@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/text"
+	"github.com/duolabmeng6/goefun/v2/text"
 )
 
 // Test相似比例大输入属性 在两个长度之和跨过 32 位有符号整数上限时核对自相似性。需约 1 GiB 内存。

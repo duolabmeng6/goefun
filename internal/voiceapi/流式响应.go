@@ -8,7 +8,7 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/duolabmeng6/goefun/v3/voice"
+	"github.com/duolabmeng6/goefun/v2/voice"
 )
 
 // Stream 按 SSE 事件解码并立即写出音频，遇到 [DONE] 或写入错误后停止，始终关闭响应体。

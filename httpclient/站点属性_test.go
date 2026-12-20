@@ -5,8 +5,8 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/cookiejar"
-	"github.com/duolabmeng6/goefun/v3/httpclient"
+	"github.com/duolabmeng6/goefun/v2/cookiejar"
+	"github.com/duolabmeng6/goefun/v2/httpclient"
 )
 
 // Test站点边界属性 不同站点不得通过公共后缀共享 Cookie。按旧规则保存的数据要重新分组，保留合法记录。

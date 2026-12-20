@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/internal/prng"
+	"github.com/duolabmeng6/goefun/v2/internal/prng"
 )
 
 // 从同一种子开始，可以重放相同的顺序调用。

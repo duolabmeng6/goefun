@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/internal/dingapi"
+	"github.com/duolabmeng6/goefun/v2/internal/dingapi"
 )
 
 // TestDo 对照正文大小、读取模式和截止时间核对错误边界。

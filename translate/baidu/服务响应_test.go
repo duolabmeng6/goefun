@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/internal/translatetest"
+	"github.com/duolabmeng6/goefun/v2/internal/translatetest"
 )
 
 // Test百度翻译_E翻译 核对百度翻译的请求方法、样本文本、译文提取和请求错误。

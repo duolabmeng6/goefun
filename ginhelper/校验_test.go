@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/ginhelper"
+	"github.com/duolabmeng6/goefun/v2/ginhelper"
 	"github.com/gin-gonic/gin"
 )
 

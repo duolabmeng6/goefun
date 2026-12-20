@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/codec"
+	"github.com/duolabmeng6/goefun/v2/codec"
 )
 
 // 编码短文本并观察填充。

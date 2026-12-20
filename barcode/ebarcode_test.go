@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/barcode"
+	"github.com/duolabmeng6/goefun/v2/barcode"
 )
 
 // TestE生成二维条码 验证图像维度和输入约束。

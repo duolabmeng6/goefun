@@ -9,17 +9,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/httpclient"
-	"github.com/duolabmeng6/goefun/v3/internal/translatehttp"
-	"github.com/duolabmeng6/goefun/v3/translate"
-	"github.com/duolabmeng6/goefun/v3/translate/aliyunweb"
-	"github.com/duolabmeng6/goefun/v3/translate/baidu"
-	"github.com/duolabmeng6/goefun/v3/translate/bing"
-	"github.com/duolabmeng6/goefun/v3/translate/caiyun"
-	"github.com/duolabmeng6/goefun/v3/translate/deepl"
-	"github.com/duolabmeng6/goefun/v3/translate/iciba"
-	"github.com/duolabmeng6/goefun/v3/translate/sogou"
-	"github.com/duolabmeng6/goefun/v3/translate/youdao"
+	"github.com/duolabmeng6/goefun/v2/httpclient"
+	"github.com/duolabmeng6/goefun/v2/internal/translatehttp"
+	"github.com/duolabmeng6/goefun/v2/translate"
+	"github.com/duolabmeng6/goefun/v2/translate/aliyunweb"
+	"github.com/duolabmeng6/goefun/v2/translate/baidu"
+	"github.com/duolabmeng6/goefun/v2/translate/bing"
+	"github.com/duolabmeng6/goefun/v2/translate/caiyun"
+	"github.com/duolabmeng6/goefun/v2/translate/deepl"
+	"github.com/duolabmeng6/goefun/v2/translate/iciba"
+	"github.com/duolabmeng6/goefun/v2/translate/sogou"
+	"github.com/duolabmeng6/goefun/v2/translate/youdao"
 )
 
 type 本地请求 struct {

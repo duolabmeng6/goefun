@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"sync"
 
-	"github.com/duolabmeng6/goefun/v3/internal/cachedata"
+	"github.com/duolabmeng6/goefun/v2/internal/cachedata"
 )
 
 // ErrNotFound 表示管理器读取的键不存在或已过期。自定义后端可以返回或包装这个错误。

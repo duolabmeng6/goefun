@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/core"
+	"github.com/duolabmeng6/goefun/v2/core"
 )
 
 // Benchmark订单 从 1,024 条中文订单中提取取件码。计时包含逐项核对，文件场景每次重新打开文件。

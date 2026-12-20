@@ -14,7 +14,7 @@ import (
 	"github.com/qiniu/go-sdk/v7/auth"
 	"github.com/qiniu/go-sdk/v7/storage"
 
-	"github.com/duolabmeng6/goefun/v3/convert"
+	"github.com/duolabmeng6/goefun/v2/convert"
 )
 
 // E七牛KODO储存器 负责带路径前缀的对象存储操作。

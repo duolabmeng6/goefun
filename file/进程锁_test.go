@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/file"
+	"github.com/duolabmeng6/goefun/v2/file"
 )
 
 // TestProcessLocks 通过独立子进程验证共享限制、阻止重写和跨进程区域锁。

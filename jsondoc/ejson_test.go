@@ -3,7 +3,7 @@ package jsondoc_test
 import (
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/jsondoc"
+	"github.com/duolabmeng6/goefun/v2/jsondoc"
 )
 
 // TestNewEJson 检查初始对象可直接写入。

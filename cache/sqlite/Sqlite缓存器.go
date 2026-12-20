@@ -3,7 +3,7 @@ package sqlite
 import (
 	_ "github.com/mattn/go-sqlite3"
 
-	"github.com/duolabmeng6/goefun/v3/internal/sqlcache"
+	"github.com/duolabmeng6/goefun/v2/internal/sqlcache"
 )
 
 // Sqlite缓存器 使用 SQLite 的 ecache 表保存 JSON，使用后调用 [Sqlite缓存器.Close]。

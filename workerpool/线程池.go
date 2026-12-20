@@ -1,7 +1,7 @@
 package workerpool
 
 import (
-	"github.com/duolabmeng6/goefun/v3/internal/sizedwaitgroup"
+	"github.com/duolabmeng6/goefun/v2/internal/sizedwaitgroup"
 )
 
 // E线程池 通过任务登记和完成配对限制并发量。使用前请调用 [New线程池] 或 [E线程池.E初始化]。

@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/voice"
+	"github.com/duolabmeng6/goefun/v2/voice"
 )
 
 // TestNew 覆盖不可用的鉴权、地址、超时和配置快照。

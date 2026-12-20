@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/clock"
+	"github.com/duolabmeng6/goefun/v2/clock"
 )
 
 // 创建一个时钟对象，用它安排单次回调。

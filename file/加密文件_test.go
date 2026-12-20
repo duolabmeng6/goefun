@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/file"
+	"github.com/duolabmeng6/goefun/v2/file"
 )
 
 // 用随机密钥创建新文件，关闭后用同一密钥再打开。

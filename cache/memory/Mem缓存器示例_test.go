@@ -3,7 +3,7 @@ package memory_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/cache/memory"
+	"github.com/duolabmeng6/goefun/v2/cache/memory"
 )
 
 // 使用独立内存缓存。从新缓存读取不存在的键。

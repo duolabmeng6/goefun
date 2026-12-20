@@ -3,7 +3,7 @@ package convert_test
 import (
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/convert"
+	"github.com/duolabmeng6/goefun/v2/convert"
 )
 
 // Benchmark截断 逐次校验常用整数、小数及无效输入的转换结果。

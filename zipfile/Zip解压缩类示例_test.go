@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/duolabmeng6/goefun/v3/zipfile"
+	"github.com/duolabmeng6/goefun/v2/zipfile"
 )
 
 // 将一份笔记打包，并确认输出文件可读。

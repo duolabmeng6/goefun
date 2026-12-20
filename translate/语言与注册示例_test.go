@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/duolabmeng6/goefun/v3/translate"
-	"github.com/duolabmeng6/goefun/v3/translate/deepl"
-	"github.com/duolabmeng6/goefun/v3/translate/system"
+	"github.com/duolabmeng6/goefun/v2/translate"
+	"github.com/duolabmeng6/goefun/v2/translate/deepl"
+	"github.com/duolabmeng6/goefun/v2/translate/system"
 )
 
 // 含假名与汉字时优先识别日文。

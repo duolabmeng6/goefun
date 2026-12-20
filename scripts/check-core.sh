@@ -26,8 +26,8 @@ mkdir "$tmp/client"
 cp testdata/coreclient/*.go "$tmp/client"
 cd "$tmp/client"
 go mod init example.org/goefun-client
-go mod edit -go=1.20 -require=github.com/duolabmeng6/goefun/v3@v3.0.0 \
-  "-replace=github.com/duolabmeng6/goefun/v3=$root"
+go mod edit -go=1.20 -require=github.com/duolabmeng6/goefun/v2@v2.0.0 \
+  "-replace=github.com/duolabmeng6/goefun/v2=$root"
 go run . > "$tmp/out"
 printf '杭州 29 4\n' > "$tmp/want"
 diff -u "$tmp/want" "$tmp/out"
@@ -51,8 +51,8 @@ test ! -s go.sum
 mkdir "$tmp/localcache"
 cd "$tmp/localcache"
 go mod init example.org/goefun-local-cache
-go mod edit -go=1.20 -require=github.com/duolabmeng6/goefun/v3@v3.0.0 \
-  "-replace=github.com/duolabmeng6/goefun/v3=$root"
+go mod edit -go=1.20 -require=github.com/duolabmeng6/goefun/v2@v2.0.0 \
+  "-replace=github.com/duolabmeng6/goefun/v2=$root"
 sed -n '/^~~~go$/,/^~~~$/p' "$root/docs/使用教程/缓存.md" | sed '1d;$d' > cache.go
 go mod tidy
 go run cache.go > "$tmp/cache.out"
@@ -64,8 +64,8 @@ test ! -s go.sum
 mkdir "$tmp/voice"
 cd "$tmp/voice"
 go mod init example.org/goefun-voice
-go mod edit -go=1.20 -require=github.com/duolabmeng6/goefun/v3@v3.0.0 \
-  "-replace=github.com/duolabmeng6/goefun/v3=$root"
+go mod edit -go=1.20 -require=github.com/duolabmeng6/goefun/v2@v2.0.0 \
+  "-replace=github.com/duolabmeng6/goefun/v2=$root"
 sed -n '/^~~~go$/,/^~~~$/p' "$root/docs/使用教程/语音合成.md" | sed '1d;$d' > main.go
 go mod tidy
 go run . > "$tmp/voice.out"

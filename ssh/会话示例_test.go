@@ -17,7 +17,7 @@ import (
 	protocol "golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/knownhosts"
 
-	ssh "github.com/duolabmeng6/goefun/v3/ssh"
+	ssh "github.com/duolabmeng6/goefun/v2/ssh"
 )
 
 // serveSession 只响应固定的演示文本以及内存 SFTP 请求，不启动系统进程。

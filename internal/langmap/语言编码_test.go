@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/internal/langmap"
+	"github.com/duolabmeng6/goefun/v2/internal/langmap"
 )
 
 // Test独立语言映射 验证自动检测值可选，修改一份映射不会污染其他服务。

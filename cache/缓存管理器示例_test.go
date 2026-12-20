@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/duolabmeng6/goefun/v3/cache"
-	"github.com/duolabmeng6/goefun/v3/cache/file"
-	"github.com/duolabmeng6/goefun/v3/cache/memory"
+	"github.com/duolabmeng6/goefun/v2/cache"
+	"github.com/duolabmeng6/goefun/v2/cache/file"
+	"github.com/duolabmeng6/goefun/v2/cache/memory"
 )
 
 // 给默认文件缓存起名，写入后按原键读回。

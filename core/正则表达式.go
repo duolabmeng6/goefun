@@ -3,7 +3,7 @@
 package core
 
 import (
-	"github.com/duolabmeng6/goefun/v3/regex"
+	"github.com/duolabmeng6/goefun/v2/regex"
 )
 
 // E正则表达式 与 [regex.E正则表达式] 是同一类型，方法和示例见领域包。

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/qrcode"
+	"github.com/duolabmeng6/goefun/v2/qrcode"
 )
 
 // TestE二维码工具类_E生成二维码 检查超出二维码容量时的错误。

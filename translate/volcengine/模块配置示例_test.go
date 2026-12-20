@@ -3,7 +3,7 @@ package volcengine_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/translate/volcengine"
+	"github.com/duolabmeng6/goefun/v2/translate/volcengine"
 )
 
 // 查看火山翻译的参数名称，不提交文本。

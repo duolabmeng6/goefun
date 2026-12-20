@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/voice"
+	"github.com/duolabmeng6/goefun/v2/voice"
 )
 
 // Service 定义一个服务的根地址、可省略的合成路径和密钥来源。

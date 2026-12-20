@@ -12,8 +12,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/duolabmeng6/goefun/v3/convert"
-	"github.com/duolabmeng6/goefun/v3/file"
+	"github.com/duolabmeng6/goefun/v2/convert"
+	"github.com/duolabmeng6/goefun/v2/file"
 )
 
 // E本地文件储存器 将相对键映射到指定目录下的普通文件。使用 [New本地文件储存器] 创建。

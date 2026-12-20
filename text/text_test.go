@@ -5,7 +5,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/text"
+	"github.com/duolabmeng6/goefun/v2/text"
 )
 
 // TestSlice 验证混排文本、组合字符、无效编码和超大偏移下的截取结果。

@@ -9,8 +9,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/duolabmeng6/goefun/v3/ginhelper/jwt"
-	"github.com/duolabmeng6/goefun/v3/ginhelper/middleware"
+	"github.com/duolabmeng6/goefun/v2/ginhelper/jwt"
+	"github.com/duolabmeng6/goefun/v2/ginhelper/middleware"
 )
 
 // Test令牌来源属性 两种入口保留完整编号，非空请求头优先。无效时不得继续执行下游处理器。

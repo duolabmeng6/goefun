@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/jsondoc"
+	"github.com/duolabmeng6/goefun/v2/jsondoc"
 )
 
 // 从数组中提取一个文本字段。

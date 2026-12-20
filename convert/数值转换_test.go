@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/convert"
+	"github.com/duolabmeng6/goefun/v2/convert"
 )
 
 // 把整数写成小写十六进制。

@@ -35,7 +35,7 @@ sqlite='gorm\.io/driver/sqlite|github\.com/mattn/go-sqlite3|modernc\.org/sqlite'
 check_isolation cache/mysql "$sqlite|$redis|gorm\.io"
 check_isolation cache/sqlite "$mysql|$redis|gorm\.io"
 check_isolation cache/redis "$mysql|$sqlite|gorm\.io/gorm"
-config='github\.com/BurntSushi/toml|gopkg\.in/yaml\.v2|github\.com/duolabmeng6/goefun/v3/jsondoc|gopkg\.in/ini\.v1'
+config='github\.com/BurntSushi/toml|gopkg\.in/yaml\.v2|github\.com/duolabmeng6/goefun/v2/jsondoc|gopkg\.in/ini\.v1'
 check_isolation dingtalk/stream "$mysql|$sqlite|$redis|$config|github\.com/tidwall/gjson|$module/httpclient"
 check_isolation dingtalk/webhook 'github\.com/open-dingtalk/dingtalk-stream-sdk-go'
 oss='github\.com/aliyun/aliyun-oss-go-sdk'

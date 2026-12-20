@@ -5,8 +5,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/internal/storagetest"
-	"github.com/duolabmeng6/goefun/v3/storage/local"
+	"github.com/duolabmeng6/goefun/v2/internal/storagetest"
+	"github.com/duolabmeng6/goefun/v2/storage/local"
 )
 
 // TestCheck 验证隔离的临时后端满足全部共同约定。

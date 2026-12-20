@@ -1,6 +1,6 @@
 package main
 
-import . "github.com/duolabmeng6/goefun/v3/core"
+import . "github.com/duolabmeng6/goefun/v2/core"
 
 // 写入行 在单独的源文件中使用易语言风格的点导入命令。
 func 写入行(号 int, 城市 string) bool {

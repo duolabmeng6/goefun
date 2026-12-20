@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/duolabmeng6/goefun/v3/jsondata"
+	"github.com/duolabmeng6/goefun/v2/jsondata"
 )
 
 // 还原 JSON 指针中的斜线和波浪号。

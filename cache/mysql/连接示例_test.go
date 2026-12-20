@@ -3,7 +3,7 @@ package mysql_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/cache/mysql"
+	"github.com/duolabmeng6/goefun/v2/cache/mysql"
 )
 
 // 演示无效连接串的失败行为，本例不会连接数据库。

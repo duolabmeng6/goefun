@@ -1,9 +1,9 @@
 package keyvalue
 
 import (
-	"github.com/duolabmeng6/goefun/v3/convert"
-	"github.com/duolabmeng6/goefun/v3/file"
-	"github.com/duolabmeng6/goefun/v3/jsondata"
+	"github.com/duolabmeng6/goefun/v2/convert"
+	"github.com/duolabmeng6/goefun/v2/file"
+	"github.com/duolabmeng6/goefun/v2/jsondata"
 )
 
 // EJson 以 jsondata 容器存放 JSON 数据。并发写入需由调用者同步。

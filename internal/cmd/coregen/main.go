@@ -15,7 +15,7 @@ import (
 	"strings"
 )
 
-const module = "github.com/duolabmeng6/goefun/v3/"
+const module = "github.com/duolabmeng6/goefun/v2/"
 
 // 只有可离线独立构建的标准库领域包才能列入这里。
 var domains = map[string]string{

@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/dingtalk/webhook"
+	"github.com/duolabmeng6/goefun/v2/dingtalk/webhook"
 )
 
 // Test消息应答属性 文本的返回值还要核对 HTTP 状态和业务码。失败信息不回显服务端响应或签名请求地址。

@@ -8,7 +8,7 @@ import (
 	"github.com/hajimehoshi/go-mp3"
 	"github.com/longbai/edgetts"
 
-	"github.com/duolabmeng6/goefun/v3/identifier"
+	"github.com/duolabmeng6/goefun/v2/identifier"
 )
 
 // ETTSI 保留语音操作的接口声明。创建和合成的返回类型与当前 ETTS 方法不同。

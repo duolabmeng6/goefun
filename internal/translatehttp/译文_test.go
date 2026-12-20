@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/internal/translatehttp"
+	"github.com/duolabmeng6/goefun/v2/internal/translatehttp"
 )
 
 // 取第一段译文，并保留响应里的换行。

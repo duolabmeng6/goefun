@@ -18,5 +18,5 @@
 // 插入保留后续内容并停在插入位置。[E写文本行] 为每行添加 CRLF，
 // [E读入一行] 也能读取只用 LF 换行的文件。
 //
-// [secure]: https://pkg.go.dev/github.com/duolabmeng6/goefun/v3/file/secure
+// [secure]: https://pkg.go.dev/github.com/duolabmeng6/goefun/v2/file/secure
 package file

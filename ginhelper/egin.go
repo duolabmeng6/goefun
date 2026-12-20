@@ -13,9 +13,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 
-	"github.com/duolabmeng6/goefun/v3/convert"
-	gofile "github.com/duolabmeng6/goefun/v3/file"
-	"github.com/duolabmeng6/goefun/v3/ginhelper/errorx"
+	"github.com/duolabmeng6/goefun/v2/convert"
+	gofile "github.com/duolabmeng6/goefun/v2/file"
+	"github.com/duolabmeng6/goefun/v2/ginhelper/errorx"
 )
 
 // iauto 依次查找路径、查询、表单、Cookie、请求头和 JSON 中的非空值，全部缺失时使用默认值。

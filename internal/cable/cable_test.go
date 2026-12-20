@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/internal/cable"
+	"github.com/duolabmeng6/goefun/v2/internal/cable"
 )
 
 // 首次调用时立即执行回调。

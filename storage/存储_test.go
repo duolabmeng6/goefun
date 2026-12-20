@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/storage/local"
+	"github.com/duolabmeng6/goefun/v2/storage/local"
 )
 
 // checkDisk 依次验证写入、元数据、复制、移动、删除以及对应的对象状态。

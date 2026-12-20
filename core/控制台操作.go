@@ -3,7 +3,7 @@
 package core
 
 import (
-	"github.com/duolabmeng6/goefun/v3/console"
+	"github.com/duolabmeng6/goefun/v2/console"
 )
 
 // E标准输出 将全部参数作为一个切片写到标准输出，带方括号和末尾换行。

@@ -3,7 +3,7 @@ package system
 import (
 	"os/exec"
 
-	"github.com/duolabmeng6/goefun/v3/internal/langmap"
+	"github.com/duolabmeng6/goefun/v2/internal/langmap"
 )
 
 // E系统翻译 保存系统翻译所需的设置及语言映射。

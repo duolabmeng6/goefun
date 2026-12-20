@@ -31,6 +31,10 @@ if grep -Ev '^(github\.com/duolabmeng6/(go-filesystem|goefun/v3(/storage/fsdisk)
   exit 1
 fi
 
+# 主库已回到 /v2。扩展锁定新版主库前，用临时工作区同时验证两边的源码。
+(unset GOWORK && cd "$tmp" && go work init "$root" "$root/v3/storage/fsdisk" &&
+  go work edit -replace="github.com/duolabmeng6/goefun/v3=$root")
+GOWORK="$tmp/go.work" go list -deps -test ./... > /dev/null
 export GOPROXY=off
 for suite in Test Example; do
   if ! go test -count=1 -timeout=2m -covermode=atomic -coverprofile="$tmp/$suite.cover" \
@@ -49,11 +53,7 @@ go run "$tmp/demo.go" > "$tmp/out"
 printf '笔记/标题.txt 海边日记\n' > "$tmp/want"
 diff -u "$tmp/want" "$tmp/out"
 
-# 同时验证当前工作树。临时替换只存在于本次检查，不写入发布用的 go.mod。
-cp go.mod "$tmp/current.mod"
-cp go.sum "$tmp/current.sum"
-go mod edit -modfile="$tmp/current.mod" -replace="github.com/duolabmeng6/goefun/v3=$root"
-go test -count=1 -modfile="$tmp/current.mod" ./...
+GOWORK="$tmp/go.work" go test -count=1 ./...
 
 if [[ "$pinned" == true ]]; then
   # doccheck 以模块目录为起点，将链接与检索路径换算成仓库相对路径。

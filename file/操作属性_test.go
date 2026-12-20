@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/file"
+	"github.com/duolabmeng6/goefun/v2/file"
 )
 
 // 文件模型 只保存不可变字节串和位置，不使用文件实现中的搬移、读取或锁算法。

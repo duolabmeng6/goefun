@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/duolabmeng6/goefun/v3/ginhelper/logger"
+	"github.com/duolabmeng6/goefun/v2/ginhelper/logger"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )

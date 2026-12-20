@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/duolabmeng6/goefun/v3/internal/utf8scan"
+	"github.com/duolabmeng6/goefun/v2/internal/utf8scan"
 )
 
 // ExampleAvailable 在支持向量计数时同时统计码点和损坏字节。

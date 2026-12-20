@@ -6,7 +6,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/file"
+	"github.com/duolabmeng6/goefun/v2/file"
 )
 
 // Test文件号隔离属性 同时打开远多于快捷槽数的文件，交错读写和关闭。每个编号只能读到自己写入的内容。

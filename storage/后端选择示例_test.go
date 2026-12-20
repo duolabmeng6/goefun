@@ -5,8 +5,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/duolabmeng6/goefun/v3/storage"
-	"github.com/duolabmeng6/goefun/v3/storage/local"
+	"github.com/duolabmeng6/goefun/v2/storage"
+	"github.com/duolabmeng6/goefun/v2/storage/local"
 )
 
 // 用公开注册方法配置本地后端。保存并读回一个文件。

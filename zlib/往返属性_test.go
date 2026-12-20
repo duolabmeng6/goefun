@@ -6,7 +6,7 @@ import (
 	"io"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/zlib"
+	"github.com/duolabmeng6/goefun/v2/zlib"
 )
 
 // Test压缩分界属性 对照标准库验证两种长度区间，短数据即使恰巧是合法流也应原样返回。

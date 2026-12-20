@@ -3,7 +3,7 @@ package core_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/core"
+	"github.com/duolabmeng6/goefun/v2/core"
 )
 
 // 新建数组并连续追加元素。

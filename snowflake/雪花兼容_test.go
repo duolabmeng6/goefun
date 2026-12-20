@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/snowflake"
+	"github.com/duolabmeng6/goefun/v2/snowflake"
 )
 
 // Test雪花编码兼容 核对历史 ID 的文本，避免编解码同时改变字母表而往返测试仍通过。

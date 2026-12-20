@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/datetime"
+	"github.com/duolabmeng6/goefun/v2/datetime"
 )
 
 // TestCalendarFormatting 验证中英文日期、毫秒、星期、闰年和带时区输入。

@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 
-	"github.com/duolabmeng6/goefun/v3/dingtalk/webhook"
+	"github.com/duolabmeng6/goefun/v2/dingtalk/webhook"
 )
 
 // 创建实例只保存配置，示例使用虚构地址。

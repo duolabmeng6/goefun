@@ -3,7 +3,7 @@ package aliyun_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/translate/aliyun"
+	"github.com/duolabmeng6/goefun/v2/translate/aliyun"
 )
 
 // 查看阿里云翻译的参数名称，不提交文本。

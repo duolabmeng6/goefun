@@ -3,7 +3,7 @@ package youdao_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/translate/youdao"
+	"github.com/duolabmeng6/goefun/v2/translate/youdao"
 )
 
 // 查看有道翻译的参数名称，不提交文本。

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/file"
+	"github.com/duolabmeng6/goefun/v2/file"
 )
 
 // 对照文件 对内存文件和临时磁盘文件执行相同断言。

@@ -5,9 +5,9 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/translate"
-	"github.com/duolabmeng6/goefun/v3/translate/deepl"
-	"github.com/duolabmeng6/goefun/v3/translate/system"
+	"github.com/duolabmeng6/goefun/v2/translate"
+	"github.com/duolabmeng6/goefun/v2/translate/deepl"
+	"github.com/duolabmeng6/goefun/v2/translate/system"
 )
 
 // TestE内容语言类型检测 按字符集顺序处理混合语言、韩文和空文本。

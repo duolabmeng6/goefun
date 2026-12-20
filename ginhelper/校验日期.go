@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/value"
+	"github.com/duolabmeng6/goefun/v2/value"
 )
 
 var dateTokens = map[byte]string{

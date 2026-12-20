@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/internal/legacybytes"
+	"github.com/duolabmeng6/goefun/v2/internal/legacybytes"
 )
 
 // E到字节集 将文本转为原始字节，收到 []byte 时直接返回原切片，nil 返回 nil。

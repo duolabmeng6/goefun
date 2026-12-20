@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/snowflake"
+	"github.com/duolabmeng6/goefun/v2/snowflake"
 )
 
 // 使用编号 1 建立节点。

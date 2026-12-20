@@ -7,9 +7,9 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/duolabmeng6/goefun/v3/internal/langmap"
-	"github.com/duolabmeng6/goefun/v3/internal/translatehttp"
-	"github.com/duolabmeng6/goefun/v3/random"
+	"github.com/duolabmeng6/goefun/v2/internal/langmap"
+	"github.com/duolabmeng6/goefun/v2/internal/translatehttp"
+	"github.com/duolabmeng6/goefun/v2/random"
 )
 
 // E百度翻译 保存百度翻译所需的设置及语言映射。

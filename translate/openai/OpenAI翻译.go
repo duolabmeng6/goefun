@@ -11,8 +11,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/duolabmeng6/goefun/v3/internal/langmap"
-	"github.com/duolabmeng6/goefun/v3/translate"
+	"github.com/duolabmeng6/goefun/v2/internal/langmap"
+	"github.com/duolabmeng6/goefun/v2/translate"
 )
 
 // OpenAI翻译 保存 OpenAI 翻译所需的设置及语言映射。

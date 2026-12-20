@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/value"
+	"github.com/duolabmeng6/goefun/v2/value"
 )
 
 // Fuzz小端位模式 核对整数和浮点数都保留八字节的原始位，包括负零和 NaN 的载荷。

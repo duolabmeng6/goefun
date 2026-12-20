@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/duolabmeng6/goefun/v3/speech"
+	"github.com/duolabmeng6/goefun/v2/speech"
 )
 
 // silentFrames 构造四帧静音样本，每帧 1152 个采样点，采样率 44100 Hz。

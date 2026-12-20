@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/ini"
+	"github.com/duolabmeng6/goefun/v2/ini"
 )
 
 // TestNew配置项 检查区分大小写的节名和缺省值。

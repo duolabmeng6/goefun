@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/process"
+	"github.com/duolabmeng6/goefun/v2/process"
 )
 
 // Test等待回调属性 核对不同长度、空行、CRLF、未终止末行及失败退出时的输出顺序。

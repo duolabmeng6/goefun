@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/duolabmeng6/goefun/v3/internal/utf8scan"
+	"github.com/duolabmeng6/goefun/v2/internal/utf8scan"
 )
 
 // E取文本长度 返回文本的 Unicode 码点数。一个组合字符可能包含多个码点。

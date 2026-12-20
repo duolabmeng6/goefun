@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/duolabmeng6/goefun/v3/storage/local"
+	"github.com/duolabmeng6/goefun/v2/storage/local"
 )
 
 // 保存并读回一个文件。

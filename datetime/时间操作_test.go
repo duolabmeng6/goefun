@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/datetime"
+	"github.com/duolabmeng6/goefun/v2/datetime"
 )
 
 // TestNew日期时间型 用调用前后的时间界定结果。

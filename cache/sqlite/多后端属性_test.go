@@ -8,10 +8,10 @@ import (
 	"os"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/cache"
-	filecache "github.com/duolabmeng6/goefun/v3/cache/file"
-	"github.com/duolabmeng6/goefun/v3/cache/memory"
-	"github.com/duolabmeng6/goefun/v3/cache/sqlite"
+	"github.com/duolabmeng6/goefun/v2/cache"
+	filecache "github.com/duolabmeng6/goefun/v2/cache/file"
+	"github.com/duolabmeng6/goefun/v2/cache/memory"
+	"github.com/duolabmeng6/goefun/v2/cache/sqlite"
 )
 
 // Test后端读写属性 在相同操作序列中检查独立键、覆盖、删除、过期与极长有效期。

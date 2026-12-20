@@ -6,7 +6,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/duolabmeng6/goefun/v3/internal/translatehttp"
+	"github.com/duolabmeng6/goefun/v2/internal/translatehttp"
 )
 
 // Sample 在内存中提供指定响应，并只保留验证所需的调用信息。

@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/internal/uuid"
+	"github.com/duolabmeng6/goefun/v2/internal/uuid"
 )
 
 // E取UUID 返回随机生成的第 4 版 UUID，文本包含四个连字符。底层随机源失败时可能 panic。

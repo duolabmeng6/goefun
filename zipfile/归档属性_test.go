@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/zipfile"
+	"github.com/duolabmeng6/goefun/v2/zipfile"
 )
 
 // Test打包失败属性 输入缺失或移动失败时，不得以半份归档替换已有文件，也不应留下中间文件。

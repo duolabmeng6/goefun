@@ -6,7 +6,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/duolabmeng6/goefun/v3/charset"
+	"github.com/duolabmeng6/goefun/v2/charset"
 )
 
 // 推测不含字节顺序标记的 UTF-8 文本编码。

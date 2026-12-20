@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/internal/uuid"
-	"github.com/duolabmeng6/goefun/v3/internal/voiceapi"
-	"github.com/duolabmeng6/goefun/v3/voice"
-	"github.com/duolabmeng6/goefun/v3/voice/cosyvoice"
+	"github.com/duolabmeng6/goefun/v2/internal/uuid"
+	"github.com/duolabmeng6/goefun/v2/internal/voiceapi"
+	"github.com/duolabmeng6/goefun/v2/voice"
+	"github.com/duolabmeng6/goefun/v2/voice/cosyvoice"
 	"golang.org/x/net/websocket"
 )
 

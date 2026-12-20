@@ -3,7 +3,7 @@ package text_test
 import (
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/text"
+	"github.com/duolabmeng6/goefun/v2/text"
 )
 
 // Test字符宽度边界 核对 ASCII 可见范围、空格和 U+FF00 的转换，确认假名和其他符号保持原样。

@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/voice"
-	"github.com/duolabmeng6/goefun/v3/voice/mimo"
+	"github.com/duolabmeng6/goefun/v2/voice"
+	"github.com/duolabmeng6/goefun/v2/voice/mimo"
 )
 
 // TestNew 检查系统音色清单、并列指令、覆盖参数和错误。

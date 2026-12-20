@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/identifier"
+	"github.com/duolabmeng6/goefun/v2/identifier"
 )
 
 // 检查标准 UUID 的文本长度。

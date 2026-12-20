@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/file"
+	"github.com/duolabmeng6/goefun/v2/file"
 )
 
 // Test复制长度属性 覆盖空文件、块边界和不同目标长度，要求复制后内容完全一致且源文件保留。

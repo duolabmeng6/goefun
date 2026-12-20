@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/internal/storagetest"
+	"github.com/duolabmeng6/goefun/v2/internal/storagetest"
 )
 
 // Test本地文件储存器 在临时目录验证本地文件和缺失路径的语义。

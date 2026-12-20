@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/duolabmeng6/goefun/v3/qrcode"
+	"github.com/duolabmeng6/goefun/v2/qrcode"
 )
 
 // 在内存中生成 PNG 并查看图像边长。

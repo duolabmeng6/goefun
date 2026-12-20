@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/cookiejar"
+	"github.com/duolabmeng6/goefun/v2/cookiejar"
 )
 
 // Test会话作用域属性 核对不同地址、路径与传输条件，持久化前后选择结果一致。

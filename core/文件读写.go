@@ -5,7 +5,7 @@ package core
 import (
 	"os"
 
-	"github.com/duolabmeng6/goefun/v3/file"
+	"github.com/duolabmeng6/goefun/v2/file"
 )
 
 // E打开加密文件 用 AES-256-GCM 打开 GoEfun 格式的文件，返回文件号。失败返回 0。

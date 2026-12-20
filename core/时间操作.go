@@ -3,7 +3,7 @@
 package core
 
 import (
-	"github.com/duolabmeng6/goefun/v3/datetime"
+	"github.com/duolabmeng6/goefun/v2/datetime"
 )
 
 // E日期时间型 与 [datetime.E日期时间型] 是同一类型，方法和示例见领域包。

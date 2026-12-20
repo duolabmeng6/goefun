@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/number"
+	"github.com/duolabmeng6/goefun/v2/number"
 )
 
 // Test舍入中点属性 使用可精确表示的二进制分数构造十进制中点，期望值由整数除法给出。

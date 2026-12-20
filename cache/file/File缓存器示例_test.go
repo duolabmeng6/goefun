@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/duolabmeng6/goefun/v3/cache/file"
+	"github.com/duolabmeng6/goefun/v2/cache/file"
 )
 
 // 使用独立临时目录。从新缓存读取不存在的键。

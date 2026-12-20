@@ -7,8 +7,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/array"
-	"github.com/duolabmeng6/goefun/v3/random"
+	"github.com/duolabmeng6/goefun/v2/array"
+	"github.com/duolabmeng6/goefun/v2/random"
 )
 
 // Test数组抽样属性 独立地逐次交换和删除，检查抽样顺序、剩余成员、共享存储及下一次取随机数的位置。

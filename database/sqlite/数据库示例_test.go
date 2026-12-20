@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/duolabmeng6/goefun/v3/database/sqlite"
+	"github.com/duolabmeng6/goefun/v2/database/sqlite"
 	"gorm.io/gorm"
 )
 

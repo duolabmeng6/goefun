@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"sync/atomic"
 
-	"github.com/duolabmeng6/goefun/v3/workerpool"
+	"github.com/duolabmeng6/goefun/v2/workerpool"
 )
 
 // 把并发任务上限设为两个。

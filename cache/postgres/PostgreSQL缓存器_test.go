@@ -8,8 +8,8 @@ import (
 
 	_ "github.com/mattn/go-sqlite3"
 
-	"github.com/duolabmeng6/goefun/v3/cache"
-	"github.com/duolabmeng6/goefun/v3/cache/postgres"
+	"github.com/duolabmeng6/goefun/v2/cache"
+	"github.com/duolabmeng6/goefun/v2/cache/postgres"
 )
 
 // testDB 用单连接 SQLite 在内存中执行两种数据库共用的 SQL。真实驱动由 check-postgres.sh 验证。

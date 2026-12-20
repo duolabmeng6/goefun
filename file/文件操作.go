@@ -13,7 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/duolabmeng6/goefun/v3/convert"
+	"github.com/duolabmeng6/goefun/v2/convert"
 )
 
 // E读入文件 读取文件的全部字节。打开失败时返回 nil，读取中途出错时可能只返回部分内容。

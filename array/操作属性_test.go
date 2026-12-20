@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/array"
+	"github.com/duolabmeng6/goefun/v2/array"
 )
 
 // Test稳定去重属性 穷举长度不超过七的三值序列，首现位置决定去重顺序，也决定移除哪一个副本。

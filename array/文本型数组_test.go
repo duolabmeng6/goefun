@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/array"
+	"github.com/duolabmeng6/goefun/v2/array"
 )
 
 // TestNewStrArray 检查新数组没有元素。

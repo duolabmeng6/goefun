@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/ginhelper/errorx"
+	"github.com/duolabmeng6/goefun/v2/ginhelper/errorx"
 )
 
 // TestNewCodeError 验证错误类型、错误码与消息。

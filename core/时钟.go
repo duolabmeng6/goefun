@@ -3,7 +3,7 @@
 package core
 
 import (
-	"github.com/duolabmeng6/goefun/v3/clock"
+	"github.com/duolabmeng6/goefun/v2/clock"
 )
 
 // E时钟 与 [clock.E时钟] 是同一类型，方法和示例见领域包。

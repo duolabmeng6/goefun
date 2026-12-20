@@ -8,7 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/duolabmeng6/goefun/v3/text"
+	"github.com/duolabmeng6/goefun/v2/text"
 )
 
 // 搜索参考 按旧命令的逐码点定义枚举所有匹配，同时求 1 基正向位置和 0 基逆向偏移。

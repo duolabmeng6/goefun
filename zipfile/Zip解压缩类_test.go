@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/zipfile"
+	"github.com/duolabmeng6/goefun/v2/zipfile"
 )
 
 // sourceFile 返回一个仅在当前用例内存在的文件。

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/expression"
+	"github.com/duolabmeng6/goefun/v2/expression"
 )
 
 // 使用括号指定运算顺序。

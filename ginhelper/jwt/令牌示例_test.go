@@ -3,7 +3,7 @@ package jwt_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/ginhelper/jwt"
+	"github.com/duolabmeng6/goefun/v2/ginhelper/jwt"
 )
 
 // 在本地生成演示用令牌，避免输出令牌内容。

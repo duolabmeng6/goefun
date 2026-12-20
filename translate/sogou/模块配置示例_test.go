@@ -3,7 +3,7 @@ package sogou_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/translate/sogou"
+	"github.com/duolabmeng6/goefun/v2/translate/sogou"
 )
 
 // 检查搜狗免费翻译无需额外配置的约定。

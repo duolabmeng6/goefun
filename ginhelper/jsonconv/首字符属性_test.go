@@ -5,7 +5,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/duolabmeng6/goefun/v3/ginhelper/jsonconv"
+	"github.com/duolabmeng6/goefun/v2/ginhelper/jsonconv"
 )
 
 // Test首字符属性 穷举所有 Unicode 标量，首字符宽度与映射后的宽度都不得影响剩余字节。

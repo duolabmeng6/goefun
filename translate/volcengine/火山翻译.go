@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/internal/langmap"
+	"github.com/duolabmeng6/goefun/v2/internal/langmap"
 )
 
 // E火山翻译 保存火山翻译所需的设置及语言映射。

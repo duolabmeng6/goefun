@@ -4,7 +4,7 @@ import (
 	"math"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/internal/cable"
+	"github.com/duolabmeng6/goefun/v2/internal/cable"
 )
 
 // E时钟 用于创建周期任务和单次回调。零值可用。

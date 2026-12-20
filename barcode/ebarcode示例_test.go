@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/duolabmeng6/goefun/v3/barcode"
+	"github.com/duolabmeng6/goefun/v2/barcode"
 )
 
 // 使用自动层数编码 Aztec 条码。

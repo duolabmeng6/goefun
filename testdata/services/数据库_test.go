@@ -13,10 +13,10 @@ import (
 
 	redigo "github.com/gomodule/redigo/redis"
 
-	"github.com/duolabmeng6/goefun/v3/cache"
-	mysqlcache "github.com/duolabmeng6/goefun/v3/cache/mysql"
-	"github.com/duolabmeng6/goefun/v3/cache/redis"
-	"github.com/duolabmeng6/goefun/v3/database/mysql"
+	"github.com/duolabmeng6/goefun/v2/cache"
+	mysqlcache "github.com/duolabmeng6/goefun/v2/cache/mysql"
+	"github.com/duolabmeng6/goefun/v2/cache/redis"
+	"github.com/duolabmeng6/goefun/v2/database/mysql"
 )
 
 // address 只接受测试脚本传入的 IPv4 回环地址，拒绝默认端口和其他主机。

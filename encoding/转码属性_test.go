@@ -4,7 +4,7 @@ import (
 	"math/rand"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/encoding"
+	"github.com/duolabmeng6/goefun/v2/encoding"
 )
 
 // TestGBK往返属性 以已知可表示字符的独立字节表为准，检查通用转码与专用双向转换。

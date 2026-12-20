@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/core"
+	"github.com/duolabmeng6/goefun/v2/core"
 )
 
 // Benchmark定长文本 测量定长覆盖、首字母大写和按码点逆序的耗时，计时后核对结果。

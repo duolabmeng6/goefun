@@ -1,7 +1,7 @@
 // Package langmap 为翻译服务提供语言代码对照表和区域标识转换。
 package langmap
 
-import "github.com/duolabmeng6/goefun/v3/translate"
+import "github.com/duolabmeng6/goefun/v2/translate"
 
 // Pair 按服务的语言代码表依次转换源语言和目标语言的区域标识。
 // 匹配到的空编码有效，未匹配时保留原标识。

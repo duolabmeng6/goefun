@@ -1,6 +1,6 @@
 package cosyvoice
 
-import "github.com/duolabmeng6/goefun/v3/voice"
+import "github.com/duolabmeng6/goefun/v2/voice"
 
 // 系统音色与能力标记对照 duolabmeng6/voice_hub 0090709 的阿里云 CosyVoice 音色表。
 const (

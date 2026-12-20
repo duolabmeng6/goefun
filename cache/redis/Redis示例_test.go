@@ -8,7 +8,7 @@ import (
 
 	"github.com/gomodule/redigo/redis"
 
-	rediscache "github.com/duolabmeng6/goefun/v3/cache/redis"
+	rediscache "github.com/duolabmeng6/goefun/v2/cache/redis"
 )
 
 // localRedis 在回环地址处理本例用到的三种 Redis 命令。

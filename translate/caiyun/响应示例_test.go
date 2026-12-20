@@ -3,7 +3,7 @@ package caiyun
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/internal/translatetest"
+	"github.com/duolabmeng6/goefun/v2/internal/translatetest"
 )
 
 // 用包内的固定应答验证彩云小译的译文提取，未发送网络请求。

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/zipfile"
+	"github.com/duolabmeng6/goefun/v2/zipfile"
 )
 
 // makeArchive 用未压缩的成员生成测试数据，便于按原始字节破坏校验和。

@@ -12,7 +12,7 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/duolabmeng6/goefun/v3/logging"
+	"github.com/duolabmeng6/goefun/v2/logging"
 )
 
 // Test日志调用位置属性 对各文件阈值检查来源行、字段及警告堆栈，避免记录日志包装函数的位置。

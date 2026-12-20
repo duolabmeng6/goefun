@@ -3,7 +3,7 @@ package jsondoc_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/jsondoc"
+	"github.com/duolabmeng6/goefun/v2/jsondoc"
 )
 
 // 查看初始的空对象。

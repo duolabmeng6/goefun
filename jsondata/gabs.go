@@ -36,7 +36,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/duolabmeng6/goefun/v3/convert"
+	"github.com/duolabmeng6/goefun/v2/convert"
 )
 
 var (

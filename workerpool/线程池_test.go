@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/workerpool"
+	"github.com/duolabmeng6/goefun/v2/workerpool"
 )
 
 // waitPool 为等待设置超时，便于定位未释放的名额。

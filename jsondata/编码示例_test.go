@@ -3,7 +3,7 @@ package jsondata_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/jsondata"
+	"github.com/duolabmeng6/goefun/v2/jsondata"
 )
 
 // 以紧凑的字节格式输出对象。

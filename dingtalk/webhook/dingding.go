@@ -14,7 +14,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/internal/dingapi"
+	"github.com/duolabmeng6/goefun/v2/internal/dingapi"
 )
 
 // E钉钉机器人 持有一个群机器人的 Webhook 地址和密钥。

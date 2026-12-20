@@ -3,7 +3,7 @@ package aliyunweb_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/translate/aliyunweb"
+	"github.com/duolabmeng6/goefun/v2/translate/aliyunweb"
 )
 
 // 检查阿里云免费翻译无需额外配置的约定。

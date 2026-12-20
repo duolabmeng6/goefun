@@ -4,7 +4,7 @@ import (
 	"crypto/md5"
 	"encoding/hex"
 
-	"github.com/duolabmeng6/goefun/v3/internal/legacybytes"
+	"github.com/duolabmeng6/goefun/v2/internal/legacybytes"
 )
 
 // Md5加密 将输入转为字节后计算 MD5，返回小写十六进制摘要及错误。仅用于兼容已有校验值。

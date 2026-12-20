@@ -3,8 +3,8 @@ package core_test
 import (
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/core"
-	"github.com/duolabmeng6/goefun/v3/text"
+	"github.com/duolabmeng6/goefun/v2/core"
+	"github.com/duolabmeng6/goefun/v2/text"
 )
 
 // TestTextCompatibility 比较 core 与 text 的文本位置和截取行为。

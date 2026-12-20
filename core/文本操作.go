@@ -3,7 +3,7 @@
 package core
 
 import (
-	"github.com/duolabmeng6/goefun/v3/text"
+	"github.com/duolabmeng6/goefun/v2/text"
 )
 
 // E取文本长度 返回文本的 Unicode 码点数。一个组合字符可能包含多个码点。

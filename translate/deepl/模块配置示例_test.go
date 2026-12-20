@@ -3,7 +3,7 @@ package deepl_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/translate/deepl"
+	"github.com/duolabmeng6/goefun/v2/translate/deepl"
 )
 
 // 从服务初始化的语言表获取英语编码。

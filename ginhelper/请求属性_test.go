@@ -10,7 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/duolabmeng6/goefun/v3/ginhelper"
+	"github.com/duolabmeng6/goefun/v2/ginhelper"
 )
 
 // Test参数来源属性 JSON 可反复读取，表单和查询按首值合并，查询参数具有最高合并优先级。

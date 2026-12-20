@@ -12,7 +12,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/duolabmeng6/goefun/v3/value"
+	"github.com/duolabmeng6/goefun/v2/value"
 )
 
 const (

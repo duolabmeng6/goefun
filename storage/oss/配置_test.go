@@ -3,8 +3,8 @@ package oss_test
 import (
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/storage"
-	"github.com/duolabmeng6/goefun/v3/storage/oss"
+	"github.com/duolabmeng6/goefun/v2/storage"
+	"github.com/duolabmeng6/goefun/v2/storage/oss"
 )
 
 // Test包外注册 验证外部调用方可以配置并注册 OSS，不向服务器发送请求。

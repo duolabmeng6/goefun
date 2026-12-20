@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/ginhelper/errorx"
+	"github.com/duolabmeng6/goefun/v2/ginhelper/errorx"
 )
 
 // 给业务错误附上指定的错误码。

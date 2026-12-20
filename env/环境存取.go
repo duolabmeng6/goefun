@@ -8,7 +8,7 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/duolabmeng6/goefun/v3/convert"
+	"github.com/duolabmeng6/goefun/v2/convert"
 )
 
 // E取命令行 返回当前进程的 [os.Args]，首项通常为程序名。修改返回的切片也会改变进程参数。
@@ -114,7 +114,7 @@ func 调用文件() string {
 	frames := runtime.CallersFrames(pcs[:n])
 	for {
 		frame, more := frames.Next()
-		if !strings.HasPrefix(frame.Function, "github.com/duolabmeng6/goefun/v3/core.") || !more {
+		if !strings.HasPrefix(frame.Function, "github.com/duolabmeng6/goefun/v2/core.") || !more {
 			return frame.File
 		}
 	}

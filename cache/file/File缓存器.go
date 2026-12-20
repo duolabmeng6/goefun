@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/duolabmeng6/goefun/v3/internal/cachedata"
+	"github.com/duolabmeng6/goefun/v2/internal/cachedata"
 )
 
 // File缓存器 用本地文件保存 JSON 记录。

@@ -3,7 +3,7 @@ package memory
 import (
 	"sync"
 
-	"github.com/duolabmeng6/goefun/v3/internal/cachedata"
+	"github.com/duolabmeng6/goefun/v2/internal/cachedata"
 )
 
 // Mem缓存器 保存当前进程内的 Go 值。

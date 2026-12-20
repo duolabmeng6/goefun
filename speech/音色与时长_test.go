@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/speech"
+	"github.com/duolabmeng6/goefun/v2/speech"
 )
 
 // TestNewETTS 检查输出目录的创建、末尾分隔符与默认音色。

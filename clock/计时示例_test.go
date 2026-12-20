@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/clock"
+	"github.com/duolabmeng6/goefun/v2/clock"
 )
 
 // 创建计时器后即可读取耗时。

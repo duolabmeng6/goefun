@@ -3,8 +3,8 @@ package qiniu_test
 import (
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/storage"
-	"github.com/duolabmeng6/goefun/v3/storage/qiniu"
+	"github.com/duolabmeng6/goefun/v2/storage"
+	"github.com/duolabmeng6/goefun/v2/storage/qiniu"
 )
 
 // Test包外注册 验证外部调用方可以配置下载域名并注册七牛，不向服务器发送请求。

@@ -13,8 +13,8 @@
 // E寻找文本 的结果从 1 开始，E倒找文本 和 E取文本中间 的偏移从 0 开始。
 // 两种查找均在未命中时返回 -1。正向查找成功后，先将返回值减 1 再用于截取。
 //
-// [core]: https://pkg.go.dev/github.com/duolabmeng6/goefun/v3/core
-// [text]: https://pkg.go.dev/github.com/duolabmeng6/goefun/v3/text
-// [httpclient]: https://pkg.go.dev/github.com/duolabmeng6/goefun/v3/httpclient
-// [jsondoc]: https://pkg.go.dev/github.com/duolabmeng6/goefun/v3/jsondoc
+// [core]: https://pkg.go.dev/github.com/duolabmeng6/goefun/v2/core
+// [text]: https://pkg.go.dev/github.com/duolabmeng6/goefun/v2/text
+// [httpclient]: https://pkg.go.dev/github.com/duolabmeng6/goefun/v2/httpclient
+// [jsondoc]: https://pkg.go.dev/github.com/duolabmeng6/goefun/v2/jsondoc
 package goefun

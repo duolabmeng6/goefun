@@ -3,7 +3,7 @@
 package core
 
 import (
-	"github.com/duolabmeng6/goefun/v3/process"
+	"github.com/duolabmeng6/goefun/v2/process"
 )
 
 // E结束 立即以状态码 0 退出当前进程。

@@ -10,9 +10,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/cache"
-	"github.com/duolabmeng6/goefun/v3/cache/file"
-	"github.com/duolabmeng6/goefun/v3/cache/memory"
+	"github.com/duolabmeng6/goefun/v2/cache"
+	"github.com/duolabmeng6/goefun/v2/cache/file"
+	"github.com/duolabmeng6/goefun/v2/cache/memory"
 )
 
 // TestNew缓存管理器 验证默认名称、未注册错误和两个注册表的隔离。

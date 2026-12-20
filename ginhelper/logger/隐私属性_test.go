@@ -10,7 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
-	"github.com/duolabmeng6/goefun/v3/ginhelper/logger"
+	"github.com/duolabmeng6/goefun/v2/ginhelper/logger"
 )
 
 // Test恢复日志隐私属性 无论是否记录恢复堆栈，都不转储原始请求头、凭据参数或异常原文。

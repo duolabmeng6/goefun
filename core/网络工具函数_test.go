@@ -5,7 +5,7 @@ import (
 	"net"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/core"
+	"github.com/duolabmeng6/goefun/v2/core"
 )
 
 // 验证生成结果的 IPv4 文本格式。

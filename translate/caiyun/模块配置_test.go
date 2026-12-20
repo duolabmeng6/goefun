@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/translate/caiyun"
+	"github.com/duolabmeng6/goefun/v2/translate/caiyun"
 )
 
 // TestNew彩云小译 验证彩云小译的语言映射和初始化参数约定。

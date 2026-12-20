@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/internal/voiceapi"
-	"github.com/duolabmeng6/goefun/v3/voice"
+	"github.com/duolabmeng6/goefun/v2/internal/voiceapi"
+	"github.com/duolabmeng6/goefun/v2/voice"
 )
 
 const (

@@ -3,7 +3,7 @@
 package core
 
 import (
-	"github.com/duolabmeng6/goefun/v3/array"
+	"github.com/duolabmeng6/goefun/v2/array"
 )
 
 // StrArray 与 [array.StrArray] 是同一类型，方法和示例见领域包。

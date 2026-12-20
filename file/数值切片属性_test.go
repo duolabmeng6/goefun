@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/file"
+	"github.com/duolabmeng6/goefun/v2/file"
 )
 
 // Test数值切片属性 以逐个写入的字节为准，检查整数边界、负零、无穷值和 NaN 的有效载荷。

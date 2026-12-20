@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"strings"
 
-	"github.com/duolabmeng6/goefun/v3/internal/utf8scan"
+	"github.com/duolabmeng6/goefun/v2/internal/utf8scan"
 )
 
 // 同分时，Mostlike 的后备组将 EUC-JP 排在 EUC-KR 前，Possible 的顺序相反。

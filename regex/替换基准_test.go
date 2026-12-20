@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/regex"
+	"github.com/duolabmeng6/goefun/v2/regex"
 )
 
 var replacement string

@@ -12,7 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/duolabmeng6/goefun/v3/voice"
+	"github.com/duolabmeng6/goefun/v2/voice"
 )
 
 // Form 在本地准备含 purpose 和 file 的音频表单。仅读取指定上限内的非空普通文件，避免在参数错误时上传。

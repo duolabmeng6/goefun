@@ -8,7 +8,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/env"
+	"github.com/duolabmeng6/goefun/v2/env"
 )
 
 // TestE取命令行 核对程序名和参数都按原顺序返回。

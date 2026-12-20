@@ -7,7 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/duolabmeng6/goefun/v3/ginhelper/jsonconv"
+	"github.com/duolabmeng6/goefun/v2/ginhelper/jsonconv"
 )
 
 // ResponseWriterWrapper 同时缓存并转发响应，调用方须提供非 nil 的 Body 与 ResponseWriter。

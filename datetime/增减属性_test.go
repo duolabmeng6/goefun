@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/datetime"
+	"github.com/duolabmeng6/goefun/v2/datetime"
 )
 
 // Test增减秒数属性 用 Unix 秒而非累加时间段核对有符号时分秒，检查跨日、纳秒和时区保留。

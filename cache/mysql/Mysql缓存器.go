@@ -3,7 +3,7 @@ package mysql
 import (
 	_ "github.com/go-sql-driver/mysql"
 
-	"github.com/duolabmeng6/goefun/v3/internal/sqlcache"
+	"github.com/duolabmeng6/goefun/v2/internal/sqlcache"
 )
 
 // Mysql缓存器 使用 MySQL 的独立缓存表保存 JSON，使用后调用 [Mysql缓存器.Close]。

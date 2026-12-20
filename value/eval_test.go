@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/value"
+	"github.com/duolabmeng6/goefun/v2/value"
 )
 
 // 读取英文字母的字节值。

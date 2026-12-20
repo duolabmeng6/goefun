@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/encoding"
+	"github.com/duolabmeng6/goefun/v2/encoding"
 )
 
 // 按已知来源将 GBK 文字读为 UTF-8。

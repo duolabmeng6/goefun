@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/dotenv"
+	"github.com/duolabmeng6/goefun/v2/dotenv"
 )
 
 // Test变量展开属性 检查等号、冒号、两种换行和 export 写法下的引号、转义及重复赋值。

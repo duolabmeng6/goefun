@@ -7,7 +7,7 @@ package cache
 import (
 	"encoding/base64"
 
-	"github.com/duolabmeng6/goefun/v3/convert"
+	"github.com/duolabmeng6/goefun/v2/convert"
 )
 
 // E缓存类 包装缓存后端，提供常用类型的读取方法。

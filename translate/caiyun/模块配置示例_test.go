@@ -3,7 +3,7 @@ package caiyun_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/translate/caiyun"
+	"github.com/duolabmeng6/goefun/v2/translate/caiyun"
 )
 
 // 查看彩云小译的参数名称，不提交文本。

@@ -14,8 +14,8 @@ cp testdata/postgres/*.go "$tmp/"
 cd "$tmp"
 export GOWORK=off
 go mod init example.org/goefun-postgres-client
-go mod edit -go=1.21 -require=github.com/duolabmeng6/goefun/v3@v3.0.0 \
-  "-replace=github.com/duolabmeng6/goefun/v3=$root" -require=github.com/lib/pq@v1.12.3
+go mod edit -go=1.21 -require=github.com/duolabmeng6/goefun/v2@v2.0.0 \
+  "-replace=github.com/duolabmeng6/goefun/v2=$root" -require=github.com/lib/pq@v1.12.3
 go mod download github.com/lib/pq
 export POSTGRES_PASSWORD
 POSTGRES_PASSWORD=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')

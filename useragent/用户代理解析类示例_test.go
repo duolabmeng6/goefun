@@ -3,7 +3,7 @@ package useragent_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/useragent"
+	"github.com/duolabmeng6/goefun/v2/useragent"
 )
 
 // 从浏览器标识中同时提取系统和客户端。

@@ -5,7 +5,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/convert"
+	"github.com/duolabmeng6/goefun/v2/convert"
 )
 
 // TestScalarConversions 检查整数精度、无效输入和字节序列的边界。

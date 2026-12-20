@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/process"
+	"github.com/duolabmeng6/goefun/v2/process"
 )
 
 // E运行 用相同的测试约定组织两个平台的命令入口。

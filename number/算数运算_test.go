@@ -5,7 +5,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/number"
+	"github.com/duolabmeng6/goefun/v2/number"
 )
 
 // 保留两位小数。

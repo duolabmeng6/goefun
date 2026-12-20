@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/voice"
+	"github.com/duolabmeng6/goefun/v2/voice"
 )
 
 // marked 用可识别的字节标记角色，测试路由时不依赖真实语音账号。

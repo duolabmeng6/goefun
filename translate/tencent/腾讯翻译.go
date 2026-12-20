@@ -14,7 +14,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/internal/langmap"
+	"github.com/duolabmeng6/goefun/v2/internal/langmap"
 )
 
 // E腾讯翻译 保存腾讯翻译所需的设置及语言映射。

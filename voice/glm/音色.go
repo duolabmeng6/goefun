@@ -1,6 +1,6 @@
 package glm
 
-import "github.com/duolabmeng6/goefun/v3/voice"
+import "github.com/duolabmeng6/goefun/v2/voice"
 
 // 智谱系统音色 ID。
 const (

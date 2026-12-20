@@ -3,7 +3,7 @@
 package core
 
 import (
-	"github.com/duolabmeng6/goefun/v3/convert"
+	"github.com/duolabmeng6/goefun/v2/convert"
 )
 
 // E取十六进制文本 用小写十六进制表示整数，不带 0x 前缀，负数保留负号。

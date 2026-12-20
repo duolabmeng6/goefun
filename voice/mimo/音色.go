@@ -1,6 +1,6 @@
 package mimo
 
-import "github.com/duolabmeng6/goefun/v3/voice"
+import "github.com/duolabmeng6/goefun/v2/voice"
 
 // MiMo 内置音色 ID。
 const (

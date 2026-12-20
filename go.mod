@@ -1,4 +1,4 @@
-module github.com/duolabmeng6/goefun/v3
+module github.com/duolabmeng6/goefun/v2
 
 go 1.20
 

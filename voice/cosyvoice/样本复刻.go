@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/internal/voiceapi"
-	"github.com/duolabmeng6/goefun/v3/voice"
+	"github.com/duolabmeng6/goefun/v2/internal/voiceapi"
+	"github.com/duolabmeng6/goefun/v2/voice"
 )
 
 // CloneRequest 指定一份授权录音和查找条件。FilePath 和 AudioURL 必须二选一。

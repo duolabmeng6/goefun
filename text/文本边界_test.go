@@ -6,7 +6,7 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/text"
+	"github.com/duolabmeng6/goefun/v2/text"
 )
 
 // TestE格式化文本 检查数字零按十进制格式输出。

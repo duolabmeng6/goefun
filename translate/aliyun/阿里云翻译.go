@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/internal/langmap"
-	"github.com/duolabmeng6/goefun/v3/internal/uuid"
+	"github.com/duolabmeng6/goefun/v2/internal/langmap"
+	"github.com/duolabmeng6/goefun/v2/internal/uuid"
 )
 
 // E阿里云翻译 保存阿里云翻译所需的设置及语言映射。

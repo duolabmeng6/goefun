@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duolabmeng6/goefun/v3/cache"
-	"github.com/duolabmeng6/goefun/v3/cache/postgres"
+	"github.com/duolabmeng6/goefun/v2/cache"
+	"github.com/duolabmeng6/goefun/v2/cache/postgres"
 	_ "github.com/lib/pq"
 )
 

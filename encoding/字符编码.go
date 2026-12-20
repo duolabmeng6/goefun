@@ -6,8 +6,8 @@ import (
 	"golang.org/x/text/encoding/htmlindex"
 	"golang.org/x/text/encoding/simplifiedchinese"
 
-	"github.com/duolabmeng6/goefun/v3/charset"
-	"github.com/duolabmeng6/goefun/v3/convert"
+	"github.com/duolabmeng6/goefun/v2/charset"
+	"github.com/duolabmeng6/goefun/v2/convert"
 )
 
 // E文本编码转换 将来源编码的原始字节转换为目标编码，结果字符串存放目标字节。

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/javascript"
+	"github.com/duolabmeng6/goefun/v2/javascript"
 )
 
 // 把两个整数传给 JavaScript 函数。

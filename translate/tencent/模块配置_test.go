@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/translate/tencent"
+	"github.com/duolabmeng6/goefun/v2/translate/tencent"
 )
 
 // TestNew腾讯翻译 验证腾讯翻译的语言映射和初始化参数约定。

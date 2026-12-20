@@ -3,7 +3,7 @@ package baidu_test
 import (
 	"fmt"
 
-	"github.com/duolabmeng6/goefun/v3/translate/baidu"
+	"github.com/duolabmeng6/goefun/v2/translate/baidu"
 )
 
 // 查看百度翻译的参数名称，不提交文本。

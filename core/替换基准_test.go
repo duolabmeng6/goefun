@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/core"
+	"github.com/duolabmeng6/goefun/v2/core"
 )
 
 // Benchmark子文本替换 核对原文、批量替换及整读后替换的完整结果，替换串中的 $1 应按原样写入。

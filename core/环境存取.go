@@ -3,7 +3,7 @@
 package core
 
 import (
-	"github.com/duolabmeng6/goefun/v3/env"
+	"github.com/duolabmeng6/goefun/v2/env"
 )
 
 // E取命令行 返回当前进程的 [os.Args]，首项通常为程序名。修改返回的切片也会改变进程参数。

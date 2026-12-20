@@ -7,8 +7,8 @@ import (
 
 	"github.com/gomodule/redigo/redis"
 
-	"github.com/duolabmeng6/goefun/v3/cache"
-	rediscache "github.com/duolabmeng6/goefun/v3/cache/redis"
+	"github.com/duolabmeng6/goefun/v2/cache"
+	rediscache "github.com/duolabmeng6/goefun/v2/cache/redis"
 )
 
 // TestRedis缓存器_命令 检查连接、SET EX 秒数、JSON 类型、缺失值、命令错误和删除效果。

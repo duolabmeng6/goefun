@@ -14,7 +14,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
-	"github.com/duolabmeng6/goefun/v3/ginhelper/middleware"
+	"github.com/duolabmeng6/goefun/v2/ginhelper/middleware"
 )
 
 // Test预检中止属性 各 HTTP 方法和不同来源均只对预检提前返回，通配来源不同时启用浏览器凭据模式。

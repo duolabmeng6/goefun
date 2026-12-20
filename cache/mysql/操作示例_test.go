@@ -5,7 +5,7 @@ import (
 
 	_ "github.com/mattn/go-sqlite3"
 
-	"github.com/duolabmeng6/goefun/v3/internal/sqlcache"
+	"github.com/duolabmeng6/goefun/v2/internal/sqlcache"
 )
 
 // inMemoryMySQL 将缓存的 SQL 操作置于一次性 SQLite 库中，不建立 MySQL 连接。

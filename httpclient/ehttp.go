@@ -20,9 +20,9 @@ import (
 
 	"golang.org/x/net/publicsuffix"
 
-	"github.com/duolabmeng6/goefun/v3/cookiejar"
-	"github.com/duolabmeng6/goefun/v3/encoding"
-	"github.com/duolabmeng6/goefun/v3/random"
+	"github.com/duolabmeng6/goefun/v2/cookiejar"
+	"github.com/duolabmeng6/goefun/v2/encoding"
+	"github.com/duolabmeng6/goefun/v2/random"
 )
 
 // Ehttp 保存一次会话的请求设置和最近响应。使用 [NewHttp] 创建，不宜并发共用。

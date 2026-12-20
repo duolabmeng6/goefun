@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/file"
-	"github.com/duolabmeng6/goefun/v3/storage/local"
+	"github.com/duolabmeng6/goefun/v2/file"
+	"github.com/duolabmeng6/goefun/v2/storage/local"
 )
 
 // Test内容识别属性 使用实际有效字节数与标准库比较，短文件不应因补零被识别为二进制内容。

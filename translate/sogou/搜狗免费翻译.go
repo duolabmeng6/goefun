@@ -3,9 +3,9 @@ package sogou
 import (
 	"net/url"
 
-	"github.com/duolabmeng6/goefun/v3/internal/langmap"
-	"github.com/duolabmeng6/goefun/v3/internal/translatehttp"
-	gotext "github.com/duolabmeng6/goefun/v3/text"
+	"github.com/duolabmeng6/goefun/v2/internal/langmap"
+	"github.com/duolabmeng6/goefun/v2/internal/translatehttp"
+	gotext "github.com/duolabmeng6/goefun/v2/text"
 )
 
 // E搜狗免费翻译 保存搜狗免费翻译所需的设置及语言映射。

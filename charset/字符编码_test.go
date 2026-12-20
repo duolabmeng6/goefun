@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/charset"
+	"github.com/duolabmeng6/goefun/v2/charset"
 )
 
 // TestMostlike 普通 UTF-8 与多种字节顺序标记分别返回对应名称。

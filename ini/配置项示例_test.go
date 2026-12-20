@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/duolabmeng6/goefun/v3/ini"
+	"github.com/duolabmeng6/goefun/v2/ini"
 )
 
 // 创建不区分大小写的配置。

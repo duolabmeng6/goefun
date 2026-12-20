@@ -1,9 +1,9 @@
 package ip
 
 import (
-	"github.com/duolabmeng6/goefun/v3/httpclient"
-	"github.com/duolabmeng6/goefun/v3/keyvalue"
-	"github.com/duolabmeng6/goefun/v3/text"
+	"github.com/duolabmeng6/goefun/v2/httpclient"
+	"github.com/duolabmeng6/goefun/v2/keyvalue"
+	"github.com/duolabmeng6/goefun/v2/text"
 )
 
 // queryIP 在调用时使用新建客户端执行请求。测试可单独替换请求步骤，避免访问公网。

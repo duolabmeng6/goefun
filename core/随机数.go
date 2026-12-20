@@ -3,7 +3,7 @@
 package core
 
 import (
-	"github.com/duolabmeng6/goefun/v3/random"
+	"github.com/duolabmeng6/goefun/v2/random"
 )
 
 // E取随机ip 生成点分十进制 IPv4 文本，每段在 50 到 254 之间。

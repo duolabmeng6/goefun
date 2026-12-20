@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/keyvalue"
+	"github.com/duolabmeng6/goefun/v2/keyvalue"
 )
 
 // TestNewJson 确认两个实例的内容彼此独立。
