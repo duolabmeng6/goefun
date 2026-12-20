@@ -2,6 +2,12 @@
 # 在仓库根目录验证库，不调用云服务或外部数据库。
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# 这两个目录不随 Go 模块下载，不能把实现或测试放进来。
+excluded=$(find docs scripts -type f \( -name '*.go' -o -name '*.s' -o -name '*.h' \) -print)
+if [[ -n $excluded ]]; then
+  printf '发现不会随库分发的源码\n%s\n' "$excluded" >&2
+  exit 1
+fi
 update=false
 if [[ $# == 1 && $1 == --update-docs ]]; then
   update=true

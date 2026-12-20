@@ -1,5 +1,6 @@
 goos: linux
 goarch: amd64
+pkg: command-line-arguments
 cpu: AMD EPYC 9V74 80-Core Processor
 BenchmarkUUID     	  999855	       218.9 ns/op	      64 B/op	       2 allocs/op
 BenchmarkCompress/gzip/1024         	    2696	     60669 ns/op	 1076112 B/op	      16 allocs/op
@@ -11,6 +12,7 @@ BenchmarkCompress/zlib/1048576      	      90	   1797200 ns/op	 1083988 B/op	   
 PASS
 goos: linux
 goarch: amd64
+pkg: command-line-arguments
 cpu: AMD EPYC 9V74 80-Core Processor
 BenchmarkUUID     	 1081876	       137.9 ns/op	      64 B/op	       2 allocs/op
 BenchmarkCompress/gzip/1024         	    2492	     62062 ns/op	 1076112 B/op	      16 allocs/op
@@ -22,6 +24,7 @@ BenchmarkCompress/zlib/1048576      	      90	   1917428 ns/op	 1083988 B/op	   
 PASS
 goos: linux
 goarch: amd64
+pkg: command-line-arguments
 cpu: AMD EPYC 9V74 80-Core Processor
 BenchmarkUUID     	 1000000	       131.4 ns/op	      64 B/op	       2 allocs/op
 BenchmarkCompress/gzip/1024         	    2590	     63846 ns/op	 1076112 B/op	      16 allocs/op
@@ -33,6 +36,7 @@ BenchmarkCompress/zlib/1048576      	      90	   1806668 ns/op	 1083989 B/op	   
 PASS
 goos: linux
 goarch: amd64
+pkg: command-line-arguments
 cpu: AMD EPYC 9V74 80-Core Processor
 BenchmarkUUID     	 1000000	       143.2 ns/op	      64 B/op	       2 allocs/op
 BenchmarkCompress/gzip/1024         	    2646	     64118 ns/op	 1076112 B/op	      16 allocs/op
@@ -44,6 +48,7 @@ BenchmarkCompress/zlib/1048576      	      88	   1920551 ns/op	 1083988 B/op	   
 PASS
 goos: linux
 goarch: amd64
+pkg: command-line-arguments
 cpu: AMD EPYC 9V74 80-Core Processor
 BenchmarkUUID     	  970132	       145.8 ns/op	      64 B/op	       2 allocs/op
 BenchmarkCompress/gzip/1024         	    2132	     64319 ns/op	 1076112 B/op	      16 allocs/op
@@ -55,6 +60,7 @@ BenchmarkCompress/zlib/1048576      	      85	   1872870 ns/op	 1083988 B/op	   
 PASS
 goos: linux
 goarch: amd64
+pkg: command-line-arguments
 cpu: AMD EPYC 9V74 80-Core Processor
 BenchmarkUUID     	 1201622	       140.5 ns/op	      64 B/op	       2 allocs/op
 BenchmarkCompress/gzip/1024         	    1975	     70398 ns/op	 1076112 B/op	      16 allocs/op
@@ -66,6 +72,7 @@ BenchmarkCompress/zlib/1048576      	      90	   1927934 ns/op	 1083988 B/op	   
 PASS
 goos: linux
 goarch: amd64
+pkg: command-line-arguments
 cpu: AMD EPYC 9V74 80-Core Processor
 BenchmarkUUID     	  984910	       139.2 ns/op	      64 B/op	       2 allocs/op
 BenchmarkCompress/gzip/1024         	    2640	     60977 ns/op	 1076112 B/op	      16 allocs/op
