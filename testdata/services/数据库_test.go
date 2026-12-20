@@ -2,6 +2,7 @@
 package services
 
 import (
+	"database/sql"
 	"math"
 	"net"
 	"os"
@@ -172,6 +173,23 @@ func Test真实缓存到期属性(t *testing.T) {
 		v, err := store.Get("ttl")
 		if ttl < 0 && (v != nil || err == nil) || ttl > 0 && (v != "续写" || err != nil) {
 			t.Fatalf("MySQL 有效期 %d，得到 %v %v", ttl, v, err)
+		}
+	}
+	// 模拟刚从旧表补齐 end_time 列的过期记录，另一个键不能受影响。
+	db, err := sql.Open("mysql", dsn(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec(`INSERT INTO ecache(k,v) VALUES(?,?)`, "旧记录", `{"Data":"旧值","EndTime":1}`); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"缓存已过期", "缓存不存在"} {
+		if got, err := store.Get("旧记录"); got != nil || err == nil || err.Error() != want {
+			t.Fatalf("MySQL 旧记录期望 %s，得到 %v 和 %v", want, got, err)
+		}
+		if got, err := store.Get("ttl"); err != nil || got != "续写" {
+			t.Fatalf("MySQL 其他键被改动 %v 和 %v", got, err)
 		}
 	}
 	addr := address(t, "GOEFUN_TEST_REDIS")

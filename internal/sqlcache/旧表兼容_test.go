@@ -127,3 +127,38 @@ func TestMySQL打开失败(t *testing.T) {
 		t.Fatalf("无效地址得到 %v，错误 %v", c, err)
 	}
 }
+
+// Test旧记录过期清理 旧表补列后到期列为 NULL，过期项只报告一次，存活项仍可读取和续期。
+func Test旧记录过期清理(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "旧缓存.db")
+	db, err := sql.Open("sqlite3", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec(`CREATE TABLE ecache(k text primary key,v text);
+		INSERT INTO ecache(k,v) VALUES
+			('过期','{"Data":"甲","EndTime":1}'),
+			('保留','{"Data":"乙","EndTime":9223372036854775807}');`); err != nil {
+		t.Fatal(err)
+	}
+	c, err := Open("sqlite3", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	for _, want := range []string{"缓存已过期", "缓存不存在"} {
+		if got, err := c.Get("过期"); got != nil || err == nil || err.Error() != want {
+			t.Fatalf("期望 %s，得到 %v 和 %v", want, got, err)
+		}
+		if got, err := c.Get("保留"); err != nil || got != "乙" {
+			t.Fatalf("旧值 %v，错误 %v", got, err)
+		}
+	}
+	if err := c.Set("过期", "丙", 60); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := c.Get("过期"); err != nil || got != "丙" {
+		t.Fatalf("续期后值 %v，错误 %v", got, err)
+	}
+}

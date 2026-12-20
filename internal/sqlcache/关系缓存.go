@@ -82,7 +82,13 @@ func (s *Store) Get(key string) (any, error) {
 		return nil, err
 	}
 	if record.Expired() {
-		if err := s.write("DELETE FROM ecache WHERE k=? AND end_time=?", key, end.Int64); err != nil {
+		// 旧记录补列后仍是 NULL。用 IS NULL 限制清理，避免误删已由 Set 续期的记录。
+		if end.Valid {
+			err = s.write("DELETE FROM ecache WHERE k=? AND end_time=?", key, end.Int64)
+		} else {
+			err = s.write("DELETE FROM ecache WHERE k=? AND end_time IS NULL", key)
+		}
+		if err != nil {
 			return nil, err
 		}
 		return nil, errors.New("缓存已过期")
