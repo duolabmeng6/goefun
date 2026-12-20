@@ -6,7 +6,6 @@ import (
 
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
-	"gopkg.in/natefinch/lumberjack.v2"
 )
 
 // E日志类 持有 zap 的结构化日志器及其简化接口。
@@ -24,13 +23,11 @@ func New日志类(日志文件路径 string, 日志级别 string) *E日志类 {
 
 // E初始化 配置日志器并返回接收者，同时替换 zap 全局日志器。
 //
-// 文件阈值接受 debug、info 或 error，其他值按 info 处理。控制台从 debug 开始输出。达到 1024 MB 时轮换，最多保留三份压缩备份。
+// 文件阈值接受 debug、info 或 error，其他值按 info 处理。控制台从 debug 开始输出。单个日志文件上限为 1 GiB，最多保留 365 天内的三份压缩备份。
 //
-// 警告和错误附带调用栈。初始化不验证文件是否可写。
+// 警告和错误附带调用栈。首次写入时打开文件，后台压缩历史日志。同一路径应只由一个日志器写入。
 func (log *E日志类) E初始化(日志文件路径 string, 日志级别 string) *E日志类 {
-	fileWriter := zapcore.AddSync(&lumberjack.Logger{
-		Filename: 日志文件路径, MaxSize: 1024, MaxBackups: 3, MaxAge: 365, Compress: true,
-	})
+	fileWriter := zapcore.AddSync(&rollingLog{path: 日志文件路径, limit: 1 << 30})
 	level := zap.InfoLevel
 	switch 日志级别 {
 	case "debug":

@@ -37,7 +37,6 @@ require (
 	golang.org/x/net v0.35.0
 	golang.org/x/text v0.22.0
 	gopkg.in/ini.v1 v1.67.0
-	gopkg.in/natefinch/lumberjack.v2 v2.2.1
 	gopkg.in/yaml.v2 v2.4.0
 	gorm.io/gorm v1.25.5
 )
