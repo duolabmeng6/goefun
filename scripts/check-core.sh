@@ -46,8 +46,14 @@ printf 'zh_CN\n[本机]\ntrue\n' > "$tmp/translate.want"
 diff -u "$tmp/translate.want" "$tmp/translate.out"
 test ! -s go.sum
 
-# 管理器按名切换文件和内存，程序与教程保持一致。
-sed -n '/^~~~go$/,/^~~~$/p' "$root/docs/使用教程/缓存.md" | sed '1d;$d' > "$tmp/client/cache.go"
+# 用独立模块执行缓存教程，连 go mod tidy 扫描的依赖测试也不应需要数据库驱动。
+mkdir "$tmp/localcache"
+cd "$tmp/localcache"
+go mod init example.org/goefun-local-cache
+go mod edit -go=1.20 -require=github.com/duolabmeng6/goefun/v3@v3.0.0 \
+  "-replace=github.com/duolabmeng6/goefun/v3=$root"
+sed -n '/^~~~go$/,/^~~~$/p' "$root/docs/使用教程/缓存.md" | sed '1d;$d' > cache.go
+go mod tidy
 go run cache.go > "$tmp/cache.out"
 printf '英文\nfalse\n中文\n' > "$tmp/cache.want"
 diff -u "$tmp/cache.want" "$tmp/cache.out"

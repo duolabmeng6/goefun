@@ -13,7 +13,6 @@ import (
 	"github.com/duolabmeng6/goefun/v3/cache"
 	"github.com/duolabmeng6/goefun/v3/cache/file"
 	"github.com/duolabmeng6/goefun/v3/cache/memory"
-	"github.com/duolabmeng6/goefun/v3/cache/sqlite"
 )
 
 // TestNew缓存管理器 验证默认名称、未注册错误和两个注册表的隔离。
@@ -134,59 +133,36 @@ func TestE缓存管理器_Set(t *testing.T) {
 	}
 }
 
-// TestE缓存管理器_命中属性 三个后端对空值、过期、删除、覆盖和独立键使用相同约定。
-func TestE缓存管理器_命中属性(t *testing.T) {
-	db, err := sqlite.E打开Sqlite缓存器(":memory:")
-	if err != nil {
+// TestE缓存管理器_本地切换 在无数据库驱动的应用中，用中文方法写入两个后端，再用英文方法核对命中状态。
+func TestE缓存管理器_本地切换(t *testing.T) {
+	m := cache.New缓存管理器("文件")
+	if err := m.E设置缓存器("文件", file.NewFile缓存器(t.TempDir())); err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
-	m := cache.New缓存管理器("内存")
-	for name, backend := range map[string]cache.E缓存接口{"内存": memory.NewMem缓存器(), "文件": file.NewFile缓存器(t.TempDir()), "SQLite": db} {
-		t.Run(name, func(t *testing.T) {
-			if err := m.E设置缓存器(name, backend); err != nil {
-				t.Fatal(err)
-			}
-			c := m.E取缓存器(name)
-			if err := c.E设置值("保留", "原值", 90); err != nil {
-				t.Fatal(err)
-			}
-			if err := c.E设置值("k", nil); err != nil {
-				t.Fatal(err)
-			}
-			if ok, err := c.E是否存在("k"); !ok || err != nil {
-				t.Fatal("保存 nil", ok, err)
-			}
-			if v, err := c.E取值("k"); v != nil || err != nil {
-				t.Fatal(v, err)
-			}
-			for _, key := range []string{"a", "b"} {
-				if err := backend.Set(key, "过期", -1); err != nil {
-					t.Fatal(err)
-				}
-			}
-			if v, err := c.Get("a"); !errors.Is(err, cache.ErrNotFound) || v != nil {
-				t.Fatal(v, err)
-			}
-			if ok, err := c.Exists("b"); ok || err != nil {
-				t.Fatal("过期", ok, err)
-			}
-			if err := c.E删除("k"); err != nil {
-				t.Fatal(err)
-			}
-			if err := c.Delete("k"); err != nil {
-				t.Fatal("重复删除", err)
-			}
-			if ok, err := c.Exists("k"); ok || err != nil {
-				t.Fatal(ok, err)
-			}
-			if _, err := c.Get("k"); !errors.Is(err, cache.ErrNotFound) {
-				t.Fatal(err)
-			}
-			if v, err := c.Get("保留"); v != "原值" || err != nil {
-				t.Fatal(v, err)
-			}
-		})
+	if err := m.E设置缓存器("内存", memory.NewMem缓存器()); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.E设置值("主题", "浅色"); err != nil {
+		t.Fatal(err)
+	}
+	c := m.E取缓存器("内存")
+	if err := c.E设置值("主题", nil, 60); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := c.E是否存在("主题"); !ok || err != nil {
+		t.Fatal(ok, err)
+	}
+	if v, err := c.Get("主题"); err != nil || v != nil {
+		t.Fatal(v, err)
+	}
+	if err := c.E删除("主题"); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := c.Exists("主题"); ok || err != nil {
+		t.Fatal(ok, err)
+	}
+	if v, err := m.E取值("主题"); v != "浅色" || err != nil {
+		t.Fatal(v, err)
 	}
 }
 

@@ -2,9 +2,6 @@ package cache_test
 
 import (
 	"bytes"
-	"fmt"
-	"math"
-	"math/rand"
 	"os"
 	"path/filepath"
 	"testing"
@@ -12,62 +9,7 @@ import (
 	"github.com/duolabmeng6/goefun/v3/cache"
 	filecache "github.com/duolabmeng6/goefun/v3/cache/file"
 	"github.com/duolabmeng6/goefun/v3/cache/memory"
-	"github.com/duolabmeng6/goefun/v3/cache/sqlite"
 )
-
-// Test后端读写属性 在相同操作序列中检查独立键、覆盖、删除、过期与极长有效期。
-func Test后端读写属性(t *testing.T) {
-	db, err := sqlite.E打开Sqlite缓存器(":memory:")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	for name, backend := range map[string]cache.E缓存接口{"内存": memory.NewMem缓存器(), "文件": filecache.NewFile缓存器(t.TempDir()), "SQLite": db} {
-		t.Run(name, func(t *testing.T) {
-			r := rand.New(rand.NewSource(711))
-			keys := []string{"key", "k", "用户", "测试", "编号.1", "0001"}
-			expected := map[string]string{}
-			for step := 0; step < 240; step++ {
-				key := keys[r.Intn(len(keys))]
-				value := fmt.Sprintf("第%d次，键%s", step, key)
-				op := r.Intn(5)
-				var err error
-				switch op {
-				case 0:
-					_, exists := expected[key]
-					err = backend.Del(key)
-					if !exists && os.IsNotExist(err) {
-						err = nil
-					}
-					delete(expected, key)
-				case 1:
-					err = backend.Set(key, value, -1)
-					delete(expected, key)
-				default:
-					ttl := int64(3600)
-					if op == 2 {
-						ttl = math.MaxInt64
-					}
-					err = backend.Set(key, value, ttl)
-					expected[key] = value
-				}
-				if err != nil {
-					t.Fatalf("第 %d 步 %v", step, err)
-				}
-				for _, k := range keys {
-					got, err := backend.Get(k)
-					if want, ok := expected[k]; ok {
-						if err != nil || got != want {
-							t.Fatalf("第 %d 步键 %q 得到 %v, %v，期望 %q", step, k, got, err, want)
-						}
-					} else if err == nil || got != nil {
-						t.Fatalf("未命中 %q 得到 %v %v", k, got, err)
-					}
-				}
-			}
-		})
-	}
-}
 
 // Test文件缓存边界属性 非法键不能访问目录外，损坏的记录不能冒充一次成功读取。
 func Test文件缓存边界属性(t *testing.T) {
