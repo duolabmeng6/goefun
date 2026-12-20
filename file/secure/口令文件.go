@@ -1,12 +1,10 @@
 // Package secure 用 PBKDF2 将口令派生为文件密钥。读写、定位和关闭使用 file 或 core 的文件号命令。
 package secure
 
-import (
-	"crypto/sha256"
+import "github.com/duolabmeng6/goefun/v3/file"
 
-	"github.com/duolabmeng6/goefun/v3/file"
-	"golang.org/x/crypto/pbkdf2"
-)
+// 两个工具链使用相同的文件格式和派生参数。
+const iterations = 600000
 
 // E打开加密文件 用非空口令打开 GoEfun 加密文件，失败返回 0。明文区长度可省略，单位为字节。
 //
@@ -18,6 +16,6 @@ func E打开加密文件(文件名 string, 打开方式, 共享方式 int, 文�
 		return 0
 	}
 	return file.E打开加密文件(文件名, 打开方式, 共享方式, func(salt [16]byte) [32]byte {
-		return [32]byte(pbkdf2.Key([]byte(文件密码), salt[:], 600000, 32, sha256.New))
+		return deriveKey(文件密码, salt)
 	}, 明文区长度...)
 }
