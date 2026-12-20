@@ -9,7 +9,7 @@ export GOWORK=off GOPROXY=off GOMODCACHE="$tmp/empty" GOFLAGS="-mod=readonly"
 go build ./core
 go build ./cache ./cache/memory ./cache/file ./queue ./keyvalue ./digest ./storage ./storage/local ./translate ./translate/system ./translate/openai ./jsondata ./cookiejar
 # 同时验证扩展的测试代码不依赖外部模块。
-go test -run '^$' ./value ./encrypt ./zipfile
+go test -run '^$' ./value ./encrypt ./zipfile ./dotenv
 go list -deps -f '{{if and (not .Standard) (not .Module.Main)}}{{.ImportPath}}{{end}}' ./core > "$tmp/deps"
 if [[ -s "$tmp/deps" ]]; then
   echo "核心支持库引入了第三方依赖" >&2
