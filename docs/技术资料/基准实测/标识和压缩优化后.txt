@@ -1,0 +1,77 @@
+goos: linux
+goarch: amd64
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkUUID     	 1704294	        92.80 ns/op	      48 B/op	       1 allocs/op
+BenchmarkCompress/gzip/1024         	   32287	      4977 ns/op	      64 B/op	       1 allocs/op
+BenchmarkCompress/zlib/1024         	   31520	      5325 ns/op	      64 B/op	       1 allocs/op
+BenchmarkCompress/gzip/65536        	    1690	    104679 ns/op	     784 B/op	       3 allocs/op
+BenchmarkCompress/zlib/65536        	    1257	    109369 ns/op	     736 B/op	       3 allocs/op
+BenchmarkCompress/gzip/1048576      	     108	   1522996 ns/op	    8001 B/op	       6 allocs/op
+BenchmarkCompress/zlib/1048576      	      91	   1724713 ns/op	    8001 B/op	       6 allocs/op
+PASS
+goos: linux
+goarch: amd64
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkUUID     	 1721203	        97.34 ns/op	      48 B/op	       1 allocs/op
+BenchmarkCompress/gzip/1024         	   34086	      4571 ns/op	      64 B/op	       1 allocs/op
+BenchmarkCompress/zlib/1024         	   32868	      4754 ns/op	      64 B/op	       1 allocs/op
+BenchmarkCompress/gzip/65536        	    1681	     94989 ns/op	     784 B/op	       3 allocs/op
+BenchmarkCompress/zlib/65536        	    1438	    111905 ns/op	     736 B/op	       3 allocs/op
+BenchmarkCompress/gzip/1048576      	      91	   1475156 ns/op	    8001 B/op	       6 allocs/op
+BenchmarkCompress/zlib/1048576      	      76	   2156958 ns/op	    8001 B/op	       6 allocs/op
+PASS
+goos: linux
+goarch: amd64
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkUUID     	 1730354	        94.95 ns/op	      48 B/op	       1 allocs/op
+BenchmarkCompress/gzip/1024         	   29161	      4903 ns/op	      64 B/op	       1 allocs/op
+BenchmarkCompress/zlib/1024         	   27954	      5251 ns/op	      64 B/op	       1 allocs/op
+BenchmarkCompress/gzip/65536        	    1488	    101705 ns/op	     784 B/op	       3 allocs/op
+BenchmarkCompress/zlib/65536        	    1452	    116877 ns/op	     736 B/op	       3 allocs/op
+BenchmarkCompress/gzip/1048576      	     106	   1482963 ns/op	    8001 B/op	       6 allocs/op
+BenchmarkCompress/zlib/1048576      	      76	   2213554 ns/op	    8001 B/op	       6 allocs/op
+PASS
+goos: linux
+goarch: amd64
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkUUID     	 1533525	        97.46 ns/op	      48 B/op	       1 allocs/op
+BenchmarkCompress/gzip/1024         	   33385	      4628 ns/op	      64 B/op	       1 allocs/op
+BenchmarkCompress/zlib/1024         	   31696	      5005 ns/op	      64 B/op	       1 allocs/op
+BenchmarkCompress/gzip/65536        	    1623	     94478 ns/op	     784 B/op	       3 allocs/op
+BenchmarkCompress/zlib/65536        	    1362	    116935 ns/op	     736 B/op	       3 allocs/op
+BenchmarkCompress/gzip/1048576      	      96	   1460581 ns/op	    8001 B/op	       6 allocs/op
+BenchmarkCompress/zlib/1048576      	      88	   1763578 ns/op	    8001 B/op	       6 allocs/op
+PASS
+goos: linux
+goarch: amd64
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkUUID     	 1659794	        99.46 ns/op	      48 B/op	       1 allocs/op
+BenchmarkCompress/gzip/1024         	   35044	      4458 ns/op	      64 B/op	       1 allocs/op
+BenchmarkCompress/zlib/1024         	   33759	      4734 ns/op	      64 B/op	       1 allocs/op
+BenchmarkCompress/gzip/65536        	    1484	    116798 ns/op	     784 B/op	       3 allocs/op
+BenchmarkCompress/zlib/65536        	    1250	    120936 ns/op	     736 B/op	       3 allocs/op
+BenchmarkCompress/gzip/1048576      	     102	   1455361 ns/op	    8001 B/op	       6 allocs/op
+BenchmarkCompress/zlib/1048576      	      78	   1699108 ns/op	    8001 B/op	       6 allocs/op
+PASS
+goos: linux
+goarch: amd64
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkUUID     	 1757572	        88.79 ns/op	      48 B/op	       1 allocs/op
+BenchmarkCompress/gzip/1024         	   33592	      4557 ns/op	      64 B/op	       1 allocs/op
+BenchmarkCompress/zlib/1024         	   32713	      4893 ns/op	      64 B/op	       1 allocs/op
+BenchmarkCompress/gzip/65536        	    1653	     94047 ns/op	     784 B/op	       3 allocs/op
+BenchmarkCompress/zlib/65536        	    1453	    110783 ns/op	     736 B/op	       3 allocs/op
+BenchmarkCompress/gzip/1048576      	      91	   1428865 ns/op	    8001 B/op	       6 allocs/op
+BenchmarkCompress/zlib/1048576      	      78	   1683776 ns/op	    8001 B/op	       6 allocs/op
+PASS
+goos: linux
+goarch: amd64
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkUUID     	 1626999	       110.9 ns/op	      48 B/op	       1 allocs/op
+BenchmarkCompress/gzip/1024         	   31410	      4602 ns/op	      64 B/op	       1 allocs/op
+BenchmarkCompress/zlib/1024         	   32577	      4772 ns/op	      64 B/op	       1 allocs/op
+BenchmarkCompress/gzip/65536        	    1646	     93419 ns/op	     784 B/op	       3 allocs/op
+BenchmarkCompress/zlib/65536        	    1395	    113785 ns/op	     736 B/op	       3 allocs/op
+BenchmarkCompress/gzip/1048576      	      92	   1447074 ns/op	    8001 B/op	       6 allocs/op
+BenchmarkCompress/zlib/1048576      	      87	   1756248 ns/op	    8001 B/op	       6 allocs/op
+PASS

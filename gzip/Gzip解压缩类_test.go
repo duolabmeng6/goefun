@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v3/gzip"
+	"github.com/duolabmeng6/goefun/v3/zlib"
 )
 
 // 压缩一段中文并检查格式头。
@@ -68,5 +69,49 @@ func TestGzip解压数据(t *testing.T) {
 	}
 	if _, err := gzip.Gzip解压数据([]byte("invalid bytes for reader")); err == nil {
 		t.Fatal("损坏数据未报错")
+	}
+}
+
+// Test压缩隔离属性 对照同版本标准库，检查级别、并发复用和历史返回切片。
+func Test压缩隔离属性(t *testing.T) {
+	for i := 0; i < 8; i++ {
+		i := i
+		t.Run(fmt.Sprint(i), func(t *testing.T) {
+			t.Parallel()
+			for _, level := range []int{-1, 0, 1, -1, 9, -2, -1} {
+				input := bytes.Repeat([]byte{byte(i), byte(level)}, (i+1)*193)
+				var ref bytes.Buffer
+				w, err := stdgzip.NewWriterLevel(&ref, level)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err = w.Write(input); err != nil {
+					t.Fatal(err)
+				}
+				if err = w.Close(); err != nil {
+					t.Fatal(err)
+				}
+				got, err := gzip.Gzip压缩数据(input, level)
+				if err != nil {
+					t.Fatal(err)
+				}
+				old, err := zlib.Zlib压缩数据(input)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err = gzip.Gzip压缩数据(nil); err != nil {
+					t.Fatal(err)
+				}
+				if _, err = zlib.Zlib压缩数据(make([]byte, 128)); err != nil {
+					t.Fatal(err)
+				}
+				if !bytes.Equal(got, ref.Bytes()) {
+					t.Fatalf("gzip 级别 %d 内容不符", level)
+				}
+				if data, err := zlib.Zlib解压数据(old); err != nil || !bytes.Equal(data, input) {
+					t.Fatalf("zlib 结果被修改 %v", err)
+				}
+			}
+		})
 	}
 }

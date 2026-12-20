@@ -3,9 +3,22 @@ package zlib
 import (
 	"bytes"
 	"compress/zlib"
+	"sync"
 )
 
 const 压缩分界长度 = 13
+
+// 每次调用独占压缩器。归还前解除对结果切片的引用。
+var writers = sync.Pool{New: func() any {
+	var buf bytes.Buffer
+	w := zlib.NewWriter(&buf)
+	return func(data []byte) ([]byte, error) {
+		w.Reset(&buf)
+		out, err := compress(w, &buf, data)
+		buf = bytes.Buffer{}
+		return out, err
+	}
+}}
 
 // Zlib压缩数据 将输入压缩为至少 13 字节的 zlib 数据流。
 //
@@ -14,8 +27,14 @@ func Zlib压缩数据(data []byte) ([]byte, error) {
 	if len(data) < 压缩分界长度 {
 		return data, nil
 	}
-	var buf bytes.Buffer
-	w := zlib.NewWriter(&buf)
+	encode := writers.Get().(func([]byte) ([]byte, error))
+	out, err := encode(data)
+	writers.Put(encode)
+	return out, err
+}
+
+// compress 生成可由长度阈值识别的独立数据流。
+func compress(w *zlib.Writer, buf *bytes.Buffer, data []byte) ([]byte, error) {
 	if _, err := w.Write(data); err != nil {
 		return nil, err
 	}
@@ -25,7 +44,7 @@ func Zlib压缩数据(data []byte) ([]byte, error) {
 
 	// 压缩结果过短时，重写数据流并用 Flush 加入同步标记，避免解压时被当作原文。
 	buf.Reset()
-	w.Reset(&buf)
+	w.Reset(buf)
 	if _, err := w.Write(data); err != nil {
 		return nil, err
 	}

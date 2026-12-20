@@ -1,0 +1,39 @@
+package bench
+
+import (
+	"bytes"
+	"fmt"
+	"github.com/duolabmeng6/goefun/v3/gzip"
+	"github.com/duolabmeng6/goefun/v3/identifier"
+	"github.com/duolabmeng6/goefun/v3/zlib"
+	"testing"
+)
+
+var sink string
+
+func BenchmarkUUID(b *testing.B) {
+	for i := 0; i < b.N; i++ {
+		sink = identifier.E取UUID()
+	}
+}
+func BenchmarkCompress(b *testing.B) {
+	for _, n := range []int{1024, 65536, 1048576} {
+		data := bytes.Repeat([]byte("青禾书店 · 取件码 0386\n"), n/16)[:n]
+		for _, codec := range []string{"gzip", "zlib"} {
+			b.Run(fmt.Sprintf("%s/%d", codec, n), func(b *testing.B) {
+				for i := 0; i < b.N; i++ {
+					var out []byte
+					var err error
+					if codec == "gzip" {
+						out, err = gzip.Gzip压缩数据(data)
+					} else {
+						out, err = zlib.Zlib压缩数据(data)
+					}
+					if err != nil || len(out) == 0 {
+						b.Fatal(err)
+					}
+				}
+			})
+		}
+	}
+}
