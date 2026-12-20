@@ -7,7 +7,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 export GOWORK=off GOPROXY=off GOMODCACHE="$tmp/empty" GOFLAGS="-mod=readonly"
 go build ./core
-go build ./voice ./voice/glm ./voice/mimo ./voice/qwen ./voice/minimax
+go build ./voice ./voice/glm ./voice/mimo ./voice/qwen ./voice/minimax ./voice/cosyvoice
 go build ./cache ./internal/sqlcache ./cache/memory ./cache/file ./cache/postgres ./queue ./keyvalue ./digest ./storage ./storage/local ./translate ./translate/system ./translate/openai ./jsondata ./cookiejar
 # 同时验证扩展的测试代码不依赖外部模块。
 go test -run '^$' ./value ./encrypt ./zipfile ./dotenv ./identifier ./snowflake \

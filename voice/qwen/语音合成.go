@@ -3,11 +3,8 @@ package qwen
 
 import (
 	"context"
-	"encoding/base64"
-	"encoding/json"
 	"fmt"
 	"io"
-	"net/http"
 	"strings"
 	"time"
 
@@ -73,30 +70,6 @@ func (t *TTS) BuildPayload(text string, overrides ...voice.Options) (map[string]
 	return map[string]any{"model": p.Model, "input": input}, nil
 }
 
-type response struct {
-	Code   string
-	ID     string `json:"request_id"`
-	Usage  map[string]any
-	Output struct {
-		Audio struct {
-			URL  string
-			Data *string
-		}
-	}
-}
-
-// parse 同时检查同步和流式响应里的服务错误，避免错误正文进入日志。
-func parse(b []byte) (response, error) {
-	var r response
-	if err := json.Unmarshal(b, &r); err != nil {
-		return r, fmt.Errorf("%w，百炼响应格式错误", voice.ErrProvider)
-	}
-	if r.Code != "" {
-		return r, fmt.Errorf("%w，百炼返回错误码 %.80q", voice.ErrProvider, r.Code)
-	}
-	return r, nil
-}
-
 // Speak 合成并下载音频，使用同一上下文控制两次请求。元数据中的 audio_url 可能含临时签名，请妥善保管。
 func (t *TTS) Speak(ctx context.Context, text string, overrides ...voice.Options) (*voice.Speech, error) {
 	p, err := t.BuildPayload(text, overrides...)
@@ -104,26 +77,12 @@ func (t *TTS) Speak(ctx context.Context, text string, overrides ...voice.Options
 		return nil, err
 	}
 	start := time.Now()
-	resp, err := t.api.Request(ctx, path, p, nil)
+	audio, meta, err := t.api.DashSpeech(ctx, path, p)
 	if err != nil {
 		return nil, err
 	}
-	b, err := voiceapi.Read(resp)
-	if err != nil {
-		return nil, err
-	}
-	r, err := parse(b)
-	if err != nil {
-		return nil, err
-	}
-	url := r.Output.Audio.URL
-	audio, err := t.api.Download(ctx, url)
-	if err != nil {
-		return nil, err
-	}
-	return t.api.Result("AliyunTTS", text, audio, start, p, map[string]any{
-		"request_id": r.ID, "usage": r.Usage, "audio_url": url, "voice": p["input"].(map[string]any)["voice"],
-	}), nil
+	meta["voice"] = p["input"].(map[string]any)["voice"]
+	return t.api.Result("AliyunTTS", text, audio, start, p, meta), nil
 }
 
 // Stream 以百炼 SSE 模式合成，将每个 Base64 音频分片解码后依次写入 dst，不另行下载结束事件中的地址。
@@ -135,25 +94,5 @@ func (t *TTS) Stream(ctx context.Context, text string, dst io.Writer, overrides 
 	if err != nil {
 		return err
 	}
-	headers := make(http.Header)
-	headers.Set("X-DashScope-SSE", "enable")
-	resp, err := t.api.Request(ctx, path, p, headers)
-	if err != nil {
-		return err
-	}
-	return voiceapi.Stream(resp, dst, func(b []byte) ([]byte, error) {
-		r, err := parse(b)
-		if err != nil {
-			return nil, err
-		}
-		data := r.Output.Audio.Data
-		if data == nil {
-			return nil, nil
-		}
-		chunk, err := base64.StdEncoding.DecodeString(*data)
-		if err != nil || strings.ContainsAny(*data, "\r\n") {
-			return nil, fmt.Errorf("%w，百炼流式音频编码无效", voice.ErrProvider)
-		}
-		return chunk, nil
-	})
+	return t.api.DashStream(ctx, path, p, dst)
 }
