@@ -1,6 +1,6 @@
 // Package ssh 提供 SSH 会话和 SFTP 文件传输。
 //
-// 建议通过 [ESSH.E连接已知主机] 核对可信的主机记录。示例只访问回环服务和内存文件系统。
+// 使用 [ESSH.E连接已知主机] 校验主机前，请将 golang.org/x/crypto 升级到 v0.52.0 或更高版本，修复 GO-2026-5015 和 GO-2026-5021。
 package ssh
 
 import (
