@@ -2,7 +2,6 @@
 package ginhelper
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"log"
@@ -13,7 +12,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
-	"github.com/gogf/gf/v2/util/gvalid"
 
 	"github.com/duolabmeng6/goefun/v3/convert"
 	gofile "github.com/duolabmeng6/goefun/v3/file"
@@ -38,13 +36,13 @@ func ItoInt64(c *gin.Context, 规则 string, 默认值 string) int64 {
 	return convert.E到整数(I(c, 规则, 默认值))
 }
 
-// IVerify 用 [I] 取值并应用 GoFrame 校验规则及错误消息。校验失败时仍返回取到的文本，并同时返回错误。
+// IVerify 用 [I] 取值并按顺序校验单个字段。校验失败时仍返回取到的文本。
+//
+// 规则和对应的提示用竖线分隔，如 "required|length:2,8" 和 "必填|请输入 2 到 8 个字符"。
+// 空规则跳过校验。关联规则取不到其他字段，长度按 Unicode 码点计算。
 func IVerify(c *gin.Context, 规则 string, 默认值 string, 验证规则 string, 验证规则消息 string) (string, error) {
-	Val := I(c, 规则, 默认值)
-	err := gvalid.New().Rules(验证规则).
-		Messages(验证规则消息).
-		Data(Val).Run(context.Background())
-	return Val, err
+	text := I(c, 规则, 默认值)
+	return text, validateText(text, 验证规则, 验证规则消息)
 }
 
 // I 从 Gin 请求中读取单个参数。可用 get、post、path、header、cookie 或 json 加点号和字段名指定来源。

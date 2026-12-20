@@ -33,13 +33,22 @@ func Test校验规则(t *testing.T) {
 		{"not-regex:0|1", "2", "1"},
 		{"array", "[1]", " [1] "},
 		{"json", "true", "{"},
+		{"foreach|required", `[{"a":1},[0]]`, "[{}]"},
+		{"foreach|required", "[false,0]", "[[]]"},
 		{"array|foreach|integer", `["1",2]`, `[1,"x"]`},
 		{"foreach|required", "[]", "[null]"},
 		{"date", "2024-02-31", "2024-1-1"},
 		{"date-format:Y-m-d", "2024-02-29", "2023-02-29"},
 		{"date-format:Y年n月j日", "2025年9月2日", "2025年9月31日"},
+		{`date-format:Y-m-d\TH:i:s.uP`, "2025-01-02T03:04:05.678+08:00", "2025-01-02T03:04:05+08:00"},
+		{"date-format:Y-m-du", "2025-01-02.123", "2025-01-02123"},
 		{"datetime", "2024-01-01 11:11:11", "2024-01-01"},
 		{"after:other", "2024-01-01", "bad"},
+		{"after:other", "10-sept-2025", "10-xxx-2025"},
+		{"after:other", "2025-01-02T03:04:05+08:00", "2025-01-02T03:04:05+34:00"},
+		{"after:other", "2025-01-02T03:04:05Z", "2025/01-02"},
+		{"after:other", "1700000000", "0"},
+		{"after:other", "-1", "2025-00-01"},
 		{"after-equal:other", "bad", "00:00:00"},
 		{"before:other", "00:00:00", "bad"},
 		{"before-equal:other", "bad", "2024-01-01"},
@@ -50,6 +59,7 @@ func Test校验规则(t *testing.T) {
 		{"email", "go@example.org", "go+test@example.org"},
 		{"domain", "go.example", "localhost"},
 		{"url", "ftp://example.org", "example.org"},
+		{"ip", "192.0.2.1", "192.0.2.1:80"},
 		{"ip", "::", "256.0.0.0"},
 		{"ipv4", "192.000.2.1", "192.0.2.300"},
 		{"ipv6", "2001:db8::1", "::ffff:192.0.2.1"},
@@ -57,6 +67,7 @@ func Test校验规则(t *testing.T) {
 		{"passport", "A12345", "123456"},
 		{"password", "abcdef", "abc de"},
 		{"password2", "Abc123", "abc123"},
+		{"password3", "Abc1!2", "aB1!"},
 		{"password3", "Abc1_2", "Abc123"},
 		{"phone", "13000000000", "15400000000"},
 		{"phone-loose", "15400000000", "12000000000"},
@@ -65,6 +76,7 @@ func Test校验规则(t *testing.T) {
 		{"qq", "12345", "01234"},
 		{"bank-card", "79927398713", "79927398714"},
 		{"resident-id", "999999200001010003", "999999200001010004"},
+		{"resident-id", " 999999200001010003 ", "123"},
 	} {
 		for _, input := range []string{tc.pass, tc.fail} {
 			got, err := ginhelper.IVerify(c, "get.x", input, tc.rule, "")
@@ -84,9 +96,15 @@ func Test校验消息(t *testing.T) {
 	for _, tc := range []struct{ input, rule, messages, want string }{
 		{"", "required|integer", "", "The field is required; The value `` is not an integer"},
 		{"", "required|unknown", "缺少|错误", "InvalidRules: unknown"},
+		{"x", "regex:^(x|y)$|integer", "不匹配|整数", "整数"},
 		{"?", "regex:[", "表达式无效", "表达式无效"},
 		{"?", "not-regex:[", "", ""},
 		{"中文", "length:3,4", "{value}  长度 {min} 到 {max}", "中文 长度 3 到 4"},
+		{"{field}", "integer", "无效输入 {value}", "无效输入 {field}"},
+		{"", "required-if:other,abc", "", ""},
+		{"", "required-unless:other", "{field}", "Validation Failed"},
+		{"20", "between:invalid,10", "{min}-{max}", "0-10"},
+		{"", "length:99999999999999999999999999,1", "", ""},
 		{"z", "between:1.20,3.40", "{min}/{max}/{pattern}", "1.2/3.4/1.20,3.40"},
 		{"a", "integer|integer", "甲|乙", "乙; 乙"},
 		{"", "bail|required|integer", "|必填|整数", "必填"},
@@ -111,9 +129,22 @@ func Test校验消息(t *testing.T) {
 	result, ok := err.(interface {
 		FirstRule() (string, error)
 		Strings() []string
+		String() string
+		FirstError() error
+		Current() error
+		FirstItem() (string, map[string]error)
+		Map() map[string]error
+		Maps() map[string]map[string]error
+		Items() []map[string]map[string]error
 	})
 	if !ok || !reflect.DeepEqual(result.Strings(), []string{"需要整数", "年龄过小"}) {
 		t.Fatalf("结构体校验错误 = %v", err)
+	}
+	field, byRule := result.FirstItem()
+	if field != "" || len(byRule) != 2 || result.String() != err.Error() || result.Current() != result.FirstError() ||
+		result.FirstError() != byRule["integer"] || !reflect.DeepEqual(result.Map(), byRule) ||
+		!reflect.DeepEqual(result.Maps()[field], byRule) || !reflect.DeepEqual(result.Items(), []map[string]map[string]error{result.Maps()}) {
+		t.Errorf("校验错误的分组不一致 %v", result.Maps())
 	}
 	if key, first := result.FirstRule(); key != "integer" || first == nil || first.Error() != "需要整数" {
 		t.Errorf("首项错误 = %q, %v", key, first)

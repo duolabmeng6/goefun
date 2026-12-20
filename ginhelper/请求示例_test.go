@@ -38,20 +38,21 @@ func ExampleItoInt64() {
 	// 4
 }
 
-// 按要求检查必填字段并保留原值。
+// 依次检查必填和长度，在错误提示里使用长度上下限。
 func ExampleIVerify() {
 	defer gin.SetMode(gin.Mode())
 	gin.SetMode(gin.TestMode)
-	w := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(w)
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
 	c.Request = httptest.NewRequest("GET", "/?name=Go", nil)
-	v, err := ginhelper.IVerify(c, "name", "", "required", "请填写名称")
-	if err != nil {
-		panic(err)
-	}
-	fmt.Println(v)
+	const rules = "required|length:2,8"
+	const messages = "名称必填|请输入 {min} 到 {max} 个字符"
+	name, err := ginhelper.IVerify(c, "get.name", "", rules, messages)
+	fmt.Println(name, err)
+	alias, err := ginhelper.IVerify(c, "get.alias", "易", rules, messages)
+	fmt.Println(alias, err)
 	// Output:
-	// Go
+	// Go <nil>
+	// 易 请输入 2 到 8 个字符
 }
 
 // 查询参数覆盖同名 JSON 字段。

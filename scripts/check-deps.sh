@@ -1,8 +1,16 @@
 #!/usr/bin/env bash
-# 核对生产导入关系，测试可使用本地替身或内存数据库。
+# 核对生产导入关系、测试依赖及模块声明。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 module=$(go list -m -f '{{.Path}}')
+# 额外核对测试和模块文件，避免从其他构建标签重新引入 GoFrame。
+dependencies=$(go list -deps -test -f '{{if .Module}}{{.Module.Path}}{{end}}' ./... | sort -u)
+framework='(^|[[:space:]])github\.com/gogf/gf([/[:space:]]|$)'
+if grep -En "$framework" go.mod go.sum docs/go.mod scripts/go.mod || grep -E "$framework" <<< "$dependencies"; then
+  echo "发现 GoFrame 依赖，请核对模块和测试导入" >&2
+  exit 1
+fi
+
 # 核心统一入口不作为任何包的底层依赖。
 parents=$(go list -f '{{.ImportPath}} {{join .Imports " "}}' ./... | awk -v core="$module/core" '{for(i=2;i<=NF;i++)if($i==core)print $1}')
 if [[ -n $parents ]]; then
