@@ -19,7 +19,7 @@
 
 **下面的程序使用主分支的 `/v2/core`。** `core` 只依赖 Go 标准库和仓内的基础包。也可以直接导入 `text`、`file`、`datetime` 等领域包。第三方服务按需导入，见[模块划分](docs/项目介绍/模块划分.md)。
 
-安装 [Go](https://go.dev/dl/) 1.20 或更高版本。在空目录中初始化示例项目并安装核心包。
+安装 [Go](https://go.dev/dl/) 1.27.5 或更高版本。在空目录中初始化示例项目并安装核心包。
 
 ```sh
 go mod init example.com/goefun-demo
@@ -87,7 +87,7 @@ go test -count=1 -v ./core -run '^(Example|Test)E写到文件$'
 
 新版按职责组织包。常用中文命令集中在 `core`，文件读写覆盖 [25 条易语言风格的命令](docs/使用教程/文件读写.md)。[缓存管理器](docs/使用教程/缓存.md)支持默认后端和按名选择。[语音合成](docs/使用教程/语音合成.md)可为不同角色选择智谱 GLM、小米 MiMo、通义 Qwen、MiniMax 或 CosyVoice，支持保存音频和流式输出。
 
-[文件系统扩展](docs/使用教程/文件系统扩展.md)将 go-filesystem 的本地、WebDAV、S3 和 OSS 磁盘接入同一套中文文件命令。扩展独立安装，要求 Go 1.25。原有 `storage` 和 `storage/local` 仍支持 Go 1.20。
+[文件系统扩展](docs/使用教程/文件系统扩展.md)将 go-filesystem 的本地、WebDAV、S3 和 OSS 磁盘接入同一套中文文件命令。扩展单独安装，普通本地文件可直接使用 `storage/local`。
 
 - [从旧版迁移到新版核心库](docs/使用教程/从旧版迁移到新版核心库.md)列出原包、新导入路径、移出核心的 11 个函数，以及日期、文本和文件操作的差异。
 - [翻译服务迁移对照](docs/使用教程/翻译服务迁移对照.md)逐项列出 14 个构造函数和 3 个类型。
