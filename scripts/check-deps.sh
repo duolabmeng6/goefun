@@ -46,3 +46,7 @@ check_isolation translate/volcengine "$ali|$tencent|$config"
 for provider in aliyunweb baidu bing caiyun deepl iciba openai sogou youdao; do
   check_isolation "translate/$provider" "$ali|$tencent|$volc|$config"
 done
+
+# 短标识的可配置生成器仅由 identifier 使用。
+check_isolation identifier 'github\.com/gogf/guuid|github\.com/google/uuid'
+check_isolation translate/youdao 'github\.com/gogf/guuid|github\.com/google/uuid|github\.com/teris-io/shortid'

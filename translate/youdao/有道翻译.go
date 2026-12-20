@@ -8,11 +8,11 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/tidwall/gjson"
 
 	"github.com/duolabmeng6/goefun/v3/internal/langmap"
 	"github.com/duolabmeng6/goefun/v3/internal/translatehttp"
+	"github.com/duolabmeng6/goefun/v3/internal/uuid"
 )
 
 // E有道翻译 保存有道翻译所需的设置及语言映射。
@@ -83,7 +83,7 @@ func (b *E有道翻译) E翻译(text, from, to string) (string, error) {
 	data.Set("signType", "v3")
 	curtime := fmt.Sprintf("%d", time.Now().Unix())
 	data.Set("curtime", curtime)
-	salt := uuid.New().String()
+	salt := uuid.New()
 	signStr := b.AppID + b.Truncate(text) + salt + curtime + b.Key
 	sign := b.Encrypt(signStr)
 	data.Set("appKey", b.AppID)
