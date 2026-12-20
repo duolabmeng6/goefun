@@ -1,4 +1,4 @@
-// Package sqlcache 复用 MySQL 和 SQLite 缓存表的写入与过期逻辑。各后端分别注册自己的驱动。
+// Package sqlcache 复用关系数据库的缓存记录、读写和过期清理逻辑。各后端自行选择驱动。
 package sqlcache
 
 import (
@@ -9,10 +9,37 @@ import (
 	"github.com/duolabmeng6/goefun/v3/internal/cachedata"
 )
 
-// Store 保存已迁移缓存表的连接池和当前后端的插入更新语句。
+// Store 保存连接池和在打开时根据数据库方言、表名生成的参数化语句。
 type Store struct {
-	db     *sql.DB
-	upsert string
+	db             *sql.DB
+	upsert         string
+	read           string
+	remove         string
+	expire         string
+	expireNull     string
+	implicitCommit bool
+}
+
+// newStore 只接收已校验的表名。键、JSON 和过期时间始终使用绑定参数。
+func newStore(db *sql.DB, driver, table string) *Store {
+	key, end, values := "?", "?", "(?,?,?)"
+	if driver == "postgres" {
+		key, end, values = "$1", "$2", "($1,$2,$3)"
+	}
+	update := "ON CONFLICT(k) DO UPDATE SET v=excluded.v,end_time=excluded.end_time"
+	if driver == "mysql" {
+		update = "ON DUPLICATE KEY UPDATE v=VALUES(v),end_time=VALUES(end_time)"
+	}
+	remove := "DELETE FROM " + table + " WHERE k=" + key
+	return &Store{
+		db:             db,
+		upsert:         "INSERT INTO " + table + " (k,v,end_time) VALUES " + values + " " + update,
+		read:           "SELECT v,end_time FROM " + table + " WHERE k=" + key + " LIMIT 1",
+		remove:         remove,
+		expire:         remove + " AND end_time=" + end,
+		expireNull:     remove + " AND end_time IS NULL",
+		implicitCommit: driver == "postgres",
+	}
 }
 
 // Open 使用调用方已注册的 mysql 或 sqlite3 驱动打开连接并准备缓存表。使用后由调用方关闭。
@@ -21,16 +48,12 @@ func Open(driver, dsn string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	const insert = "INSERT INTO ecache (k,v,end_time) VALUES (?,?,?) "
-	var upsert string
 	switch driver {
 	case "sqlite3":
 		// SQLite 内存库按连接隔离。保留单连接，确保读写访问同一个表。
 		db.SetMaxOpenConns(1)
-		upsert = insert + "ON CONFLICT(k) DO UPDATE SET v=excluded.v,end_time=excluded.end_time"
 		err = prepareSQLite(db)
 	case "mysql":
-		upsert = insert + "ON DUPLICATE KEY UPDATE v=VALUES(v),end_time=VALUES(end_time)"
 		err = prepareMySQL(db)
 	default:
 		err = errors.New("不支持的缓存驱动")
@@ -39,11 +62,15 @@ func Open(driver, dsn string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	return &Store{db: db, upsert: upsert}, nil
+	return newStore(db, driver, "ecache"), nil
 }
 
-// write 在独立事务内提交单条写入，兼容关闭自动提交的 MySQL 连接。
+// write 由 PostgreSQL 隐式提交单条语句，其他后端保留独立事务以兼容关闭自动提交的连接。
 func (s *Store) write(query string, args ...any) error {
+	if s.implicitCommit {
+		_, err := s.db.Exec(query, args...)
+		return err
+	}
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err
@@ -70,7 +97,7 @@ func (s *Store) Get(key string) (any, error) {
 	var data []byte
 	// 旧表补列时已有行的到期列为 NULL，读取仍以 JSON 内的到期时间为准。
 	var end sql.NullInt64
-	err := s.db.QueryRow("SELECT v,end_time FROM ecache WHERE k=? LIMIT 1", key).Scan(&data, &end)
+	err := s.db.QueryRow(s.read, key).Scan(&data, &end)
 	if err == sql.ErrNoRows {
 		return nil, cachedata.ErrNotFound
 	}
@@ -84,9 +111,9 @@ func (s *Store) Get(key string) (any, error) {
 	if record.Expired() {
 		// 旧记录补列后仍是 NULL。用 IS NULL 限制清理，避免误删已由 Set 续期的记录。
 		if end.Valid {
-			err = s.write("DELETE FROM ecache WHERE k=? AND end_time=?", key, end.Int64)
+			err = s.write(s.expire, key, end.Int64)
 		} else {
-			err = s.write("DELETE FROM ecache WHERE k=? AND end_time IS NULL", key)
+			err = s.write(s.expireNull, key)
 		}
 		if err != nil {
 			return nil, err
@@ -97,7 +124,7 @@ func (s *Store) Get(key string) (any, error) {
 }
 
 // Del 删除键对应的缓存行并返回数据库错误。
-func (s *Store) Del(key string) error { return s.write("DELETE FROM ecache WHERE k=?", key) }
+func (s *Store) Del(key string) error { return s.write(s.remove, key) }
 
 // Close 释放连接池资源。
 func (s *Store) Close() error { return s.db.Close() }
