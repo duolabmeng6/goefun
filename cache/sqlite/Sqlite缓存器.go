@@ -1,7 +1,7 @@
 package sqlite
 
 import (
-	"gorm.io/driver/sqlite"
+	_ "github.com/mattn/go-sqlite3"
 
 	"github.com/duolabmeng6/goefun/v3/internal/sqlcache"
 )
@@ -20,7 +20,7 @@ func NewSqlite缓存器(缓存数据库路径 string) *Sqlite缓存器 {
 
 // E打开Sqlite缓存器 连接 SQLite 并准备缓存表，连接或建表失败返回错误。
 func E打开Sqlite缓存器(缓存数据库路径 string) (*Sqlite缓存器, error) {
-	store, err := sqlcache.Open(sqlite.Open(缓存数据库路径))
+	store, err := sqlcache.Open("sqlite3", 缓存数据库路径)
 	if err != nil {
 		return nil, err
 	}

@@ -7,7 +7,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 export GOWORK=off GOPROXY=off GOMODCACHE="$tmp/empty" GOFLAGS="-mod=readonly"
 go build ./core
-go build ./cache ./cache/memory ./cache/file ./queue ./keyvalue ./digest ./storage ./storage/local ./translate ./translate/system ./translate/openai ./jsondata ./cookiejar
+go build ./cache ./internal/sqlcache ./cache/memory ./cache/file ./queue ./keyvalue ./digest ./storage ./storage/local ./translate ./translate/system ./translate/openai ./jsondata ./cookiejar
 # 同时验证扩展的测试代码不依赖外部模块。
 go test -run '^$' ./value ./encrypt ./zipfile ./dotenv ./identifier ./snowflake
 # Go 1.24 起可以直接使用标准库的口令派生函数。

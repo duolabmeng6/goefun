@@ -3,15 +3,15 @@ package mysql
 import (
 	"fmt"
 
-	"gorm.io/driver/sqlite"
+	_ "github.com/mattn/go-sqlite3"
 
 	"github.com/duolabmeng6/goefun/v3/internal/sqlcache"
 )
 
-// inMemoryMySQL 将缓存的 GORM 操作置于一次性 SQLite 库中，不建立 MySQL 连接。
+// inMemoryMySQL 将缓存的 SQL 操作置于一次性 SQLite 库中，不建立 MySQL 连接。
 // 此辅助函数只存在于包内测试，实际使用时由 NewMysql缓存器 提供实例。
 func inMemoryMySQL() (*Mysql缓存器, func()) {
-	store, err := sqlcache.Open(sqlite.Open(":memory:"))
+	store, err := sqlcache.Open("sqlite3", ":memory:")
 	if err != nil {
 		panic(err)
 	}

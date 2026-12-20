@@ -32,8 +32,8 @@ check_isolation() {
 redis='github\.com/gomodule/redigo'
 mysql='gorm\.io/driver/mysql|github\.com/go-sql-driver/mysql'
 sqlite='gorm\.io/driver/sqlite|github\.com/mattn/go-sqlite3|modernc\.org/sqlite'
-check_isolation cache/mysql "$sqlite|$redis"
-check_isolation cache/sqlite "$mysql|$redis"
+check_isolation cache/mysql "$sqlite|$redis|gorm\.io"
+check_isolation cache/sqlite "$mysql|$redis|gorm\.io"
 check_isolation cache/redis "$mysql|$sqlite|gorm\.io/gorm"
 # 阿里云凭据 SDK 自己使用 INI，其他适配器不应通过配置加载器引入它。
 formats='github\.com/BurntSushi/toml|gopkg\.in/yaml\.v2|github\.com/duolabmeng6/goefun/v3/jsondoc'

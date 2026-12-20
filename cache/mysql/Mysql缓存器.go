@@ -1,7 +1,7 @@
 package mysql
 
 import (
-	"gorm.io/driver/mysql"
+	_ "github.com/go-sql-driver/mysql"
 
 	"github.com/duolabmeng6/goefun/v3/internal/sqlcache"
 )
@@ -20,7 +20,7 @@ func NewMysql缓存器(数据库连接字符串 string) *Mysql缓存器 {
 
 // E打开Mysql缓存器 连接 MySQL 并准备缓存表，连接或建表失败返回错误。
 func E打开Mysql缓存器(数据库连接字符串 string) (*Mysql缓存器, error) {
-	store, err := sqlcache.Open(mysql.Open(数据库连接字符串))
+	store, err := sqlcache.Open("mysql", 数据库连接字符串)
 	if err != nil {
 		return nil, err
 	}

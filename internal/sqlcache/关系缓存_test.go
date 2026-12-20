@@ -5,12 +5,12 @@ import (
 	"strings"
 	"testing"
 
-	"gorm.io/driver/sqlite"
+	_ "github.com/mattn/go-sqlite3"
 )
 
 // Test读写更新 用真实的 SQLite 表检查列名、条件更新、过期清理和错误。
 func Test读写更新(t *testing.T) {
-	db, err := Open(sqlite.Open(":memory:"))
+	db, err := Open("sqlite3", ":memory:")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +48,7 @@ func Test读写更新(t *testing.T) {
 	if err := db.Set("x", make(chan int), 10); err == nil {
 		t.Fatal("无法编码的值应返回错误")
 	}
-	if err := db.db.Create(&row{Key: "x", Value: "{"}).Error; err != nil {
+	if _, err := db.db.Exec("INSERT INTO ecache(k,v) VALUES(?,?)", "x", "{"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Get("x"); err == nil {
@@ -64,7 +64,7 @@ func Test读写更新(t *testing.T) {
 
 // 示例使用独立的内存数据库，退出时释放资源。
 func ExampleOpen() {
-	c, err := Open(sqlite.Open(":memory:"))
+	c, err := Open("sqlite3", ":memory:")
 	if err != nil {
 		panic(err)
 	}
@@ -76,7 +76,7 @@ func ExampleOpen() {
 
 // 写入后覆盖原值。
 func ExampleStore_Set() {
-	c, err := Open(sqlite.Open(":memory:"))
+	c, err := Open("sqlite3", ":memory:")
 	if err != nil {
 		panic(err)
 	}
@@ -88,7 +88,7 @@ func ExampleStore_Set() {
 
 // 在值过期前读取。
 func ExampleStore_Get() {
-	c, err := Open(sqlite.Open(":memory:"))
+	c, err := Open("sqlite3", ":memory:")
 	if err != nil {
 		panic(err)
 	}
@@ -104,7 +104,7 @@ func ExampleStore_Get() {
 
 // 删除不存在的记录也成功。
 func ExampleStore_Del() {
-	c, err := Open(sqlite.Open(":memory:"))
+	c, err := Open("sqlite3", ":memory:")
 	if err != nil {
 		panic(err)
 	}
@@ -116,7 +116,7 @@ func ExampleStore_Del() {
 
 // 手动关闭连接池。
 func ExampleStore_Close() {
-	c, err := Open(sqlite.Open(":memory:"))
+	c, err := Open("sqlite3", ":memory:")
 	if err != nil {
 		panic(err)
 	}
