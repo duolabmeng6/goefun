@@ -1,0 +1,84 @@
+goos: linux
+goarch: amd64
+pkg: example.org/consumer
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkField/Required         	  954524	       257.3 ns/op	      96 B/op	       4 allocs/op
+BenchmarkField/Length           	  373934	       519.5 ns/op	     176 B/op	       5 allocs/op
+BenchmarkField/Error            	   86094	      2650 ns/op	    1800 B/op	      25 allocs/op
+BenchmarkField/Regex            	  423987	       504.5 ns/op	     168 B/op	       5 allocs/op
+BenchmarkField/Each             	   74664	      2528 ns/op	    1104 B/op	      25 allocs/op
+BenchmarkRoute/Success          	   27262	      6650 ns/op	    7353 B/op	      43 allocs/op
+BenchmarkRoute/Error            	   24174	      7819 ns/op	    9361 B/op	      57 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: example.org/consumer
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkField/Required         	  938422	       226.1 ns/op	      96 B/op	       4 allocs/op
+BenchmarkField/Length           	  449701	       476.5 ns/op	     176 B/op	       5 allocs/op
+BenchmarkField/Error            	   88918	      2059 ns/op	    1800 B/op	      25 allocs/op
+BenchmarkField/Regex            	  457489	       683.8 ns/op	     168 B/op	       5 allocs/op
+BenchmarkField/Each             	   76908	      2486 ns/op	    1104 B/op	      25 allocs/op
+BenchmarkRoute/Success          	   28444	      6632 ns/op	    7353 B/op	      43 allocs/op
+BenchmarkRoute/Error            	   24226	      7964 ns/op	    9361 B/op	      57 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: example.org/consumer
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkField/Required         	  975814	       257.2 ns/op	      96 B/op	       4 allocs/op
+BenchmarkField/Length           	  439903	       486.6 ns/op	     176 B/op	       5 allocs/op
+BenchmarkField/Error            	   86538	      2164 ns/op	    1800 B/op	      25 allocs/op
+BenchmarkField/Regex            	  434115	       545.4 ns/op	     168 B/op	       5 allocs/op
+BenchmarkField/Each             	   69561	      4359 ns/op	    1104 B/op	      25 allocs/op
+BenchmarkRoute/Success          	   25987	      6909 ns/op	    7353 B/op	      43 allocs/op
+BenchmarkRoute/Error            	   22711	      8358 ns/op	    9361 B/op	      57 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: example.org/consumer
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkField/Required         	  932366	       234.3 ns/op	      96 B/op	       4 allocs/op
+BenchmarkField/Length           	  447534	       483.6 ns/op	     176 B/op	       5 allocs/op
+BenchmarkField/Error            	   88755	      2183 ns/op	    1800 B/op	      25 allocs/op
+BenchmarkField/Regex            	  444423	       512.8 ns/op	     168 B/op	       5 allocs/op
+BenchmarkField/Each             	   71692	      2550 ns/op	    1104 B/op	      25 allocs/op
+BenchmarkRoute/Success          	   27013	      6797 ns/op	    7353 B/op	      43 allocs/op
+BenchmarkRoute/Error            	   23605	     14607 ns/op	    9361 B/op	      57 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: example.org/consumer
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkField/Required         	  855759	       225.7 ns/op	      96 B/op	       4 allocs/op
+BenchmarkField/Length           	  369240	       479.9 ns/op	     176 B/op	       5 allocs/op
+BenchmarkField/Error            	   91196	      2079 ns/op	    1800 B/op	      25 allocs/op
+BenchmarkField/Regex            	  443553	       509.3 ns/op	     168 B/op	       5 allocs/op
+BenchmarkField/Each             	   73912	      2470 ns/op	    1104 B/op	      25 allocs/op
+BenchmarkRoute/Success          	   28860	      7920 ns/op	    7353 B/op	      43 allocs/op
+BenchmarkRoute/Error            	   23630	      7814 ns/op	    9361 B/op	      57 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: example.org/consumer
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkField/Required         	  829688	       223.6 ns/op	      96 B/op	       4 allocs/op
+BenchmarkField/Length           	  453370	       782.3 ns/op	     176 B/op	       5 allocs/op
+BenchmarkField/Error            	   83973	      2384 ns/op	    1800 B/op	      25 allocs/op
+BenchmarkField/Regex            	  419701	       510.7 ns/op	     168 B/op	       5 allocs/op
+BenchmarkField/Each             	   77648	      2537 ns/op	    1104 B/op	      25 allocs/op
+BenchmarkRoute/Success          	   28321	      6714 ns/op	    7353 B/op	      43 allocs/op
+BenchmarkRoute/Error            	   24000	      7785 ns/op	    9361 B/op	      57 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: example.org/consumer
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkField/Required         	  790897	       254.9 ns/op	      96 B/op	       4 allocs/op
+BenchmarkField/Length           	  439941	       511.8 ns/op	     176 B/op	       5 allocs/op
+BenchmarkField/Error            	   79627	      3587 ns/op	    1800 B/op	      25 allocs/op
+BenchmarkField/Regex            	  368722	       505.3 ns/op	     168 B/op	       5 allocs/op
+BenchmarkField/Each             	   72693	      2574 ns/op	    1104 B/op	      25 allocs/op
+BenchmarkRoute/Success          	   25239	      7102 ns/op	    7353 B/op	      43 allocs/op
+BenchmarkRoute/Error            	   22804	      7884 ns/op	    9361 B/op	      57 allocs/op
+PASS
