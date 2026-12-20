@@ -11,7 +11,6 @@ require (
 	github.com/alibabacloud-go/tea v1.2.0
 	github.com/aliyun/aliyun-oss-go-sdk v2.2.7+incompatible
 	github.com/boombuler/barcode v1.0.2
-	github.com/bwmarrin/snowflake v0.3.0
 	github.com/elliotchance/orderedmap/v2 v2.2.0
 	github.com/gin-gonic/gin v1.10.1
 	github.com/glebarez/sqlite v1.10.0
@@ -31,7 +30,6 @@ require (
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
 	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.0.679
 	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/tmt v1.0.679
-	github.com/teris-io/shortid v0.0.0-20171029131806-771a37caa5cf
 	github.com/tidwall/gjson v1.14.4
 	github.com/tuotoo/qrcode v0.0.0-20220425170535-52ccc2bebf5d
 	github.com/volcengine/volc-sdk-golang v1.0.103
