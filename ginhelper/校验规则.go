@@ -166,7 +166,11 @@ func (r fieldRule) check(raw any, message string, fold bool) error {
 		found := false
 		for _, item := range strings.Split(p, ",") {
 			item = strings.Trim(item, trimChars)
-			if item != "" && (text == item || fold && strings.EqualFold(text, item)) {
+			if item == "" {
+				continue
+			}
+			item = strings.TrimSpace(item)
+			if text == item || fold && strings.EqualFold(text, item) {
 				found = true
 				break
 			}

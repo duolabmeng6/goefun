@@ -3,6 +3,9 @@ package ginhelper_test
 import (
 	"net/http/httptest"
 	"reflect"
+	"strconv"
+	"strings"
+	"sync"
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v3/ginhelper"
@@ -28,6 +31,11 @@ func Test校验规则(t *testing.T) {
 		{"max-length:2", "中文", "中英文"},
 		{"size:1", "🌏", ""},
 		{"in:a, b", "b", "B"},
+		{"in:,a,,b", "b", ""},
+		{"in:\u3000甲\u3000,乙", "甲", " 甲"},
+		{"not-in:\u00a0甲\u00a0,乙", "丙", "甲"},
+		{"in:\ufffdx\ufffd,y", "x", "z"},
+		{"regex:^" + strings.Repeat("a", 1025) + "$", strings.Repeat("a", 1025), "a"},
 		{"ci|not-in:a,b", "c", "B"},
 		{"regex:^(甲|乙):", "乙:1", "丙:1"},
 		{"not-regex:0|1", "2", "1"},
@@ -149,4 +157,30 @@ func Test校验消息(t *testing.T) {
 	if key, first := result.FirstRule(); key != "integer" || first == nil || first.Error() != "需要整数" {
 		t.Errorf("首项错误 = %q, %v", key, first)
 	}
+}
+
+// Test并发校验表达式 用超过缓存槽数的规则交错校验，防止碰撞和并发替换串用正则。
+func Test并发校验表达式(t *testing.T) {
+	defer gin.SetMode(gin.Mode())
+	gin.SetMode(gin.TestMode)
+	var wg sync.WaitGroup
+	for offset := 0; offset < 4; offset++ {
+		wg.Add(1)
+		go func(offset int) {
+			defer wg.Done()
+			c, _ := gin.CreateTestContext(httptest.NewRecorder())
+			c.Request = httptest.NewRequest("GET", "/", nil)
+			for i := 0; i < 128; i++ {
+				text := strconv.Itoa((i + offset) % 128)
+				rule := "regex:^" + text + "$"
+				for _, input := range []string{text, text + "x", text} {
+					if _, err := ginhelper.IVerify(c, "get.x", input, rule, "不匹配"); (err == nil) != (input == text) {
+						t.Errorf("%s(%q) = %v", rule, input, err)
+						return
+					}
+				}
+			}
+		}(offset)
+	}
+	wg.Wait()
 }

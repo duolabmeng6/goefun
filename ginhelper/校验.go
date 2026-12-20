@@ -3,8 +3,10 @@ package ginhelper
 import (
 	"encoding/json"
 	"errors"
+	"hash/maphash"
 	"regexp"
 	"strings"
+	"sync/atomic"
 )
 
 // fieldRule 只保存单条规则的名称和参数。自定义表达式在同一批元素之间复用。
@@ -13,7 +15,31 @@ type fieldRule struct {
 	expression    *regexp.Regexp
 }
 
-const trimChars = "\t\v\n\r\f \x00\x85\xa0"
+// trimChars 保留旧版对空字符和无效 UTF-8 的处理，枚举项还会单独去掉 Unicode 空白。
+const trimChars = "\t\v\n\r\f \x00\ufffd"
+
+var (
+	patternSeed = maphash.MakeSeed()
+	patterns    [64]atomic.Pointer[regexp.Regexp]
+)
+
+// ruleExpression 复用常见的固定正则。每个槽只保留一个表达式，冲突时按原文核对。
+func ruleExpression(pattern string) *regexp.Regexp {
+	slot := &patterns[maphash.String(patternSeed, pattern)%uint64(len(patterns))]
+	if re := slot.Load(); re != nil && re.String() == pattern {
+		return re
+	}
+	// 复制短表达式，避免缓存同时留住包含它的整段规则。
+	if len(pattern) > 1024 {
+		re, _ := regexp.Compile(pattern)
+		return re
+	}
+	re, err := regexp.Compile(strings.Clone(pattern))
+	if err == nil {
+		slot.Store(re)
+	}
+	return re
+}
 
 // parseRules 先校验全部名称。正则中的竖线只有紧接已知规则名时才是分隔符。
 func parseRules(spec string) ([]fieldRule, error) {
@@ -42,7 +68,7 @@ func parseRules(spec string) ([]fieldRule, error) {
 		pattern, _, _ = strings.Cut(pattern, "\n")
 		r.pattern = strings.Trim(pattern, trimChars)
 		if isRegex {
-			r.expression, _ = regexp.Compile(r.pattern)
+			r.expression = ruleExpression(r.pattern)
 		}
 		rules = append(rules, r)
 	}
