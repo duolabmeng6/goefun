@@ -16,7 +16,8 @@ import (
 )
 
 // Form 在本地准备含 purpose 和 file 的音频表单。仅读取指定上限内的非空普通文件，避免在参数错误时上传。
-func Form(path, purpose string, limit int64) (*bytes.Buffer, http.Header, error) {
+// 可选的收集器同时接收录音原始字节，便于按所上传的同一份内容计算标识。
+func Form(path, purpose string, limit int64, collectors ...io.Writer) (*bytes.Buffer, http.Header, error) {
 	name := filepath.Base(path)
 	if strings.ContainsAny(name, "\r\n") || limit <= 0 {
 		return nil, nil, fmt.Errorf("%w，录音文件名或大小限制无效", voice.ErrConfig)
@@ -49,6 +50,14 @@ func Form(path, purpose string, limit int64) (*bytes.Buffer, http.Header, error)
 	part, err := mw.CreatePart(h)
 	if err != nil {
 		return nil, nil, err
+	}
+	if len(collectors) > 0 {
+		for _, w := range collectors {
+			if w == nil {
+				return nil, nil, fmt.Errorf("%w，无效的音频收集器", voice.ErrConfig)
+			}
+		}
+		part = io.MultiWriter(append([]io.Writer{part}, collectors...)...)
 	}
 	n, err := io.Copy(part, io.LimitReader(f, info.Size()+1))
 	if err != nil {

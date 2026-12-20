@@ -21,7 +21,10 @@ const (
 )
 
 // TTS 保存百炼地域、密钥和默认参数。多次合成可共享同一实例。
-type TTS struct{ api *voiceapi.Client }
+type TTS struct {
+	api   *voiceapi.Client
+	clone *CloneResult
+}
 
 type params struct {
 	Model         string          `json:"model"`
@@ -70,6 +73,10 @@ func supportedRate(format string, rate int) bool {
 // 音量范围为 0 到 100，speech_rate 和 pitch_rate 范围均为 0.5 到 2。另可传入 instruction 和 additional_params。
 func (t *TTS) BuildPayload(text string, overrides ...voice.Options) (map[string]any, error) {
 	p := params{Model: Model, Voice: Longanyang, Format: "mp3", SampleRate: 24000, Volume: 50, SpeechRate: 1, PitchRate: 1}
+	if t.clone != nil {
+		p.Voice = t.clone.VoiceID
+		p.Model = t.clone.TargetModel
+	}
 	if err := t.api.Apply(&p, overrides...); err != nil {
 		return nil, err
 	}
@@ -141,6 +148,9 @@ func (t *TTS) Speak(ctx context.Context, text string, overrides ...voice.Options
 		return nil, err
 	}
 	meta["voice"] = p["voice"]
+	if t.clone != nil && t.clone.VoiceID == p["voice"] && t.clone.TargetModel == p["model"] {
+		meta["voice_result"] = *t.clone
+	}
 	return t.api.Result("AliyunCosyVoiceTTS", text, audio, start, p, meta), nil
 }
 

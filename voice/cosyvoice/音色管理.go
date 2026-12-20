@@ -99,6 +99,20 @@ func validURL(raw string) bool {
 	return err == nil && u.Hostname() != "" && u.User == nil && u.Fragment == "" && (u.Scheme == "https" || u.Scheme == "http")
 }
 
+// validateClone 在查找或上传前检查复刻选项，避免为无效参数上传用户录音。
+func validateClone(opts CloneOptions) error {
+	if !validPrefix(opts.Prefix) || opts.MaxPromptAudioLength < 0 || math.IsNaN(opts.MaxPromptAudioLength) || math.IsInf(opts.MaxPromptAudioLength, 0) {
+		return fmt.Errorf("%w，前缀应为 1 至 10 个小写字母或数字，样本时长不能为负数", voice.ErrConfig)
+	}
+	for _, s := range opts.LanguageHints {
+		if strings.TrimSpace(s) == "" {
+			return fmt.Errorf("%w，语言提示不能为空", voice.ErrConfig)
+		}
+	}
+
+	return nil
+}
+
 // BuildPayload 按音频地址生成创建请求，不访问网络。默认前缀与 voice_hub 相同，仅用于查找已有音色。
 func (c *Cloner) BuildPayload(audioURL string, opts CloneOptions) (map[string]any, error) {
 	if !validURL(audioURL) {
@@ -109,16 +123,11 @@ func (c *Cloner) BuildPayload(audioURL string, opts CloneOptions) (map[string]an
 		sum := md5.Sum([]byte(c.model + ":" + audioURL))
 		opts.Prefix = fmt.Sprintf("vh%x", sum[:4])
 	}
-	if !validPrefix(opts.Prefix) || opts.MaxPromptAudioLength < 0 || math.IsNaN(opts.MaxPromptAudioLength) || math.IsInf(opts.MaxPromptAudioLength, 0) {
-		return nil, fmt.Errorf("%w，前缀应为 1 至 10 个小写字母或数字，样本时长不能为负数", voice.ErrConfig)
+	if err := validateClone(opts); err != nil {
+		return nil, err
 	}
 	in := map[string]any{"action": "create_voice", "target_model": c.model, "prefix": opts.Prefix, "url": audioURL}
 	if opts.LanguageHints != nil {
-		for _, s := range opts.LanguageHints {
-			if strings.TrimSpace(s) == "" {
-				return nil, fmt.Errorf("%w，语言提示不能为空", voice.ErrConfig)
-			}
-		}
 		in["language_hints"] = append([]string{}, opts.LanguageHints...)
 	}
 	if opts.MaxPromptAudioLength > 0 {
