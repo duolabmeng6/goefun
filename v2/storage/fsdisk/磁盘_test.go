@@ -16,9 +16,9 @@ import (
 
 	"github.com/duolabmeng6/go-filesystem"
 	"github.com/duolabmeng6/go-filesystem/local"
-	"github.com/duolabmeng6/goefun/v3/storage"
-	"github.com/duolabmeng6/goefun/v3/storage/fsdisk"
-	basic "github.com/duolabmeng6/goefun/v3/storage/local"
+	"github.com/duolabmeng6/goefun/v2/storage"
+	"github.com/duolabmeng6/goefun/v2/storage/fsdisk"
+	basic "github.com/duolabmeng6/goefun/v2/storage/local"
 )
 
 // newTestDisk 为本用例创建独立目录和真实的本地磁盘。

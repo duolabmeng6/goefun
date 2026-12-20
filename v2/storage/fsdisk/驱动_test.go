@@ -15,8 +15,8 @@ import (
 
 	"github.com/duolabmeng6/go-filesystem"
 	"github.com/duolabmeng6/go-filesystem/drivers/webdav"
-	"github.com/duolabmeng6/goefun/v3/storage"
-	"github.com/duolabmeng6/goefun/v3/storage/fsdisk"
+	"github.com/duolabmeng6/goefun/v2/storage"
+	"github.com/duolabmeng6/goefun/v2/storage/fsdisk"
 )
 
 type paged struct {

@@ -11,7 +11,7 @@
 | 主模块 `./...` | 24 条，`x/crypto` 10 条、`x/net` 14 条 | 0 条 |
 | 核心包 `./core` | 0 条 | 0 条 |
 
-主库直接选用 `x/crypto v0.62.0`、`x/net v0.65.0`、`x/text v0.45.0` 和 `github.com/pkg/sftp v1.13.13`，同步更新 `x/sys`、`x/sync`。旧版中 [GO-2026-5015](https://pkg.go.dev/vuln/GO-2026-5015) 和 [GO-2026-5021](https://pkg.go.dev/vuln/GO-2026-5021) 涉及的 SSH 修复已包含在选用的版本中。独立的磁盘模块需进入其目录单独检查。
+主库直接选用 `x/crypto v0.62.0`、`x/net v0.65.0`、`x/text v0.45.0` 和 `github.com/pkg/sftp v1.13.13`，同步更新 `x/sys`、`x/sync`。旧版中 [GO-2026-5015](https://pkg.go.dev/vuln/GO-2026-5015) 和 [GO-2026-5021](https://pkg.go.dev/vuln/GO-2026-5021) 涉及的 SSH 修复已包含在选用的版本中。独立的[磁盘模块](../../v2/storage/fsdisk/)在其目录单独运行 `govulncheck ./...`，未检出可达公告。
 
 ## 历史对照
 

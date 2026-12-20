@@ -1,5 +1,5 @@
 // Package fsdisk 把 go-filesystem 的磁盘接到 GoEfun 的中文文件储存接口。
-// 这是一个要求 Go 1.25 或更高版本的独立模块。可直接使用 [New本地磁盘]，
+// 这是一个要求 Go 1.27.5 或更高版本的独立模块。可直接使用 [New本地磁盘]，
 // 或用 [New] 和 [FromManager] 复用已经配置的网络磁盘、只读磁盘和目录范围。
 package fsdisk
 
@@ -13,8 +13,8 @@ import (
 
 	"github.com/duolabmeng6/go-filesystem"
 	"github.com/duolabmeng6/go-filesystem/local"
-	"github.com/duolabmeng6/goefun/v3/convert"
-	"github.com/duolabmeng6/goefun/v3/storage"
+	"github.com/duolabmeng6/goefun/v2/convert"
+	"github.com/duolabmeng6/goefun/v2/storage"
 )
 
 // E文件系统储存器 绑定一个 go-filesystem 磁盘。使用 [New]、[New本地磁盘] 或 [FromManager] 构造。
