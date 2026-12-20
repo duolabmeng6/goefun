@@ -1,0 +1,57 @@
+package voiceapi
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/duolabmeng6/goefun/v3/voice"
+)
+
+// TestForm 检查中文文件名、原始字节、表单用途及大小上限。
+func TestForm(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "授权录音.wav")
+	raw := []byte{0, 1, 2}
+	if err := os.WriteFile(path, raw, 0600); err != nil {
+		t.Fatal(err)
+	}
+	b, h, err := Form(path, "voice_clone", 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := http.NewRequest(http.MethodPost, "https://example.org", b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Header = h
+	f, part, err := r.FormFile("file")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	data, err := io.ReadAll(f)
+	if err != nil || !bytes.Equal(raw, data) || part.Filename != "授权录音.wav" || r.FormValue("purpose") != "voice_clone" {
+		t.Fatal(part, err)
+	}
+	for _, p := range []string{path, dir, path + "\n"} {
+		if _, _, err := Form(p, "voice_clone", 2); !errors.Is(err, voice.ErrConfig) {
+			t.Error(p, err)
+		}
+	}
+	if _, _, err := Form(path+".missing", "voice_clone", 3); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal(err)
+	}
+}
+
+// 上传前在本地拒绝文件名中的换行。
+func ExampleForm() {
+	_, _, err := Form("name\r\n.wav", "voice_clone", 100)
+	fmt.Println(errors.Is(err, voice.ErrConfig))
+	// Output: true
+}
