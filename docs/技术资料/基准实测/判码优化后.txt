@@ -1,0 +1,248 @@
+go: go1.27.5
+flags: -mod=readonly
+benchtime: 160ms
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/charset
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark判码/小消息/首选                	 4184404	        52.23 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/小消息/候选                	  299354	       584.4 ns/op	      80 B/op	       1 allocs/op
+Benchmark判码/小消息/自动转换                           	 1519551	       118.5 ns/op	      56 B/op	       3 allocs/op
+Benchmark判码/ASCII/首选                           	   18164	     10444 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/ASCII/候选                           	      38	   4625481 ns/op	     176 B/op	       1 allocs/op
+Benchmark判码/ASCII/自动转换                         	    5655	     30576 ns/op	  294944 B/op	       3 allocs/op
+Benchmark判码/中文/首选                              	     757	    226271 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/中文/候选                              	     146	   1322583 ns/op	      48 B/op	       1 allocs/op
+Benchmark判码/中文/自动转换                            	     718	    342707 ns/op	  335904 B/op	       3 allocs/op
+Benchmark判码/混排/首选                              	     694	    293666 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/混排/候选                              	      63	   5073676 ns/op	      80 B/op	       1 allocs/op
+Benchmark判码/混排/自动转换                            	     537	    333841 ns/op	  368672 B/op	       3 allocs/op
+Benchmark判码/GBK/首选                             	     441	    433306 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/GBK/候选                             	      43	   4471560 ns/op	     144 B/op	       1 allocs/op
+Benchmark判码/GBK/自动转换                           	     116	   1630382 ns/op	 1462361 B/op	      27 allocs/op
+Benchmark判码/繁体/首选                              	     454	    427355 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/繁体/候选                              	      57	   3131804 ns/op	     112 B/op	       1 allocs/op
+Benchmark判码/繁体/自动转换                            	     111	   1616165 ns/op	 1462361 B/op	      27 allocs/op
+Benchmark判码/日文/首选                              	     408	    417516 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/日文/候选                              	      37	   5794352 ns/op	     144 B/op	       1 allocs/op
+Benchmark判码/日文/自动转换                            	     109	   1650287 ns/op	 1462361 B/op	      27 allocs/op
+Benchmark判码/韩文/首选                              	     454	    460204 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/韩文/候选                              	      38	   4787791 ns/op	     112 B/op	       1 allocs/op
+Benchmark判码/韩文/自动转换                            	     111	   1641721 ns/op	 1462361 B/op	      27 allocs/op
+Benchmark判码/转义/首选                              	     100	   1751029 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/转义/候选                              	      60	   3120309 ns/op	     176 B/op	       1 allocs/op
+Benchmark判码/转义/自动转换                            	     120	   1567988 ns/op	  172064 B/op	       3 allocs/op
+Benchmark判码/损坏/首选                              	     438	    422981 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/损坏/候选                              	     433	    422450 ns/op	      32 B/op	       1 allocs/op
+Benchmark判码/损坏/自动转换                            	     100	   1658476 ns/op	 1462361 B/op	      27 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/charset
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark判码/小消息/首选                	 3750301	        48.57 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/小消息/候选                	  339835	       550.7 ns/op	      80 B/op	       1 allocs/op
+Benchmark判码/小消息/自动转换                           	 1736707	       113.1 ns/op	      56 B/op	       3 allocs/op
+Benchmark判码/ASCII/首选                           	   19008	     10112 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/ASCII/候选                           	      44	   4343293 ns/op	     176 B/op	       1 allocs/op
+Benchmark判码/ASCII/自动转换                         	    6134	     30339 ns/op	  294944 B/op	       3 allocs/op
+Benchmark判码/中文/首选                              	     842	    293489 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/中文/候选                              	     136	   1367960 ns/op	      48 B/op	       1 allocs/op
+Benchmark判码/中文/自动转换                            	     609	    278866 ns/op	  335904 B/op	       3 allocs/op
+Benchmark判码/混排/首选                              	     652	    283333 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/混排/候选                              	      58	   3203062 ns/op	      80 B/op	       1 allocs/op
+Benchmark判码/混排/自动转换                            	     572	    350715 ns/op	  368672 B/op	       3 allocs/op
+Benchmark判码/GBK/首选                             	     434	    451482 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/GBK/候选                             	      44	   4532597 ns/op	     144 B/op	       1 allocs/op
+Benchmark判码/GBK/自动转换                           	     100	   1677996 ns/op	 1462361 B/op	      27 allocs/op
+Benchmark判码/繁体/首选                              	     442	    485875 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/繁体/候选                              	      51	   3537963 ns/op	     112 B/op	       1 allocs/op
+Benchmark判码/繁体/自动转换                            	      85	   1984444 ns/op	 1462361 B/op	      27 allocs/op
+Benchmark判码/日文/首选                              	     427	    432549 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/日文/候选                              	      31	   5290992 ns/op	     144 B/op	       1 allocs/op
+Benchmark判码/日文/自动转换                            	     100	   1673707 ns/op	 1462361 B/op	      27 allocs/op
+Benchmark判码/韩文/首选                              	     444	    431785 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/韩文/候选                              	      40	   4837830 ns/op	     112 B/op	       1 allocs/op
+Benchmark判码/韩文/自动转换                            	     100	   1775875 ns/op	 1462361 B/op	      27 allocs/op
+Benchmark判码/转义/首选                              	     100	   1625091 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/转义/候选                              	      61	   3247627 ns/op	     176 B/op	       1 allocs/op
+Benchmark判码/转义/自动转换                            	     100	   1776256 ns/op	  172064 B/op	       3 allocs/op
+Benchmark判码/损坏/首选                              	     433	    433463 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/损坏/候选                              	     441	    448908 ns/op	      32 B/op	       1 allocs/op
+Benchmark判码/损坏/自动转换                            	      96	   1666950 ns/op	 1462362 B/op	      27 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/charset
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark判码/小消息/首选                	 3586515	        59.38 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/小消息/候选                	  369222	       523.6 ns/op	      80 B/op	       1 allocs/op
+Benchmark判码/小消息/自动转换                           	 1790386	       108.0 ns/op	      56 B/op	       3 allocs/op
+Benchmark判码/ASCII/首选                           	   19605	      9767 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/ASCII/候选                           	      43	   4190653 ns/op	     176 B/op	       1 allocs/op
+Benchmark判码/ASCII/自动转换                         	    6565	     29952 ns/op	  294944 B/op	       3 allocs/op
+Benchmark判码/中文/首选                              	     844	    223867 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/中文/候选                              	     146	   1309270 ns/op	      48 B/op	       1 allocs/op
+Benchmark判码/中文/自动转换                            	     716	    281963 ns/op	  335904 B/op	       3 allocs/op
+Benchmark判码/混排/首选                              	     675	    295727 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/混排/候选                              	      63	   3203501 ns/op	      80 B/op	       1 allocs/op
+Benchmark判码/混排/自动转换                            	     627	    302702 ns/op	  368672 B/op	       3 allocs/op
+Benchmark判码/GBK/首选                             	     442	    447761 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/GBK/候选                             	      42	   4570462 ns/op	     144 B/op	       1 allocs/op
+Benchmark判码/GBK/自动转换                           	     100	   1624995 ns/op	 1462361 B/op	      27 allocs/op
+Benchmark判码/繁体/首选                              	     427	    418662 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/繁体/候选                              	      69	   3313230 ns/op	     112 B/op	       1 allocs/op
+Benchmark判码/繁体/自动转换                            	      98	   1658174 ns/op	 1462361 B/op	      27 allocs/op
+Benchmark判码/日文/首选                              	     457	    416435 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/日文/候选                              	      36	   6754409 ns/op	     144 B/op	       1 allocs/op
+Benchmark判码/日文/自动转换                            	      63	   2661105 ns/op	 1462361 B/op	      27 allocs/op
+Benchmark判码/韩文/首选                              	     465	    446186 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/韩文/候选                              	      25	   7535814 ns/op	     112 B/op	       1 allocs/op
+Benchmark判码/韩文/自动转换                            	     100	   1820548 ns/op	 1462361 B/op	      27 allocs/op
+Benchmark判码/转义/首选                              	     100	   1849501 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/转义/候选                              	      62	   3100533 ns/op	     176 B/op	       1 allocs/op
+Benchmark判码/转义/自动转换                            	     100	   1698934 ns/op	  172064 B/op	       3 allocs/op
+Benchmark判码/损坏/首选                              	     453	    429660 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/损坏/候选                              	     462	    422619 ns/op	      32 B/op	       1 allocs/op
+Benchmark判码/损坏/自动转换                            	     100	   2383017 ns/op	 1462361 B/op	      27 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/charset
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark判码/小消息/首选                	 4135624	        45.72 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/小消息/候选                	  356280	       649.0 ns/op	      80 B/op	       1 allocs/op
+Benchmark判码/小消息/自动转换                           	 1720708	       108.0 ns/op	      56 B/op	       3 allocs/op
+Benchmark判码/ASCII/首选                           	   19282	     11037 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/ASCII/候选                           	      45	   4226050 ns/op	     176 B/op	       1 allocs/op
+Benchmark判码/ASCII/自动转换                         	    6621	     28975 ns/op	  294944 B/op	       3 allocs/op
+Benchmark判码/中文/首选                              	     856	    222478 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/中文/候选                              	     144	   1411951 ns/op	      48 B/op	       1 allocs/op
+Benchmark判码/中文/自动转换                            	     748	    244131 ns/op	  335904 B/op	       3 allocs/op
+Benchmark判码/混排/首选                              	     709	    323304 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/混排/候选                              	      67	   2953818 ns/op	      80 B/op	       1 allocs/op
+Benchmark判码/混排/自动转换                            	     636	    297773 ns/op	  368672 B/op	       3 allocs/op
+Benchmark判码/GBK/首选                             	     448	    429150 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/GBK/候选                             	      44	   4288980 ns/op	     144 B/op	       1 allocs/op
+Benchmark判码/GBK/自动转换                           	      99	   1821587 ns/op	 1462362 B/op	      27 allocs/op
+Benchmark判码/繁体/首选                              	     459	    421500 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/繁体/候选                              	      68	   3305184 ns/op	     112 B/op	       1 allocs/op
+Benchmark判码/繁体/自动转换                            	     100	   1702704 ns/op	 1462361 B/op	      27 allocs/op
+Benchmark判码/日文/首选                              	     436	    437671 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/日文/候选                              	      32	   5209095 ns/op	     144 B/op	       1 allocs/op
+Benchmark判码/日文/自动转换                            	      97	   2469888 ns/op	 1462361 B/op	      27 allocs/op
+Benchmark判码/韩文/首选                              	     453	    469599 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/韩文/候选                              	      39	   5259072 ns/op	     112 B/op	       1 allocs/op
+Benchmark判码/韩文/自动转换                            	     100	   1638660 ns/op	 1462361 B/op	      27 allocs/op
+Benchmark判码/转义/首选                              	     126	   1530514 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/转义/候选                              	      62	   3081084 ns/op	     176 B/op	       1 allocs/op
+Benchmark判码/转义/自动转换                            	     121	   1563632 ns/op	  172064 B/op	       3 allocs/op
+Benchmark判码/损坏/首选                              	     451	    421792 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/损坏/候选                              	     454	    443107 ns/op	      32 B/op	       1 allocs/op
+Benchmark判码/损坏/自动转换                            	     115	   1626561 ns/op	 1462361 B/op	      27 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/charset
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark判码/小消息/首选                	 4179877	        45.20 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/小消息/候选                	  340318	       544.4 ns/op	      80 B/op	       1 allocs/op
+Benchmark判码/小消息/自动转换                           	 1747090	       109.4 ns/op	      56 B/op	       3 allocs/op
+Benchmark判码/ASCII/首选                           	   10000	     17244 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/ASCII/候选                           	      34	   4735591 ns/op	     176 B/op	       1 allocs/op
+Benchmark判码/ASCII/自动转换                         	    6013	     40893 ns/op	  294944 B/op	       3 allocs/op
+Benchmark判码/中文/首选                              	     837	    229872 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/中文/候选                              	     146	   1451013 ns/op	      48 B/op	       1 allocs/op
+Benchmark判码/中文/自动转换                            	     744	    251572 ns/op	  335904 B/op	       3 allocs/op
+Benchmark判码/混排/首选                              	     660	    293042 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/混排/候选                              	      66	   2969471 ns/op	      80 B/op	       1 allocs/op
+Benchmark判码/混排/自动转换                            	     603	    356724 ns/op	  368672 B/op	       3 allocs/op
+Benchmark判码/GBK/首选                             	     423	    453918 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/GBK/候选                             	      39	   6084490 ns/op	     144 B/op	       1 allocs/op
+Benchmark判码/GBK/自动转换                           	     104	   1686666 ns/op	 1462362 B/op	      27 allocs/op
+Benchmark判码/繁体/首选                              	     409	    428837 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/繁体/候选                              	      62	   3262197 ns/op	     112 B/op	       1 allocs/op
+Benchmark判码/繁体/自动转换                            	     116	   1711207 ns/op	 1462361 B/op	      27 allocs/op
+Benchmark判码/日文/首选                              	     440	    421251 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/日文/候选                              	      34	   6831482 ns/op	     144 B/op	       1 allocs/op
+Benchmark判码/日文/自动转换                            	     100	   1643038 ns/op	 1462361 B/op	      27 allocs/op
+Benchmark判码/韩文/首选                              	     446	    431408 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/韩文/候选                              	      38	   6597639 ns/op	     112 B/op	       1 allocs/op
+Benchmark判码/韩文/自动转换                            	     102	   1681852 ns/op	 1462362 B/op	      27 allocs/op
+Benchmark判码/转义/首选                              	     123	   1523610 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/转义/候选                              	      61	   3140230 ns/op	     176 B/op	       1 allocs/op
+Benchmark判码/转义/自动转换                            	     100	   1610435 ns/op	  172064 B/op	       3 allocs/op
+Benchmark判码/损坏/首选                              	     454	    425629 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/损坏/候选                              	     454	    435867 ns/op	      32 B/op	       1 allocs/op
+Benchmark判码/损坏/自动转换                            	      97	   1665181 ns/op	 1462361 B/op	      27 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/charset
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark判码/小消息/首选                	 4123526	        45.54 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/小消息/候选                	  344433	       546.7 ns/op	      80 B/op	       1 allocs/op
+Benchmark判码/小消息/自动转换                           	 1738776	       109.9 ns/op	      56 B/op	       3 allocs/op
+Benchmark判码/ASCII/首选                           	   19201	      9928 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/ASCII/候选                           	      45	   4247789 ns/op	     176 B/op	       1 allocs/op
+Benchmark判码/ASCII/自动转换                         	    4887	     33772 ns/op	  294944 B/op	       3 allocs/op
+Benchmark判码/中文/首选                              	     877	    225975 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/中文/候选                              	     147	   1297330 ns/op	      48 B/op	       1 allocs/op
+Benchmark判码/中文/自动转换                            	     736	    266737 ns/op	  335904 B/op	       3 allocs/op
+Benchmark判码/混排/首选                              	     706	    279115 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/混排/候选                              	      62	   2989701 ns/op	      80 B/op	       1 allocs/op
+Benchmark判码/混排/自动转换                            	     621	    305292 ns/op	  368672 B/op	       3 allocs/op
+Benchmark判码/GBK/首选                             	     396	    480474 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/GBK/候选                             	      43	   4406794 ns/op	     144 B/op	       1 allocs/op
+Benchmark判码/GBK/自动转换                           	     100	   1719359 ns/op	 1462361 B/op	      27 allocs/op
+Benchmark判码/繁体/首选                              	     433	    441765 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/繁体/候选                              	      67	   2837268 ns/op	     112 B/op	       1 allocs/op
+Benchmark判码/繁体/自动转换                            	     100	   1609853 ns/op	 1462361 B/op	      27 allocs/op
+Benchmark判码/日文/首选                              	     392	    419459 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/日文/候选                              	      34	   5205698 ns/op	     144 B/op	       1 allocs/op
+Benchmark判码/日文/自动转换                            	     118	   1646372 ns/op	 1462362 B/op	      27 allocs/op
+Benchmark判码/韩文/首选                              	     453	    422702 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/韩文/候选                              	      40	   4803707 ns/op	     112 B/op	       1 allocs/op
+Benchmark判码/韩文/自动转换                            	      98	   1660627 ns/op	 1462361 B/op	      27 allocs/op
+Benchmark判码/转义/首选                              	     122	   1560631 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/转义/候选                              	      55	   3236572 ns/op	     176 B/op	       1 allocs/op
+Benchmark判码/转义/自动转换                            	      97	   1663800 ns/op	  172064 B/op	       3 allocs/op
+Benchmark判码/损坏/首选                              	     384	    436004 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/损坏/候选                              	     445	    423798 ns/op	      32 B/op	       1 allocs/op
+Benchmark判码/损坏/自动转换                            	      82	   2221218 ns/op	 1462361 B/op	      27 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/duolabmeng6/goefun/v3/charset
+cpu: AMD EPYC 9V74 80-Core Processor
+Benchmark判码/小消息/首选                	 2225804	        88.15 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/小消息/候选                	  210294	       839.2 ns/op	      80 B/op	       1 allocs/op
+Benchmark判码/小消息/自动转换                           	 1000000	       203.8 ns/op	      56 B/op	       3 allocs/op
+Benchmark判码/ASCII/首选                           	   10000	     16165 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/ASCII/候选                           	      36	   5181478 ns/op	     176 B/op	       1 allocs/op
+Benchmark判码/ASCII/自动转换                         	    4621	     41166 ns/op	  294944 B/op	       3 allocs/op
+Benchmark判码/中文/首选                              	     768	    438297 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/中文/候选                              	     142	   1427433 ns/op	      48 B/op	       1 allocs/op
+Benchmark判码/中文/自动转换                            	     664	    279993 ns/op	  335904 B/op	       3 allocs/op
+Benchmark判码/混排/首选                              	     691	    277102 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/混排/候选                              	      67	   2978705 ns/op	      80 B/op	       1 allocs/op
+Benchmark判码/混排/自动转换                            	     543	    323933 ns/op	  368672 B/op	       3 allocs/op
+Benchmark判码/GBK/首选                             	     438	    447965 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/GBK/候选                             	      30	   8167152 ns/op	     144 B/op	       1 allocs/op
+Benchmark判码/GBK/自动转换                           	     112	   1769337 ns/op	 1462362 B/op	      27 allocs/op
+Benchmark判码/繁体/首选                              	     435	    440289 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/繁体/候选                              	      62	   3613931 ns/op	     112 B/op	       1 allocs/op
+Benchmark判码/繁体/自动转换                            	     111	   1700521 ns/op	 1462361 B/op	      27 allocs/op
+Benchmark判码/日文/首选                              	     444	    526650 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/日文/候选                              	      36	   6243804 ns/op	     144 B/op	       1 allocs/op
+Benchmark判码/日文/自动转换                            	      62	   2787577 ns/op	 1462362 B/op	      27 allocs/op
+Benchmark判码/韩文/首选                              	     442	    468176 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/韩文/候选                              	      34	   6385359 ns/op	     112 B/op	       1 allocs/op
+Benchmark判码/韩文/自动转换                            	      94	   1915910 ns/op	 1462361 B/op	      27 allocs/op
+Benchmark判码/转义/首选                              	     112	   1690410 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/转义/候选                              	      63	   3161910 ns/op	     176 B/op	       1 allocs/op
+Benchmark判码/转义/自动转换                            	     100	   1735763 ns/op	  172064 B/op	       3 allocs/op
+Benchmark判码/损坏/首选                              	     400	    446275 ns/op	       0 B/op	       0 allocs/op
+Benchmark判码/损坏/候选                              	     450	    559146 ns/op	      32 B/op	       1 allocs/op
+Benchmark判码/损坏/自动转换                            	     100	   1702439 ns/op	 1462362 B/op	      27 allocs/op
+PASS

@@ -1,40 +1,39 @@
 package charset
 
-import "sort"
+import (
+	"bytes"
+	"unicode/utf8"
+)
 
-// detect 表示逐字节更新状态的候选编码检测器。
-type detect interface {
+// 同分时，Mostlike 的后备组将 EUC-JP 排在 EUC-KR 前，Possible 的顺序相反。
+var (
+	primary  = [...]*prefixRules{utf8Rules, utf16BE, utf16LE, utf32BE, utf32LE, hzgb2312}
+	fallback = [...]*prefixRules{gbk, big5, eucJP, shiftJIS, iso2022JP, eucKR, gb18030}
+	allRules = append(primary[:], gbk, big5, gb18030, eucKR, eucJP, shiftJIS, iso2022JP)
+)
 
-	// String 返回候选编码名称。
-	String() string
-
-	// Feed 消耗一个字节并报告是否继续保留候选。
-	Feed(byte) bool
-
-	// Priority 返回当前样本的排序分数，分数越高越优先。
-	Priority() float64
+type ranked struct {
+	name  string
+	score float64
 }
 
-// check 逐字节就地淘汰不匹配的检测器，返回仍可能匹配的子切片。检测器状态会随输入改变。
-func check(data []byte, lst []detect) []detect {
-	for _, c := range data {
-		valid := lst[:0]
-		for _, d := range lst {
-			if d.Feed(c) {
-				valid = append(valid, d)
-			}
+// check 复用 buf，按得分从高到低返回接受样本的候选，同分时保留 rules 中的顺序。非空样本无候选时返回 nil。
+func check(data []byte, rules []*prefixRules, buf []ranked) []ranked {
+	valid := buf[:0]
+	for _, r := range rules {
+		d := detector{prefixRules: r}
+		if !d.scan(data) {
+			continue
 		}
-		if len(valid) == 0 {
-			return nil
+		valid = append(valid, ranked{r.name, d.Priority()})
+		for i := len(valid) - 1; i > 0 && valid[i].score > valid[i-1].score; i-- {
+			valid[i], valid[i-1] = valid[i-1], valid[i]
 		}
-		lst = valid
 	}
-	return lst
-}
-
-// primary 构造优先检测的候选，每个样本使用独立状态。
-func primary() []detect {
-	return []detect{&unicodePrefix{name: "utf-8"}, &unicodePrefix{name: "utf-16be"}, &unicodePrefix{name: "utf-16le"}, &unicodePrefix{name: "utf-32be"}, &unicodePrefix{name: "utf-32le"}, &hzgb2312{}}
+	if len(valid) == 0 && len(data) > 0 {
+		return nil
+	}
+	return valid
 }
 
 // Mostlike 推测样本最可能使用的编码，优先根据字节顺序标记判断。无候选时返回空串。
@@ -44,20 +43,20 @@ func Mostlike(data []byte) string {
 	if s := checkbom(data); s != "" {
 		return s
 	}
-	candidates := check(data, primary())
+	// 合法 UTF-8 一定通过前缀检测，且在同为 0 分的 Unicode 候选中排首位。
+	// 其余首选只有 HZ-GB2312，必须先读到 "~{" 才能统计汉字并得分。
+	if utf8.Valid(data) && !bytes.Contains(data, []byte("~{")) {
+		return "utf-8"
+	}
+	var buf [len(fallback)]ranked
+	candidates := check(data, primary[:], buf[:])
 	if len(candidates) == 0 {
-		candidates = check(data, []detect{&gbk{}, &big5{}, &eucJP{}, &shiftJIS{}, &iso2022JP{}, &eucKR{}, &gb18030{}})
+		candidates = check(data, fallback[:], buf[:])
 	}
 	if len(candidates) == 0 {
 		return ""
 	}
-	best, score := candidates[0], candidates[0].Priority()
-	for _, candidate := range candidates[1:] {
-		if s := candidate.Priority(); s > score {
-			best, score = candidate, s
-		}
-	}
-	return best.String()
+	return candidates[0].name
 }
 
 // Possible 按启发式评分从高到低返回候选编码。识别出字节顺序标记时仅返回该名称，无候选时返回 nil。
@@ -67,21 +66,12 @@ func Possible(data []byte) []string {
 	if s := checkbom(data); s != "" {
 		return []string{s}
 	}
-	candidates := append(primary(), &gbk{}, &big5{}, &gb18030{}, &eucKR{}, &eucJP{}, &shiftJIS{}, &iso2022JP{})
-	candidates = check(data, candidates)
-	if len(candidates) == 0 {
+	var buf [len(primary) + len(fallback)]ranked
+	ranks := check(data, allRules, buf[:])
+	if len(ranks) == 0 {
 		return nil
 	}
-	type ranked struct {
-		score float64
-		name  string
-	}
-	ranks := make([]ranked, len(candidates))
-	for i, d := range candidates {
-		ranks[i] = ranked{d.Priority(), d.String()}
-	}
-	sort.SliceStable(ranks, func(i, j int) bool { return ranks[i].score > ranks[j].score })
-	names := make([]string, len(candidates))
+	names := make([]string, len(ranks))
 	for i, r := range ranks {
 		names[i] = r.name
 	}

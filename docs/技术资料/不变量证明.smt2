@@ -719,6 +719,33 @@
 (check-sat)
 (pop 1)
 
+
+; P95 单个完整合法的 UTF-8 码点从前缀状态 0 出发，恰好在该码点结束时回到状态 0。
+(echo "P95")
+(push 1)
+(declare-const firstByte B)
+(declare-const bNext B)
+(declare-const bThird B)
+(declare-const bLast B)
+(define-fun needed () B (spec firstByte bNext bThird bLast))
+(define-fun start () B
+ (ite (bvult firstByte #x80) #x00
+ (ite (between firstByte #xc0 #xdf) #x01
+ (ite (between firstByte #xe0 #xef) #x02
+ (ite (between firstByte #xf0 #xf7) #x03 #xff)))))
+(define-fun feedTail ((n B) (b B)) B
+ (ite (and (between n #x01 #x03) (cont b)) (bvsub n #x01) #xff))
+(define-fun secondStep () B (feedTail start bNext))
+(define-fun thirdStep () B (feedTail secondStep bThird))
+(assert (or (bvult firstByte #x80) (distinct needed #x00)))
+(check-sat)
+(assert (not (and (= start needed)
+ (=> (bvuge needed #x01) (= secondStep (bvsub needed #x01)))
+ (=> (bvuge needed #x02) (= thirdStep (bvsub needed #x02)))
+ (=> (= needed #x03) (= (feedTail thirdStep bLast) #x00)))))
+(check-sat)
+(pop 1)
+
 ; C33 仅靠首字节高四位和次字节无法判断首字节是否合法。
 ; C1 80 是两处损坏，C2 80 表示一个合法码点。
 (echo "C33")
@@ -2339,4 +2366,72 @@
                   (= (<= next (- n 256)) (<= (+ next 256) n))
                   (=> (> next (- n 256)) (<= 0 (- n next) 255)))))
 (check-sat)
+(pop 1)
+
+; P96 没遇到相邻的 ~{ 时，HZ-GB2312 只能处于普通、转义或已淘汰状态，不会开始统计汉字。
+(echo "P96")
+(push 1)
+(declare-const before Int)
+(declare-const lastWasTilde Bool)
+(declare-const byteAt Int)
+(assert (and (<= (- 1) before 1) (=> (= before 1) lastWasTilde)
+             (<= 0 byteAt 255) (not (and lastWasTilde (= byteAt 123)))))
+(define-fun after () Int
+ (ite (= before 0) (ite (= byteAt 126) 1 (ite (<= byteAt 127) 0 (- 1)))
+ (ite (= before 1) (ite (= byteAt 126) 0 (ite (= byteAt 123) 2 (- 1))) (- 1))))
+(check-sat)
+(assert (not (and (<= (- 1) after 1) (=> (= after 1) (= byteAt 126)))))
+(check-sat)
+(pop 1)
+
+; P97 后加入的候选仅在分数严格更高时向前移动。按分数降序、原序号升序的关系具有传递性。
+(echo "P97")
+(push 1)
+(declare-const x Real)
+(declare-const y Real)
+(declare-const z Real)
+(declare-const i Int)
+(declare-const j Int)
+(declare-const k Int)
+(define-fun precedes ((a Real) (p Int) (b Real) (q Int)) Bool
+ (or (> a b) (and (= a b) (< p q))))
+(assert (and (distinct i j k) (precedes x i y j) (precedes y j z k)))
+(check-sat)
+(assert (not (and (precedes x i z k)
+                  (=> (< i j) (= (precedes y j x i) (> y x)))
+                  (=> (= x y z) (< i j k)))))
+(check-sat)
+(pop 1)
+
+; C34 22 字的 HZ 样本只含 ASCII，却比 UTF-8 多 1.29327496 分。
+; 第一项出现三次，随后的十九项各一次。下式按字典十进制值计算，不模拟浮点舍入。
+(echo "C34")
+(push 1)
+(define-fun sample () (_ BitVec 352) #xb5c4b5c4b5c4d2bbd4dac8cbc1cbd3d0d6d0cac7c4eabacdb4f3b2bbb9a4c9cfb5d8cad0d2aab3f6d0d0d7f7)
+; 从末尾第 k 个双字节码提取两个字节，依次检查可用范围和补回最高位的逆映射。
+(define-fun wordAt ((k (_ BitVec 5))) (_ BitVec 16)
+ ((_ extract 15 0) (bvlshr sample (concat (_ bv0 343) k #x0))))
+(define-fun fits ((v (_ BitVec 16))) Bool
+ (and (and (bvule #xa1 ((_ extract 15 8) v)) (bvule ((_ extract 15 8) v) #xf7))
+      (and (bvule #xa1 ((_ extract 7 0) v)) (bvule ((_ extract 7 0) v) #xfe))
+      (= (bvor (bvand v #x7f7f) #x8080) v)))
+(assert (forall ((k (_ BitVec 5))) (=> (bvult k (_ bv22 5)) (fits (wordAt k)))))
+(define-fun top () Real 50.6466375)
+(define-fun remaining () Real (- 100.00000004 top))
+(define-fun hz () Real (- 100 (+ (- 100 top) remaining)))
+(assert (and (> (/ 300.0 22.0) 11.096582) (> (/ 100.0 22.0) 3.6654361)
+             (> hz 0) (= hz 1.29327496)))
+(check-sat)
+
+; C35 对同一段 GBK 字节，UTF-16BE 在首组选中，GBK 在全部候选中得分更高。
+(echo "C35")
+(push 1)
+(define-fun noSurrogate ((v (_ BitVec 16))) Bool
+ (or (bvult v #xd800) (bvugt v #xdfff)))
+(assert (forall ((k (_ BitVec 5))) (=> (bvult k (_ bv22 5)) (noSurrogate (wordAt k)))))
+; 第一个 B5 字节无法作为 UTF-8 起点，UTF-16BE 仍有效，分数是 0。
+(assert (and (= ((_ extract 351 344) sample) #xb5)
+             (bvult #x7f #xb5) (bvult #xb5 #xc0) (> hz 0)))
+(check-sat)
+(pop 1)
 (pop 1)

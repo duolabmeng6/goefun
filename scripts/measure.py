@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""离线统计 Git 中的 Go 和汇编源码，或复核两次核心基准的完整结果。"""
+"""离线统计 Git 中的 Go 和汇编源码，或复核两次基准的完整结果。"""
 import argparse
 import io
 import math
@@ -46,12 +46,15 @@ def suite(names):
         ("replace", "短词折叠", 19), ("similar", "相似文本", 14),
         ("record", "数值切片", 14), ("fixed", "定长文本", 25),
         ("validate", "长文校验", 24), ("slice", "长片段", 24),
+        ("charset", "判码", 30),
     ):
+        if len(names) != size:
+            continue
         frozen = (root / (label + "优化前.txt")).read_text(encoding="utf-8").splitlines()
         expected = {row.split()[0][9:] for row in frozen if row.startswith("Benchmark")}
-        if len(names) == size and names == expected:
+        if names == expected:
             return group
-    raise ValueError("需要完整的 42 项核心、40 项数组、18 项长文截取、14 或 19 项替换、14 项相似文本、14 项数值切片、25 项定长文本、24 项长文校验、24 项长片段或 3 项订单用例")
+    raise ValueError("需要完整的 42 项核心、40 项数组、18 项长文截取、14 或 19 项替换、14 项相似文本、14 项数值切片、25 项定长文本、24 项长文校验、24 项长片段、30 项判码或 3 项订单用例")
 
 
 def read(path):
@@ -111,7 +114,7 @@ def compare(before, after, count=7, ranges=False):
                 times = [item[0] for item in side[key]]
                 row += f" {min(times):,.2f} 至 {max(times):,.2f} |"
         print(row)
-    if group in ("orders", "offset", "replace", "similar", "record", "fixed", "validate", "slice"):
+    if group in ("orders", "offset", "replace", "similar", "record", "fixed", "validate", "slice", "charset"):
         return
     for group in ("核心", "文本对照", "数组抽样/读取", "数组抽样/移除", ""):
         pairs = [v for key, v in data.items() if key.startswith(group)]

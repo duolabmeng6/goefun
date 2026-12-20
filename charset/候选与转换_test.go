@@ -12,25 +12,28 @@ import (
 func Test文字样本(t *testing.T) {
 	for _, tc := range []struct {
 		name, sample string
-		d            detect
+		rules        *prefixRules
 	}{
-		{"utf-8", "文", &unicodePrefix{name: "utf-8"}}, {"utf-16be", "\x4e\x2d", &unicodePrefix{name: "utf-16be"}}, {"utf-16le", "\x2d\x4e", &unicodePrefix{name: "utf-16le"}},
-		{"utf-32be", "\x00\x00\x4e\x2d", &unicodePrefix{name: "utf-32be"}}, {"utf-32le", "\x2d\x4e\x00\x00", &unicodePrefix{name: "utf-32le"}},
-		{"gbk", "\xb5\xc4", &gbk{}}, {"big5", "\xaa\xba", &big5{}}, {"gb18030", "\x81\x30\x81\x30", &gb18030{}},
-		{"euc-jp", "\xa4\xce", &eucJP{}}, {"euc-kr", "\xc0\xcc", &eucKR{}}, {"shift-jis", "\x82\xcc", &shiftJIS{}},
-		{"iso-2022-jp", "\x1b$B\x24\x4e\x1b(B", &iso2022JP{}}, {"hz-gb2312", "~{5D~}", &hzgb2312{}},
+		{"utf-8", "文", utf8Rules}, {"utf-16be", "\x4e\x2d", utf16BE}, {"utf-16le", "\x2d\x4e", utf16LE},
+		{"utf-32be", "\x00\x00\x4e\x2d", utf32BE}, {"utf-32le", "\x2d\x4e\x00\x00", utf32LE},
+		{"gbk", "\xb5\xc4", gbk}, {"big5", "\xaa\xba", big5}, {"gb18030", "\x81\x30\x81\x30", gb18030},
+		{"euc-jp", "\xa4\xce", eucJP}, {"euc-kr", "\xc0\xcc", eucKR}, {"shift-jis", "\x82\xcc", shiftJIS},
+		{"iso-2022-jp", "\x1b$B\x24\x4e\x1b(B", iso2022JP}, {"hz-gb2312", "~{5D~}", hzgb2312},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got := check([]byte(tc.sample), []detect{tc.d})
-			if len(got) != 1 || got[0].String() != tc.name {
+			got := check([]byte(tc.sample), []*prefixRules{tc.rules}, nil)
+			if len(got) != 1 || got[0].name != tc.name {
 				t.Fatalf("样本 %x 未被正确识别", tc.sample)
 			}
-			if score := got[0].Priority(); math.IsInf(score, 0) || math.IsNaN(score) {
+			if score := got[0].score; math.IsInf(score, 0) || math.IsNaN(score) {
 				t.Errorf("无法排序的分数 %g", score)
+			} else if tc.name == "gb18030" && score != -100 {
+				t.Errorf("GB 18030 得分 %g，期望 -100", score)
 			}
 		})
 	}
-	if got := check([]byte{0xff}, []detect{&unicodePrefix{name: "utf-8"}, &gbk{}}); got != nil {
+	var buf [2]ranked
+	if got := check([]byte{0xff}, []*prefixRules{utf8Rules, gbk}, buf[:]); got != nil {
 		t.Errorf("非法序列仍有候选 %v", got)
 	}
 }
@@ -81,10 +84,10 @@ func TestEUCJPFeed(t *testing.T) {
 		{[]byte{0x8e, 0xe0}, false},
 		{[]byte{0xfe, 0x7f}, false},
 	} {
-		var detector eucJP
+		d := detector{prefixRules: eucJP}
 		valid := true
 		for _, b := range tc.input {
-			if !detector.Feed(b) {
+			if !d.scan([]byte{b}) {
 				valid = false
 				break
 			}
