@@ -95,3 +95,20 @@ func Test缓存目录(t *testing.T) {
 		}
 	}
 }
+
+// TestFile缓存器_IsMiss 区分缺失、过期和无效路径。
+func TestFile缓存器_IsMiss(t *testing.T) {
+	c := NewFile缓存器(t.TempDir())
+	if err := c.Set("旧", "值", -1); err != nil {
+		t.Fatal(err)
+	}
+	for key, want := range map[string]bool{"旧": true, "缺少": true, "../拒绝": false} {
+		_, err := c.Get(key)
+		if err == nil || c.IsMiss(err) != want {
+			t.Fatal(key, err)
+		}
+	}
+	if c.IsMiss(nil) {
+		t.Fatal("成功不应判为缺失")
+	}
+}

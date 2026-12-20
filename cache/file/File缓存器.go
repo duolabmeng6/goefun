@@ -67,10 +67,15 @@ func (fc *File缓存器) Get(key string) (interface{}, error) {
 	}
 	if 缓存数据.Expired() {
 		_ = os.Remove(文件路径)
-		return nil, errors.New("缓存已过期")
+		return nil, cachedata.ErrExpired
 	}
 
 	return 缓存数据.Data, nil
+}
+
+// IsMiss 判断缓存文件是否不存在或已过期。权限错误和 JSON 解码错误不算未命中。
+func (fc *File缓存器) IsMiss(err error) bool {
+	return errors.Is(err, os.ErrNotExist) || errors.Is(err, cachedata.ErrExpired)
 }
 
 // Del 删除键对应的文件并返回文件系统错误。请只传入可信文件名。

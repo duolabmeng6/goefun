@@ -45,3 +45,10 @@ go run translate.go > "$tmp/translate.out"
 printf 'zh_CN\n[本机]\ntrue\n' > "$tmp/translate.want"
 diff -u "$tmp/translate.want" "$tmp/translate.out"
 test ! -s go.sum
+
+# 管理器按名切换文件和内存，程序与教程保持一致。
+sed -n '/^~~~go$/,/^~~~$/p' "$root/docs/使用教程/缓存.md" | sed '1d;$d' > "$tmp/client/cache.go"
+go run cache.go > "$tmp/cache.out"
+printf '英文\nfalse\n中文\n' > "$tmp/cache.want"
+diff -u "$tmp/cache.want" "$tmp/cache.out"
+test ! -s go.sum

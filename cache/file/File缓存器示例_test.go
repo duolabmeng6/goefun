@@ -80,3 +80,17 @@ func ExampleFile缓存器_Del() {
 	// Output:
 	// true
 }
+
+// 判断文件未找到是否表示未命中。
+func ExampleFile缓存器_IsMiss() {
+	dir, err := os.MkdirTemp("", "cache-")
+	if err != nil {
+		panic(err)
+	}
+	defer os.RemoveAll(dir)
+	c := file.NewFile缓存器(dir)
+	_, err = c.Get("城市")
+	fmt.Println(c.IsMiss(err))
+	// Output:
+	// true
+}

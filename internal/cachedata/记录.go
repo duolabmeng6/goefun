@@ -2,10 +2,17 @@
 package cachedata
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"time"
 )
+
+// ErrNotFound 表示键不存在。
+var ErrNotFound = errors.New("缓存不存在")
+
+// ErrExpired 表示读取时记录已过期。
+var ErrExpired = errors.New("缓存已过期")
 
 // Record 保存类型、原值及以 Unix 秒表示的到期时间。
 type Record struct {

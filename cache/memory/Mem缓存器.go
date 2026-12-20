@@ -1,7 +1,6 @@
 package memory
 
 import (
-	"errors"
 	"sync"
 
 	"github.com/duolabmeng6/goefun/v3/internal/cachedata"
@@ -37,11 +36,11 @@ func (fc *Mem缓存器) Get(key string) (interface{}, error) {
 
 	缓存数据 := fc.储存容器[key]
 	if 缓存数据 == nil {
-		return nil, errors.New("缓存不存在")
+		return nil, cachedata.ErrNotFound
 	}
 	if 缓存数据.Expired() {
 		delete(fc.储存容器, key)
-		return nil, errors.New("缓存已过期")
+		return nil, cachedata.ErrExpired
 	}
 
 	return 缓存数据.Data, nil

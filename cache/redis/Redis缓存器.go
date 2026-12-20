@@ -3,6 +3,7 @@ package redis
 import (
 	"encoding/json"
 	"errors"
+	"math"
 	"sync"
 	"time"
 
@@ -45,6 +46,16 @@ func NewRedis缓存器(link string, password string, db int) *Redis缓存器 {
 
 // Set 使用 SET 和 EX 保存 JSON 值，过期时间为正整数秒。返回编码或命令错误。
 func (fc *Redis缓存器) Set(key string, value interface{}, 倒计时秒数 int64) error {
+	return fc.set(key, value, 倒计时秒数, true)
+}
+
+// SetForever 使用不带过期参数的 SET 保存 JSON 值，覆盖时清除原有的过期时间。
+func (fc *Redis缓存器) SetForever(key string, value any) error {
+	return fc.set(key, value, math.MaxInt64, false)
+}
+
+// set 共用编码和连接管理。限时写入保持原有的 EX 参数，即使秒数无效也由 Redis 返回错误。
+func (fc *Redis缓存器) set(key string, value any, 倒计时秒数 int64, limited bool) error {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
 	缓存数据 := cachedata.New(value, 倒计时秒数)
@@ -54,7 +65,11 @@ func (fc *Redis缓存器) Set(key string, value interface{}, 倒计时秒数 int
 	}
 	conn := fc.redis.Get()
 	defer conn.Close()
-	_, err = conn.Do("SET", key, 内容, "EX", 倒计时秒数)
+	if limited {
+		_, err = conn.Do("SET", key, 内容, "EX", 倒计时秒数)
+	} else {
+		_, err = conn.Do("SET", key, 内容)
+	}
 	return err
 }
 
@@ -77,10 +92,15 @@ func (fc *Redis缓存器) Get(key string) (interface{}, error) {
 	}
 	if 缓存数据.Expired() {
 		// Redis 会按 EX 自动回收。这里删除可能误删 GET 之后由其他连接续写的值。
-		return nil, errors.New("缓存已过期")
+		return nil, cachedata.ErrExpired
 	}
 
 	return 缓存数据.Data, nil
+}
+
+// IsMiss 判断读取错误是否表示 Redis 缺少该键或记录已过期。连接和命令错误不算未命中。
+func (fc *Redis缓存器) IsMiss(err error) bool {
+	return errors.Is(err, redis.ErrNil) || errors.Is(err, cachedata.ErrExpired)
 }
 
 // Del 向 Redis 发送 DEL 命令，返回连接或执行错误。键不存在时也可能成功。

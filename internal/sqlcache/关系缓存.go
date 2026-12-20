@@ -72,7 +72,7 @@ func (s *Store) Get(key string) (any, error) {
 	var end sql.NullInt64
 	err := s.db.QueryRow("SELECT v,end_time FROM ecache WHERE k=? LIMIT 1", key).Scan(&data, &end)
 	if err == sql.ErrNoRows {
-		return nil, errors.New("缓存不存在")
+		return nil, cachedata.ErrNotFound
 	}
 	if err != nil {
 		return nil, err
@@ -91,7 +91,7 @@ func (s *Store) Get(key string) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		return nil, errors.New("缓存已过期")
+		return nil, cachedata.ErrExpired
 	}
 	return record.Data, nil
 }

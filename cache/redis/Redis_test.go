@@ -7,6 +7,7 @@ import (
 
 	"github.com/gomodule/redigo/redis"
 
+	"github.com/duolabmeng6/goefun/v3/cache"
 	rediscache "github.com/duolabmeng6/goefun/v3/cache/redis"
 )
 
@@ -62,5 +63,60 @@ func Test编码与关闭(t *testing.T) {
 	}
 	if err := c.Del("bad"); err == nil {
 		t.Fatal("关闭后命令仍然成功")
+	}
+}
+
+// TestRedis缓存器_SetForever 验证永久写入与带秒数的写入可以互相覆盖。
+func TestRedis缓存器_SetForever(t *testing.T) {
+	address, stop := localRedis()
+	defer stop()
+	r := rediscache.NewRedis缓存器(address, "", 0)
+	defer r.Close()
+	if err := r.SetForever("k", "不限时"); err != nil {
+		t.Fatal(err)
+	}
+	if v, err := r.Get("k"); err != nil || v != "不限时" {
+		t.Fatal(v, err)
+	}
+	m := cache.New缓存管理器("redis")
+	if err := m.SetStorage("redis", r); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Set("k", "限时", 60); err != nil {
+		t.Fatal(err)
+	}
+	if v, err := m.Get("k"); err != nil || v != "限时" {
+		t.Fatal(v, err)
+	}
+	if err := m.Set("k", nil); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := m.Exists("k"); !ok || err != nil {
+		t.Fatal(ok, err)
+	}
+	if err := m.Delete("k"); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := m.Exists("k"); ok || err != nil {
+		t.Fatal(ok, err)
+	}
+	if err := m.Set("k", make(chan int)); err == nil {
+		t.Fatal("未返回编码错误")
+	}
+}
+
+// TestRedis缓存器_IsMiss 服务端返回空回复表示未命中，连接失败应交给调用方。
+func TestRedis缓存器_IsMiss(t *testing.T) {
+	r := rediscache.NewRedis缓存器("127.0.0.1", "", 0)
+	defer r.Close()
+	if !r.IsMiss(redis.ErrNil) || r.IsMiss(nil) {
+		t.Fatal("未命中识别有误")
+	}
+	m := cache.New缓存管理器("redis")
+	if err := m.SetStorage("redis", r); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := m.Exists("缺少"); ok || err == nil || r.IsMiss(err) {
+		t.Fatal(ok, err)
 	}
 }

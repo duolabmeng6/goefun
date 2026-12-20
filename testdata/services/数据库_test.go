@@ -262,3 +262,63 @@ func Test真实空日期属性(t *testing.T) {
 		}
 	}
 }
+
+// Test真实缓存管理器 通过同一管理器选择 MySQL、Redis，核对同名键隔离及 Redis 永久覆盖。
+func Test真实缓存管理器(t *testing.T) {
+	db, err := mysqlcache.E打开Mysql缓存器(dsn(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	addr := address(t, "GOEFUN_TEST_REDIS")
+	client := redis.NewRedis缓存器(addr, "", 0)
+	defer client.Close()
+	m := cache.New缓存管理器("mysql")
+	if err := m.SetStorage("mysql", db); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.SetStorage("redis", client); err != nil {
+		t.Fatal(err)
+	}
+	r := m.GetStorage("redis")
+	const key = "切换"
+	if err := m.Set(key, "数据库"); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := r.Exists(key); ok || err != nil {
+		t.Fatal(ok, err)
+	}
+	conn, err := redigo.Dial("tcp", addr, redigo.DialConnectTimeout(5*time.Second), redigo.DialReadTimeout(5*time.Second), redigo.DialWriteTimeout(5*time.Second))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	for _, ttl := range [][]int64{{60}, nil, {60}, {0}} {
+		if err := r.Set(key, nil, ttl...); err != nil {
+			t.Fatal(err)
+		}
+		if ok, err := r.Exists(key); !ok || err != nil {
+			t.Fatal("未命中 nil", ok, err)
+		}
+		got, err := redigo.Int64(conn.Do("TTL", key))
+		limited := len(ttl) == 1 && ttl[0] > 0
+		if err != nil || limited && (got <= 0 || got > 60) || !limited && got != -1 {
+			t.Fatalf("Redis 有效期 %v 得到 %d，错误 %v", ttl, got, err)
+		}
+	}
+	if err := r.Delete(key); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := r.Exists(key); ok || err != nil {
+		t.Fatal(ok, err)
+	}
+	if v, err := m.Get(key); err != nil || v != "数据库" {
+		t.Fatal(v, err)
+	}
+	if err := m.Delete(key); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := m.Exists(key); ok || err != nil {
+		t.Fatal(ok, err)
+	}
+}

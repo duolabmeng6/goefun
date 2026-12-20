@@ -38,7 +38,7 @@ func localRedis() (string, func()) {
 			key := args[1]
 			switch args[0] {
 			case "SET":
-				if len(args) != 5 || args[3] != "EX" || args[4] != "60" {
+				if len(args) != 3 && (len(args) != 5 || args[3] != "EX" || args[4] != "60") {
 					io.WriteString(c, "-ERR expected EX 60\r\n")
 					continue
 				}
@@ -141,6 +141,36 @@ func ExampleRedis缓存器_Del() {
 func ExampleRedis缓存器_Close() {
 	c := rediscache.NewRedis缓存器("127.0.0.1:6379", "", 0)
 	fmt.Println(c.Close() == nil)
+	// Output:
+	// true
+}
+
+// 在临时 Redis 服务上写入不带过期参数的值。
+func ExampleRedis缓存器_SetForever() {
+	address, stop := localRedis()
+	defer stop()
+	c := rediscache.NewRedis缓存器(address, "", 0)
+	defer c.Close()
+	if err := c.SetForever("单位", "米"); err != nil {
+		panic(err)
+	}
+	value, err := c.Get("单位")
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(value)
+	// Output:
+	// 米
+}
+
+// 用临时 Redis 服务区分未命中和连接故障。
+func ExampleRedis缓存器_IsMiss() {
+	address, stop := localRedis()
+	defer stop()
+	c := rediscache.NewRedis缓存器(address, "", 0)
+	defer c.Close()
+	_, err := c.Get("城市")
+	fmt.Println(c.IsMiss(err))
 	// Output:
 	// true
 }
