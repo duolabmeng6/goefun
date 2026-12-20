@@ -1,4 +1,4 @@
-![Gabs](gabs_logo.png "Gabs")
+![Gabs](原版标志.png "Gabs")
 
 [![godoc for Jeffail/gabs][godoc-badge]][godoc-url]
 
@@ -294,4 +294,4 @@ intValue, err := val.Path("test.int").Data().(json.Number).Int64()
 
 [godoc-badge]: https://godoc.org/github.com/Jeffail/gabs?status.svg
 [godoc-url]: https://godoc.org/github.com/Jeffail/gabs
-[migration-doc]: migration.md
+[migration-doc]: 原版JSON迁移.md
