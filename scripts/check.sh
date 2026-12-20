@@ -34,6 +34,9 @@ if [[ $pinned == true ]]; then
   CGO_ENABLED=0 GOARCH=386 go vet ./...
 fi
 go mod verify
+if [[ "$pinned" == true ]]; then
+  bash scripts/check-fsdisk.sh "$@"
+fi
 export GOPROXY=off
 bash scripts/check-core.sh
 bash scripts/check-deps.sh
