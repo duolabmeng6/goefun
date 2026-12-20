@@ -3,8 +3,6 @@ package caiyun
 import (
 	"errors"
 
-	"github.com/tidwall/gjson"
-
 	"github.com/duolabmeng6/goefun/v3/internal/langmap"
 	"github.com/duolabmeng6/goefun/v3/internal/translatehttp"
 )
@@ -58,7 +56,5 @@ func (b *E彩云小译) E翻译(text, from, to string) (string, error) {
 	if err2 != nil {
 		return "", errors.New("访问失败")
 	}
-	翻译结果 := gjson.Get(返回文本, "target").String()
-
-	return 翻译结果, nil
+	return translatehttp.Text(返回文本, "target"), nil
 }

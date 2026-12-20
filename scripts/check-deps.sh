@@ -52,7 +52,7 @@ check_isolation translate/aliyun "$tencent|$volc|$formats"
 check_isolation translate/tencent "$ali|$volc|$config"
 check_isolation translate/volcengine "$ali|$tencent|$config"
 for provider in aliyunweb baidu bing caiyun deepl iciba openai sogou youdao; do
-  check_isolation "translate/$provider" "$ali|$tencent|$volc|$config"
+  check_isolation "translate/$provider" "$ali|$tencent|$volc|$config|github\.com/tidwall/gjson"
 done
 
 # 有道翻译只用仓内 UUID，不应为请求标识引入外部生成器。

@@ -9,8 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tidwall/gjson"
-
 	"github.com/duolabmeng6/goefun/v3/httpclient"
 	"github.com/duolabmeng6/goefun/v3/internal/translatehttp"
 	"github.com/duolabmeng6/goefun/v3/translate"
@@ -78,20 +76,40 @@ func 解码译文请求(t *testing.T, name string, u *url.URL, received <-chan �
 	if !json.Valid(r.body) || !strings.HasPrefix(r.header.Get("Content-Type"), "application/json") {
 		t.Fatal("JSON 无效")
 	}
-	v := gjson.ParseBytes(r.body)
 	switch name {
 	case "必应":
-		if v.Get("#").Int() != 1 || r.header.Get("Authorization") != "Bearer local" {
+		var items []map[string]string
+		if json.Unmarshal(r.body, &items) != nil || len(items) != 1 || r.header.Get("Authorization") != "Bearer local" {
 			t.Fatal("段数或授权头错误")
 		}
-		return v.Get("0.Text").String(), q.Get("from")
+		return items[0]["Text"], q.Get("from")
 	case "彩云":
-		return v.Get("source").String(), strings.TrimSuffix(v.Get("trans_type").String(), "2zh")
+		var doc struct {
+			Source string `json:"source"`
+			Pair   string `json:"trans_type"`
+		}
+		if err := json.Unmarshal(r.body, &doc); err != nil {
+			t.Fatal(err)
+		}
+		return doc.Source, strings.TrimSuffix(doc.Pair, "2zh")
 	case "DeepL网页":
-		if id := v.Get("id").Int(); id < 8_300_000_000 || id >= 8_300_099_999 || v.Get("params.timestamp").Int() < 1<<32 {
+		var doc struct {
+			ID     int64 `json:"id"`
+			Params struct {
+				Timestamp int64 `json:"timestamp"`
+				Texts     []struct {
+					Text string `json:"text"`
+				} `json:"texts"`
+				Lang map[string]string `json:"lang"`
+			} `json:"params"`
+		}
+		if err := json.Unmarshal(r.body, &doc); err != nil || len(doc.Params.Texts) == 0 {
+			t.Fatalf("文本或请求结构有误 %v", err)
+		}
+		if doc.ID < 8_300_000_000 || doc.ID >= 8_300_099_999 || doc.Params.Timestamp < 1<<32 {
 			t.Fatal("请求编号或毫秒时间戳错误")
 		}
-		return v.Get("params.texts.0.text").String(), v.Get("params.lang.source_lang_user_selected").String()
+		return doc.Params.Texts[0].Text, doc.Params.Lang["source_lang_user_selected"]
 	}
 	t.Fatal("未知服务", name)
 	return "", ""

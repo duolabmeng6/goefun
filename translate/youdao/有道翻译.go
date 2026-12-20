@@ -8,8 +8,6 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/tidwall/gjson"
-
 	"github.com/duolabmeng6/goefun/v3/internal/langmap"
 	"github.com/duolabmeng6/goefun/v3/internal/translatehttp"
 	"github.com/duolabmeng6/goefun/v3/internal/uuid"
@@ -98,7 +96,5 @@ func (b *E有道翻译) E翻译(text, from, to string) (string, error) {
 	if err2 != nil {
 		return "", errors.New("访问失败")
 	}
-	翻译结果 := gjson.Get(返回文本, "translation").String()
-
-	return 翻译结果, nil
+	return translatehttp.Text(返回文本, "translation"), nil
 }
