@@ -1,16 +1,16 @@
 package mysql
 
 import (
+	"database/sql"
 	"fmt"
 
-	"github.com/jmoiron/sqlx"
 	_ "github.com/mattn/go-sqlite3"
 )
 
 // exampleDB 创建单连接内存库，只供包内示例和测试使用。
 // 模拟商品表与元数据视图。正式调用先通过 Connect 或 E连接数据库 连接 MySQL。
 func exampleDB() *Mysql数据库操作类 {
-	db, err := sqlx.Open("sqlite3", ":memory:")
+	db, err := sql.Open("sqlite3", ":memory:")
 	if err != nil {
 		panic(err)
 	}

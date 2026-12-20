@@ -18,7 +18,6 @@ require (
 	github.com/golang-jwt/jwt/v4 v4.5.2
 	github.com/gomodule/redigo v2.0.0+incompatible
 	github.com/hajimehoshi/go-mp3 v0.3.4
-	github.com/jmoiron/sqlx v1.3.5
 	github.com/longbai/edgetts v0.0.0-20230420124258-9b19b13a79f5
 	github.com/mattn/go-sqlite3 v1.14.39
 	github.com/mileusna/useragent v1.3.5

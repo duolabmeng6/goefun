@@ -13,10 +13,10 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/elliotchance/orderedmap/v2"
 	driver "github.com/go-sql-driver/mysql"
-	"github.com/jmoiron/sqlx"
 )
 
 // DatabaseOperator 描述数据库读写、计数及事务操作。其查询签名与当前 MySQL 封装不同。
@@ -58,8 +58,8 @@ type H map[string]any
 
 // Mysql数据库操作类 持有连接池和一个可选的事务句柄，事务状态不宜并发修改。
 type Mysql数据库操作类 struct {
-	db     *sqlx.DB
-	tx     *sqlx.Tx
+	db     *sql.DB
+	tx     *sql.Tx
 	dbName string
 }
 
@@ -128,13 +128,16 @@ func (op *Mysql数据库操作类) Connect(datasourceName string) error {
 	if op.tx != nil {
 		return errors.New("事务期间不能重新连接")
 	}
-	db, err := sqlx.Connect("mysql", datasourceName)
+	db, err := sql.Open("mysql", datasourceName)
 	if err != nil {
 		return err
 	}
+	if err := db.Ping(); err != nil {
+		_ = db.Close()
+		return err
+	}
 
-	//分析datasourceName的数据获取数据库的名称 gotest
-	//获取第一个/的位置
+	// 新连接可用后再关闭旧连接。
 	if op.db != nil {
 		_ = op.db.Close()
 	}
@@ -170,17 +173,25 @@ func OrderBY(参数 ...interface{}) string {
 
 }
 
+// executor 约定连接池和事务共有的查询、写入操作。
+type executor interface {
+	// Query 执行查询，调用方负责关闭结果集。
+	Query(query string, args ...any) (*sql.Rows, error)
+	// Exec 执行不返回结果集的语句。
+	Exec(query string, args ...any) (sql.Result, error)
+}
+
 // bind 为命名参数和位置参数选择同一个执行目标。活动事务存在期间不能转回连接池。
-func (op *Mysql数据库操作类) bind(query string, args any) (sqlx.Ext, string, []any, error) {
+func (op *Mysql数据库操作类) bind(query string, args any) (executor, string, []any, error) {
 	if op == nil || op.db == nil {
 		return nil, "", nil, errors.New("数据库未连接")
 	}
-	var db sqlx.Ext = op.db
+	var db executor = op.db
 	if op.tx != nil {
 		db = op.tx
 	}
 	if named, ok := args.(map[string]any); ok {
-		sqlText, values, err := db.BindNamed(query, named)
+		sqlText, values, err := bindNamed(query, named)
 		return db, sqlText, values, err
 	}
 	values, ok := args.([]any)
@@ -188,6 +199,59 @@ func (op *Mysql数据库操作类) bind(query string, args any) (sqlx.Ext, strin
 		return nil, "", nil, errors.New("期望命名参数映射或位置参数切片")
 	}
 	return db, query, values, nil
+}
+
+// bindNamed 把命名参数换为问号，按出现顺序传值。先检查整条语句，避免缺少键掩盖后续语法错误。
+func bindNamed(query string, args map[string]any) (string, []any, error) {
+	if !strings.Contains(query, ":") {
+		return query, []any{}, nil
+	}
+	var stmt strings.Builder
+	stmt.Grow(len(query))
+	var names []string
+	for rest := query; rest != ""; {
+		prefix, tail, _ := strings.Cut(rest, ":")
+		stmt.WriteString(prefix)
+		if tail == "" {
+			break
+		}
+		switch tail[0] {
+		case ':':
+			stmt.WriteByte(':')
+			rest = tail[1:]
+		case '=':
+			stmt.WriteString(":=")
+			rest = tail[1:]
+		default:
+			n := 0
+			for n < len(tail) && nameByte(tail[n], n == len(tail)-1) {
+				n++
+			}
+			if n < len(tail) && tail[n] == ':' {
+				return "", []any{}, fmt.Errorf("unexpected `:` while reading named param at %d", len(query)-len(tail)+n)
+			}
+			names = append(names, tail[:n])
+			stmt.WriteByte('?')
+			rest = tail[n:]
+		}
+	}
+	values := make([]any, 0, len(names))
+	for _, name := range names {
+		value, ok := args[name]
+		if !ok {
+			return stmt.String(), values, fmt.Errorf("could not find name %s in %#v", name, args)
+		}
+		values = append(values, value)
+	}
+	return stmt.String(), values, nil
+}
+
+// nameByte 保留旧版按字节判断参数名的规则，整条语句末尾的点和下划线不计入名称。
+func nameByte(c byte, last bool) bool {
+	if c == '_' || c == '.' {
+		return !last
+	}
+	return unicode.IsLetter(rune(c)) || unicode.IsDigit(rune(c))
 }
 
 // rows 绑定参数并发起查询。调用者负责关闭结果集。
@@ -211,7 +275,9 @@ func (op *Mysql数据库操作类) QueryRaw(queryStr string, args []interface{})
 	return scanRows(rows, false)
 }
 
-// Query 执行带命名参数的查询。文本列返回字符串，数值、布尔和二进制列按原约定返回独立指针。
+// Query 执行带命名参数的查询。占位符写成 :name，重复的名称复用同一个值，双冒号表示字面冒号。
+// 缺少参数时错误可能包含整个参数映射，避免直接记录含敏感值的错误。
+// 文本列返回字符串，数值、布尔和二进制列按原约定返回独立指针。
 // DATE 输出年月日，其他日期时间按 RFC3339Nano 输出。需要直接取得数值时可使用 [Mysql数据库操作类.QueryRaw]。
 func (op *Mysql数据库操作类) Query(queryStr string, args map[string]interface{}) ([]map[string]interface{}, error) {
 	rows, err := op.rows(queryStr, args)
@@ -394,7 +460,7 @@ func (op *Mysql数据库操作类) BeginTransaction() error {
 	if op.tx != nil {
 		return errors.New("已有活动事务")
 	}
-	tx, err := op.db.Beginx()
+	tx, err := op.db.Begin()
 	if err == nil {
 		op.tx = tx
 	}

@@ -22,8 +22,20 @@ type testItem struct {
 // checkItems 从连接池读取全部商品，按名称顺序核对行数和每行内容。
 func checkItems(t *testing.T, db *Mysql数据库操作类, want []testItem) {
 	t.Helper()
+	rows, err := db.db.Query("SELECT name, qty FROM items ORDER BY name")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
 	var got []testItem
-	if err := db.db.Select(&got, "SELECT name, qty FROM items ORDER BY name"); err != nil {
+	for rows.Next() {
+		var item testItem
+		if err := rows.Scan(&item.Name, &item.Qty); err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, item)
+	}
+	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
 	if len(got) != len(want) {
@@ -133,11 +145,11 @@ func TestMysql数据库操作类_ExecRaw(t *testing.T) {
 		t.Fatalf("返回 %d，错误 %v", v, err)
 	}
 	var count int
-	if err := db.db.Get(&count, "SELECT COUNT(*) FROM items"); err != nil || count != 1 {
+	if err := db.db.QueryRow("SELECT COUNT(*) FROM items").Scan(&count); err != nil || count != 1 {
 		t.Fatalf("记录数 %d，错误 %v", count, err)
 	}
 	var qty int
-	if err := db.db.Get(&qty, "SELECT qty FROM items WHERE name = ?", "茶"); err != nil || qty != 5 {
+	if err := db.db.QueryRow("SELECT qty FROM items WHERE name = ?", "茶").Scan(&qty); err != nil || qty != 5 {
 		t.Errorf("数量 %d，错误 %v", qty, err)
 	}
 	if _, err = db.ExecRaw("INVALID STATEMENT", nil); err == nil {
@@ -324,7 +336,7 @@ func TestMySQLQueryBuilder_Delete(t *testing.T) {
 		t.Fatalf("执行结果 %v，错误 %v", v, err)
 	}
 	var count int
-	if err := db.db.Get(&count, "SELECT COUNT(*) FROM items"); err != nil || count != 0 {
+	if err := db.db.QueryRow("SELECT COUNT(*) FROM items").Scan(&count); err != nil || count != 0 {
 		t.Fatalf("剩余 %d 行，错误 %v", count, err)
 	}
 }
@@ -351,7 +363,7 @@ func TestMySQLQueryBuilder_Update(t *testing.T) {
 		t.Fatalf("执行结果 %v，错误 %v", v, err)
 	}
 	var qty int
-	if err := db.db.Get(&qty, "SELECT qty FROM items"); err != nil || qty != 4 {
+	if err := db.db.QueryRow("SELECT qty FROM items").Scan(&qty); err != nil || qty != 4 {
 		t.Fatalf("数量 %d，错误 %v", qty, err)
 	}
 	if _, err = q.Update(H{}); err == nil {

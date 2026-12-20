@@ -2,6 +2,7 @@ package mysql
 
 import (
 	"fmt"
+	"path/filepath"
 	"reflect"
 	"strconv"
 	"strings"
@@ -196,5 +197,64 @@ func Test位字段属性(t *testing.T) {
 		if err := value.Scan(input); err == nil {
 			t.Errorf("接受了无效位值 %T %v", input, input)
 		}
+	}
+}
+
+// Test命名绑定属性 命名和位置参数传入相同值应得到相同文本。参数中的引号、冒号和问号保持原样。
+func Test命名绑定属性(t *testing.T) {
+	db := testDB(t)
+	for _, word := range []string{"茶", "O'Brien", "a?b::c", "a=:v", " 空 白 "} {
+		args := H{"item.name": word, "v_2": "!", "empty": (*int)(nil)}
+		named, err := db.Query("SELECT :item.name || :v_2 || :item.name AS val, :empty IS NULL AS absent, '::' AS colon, ':=' AS assign", args)
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, err := db.QueryRaw("SELECT ? || ? || ? AS val, ? IS NULL AS absent, ':' AS colon, ':=' AS assign", []any{word, "!", word, nil})
+		if err != nil || len(named) != 1 || !reflect.DeepEqual(named, raw) || named[0]["val"] != word+"!"+word {
+			t.Fatalf("输入 %q，命名 %v，位置 %v，错误 %v", word, named, raw, err)
+		}
+	}
+	// 位置参数语句中的双冒号不转义。
+	rows, err := db.QueryRaw("SELECT '::' AS val", nil)
+	if err != nil || len(rows) != 1 || rows[0]["val"] != "::" {
+		t.Fatal(rows, err)
+	}
+}
+
+// Test命名参数边界 校验驱动实际收到的语句，保留末尾标点、连续冒号和错误位置约定。
+func Test命名参数边界(t *testing.T) {
+	db := testDB(t)
+	args := map[string]any{"n": 2, "n_": 3, "": 4}
+	for _, tc := range []struct {
+		text, want string
+		values     []any
+	}{
+		{"SET @n := :n", "SET @n := ?", []any{2}},
+		{"SELECT :::n", "SELECT :?", []any{2}},
+		{"SELECT :n_, :n_", "SELECT ?, ?_", []any{3, 2}},
+		{"SELECT :n.", "SELECT ?.", []any{2}},
+		{"SELECT : ", "SELECT ? ", []any{4}},
+		{"SELECT 1:", "SELECT 1", []any{}},
+	} {
+		_, statement, values, err := db.bind(tc.text, args)
+		if err != nil || statement != tc.want || !reflect.DeepEqual(values, tc.values) {
+			t.Errorf("输入 %q，得到 %q %v，错误 %v", tc.text, statement, values, err)
+		}
+	}
+	const bad = "SELECT :missing, :n:other"
+	if _, err := db.Query(bad, nil); err == nil || err.Error() != "unexpected `:` while reading named param at 19" {
+		t.Fatalf("应先返回连续参数的格式错误，实际为 %v", err)
+	}
+}
+
+// Test重连失败保留原连接 使用不存在的本地套接字，验证打开连接池后探测失败时仍能读取原表。
+func Test重连失败保留原连接(t *testing.T) {
+	db := testDB(t)
+	socket := filepath.Join(t.TempDir(), "missing.sock")
+	if err := db.Connect("unix(" + socket + ")/other"); err == nil {
+		t.Fatal("未探测数据库连通性")
+	}
+	if tables, err := db.GetAllTableName(); err != nil || !reflect.DeepEqual(tables, []string{"items"}) {
+		t.Fatalf("重连失败后原连接或库名已改变，表 %v，错误 %v", tables, err)
 	}
 }
