@@ -1,0 +1,38 @@
+package bench
+
+import (
+	"testing"
+	"time"
+
+	"github.com/duolabmeng6/goefun/v3/datetime"
+	"github.com/duolabmeng6/goefun/v3/random"
+)
+
+var result string
+
+func BenchmarkFormat(b *testing.B) {
+	stamp := time.Date(2024, 2, 29, 23, 59, 59, 701000000, time.UTC)
+	d := datetime.E日期时间型{Time: &stamp}
+	for _, layout := range []string{"", "Y-m-d H:i:s", "Y-m-d", "H:i:s", "u W", "Y年n月j日 H:i:s.u N w W z t P"} {
+		b.Run(layout, func(b *testing.B) {
+			for i := 0; i < b.N; i++ {
+				result = d.E时间到文本(layout)
+			}
+		})
+	}
+}
+func BenchmarkRelative(b *testing.B) {
+	stamp := time.Now().Add(-49 * time.Hour)
+	d := datetime.E日期时间型{Time: &stamp}
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		result = d.E到友好时间()
+	}
+}
+func BenchmarkIP(b *testing.B) {
+	random.E置随机数种子(123)
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		result = random.E取随机ip()
+	}
+}

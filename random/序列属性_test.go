@@ -1,6 +1,7 @@
 package random_test
 
 import (
+	"fmt"
 	"math"
 	"math/big"
 	"math/rand"
@@ -50,5 +51,23 @@ func 参考闭区间(src *rand.Rand, lo, hi int) int {
 			x.Mod(x, width)
 			return int(x.Add(x, start).Int64())
 		}
+	}
+}
+
+// Test随机地址序列属性 每次按顺序使用四个闭区间内的整数，下一次取数也须相同。
+func Test随机地址序列属性(t *testing.T) {
+	defer random.E置随机数种子(0)
+	const seed = 20261220
+	random.E置随机数种子(seed)
+	r := rand.New(rand.NewSource(seed))
+	part := func() int { return 参考闭区间(r, 50, 254) }
+	for i := 0; i < 512; i++ {
+		want := fmt.Sprintf("%d.%d.%d.%d", part(), part(), part(), part())
+		if got := random.E取随机ip(); got != want {
+			t.Fatalf("第 %d 个地址得到 %q，期望 %q", i, got, want)
+		}
+	}
+	if random.E取随机数(50, 254) != part() {
+		t.Fatal("地址之后的随机序列发生变化")
 	}
 }

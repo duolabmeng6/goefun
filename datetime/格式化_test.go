@@ -1,6 +1,8 @@
 package datetime_test
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -34,6 +36,28 @@ func TestTimestampUnits(t *testing.T) {
 	for _, n := range []int64{-1700000000, -1700000000000, -1700000000000000, -1700000000000000000} {
 		if got := datetime.E到时间从时间戳(n).E取时间戳(); got != -1700000000 {
 			t.Errorf("时间戳 %d 得到 %d", n, got)
+		}
+	}
+}
+
+// Test日期标记属性 对照逐字段输出，覆盖跨年周数、毫秒补零、转义与缓冲区扩容。
+func Test日期标记属性(t *testing.T) {
+	prefix := strings.Repeat("日期", 12)
+	for _, year := range []int{-1, 0, 99, 2020, 2021, 9999, 10000} {
+		for ms := 0; ms < 1000; ms++ {
+			stamp := time.Date(year, 1, ms%367-2, ms%24, ms%60, ms%60, ms*1e6+999999, time.UTC)
+			d := datetime.E日期时间型{Time: &stamp}
+			date := fmt.Sprintf("%s-%s-%s", stamp.Format("2006"), stamp.Format("01"), stamp.Format("02"))
+			clock := fmt.Sprintf("%02d:%02d:%02d", stamp.Hour(), stamp.Minute(), stamp.Second())
+			_, week := stamp.ISOWeek()
+			for layout, want := range map[string]string{
+				"": date + " " + clock, "Y-m-d H:i:s": date + " " + clock, "Y-m-d": date, "H:i:s": clock,
+				prefix + "\\u u W\\": fmt.Sprintf("%su %03d %02d\\", prefix, ms, week),
+			} {
+				if got := d.E时间到文本(layout); got != want {
+					t.Fatalf("%v %q 得到 %q，期望 %q", stamp, layout, got, want)
+				}
+			}
 		}
 	}
 }

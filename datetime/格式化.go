@@ -1,9 +1,8 @@
 package datetime
 
 import (
-	"fmt"
 	"strconv"
-	"strings"
+	"unicode/utf8"
 )
 
 var 时间布局 = map[rune]string{
@@ -14,58 +13,60 @@ var 时间布局 = map[rune]string{
 
 // 日期格式 逐个解析标记和转义，避免文字中的数字被误作 Go 布局的一部分。
 func 日期格式(d *E日期时间型, format string) string {
-	var out strings.Builder
+	var buf [64]byte
+	out := buf[:0]
 	t := d.Time
 	escaped := false
 	for _, r := range format {
 		if escaped {
-			out.WriteRune(r)
+			out = utf8.AppendRune(out, r)
 			escaped = false
 			continue
 		}
 		if layout, ok := 时间布局[r]; ok {
-			out.WriteString(t.Format(layout))
+			out = t.AppendFormat(out, layout)
 			continue
 		}
 		switch r {
 		case '\\':
 			escaped = true
 		case 'j':
-			out.WriteString(strconv.Itoa(t.Day()))
+			out = strconv.AppendInt(out, int64(t.Day()), 10)
 		case 'G':
-			out.WriteString(strconv.Itoa(t.Hour()))
+			out = strconv.AppendInt(out, int64(t.Hour()), 10)
 		case 'u':
-			fmt.Fprintf(&out, "%03d", d.E取毫秒())
+			ms := d.E取毫秒()
+			out = append(out, '0'+byte(ms/100), '0'+byte(ms/10%10), '0'+byte(ms%10))
 		case 'w':
-			out.WriteString(strconv.Itoa(int(t.Weekday())))
+			out = strconv.AppendInt(out, int64(t.Weekday()), 10)
 		case 'N':
-			out.WriteString(strconv.FormatInt(d.E取星期几(), 10))
+			out = strconv.AppendInt(out, d.E取星期几(), 10)
 		case 't':
-			out.WriteString(strconv.FormatInt(d.E取月天数(), 10))
+			out = strconv.AppendInt(out, d.E取月天数(), 10)
 		case 'U':
-			out.WriteString(strconv.FormatInt(t.Unix(), 10))
+			out = strconv.AppendInt(out, t.Unix(), 10)
 		case 'z':
-			out.WriteString(strconv.Itoa(t.YearDay() - 1))
+			out = strconv.AppendInt(out, int64(t.YearDay()-1), 10)
 		case 'W':
 			_, week := t.ISOWeek()
-			fmt.Fprintf(&out, "%02d", week)
+			out = append(out, '0'+byte(week/10), '0'+byte(week%10))
 		case 'S':
 			switch t.Day() {
 			case 1, 21, 31:
-				out.WriteString("st")
+				out = append(out, "st"...)
 			case 2, 22:
-				out.WriteString("nd")
+				out = append(out, "nd"...)
 			case 3, 23:
-				out.WriteString("rd")
+				out = append(out, "rd"...)
 			default:
-				out.WriteString("th")
+				out = append(out, "th"...)
 			}
 		default:
-			out.WriteRune(r)
+			out = utf8.AppendRune(out, r)
 		}
 	}
 	if escaped {
-		out.WriteRune('\\')
+		out = append(out, '\\')
 	}
-	return out.String()
+	return string(out)
 }

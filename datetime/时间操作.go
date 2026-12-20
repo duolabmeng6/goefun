@@ -1,7 +1,7 @@
 package datetime
 
 import (
-	"fmt"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -97,10 +97,16 @@ func (d *E日期时间型) E取时间戳纳秒() int64 {
 // i 表示分钟，u 表示三位毫秒，N 表示周一为 1 的星期，t 表示当月天数。
 // 反斜线可将紧随的标记作为普通字符输出。标准 Go 布局可用 Time.Format。
 func (d *E日期时间型) E时间到文本(format string) string {
-	if format == "" {
-		format = "Y-m-d H:i:s"
+	switch format {
+	case "", "Y-m-d H:i:s":
+		return d.Time.Format(time.DateTime)
+	case "Y-m-d":
+		return d.Time.Format(time.DateOnly)
+	case "H:i:s":
+		return d.Time.Format(time.TimeOnly)
+	default:
+		return 日期格式(d, format)
 	}
-	return 日期格式(d, format)
 }
 
 // E增减日期 在接收者上增减指定的年、月和日并返回接收者。负值表示往前推移，跨月会按日历归一化。
@@ -141,20 +147,22 @@ func (d *E日期时间型) E到友好时间() string {
 	if t.After(now) {
 		delta, suffix = t.Sub(now), "后"
 	}
-	switch {
-	case delta < time.Minute:
-		return fmt.Sprintf("%d 秒%s", delta/time.Second, suffix)
-	case delta < time.Hour:
-		return fmt.Sprintf("%d 分钟%s", delta/time.Minute, suffix)
-	case delta < 24*time.Hour:
-		return fmt.Sprintf("%d 小时%s", delta/time.Hour, suffix)
-	case delta < 30*24*time.Hour:
-		return fmt.Sprintf("%d 天%s", delta/(24*time.Hour), suffix)
-	case delta < 365*24*time.Hour:
-		return fmt.Sprintf("%d 个月%s", delta/(30*24*time.Hour), suffix)
-	default:
-		return "很久以" + suffix
+	const day = 24 * time.Hour
+	for _, unit := range [...]struct {
+		limit, step time.Duration
+		name        string
+	}{
+		{time.Minute, time.Second, " 秒"},
+		{time.Hour, time.Minute, " 分钟"},
+		{day, time.Hour, " 小时"},
+		{30 * day, day, " 天"},
+		{365 * day, 30 * day, " 个月"},
+	} {
+		if delta < unit.limit {
+			return strconv.Itoa(int(delta/unit.step)) + unit.name + suffix
+		}
 	}
+	return "很久以" + suffix
 }
 
 // E取现行时间 返回记录调用时刻的本地日期时间对象。

@@ -1,0 +1,91 @@
+goos: linux
+goarch: amd64
+pkg: command-line-arguments
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkFormat/#00         	 1397570	       111.3 ns/op	      24 B/op	       1 allocs/op
+BenchmarkFormat/Y-m-d_H:i:s 	 1401531	       105.2 ns/op	      24 B/op	       1 allocs/op
+BenchmarkFormat/Y-m-d       	 2246404	        67.87 ns/op	      16 B/op	       1 allocs/op
+BenchmarkFormat/H:i:s       	 2649246	        58.39 ns/op	       8 B/op	       1 allocs/op
+BenchmarkFormat/u_W         	 2883595	        62.90 ns/op	       8 B/op	       1 allocs/op
+BenchmarkFormat/Y年n月j日_H:i:s.u_N_w_W_z_t_P               	  335617	       457.4 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRelative                                        	 1999082	        76.30 ns/op	       8 B/op	       1 allocs/op
+BenchmarkIP                                              	 1587548	        96.69 ns/op	      16 B/op	       1 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: command-line-arguments
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkFormat/#00         	 1460286	       115.4 ns/op	      24 B/op	       1 allocs/op
+BenchmarkFormat/Y-m-d_H:i:s 	 1375230	       109.9 ns/op	      24 B/op	       1 allocs/op
+BenchmarkFormat/Y-m-d       	 1991382	        68.79 ns/op	      16 B/op	       1 allocs/op
+BenchmarkFormat/H:i:s       	 2620903	        58.87 ns/op	       8 B/op	       1 allocs/op
+BenchmarkFormat/u_W         	 2935483	        52.83 ns/op	       8 B/op	       1 allocs/op
+BenchmarkFormat/Y年n月j日_H:i:s.u_N_w_W_z_t_P               	  337231	       583.5 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRelative                                        	 1732243	       112.4 ns/op	       8 B/op	       1 allocs/op
+BenchmarkIP                                              	 1539441	        98.30 ns/op	      16 B/op	       1 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: command-line-arguments
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkFormat/#00         	 1400107	       113.7 ns/op	      24 B/op	       1 allocs/op
+BenchmarkFormat/Y-m-d_H:i:s 	 1417600	       209.5 ns/op	      24 B/op	       1 allocs/op
+BenchmarkFormat/Y-m-d       	 2117724	        72.52 ns/op	      16 B/op	       1 allocs/op
+BenchmarkFormat/H:i:s       	 2473688	        64.56 ns/op	       8 B/op	       1 allocs/op
+BenchmarkFormat/u_W         	 2649177	        59.25 ns/op	       8 B/op	       1 allocs/op
+BenchmarkFormat/Y年n月j日_H:i:s.u_N_w_W_z_t_P               	  330183	       556.1 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRelative                                        	 1644310	        83.26 ns/op	       8 B/op	       1 allocs/op
+BenchmarkIP                                              	 1519629	       104.3 ns/op	      16 B/op	       1 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: command-line-arguments
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkFormat/#00         	 1369922	       110.9 ns/op	      24 B/op	       1 allocs/op
+BenchmarkFormat/Y-m-d_H:i:s 	 1430419	       124.4 ns/op	      24 B/op	       1 allocs/op
+BenchmarkFormat/Y-m-d       	 1949115	        80.50 ns/op	      16 B/op	       1 allocs/op
+BenchmarkFormat/H:i:s       	 2513634	        59.51 ns/op	       8 B/op	       1 allocs/op
+BenchmarkFormat/u_W         	 2801674	        57.91 ns/op	       8 B/op	       1 allocs/op
+BenchmarkFormat/Y年n月j日_H:i:s.u_N_w_W_z_t_P               	  329436	       487.2 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRelative                                        	 2006580	        77.89 ns/op	       8 B/op	       1 allocs/op
+BenchmarkIP                                              	 1211620	       113.3 ns/op	      16 B/op	       1 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: command-line-arguments
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkFormat/#00         	 1463007	       107.3 ns/op	      24 B/op	       1 allocs/op
+BenchmarkFormat/Y-m-d_H:i:s 	 1428361	       109.2 ns/op	      24 B/op	       1 allocs/op
+BenchmarkFormat/Y-m-d       	 2230344	        68.44 ns/op	      16 B/op	       1 allocs/op
+BenchmarkFormat/H:i:s       	 2540228	        58.54 ns/op	       8 B/op	       1 allocs/op
+BenchmarkFormat/u_W         	 2901796	        52.50 ns/op	       8 B/op	       1 allocs/op
+BenchmarkFormat/Y年n月j日_H:i:s.u_N_w_W_z_t_P               	  337390	       467.5 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRelative                                        	 1995414	        77.08 ns/op	       8 B/op	       1 allocs/op
+BenchmarkIP                                              	 1554661	       122.7 ns/op	      16 B/op	       1 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: command-line-arguments
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkFormat/#00         	 1481275	       105.4 ns/op	      24 B/op	       1 allocs/op
+BenchmarkFormat/Y-m-d_H:i:s 	 1487629	       104.9 ns/op	      24 B/op	       1 allocs/op
+BenchmarkFormat/Y-m-d       	 2242015	        67.86 ns/op	      16 B/op	       1 allocs/op
+BenchmarkFormat/H:i:s       	 2544913	        62.90 ns/op	       8 B/op	       1 allocs/op
+BenchmarkFormat/u_W         	 2821672	        53.18 ns/op	       8 B/op	       1 allocs/op
+BenchmarkFormat/Y年n月j日_H:i:s.u_N_w_W_z_t_P               	  340658	       480.7 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRelative                                        	 1913103	        85.42 ns/op	       8 B/op	       1 allocs/op
+BenchmarkIP                                              	 1384612	       102.0 ns/op	      16 B/op	       1 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: command-line-arguments
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkFormat/#00         	 1457971	       111.0 ns/op	      24 B/op	       1 allocs/op
+BenchmarkFormat/Y-m-d_H:i:s 	 1429345	       106.4 ns/op	      24 B/op	       1 allocs/op
+BenchmarkFormat/Y-m-d       	 2177188	        69.70 ns/op	      16 B/op	       1 allocs/op
+BenchmarkFormat/H:i:s       	 2592682	        58.39 ns/op	       8 B/op	       1 allocs/op
+BenchmarkFormat/u_W         	 2959564	        52.98 ns/op	       8 B/op	       1 allocs/op
+BenchmarkFormat/Y年n月j日_H:i:s.u_N_w_W_z_t_P               	  267614	       728.7 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRelative                                        	 1999107	        77.25 ns/op	       8 B/op	       1 allocs/op
+BenchmarkIP                                              	 1544260	        99.53 ns/op	      16 B/op	       1 allocs/op
+PASS
