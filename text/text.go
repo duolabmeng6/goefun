@@ -6,11 +6,13 @@ import (
 	"encoding/binary"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/duolabmeng6/goefun/v3/internal/utf8scan"
 )
 
 // E取文本长度 返回文本的 Unicode 码点数。一个组合字符可能包含多个码点。
 func E取文本长度(文本 string) int64 {
-	return int64(码点数(文本))
+	return int64(utf8scan.Count(文本))
 }
 
 // E取文本左边 从左侧取指定数目的码点。数目非正时返回空串，超过文本长度时返回全文。
@@ -56,23 +58,7 @@ func E寻找文本(文本, 子文本 string, 起始搜寻位置 int, 是否不�
 	// 即使 skip 位于多字节字符内部，最终位置仍按完整前缀的码点数计算。
 	skip := 0
 	if last := len(sub) - 1; len(s) >= 64 && last > 0 && last < len(s) && s[last] != sub[last] {
-		search := s[last:]
-		// 附近的命中用标准库直接处理。远端只预筛前 1 MiB，然后精确查找剩余范围。
-		span := search
-		if 跳过整块 != nil && len(search) >= 1024 {
-			span = search[:64]
-		}
-		skip = strings.IndexByte(span, sub[last])
-		if skip < 0 && len(span) != len(search) {
-			limit := len(search)
-			if limit > 1<<20 {
-				limit = 1 << 20
-			}
-			offset := 跳过整块(search[:limit], sub[last])
-			if i := strings.IndexByte(search[offset:], sub[last]); i >= 0 {
-				skip = offset + i
-			}
-		}
+		skip = utf8scan.IndexByte(s[last:], sub[last])
 		if skip < 0 {
 			return -1
 		}
@@ -81,7 +67,7 @@ func E寻找文本(文本, 子文本 string, 起始搜寻位置 int, 是否不�
 	if i < 0 {
 		return -1
 	}
-	return 起始搜寻位置 + 码点数(s[:skip+i])
+	return 起始搜寻位置 + utf8scan.Count(s[:skip+i])
 }
 
 // E倒找文本 返回搜索范围内最后一次匹配的码点偏移，从 0 开始计数，未找到返回 -1。
@@ -97,7 +83,7 @@ func E倒找文本(文本, 子文本 string, 起始搜寻位置 int, 是否不�
 	if i < 0 {
 		return -1
 	}
-	return 码点数(s[:i])
+	return utf8scan.Count(s[:i])
 }
 
 // 字节偏移 跳过至多 n 个码点。负数按零处理，到达末尾时区分恰好到达与越界。
@@ -114,7 +100,7 @@ func 字节偏移(s string, n int64) (int, bool) {
 
 // 分块截取 判断是否对 n 个码点分块定位。
 func 分块截取(n int64) bool {
-	return n >= 2048 && 起点及续字节数 != nil
+	return n >= 2048 && utf8scan.Available()
 }
 
 // 分块定位 从指定方向逐块跳过码点，返回待处理文本、剩余请求和保留部分的损坏字节数。
@@ -143,11 +129,11 @@ func 分块定位(s string, n int64, 反向, 保留 bool) (string, int64, int) {
 			part, s = s[:cut], s[cut:]
 		}
 		if 保留 {
-			count, b := 截取计数(part, 起点及续字节数)
+			count, b := utf8scan.CountAndErrors(part)
 			n -= int64(count)
 			bad += b
 		} else {
-			n -= int64(码点数(part))
+			n -= int64(utf8scan.Count(part))
 		}
 	}
 	return s, n, bad
@@ -216,7 +202,7 @@ func 尾部偏移(s string, n int64, 保留尾部 bool) (int, int) {
 
 // 码点片段 检查未经扫描的剩余部分并按码点规则返回结果。
 func 码点片段(s string, total int) string {
-	return 截取片段(s, total, 损坏字节数(s))
+	return 截取片段(s, total, utf8scan.InvalidBytes(s))
 }
 
 // 截取片段 每个损坏字节替换为一个替代字符，从较大文本取出小片段时独立复制。
@@ -251,7 +237,7 @@ func 修复码点(bad int, parts ...string) string {
 			}
 			chunk := s[:n]
 			s = s[n:]
-			if n >= 256 && 有效编码(chunk) {
+			if n >= 256 && utf8scan.ValidString(chunk) {
 				out.WriteString(chunk)
 				continue
 			}

@@ -15,7 +15,7 @@ import (
 func E文本编码转换(str any, 来源编码, 目标编码 string) string {
 	raw := convert.E到文本(str)
 	if 来源编码 == "" {
-		来源编码 = E编码_检测(raw)
+		来源编码 = charset.MostlikeString(raw)
 	}
 	if strings.EqualFold(来源编码, 目标编码) || 来源编码 == "" || 目标编码 == "" {
 		return raw
@@ -63,5 +63,8 @@ func E编码_gbk到utf8(str string) string {
 
 // E编码_检测 根据输入字节推测字符编码，返回检测器选出的名称。短样本的结果可能不准确。
 func E编码_检测(s interface{}) string {
+	if text, ok := s.(string); ok {
+		return charset.MostlikeString(text)
+	}
 	return charset.Mostlike(convert.E到字节集(s))
 }

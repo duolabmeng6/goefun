@@ -1,8 +1,6 @@
-	MOVQ s_base+0(FP), SI
-	MOVQ n+16(FP), CX
+	MOVQ CX, DX
 	ADDQ SI, CX
 	// DX 指向 256 字节整块的末尾。每轮将四个向量按位或，最高位全零时跳过。
-	MOVQ n+16(FP), DX
 	ANDQ $-256, DX
 	ADDQ SI, DX
 ascii:
@@ -20,15 +18,15 @@ ascii:
 narrow:
 #ifdef PAIR
 	MOVQ SI, DX
-	SUBQ s_base+0(FP), DX
+	SUBQ BX, DX
 	SHLQ $32, DX
 #endif
 	CMPQ SI, CX
 	JNE general
 #ifdef PAIR
-	MOVQ DX, ret+24(FP)
+	MOVQ DX, (DI)
 #else
-	MOVQ $0, ret+24(FP)
+	MOVQ $0, (DI)
 #endif
 	VZEROUPPER
 	RET
@@ -116,7 +114,7 @@ flush:
 	VPADDQ X0, X15, X15
 	VPSRLDQ $8, X15, X0
 	VPADDQ X0, X15, X15
-	VMOVQ X15, ret+24(FP)
+	VMOVQ X15, (DI)
 	VPXOR X15, X15, X15
 	VZEROUPPER
 	RET

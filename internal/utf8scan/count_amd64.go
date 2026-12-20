@@ -1,10 +1,14 @@
 //go:build linux && amd64 && !purego && !asan && !msan
 
-package text
+package utf8scan
+
+import "unicode/utf8"
+
+var 计数宽度 = vectorWidth()
 
 // init 仅在系统和 CPU 同时支持所需指令时选择加速路径。
 func init() {
-	switch vectorWidth() {
+	switch 计数宽度 {
 	case 32:
 		续字节数 = bulkCount256
 		起点及续字节数 = bulk256
@@ -41,6 +45,62 @@ func bulkCount256(s string, n int) uint64
 //
 //go:noescape
 func bulk256(s string, n int) uint64
+
+// bulkPairBytes 使用 AVX-512 统计字节集，输入限制和返回值与 bulkPair 相同。
+//
+//go:noescape
+func bulkPairBytes(data []byte, n int) uint64
+
+// bulk256Bytes 使用 AVX2 统计字节集，输入限制和返回值与 bulkPair 相同。
+//
+//go:noescape
+func bulk256Bytes(data []byte, n int) uint64
+
+// Valid 判断 data 是否为合法的 UTF-8。只在调用期间读取 data，不保留引用。
+func Valid(data []byte) bool {
+	n, ok := 校验整块(data)
+	return ok && utf8.Valid(data[n:])
+}
+
+// ValidString 判断 s 是否为合法的 UTF-8。
+func ValidString(s string) bool {
+	n, ok := 校验整块(s)
+	return ok && utf8.ValidString(s[n:])
+}
+
+// 校验整块 返回已验证的前缀长度和校验结果。遇到损坏时立即返回 false，尾部交给标准库。
+func 校验整块[T string | []byte](data T) (int, bool) {
+	pos, limit := 0, 256
+	for 向量校验(len(data) - pos) {
+		n := 整块长度(len(data) - pos)
+		if n > limit {
+			n = limit
+			limit *= 16
+		}
+		var pair uint64
+		switch block := any(data[pos:]).(type) {
+		case []byte:
+			if 计数宽度 == 64 {
+				pair = bulkPairBytes(block, n)
+			} else {
+				pair = bulk256Bytes(block, n)
+			}
+		case string:
+			if 计数宽度 == 64 {
+				pair = bulkPair(block, n)
+			} else {
+				pair = bulk256(block, n)
+			}
+		}
+		covered := int(pair>>32) + int(uint32(pair))
+		pos += covered
+		覆盖至码点边界 := covered >= n && (pos == len(data) || utf8.RuneStart(data[pos]))
+		if !覆盖至码点边界 {
+			return 0, false
+		}
+	}
+	return pos, true
+}
 
 // 首字节 C0 至 FF 按低六位索引，每行对应 16 个首字节。第二字节通常不小于 80，E0 和 F0 例外。
 var secondMin = [64]byte{

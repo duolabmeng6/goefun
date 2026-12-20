@@ -1,6 +1,6 @@
 //go:build linux && amd64 && !purego && !asan && !msan
 
-package text
+package utf8scan
 
 import (
 	"bytes"
@@ -74,7 +74,7 @@ func Test向量计数边界属性(t *testing.T) {
 	if width == 0 {
 		return
 	}
-	check := func(s string, n int) {
+	check := func(s string, data []byte, n int) {
 		var extra, valid uint64
 		for i := 0; i < n; {
 			r, w := utf8.DecodeRuneInString(s[i:])
@@ -91,14 +91,34 @@ func Test向量计数边界属性(t *testing.T) {
 		if got := bulk256(s, n); got != want {
 			t.Fatalf("AVX2 合并计数为 %x，期望 %x，批长 %d，末尾 %x", got, want, n, s[n-4:n+3])
 		}
+		if got := bulk256Bytes(data, n); got != want {
+			t.Fatalf("AVX2 字节集合并计数为 %x，期望 %x，批长 %d，末尾 %x", got, want, n, s[n-4:n+3])
+		}
 		if width == 64 && (bulkCount(s, n) != extra || bulkPair(s, n) != want) {
 			t.Fatalf("AVX-512 计数不符，批长 %d，末尾 %x", n, s[n-4:n+3])
+		}
+		if width == 64 && bulkPairBytes(data, n) != want {
+			t.Fatalf("AVX-512 字节集合并计数不符，批长 %d，末尾 %x", n, s[n-4:n+3])
 		}
 	}
 	for _, part := range []string{"A", "🌱", "中文123😀", "x\x80\xc2", "a\xff"} {
 		s := strings.Repeat(part, (1<<20)/len(part)+5)
+		data := []byte(s)
 		for _, n := range []int{64, 128, 256, 2496, 2560, 2624, 4096, 5120, 1 << 20} {
-			check(s, n)
+			check(s, data, n)
+		}
+	}
+	for spill := 1; spill <= 3; spill++ {
+		v := bytes.Repeat([]byte("a"), 259)
+		copy(v[252+spill:], "🌱")
+		for bad := 0; bad <= spill; bad++ {
+			if bad > 0 {
+				v[bad-1] = 0xff
+			}
+			n, ok := 校验整块(v)
+			if ok != (bad == 0) || ok && !utf8.Valid(v[:n]) {
+				t.Fatalf("跨界 %d 字节，损坏 %d 字节，前缀 %d，校验 %t", spill, bad, n, ok)
+			}
 		}
 	}
 	data := bytes.Repeat([]byte("a"), 67)
@@ -109,7 +129,7 @@ func Test向量计数边界属性(t *testing.T) {
 			for _, last := range [][2]byte{{0x80, 0xbf}, {0xbf, 0x7f}, {0xc0, 0x80}, {0x7f, 0xc0}} {
 				data[33], data[34] = last[0], last[1]
 				data[65], data[66] = last[1], last[0]
-				check(string(data), 64)
+				check(string(data), data, 64)
 			}
 		}
 	}

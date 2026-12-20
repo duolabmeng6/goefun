@@ -1,7 +1,5 @@
 package charset
 
-import "bytes"
-
 // marks 让检测、去标记和写入共用同一张表。UTF-32LE 必须先于前缀相同的 UTF-16LE。
 var marks = []struct{ key, name, prefix string }{
 	{"utf-32le", "utf32-le", "\xff\xfe\x00\x00"},
@@ -13,9 +11,9 @@ var marks = []struct{ key, name, prefix string }{
 }
 
 // checkbom 检查起始字节中的编码标记，匹配时返回历史名称，未匹配则返回空串。
-func checkbom(data []byte) string {
+func checkbom[T []byte | string](data T) string {
 	for _, mark := range marks {
-		if bytes.HasPrefix(data, []byte(mark.prefix)) {
+		if n := len(mark.prefix); len(data) >= n && string(data[:n]) == mark.prefix {
 			return mark.name
 		}
 	}

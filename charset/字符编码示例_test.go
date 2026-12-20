@@ -16,6 +16,15 @@ func ExampleMostlike() {
 	// utf-8
 }
 
+// ExampleMostlikeString 对比同一段文本带标记和不带标记时的编码名称。
+func ExampleMostlikeString() {
+	fmt.Println(charset.MostlikeString("文档"))
+	fmt.Println(charset.MostlikeString("\ufeff文档"))
+	// Output:
+	// utf-8
+	// utf8
+}
+
 // 起始标记明确时仅返回一个候选名称。
 func ExamplePossible() {
 	fmt.Println(charset.Possible([]byte("\xef\xbb\xbfgo")))

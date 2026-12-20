@@ -43,8 +43,8 @@ go test -count=1 -run '^Fuzz' ./array ./convert ./text ./file ./charset ./jsonda
 # 向量可用的机器也要用相同的长文本输入验证纯 Go 路径。
 (
   export GOFLAGS="$GOFLAGS -tags=purego"
-  go test -count=1 -run '^Test' -coverprofile="$tmp/pure.cover" ./text
-  go run ./internal/cmd/doccheck -strict -v -cover "$tmp/pure.cover" ./text
+  go test -count=1 -run '^Test' -coverprofile="$tmp/pure.cover" ./text ./internal/utf8scan
+  go run ./internal/cmd/doccheck -strict -v -cover "$tmp/pure.cover" ./text ./internal/utf8scan
 )
 
 # 分开收集执行记录，避免示例的调用被当成单元测试证据。

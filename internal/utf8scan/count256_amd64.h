@@ -1,5 +1,3 @@
-	MOVQ s_base+0(FP), SI
-	MOVQ n+16(FP), CX
 	ADDQ SI, CX
 	LEAQ -128(CX), DX
 ascii:
@@ -18,7 +16,7 @@ ascii:
 general:
 #ifdef PAIR
 	MOVQ SI, AX
-	SUBQ s_base+0(FP), AX
+	SUBQ BX, AX
 	SHLQ $32, AX
 	VMOVQ AX, X4
 #else
@@ -85,6 +83,6 @@ inner:
 	VPSRLDQ $8, X4, X0
 	VPADDQ X0, X4, X4
 done:
-	VMOVQ X4, ret+24(FP)
+	VMOVQ X4, (DI)
 	VZEROUPPER
 	RET

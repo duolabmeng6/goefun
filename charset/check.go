@@ -2,7 +2,9 @@ package charset
 
 import (
 	"bytes"
-	"unicode/utf8"
+	"strings"
+
+	"github.com/duolabmeng6/goefun/v3/internal/utf8scan"
 )
 
 // 同分时，Mostlike 的后备组将 EUC-JP 排在 EUC-KR 前，Possible 的顺序相反。
@@ -43,11 +45,29 @@ func Mostlike(data []byte) string {
 	if s := checkbom(data); s != "" {
 		return s
 	}
-	// 合法 UTF-8 一定通过前缀检测，且在同为 0 分的 Unicode 候选中排首位。
-	// 其余首选只有 HZ-GB2312，必须先读到 "~{" 才能统计汉字并得分。
-	if utf8.Valid(data) && !bytes.Contains(data, []byte("~{")) {
+	utf8无需评分 := utf8scan.Valid(data) && !bytes.Contains(data, []byte(hzShiftIn))
+	if utf8无需评分 {
 		return "utf-8"
 	}
+	return mostlikeByScore(data)
+}
+
+// MostlikeString 根据字符串中的原始字节推测编码。名称和选择规则与 [Mostlike] 相同，无候选时返回空串。
+func MostlikeString(data string) string {
+	if s := checkbom(data); s != "" {
+		return s
+	}
+	utf8无需评分 := utf8scan.ValidString(data) && !strings.Contains(data, hzShiftIn)
+	if utf8无需评分 {
+		return "utf-8"
+	}
+	return mostlikeByScore([]byte(data))
+}
+
+const hzShiftIn = "~{"
+
+// mostlikeByScore 按分组评分，首选组没有候选时才尝试后备组。
+func mostlikeByScore(data []byte) string {
 	var buf [len(fallback)]ranked
 	candidates := check(data, primary[:], buf[:])
 	if len(candidates) == 0 {

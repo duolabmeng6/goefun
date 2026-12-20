@@ -1,0 +1,58 @@
+package utf8scan_test
+
+import (
+	"fmt"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/duolabmeng6/goefun/v3/internal/utf8scan"
+)
+
+// ExampleAvailable 在支持向量计数时同时统计码点和损坏字节。
+func ExampleAvailable() {
+	s := strings.Repeat("甲", 2048)
+	if utf8scan.Available() {
+		n, bad := utf8scan.CountAndErrors(s)
+		fmt.Println(n, bad == 0)
+	} else {
+		fmt.Println(utf8.RuneCountInString(s), utf8.ValidString(s))
+	}
+	// Output: 2048 true
+}
+
+// ExampleCount 统计混排文本的码点数。
+func ExampleCount() {
+	fmt.Println(utf8scan.Count("Go语言🌱"))
+	// Output: 5
+}
+
+// ExampleCountAndErrors 区分合法的替代字符和损坏字节。
+func ExampleCountAndErrors() {
+	fmt.Println(utf8scan.CountAndErrors("甲�\xff"))
+	// Output: 3 1
+}
+
+// ExampleInvalidBytes 统计截断序列中的损坏字节。
+func ExampleInvalidBytes() {
+	fmt.Println(utf8scan.InvalidBytes("甲\xe4\xb8"))
+	// Output: 2
+}
+
+// ExampleValid 检查字节切片是否包含完整的 UTF-8 序列。
+func ExampleValid() {
+	data := []byte("甲")
+	fmt.Println(utf8scan.Valid(data), utf8scan.Valid(data[:2]))
+	// Output: true false
+}
+
+// ExampleValidString 区分合法的替代字符和无效编码。
+func ExampleValidString() {
+	fmt.Println(utf8scan.ValidString("�"), utf8scan.ValidString("\xff"))
+	// Output: true false
+}
+
+// ExampleIndexByte 按字节定位中文后的分隔符。
+func ExampleIndexByte() {
+	fmt.Println(utf8scan.IndexByte("甲,乙", ','))
+	// Output: 3
+}

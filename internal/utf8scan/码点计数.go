@@ -1,4 +1,5 @@
-package text
+// Package utf8scan 提供 UTF-8 码点计数、编码校验和字节查找。
+package utf8scan
 
 import (
 	"encoding/binary"
@@ -42,17 +43,22 @@ func 周期计数(s string) int {
 var 续字节数, 起点及续字节数 func(s string, n int) uint64
 var 跳过整块 func(s string, mark byte) int
 
+// 整块长度 对至少 67 字节的输入预留三个后继字节，每批至多 1 MiB，限制单次汇编调用时间。
+func 整块长度(length int) int {
+	n := (length - 3) &^ 63
+	if n > 1<<20 {
+		return 1 << 20
+	}
+	return n
+}
+
 // 整块计数 返回整块字节数减去续字节数的差、可选的合法起点数和未处理的尾部。
 // 将第一项与尾部单独解码的码点数相加，得到全文码点数。
 // 每批结果的低 32 位为续字节数，高 32 位为合法起点数或零。
 func 整块计数(s string, bulk func(string, int) uint64) (int, int, string) {
 	count, valid := 0, 0
 	for len(s) >= 67 {
-		// 最后一块保留三个后继字节。每批至多 1 MiB，限制单次汇编调用时间。
-		n := (len(s) - 3) &^ 63
-		if n > 1<<20 {
-			n = 1 << 20
-		}
+		n := 整块长度(len(s))
 		pair := bulk(s, n)
 		// 跨界的续字节在首字节所在批次扣除，下一批或尾部会补回多扣的数量。
 		count += n - int(uint32(pair))
@@ -77,18 +83,25 @@ func 截取计数(s string, bulk func(string, int) uint64) (int, int) {
 	return count, count - valid
 }
 
-// 有效编码 判断 s 是否为合法的 UTF-8。
-func 有效编码(s string) bool {
-	if 起点及续字节数 == nil || len(s) < 256 {
-		return utf8.ValidString(s)
-	}
-	return 损坏字节数(s) == 0
+// Available 报告当前平台是否启用了向量计数。
+func Available() bool {
+	return 起点及续字节数 != nil
 }
 
-// 损坏字节数 返回 s 中无法解码的字节数，合法编码的 U+FFFD 不计入。
-func 损坏字节数(s string) int {
-	if 起点及续字节数 != nil && len(s) >= 256 {
-		_, bad := 截取计数(s, 起点及续字节数)
+// CountAndErrors 返回 s 的码点数和损坏字节数。每个损坏字节计作一个码点。
+func CountAndErrors(s string) (int, int) {
+	return 截取计数(s, 起点及续字节数)
+}
+
+// 向量校验 判断 n 字节的输入是否使用向量计数校验。
+func 向量校验(n int) bool {
+	return n >= 256 && Available()
+}
+
+// InvalidBytes 返回 s 中无法解码的字节数，合法编码的 U+FFFD 不计入。
+func InvalidBytes(s string) int {
+	if 向量校验(len(s)) {
+		_, bad := CountAndErrors(s)
 		return bad
 	}
 	if utf8.ValidString(s) {
@@ -98,8 +111,9 @@ func 损坏字节数(s string) int {
 	return bad
 }
 
-// 码点数 对大段重复文本先验证周期。跳过完整 ASCII 块后，按剩余长度分开处理。
-func 码点数(s string) int {
+// Count 返回 s 的码点数，每个损坏字节计作一个码点。
+// 对大段重复文本先验证周期。跳过完整 ASCII 块后，按剩余长度分开处理。
+func Count(s string) int {
 	if len(s) >= 8192 {
 		if n := 周期计数(s); n > 0 {
 			return n
@@ -227,4 +241,24 @@ func 混排码点数(s string) int {
 		s = s[8:]
 	}
 	return n - len(s) + utf8.RuneCountInString(s)
+}
+
+// IndexByte 返回 mark 在 s 中首次出现的字节偏移，从 0 开始，未找到返回 -1。
+func IndexByte(s string, mark byte) int {
+	if 跳过整块 == nil || len(s) < 1024 {
+		return strings.IndexByte(s, mark)
+	}
+	// 附近的命中用标准库直接处理。远端只预筛前 1 MiB，然后精确查找剩余范围。
+	if i := strings.IndexByte(s[:64], mark); i >= 0 {
+		return i
+	}
+	limit := len(s)
+	if limit > 1<<20 {
+		limit = 1 << 20
+	}
+	offset := 跳过整块(s[:limit], mark)
+	if i := strings.IndexByte(s[offset:], mark); i >= 0 {
+		return offset + i
+	}
+	return -1
 }

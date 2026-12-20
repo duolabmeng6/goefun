@@ -20,10 +20,28 @@ GLOBL utf8lut<>(SB), RODATA|NOPTR, $68
 
 // bulkCount256 只累加续字节数。
 TEXT ·bulkCount256(SB), NOSPLIT, $0-32
+	MOVQ s_base+0(FP), SI
+	MOVQ n+16(FP), CX
+	LEAQ ret+24(FP), DI
 #include "count256_amd64.h"
 
 // bulk256 在每个 64 位通道的高 32 位累加合法起点数，低 32 位累加续字节数。
 TEXT ·bulk256(SB), NOSPLIT, $0-32
+	MOVQ s_base+0(FP), SI
+	MOVQ n+16(FP), CX
+	LEAQ ret+24(FP), DI
+	JMP pair256Body<>(SB)
+
+// bulk256Bytes 用 AVX2 对字节集做相同的双计数。
+TEXT ·bulk256Bytes(SB), NOSPLIT, $0-40
+	MOVQ data_base+0(FP), SI
+	MOVQ n+24(FP), CX
+	LEAQ ret+32(FP), DI
+	JMP pair256Body<>(SB)
+
+// pair256Body 从 SI 开始检查 CX 个起点，结果写到 DI。BX 保留首地址以计算 ASCII 长度。
+TEXT pair256Body<>(SB), NOSPLIT, $0
+	MOVQ SI, BX
 #define PAIR
 #include "count256_amd64.h"
 #undef PAIR

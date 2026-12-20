@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/duolabmeng6/goefun/v3/convert"
+	"github.com/duolabmeng6/goefun/v3/internal/utf8scan"
 	"github.com/duolabmeng6/goefun/v3/random"
 )
 
@@ -106,7 +107,7 @@ func E文本替换(欲被替换的文本 string, 起始替换位置, 替换长�
 
 // 拼接码点 分段解码后拼接，避免相邻的损坏字节拼成有效码点。
 func 拼接码点(left, sub, right string) string {
-	bad := 损坏字节数(left) + 损坏字节数(sub) + 损坏字节数(right)
+	bad := utf8scan.InvalidBytes(left) + utf8scan.InvalidBytes(sub) + utf8scan.InvalidBytes(right)
 	if bad == 0 {
 		return left + sub + right
 	}
@@ -312,7 +313,7 @@ func E文本逐字分割(s string) []string {
 
 // E文本颠倒 按 Unicode 码点逆序排列文本，组合字符的各部分也会逆序。每个无效 UTF-8 字节按一个 U+FFFD 处理。
 func E文本颠倒(s string) string {
-	if !有效编码(s) {
+	if !utf8scan.ValidString(s) {
 		runes := []rune(s)
 		for from, to := 0, len(runes)-1; from < to; from, to = from+1, to-1 {
 			runes[from], runes[to] = runes[to], runes[from]
@@ -405,7 +406,7 @@ func E文本首字母改大写(s string) string {
 
 // E取文本字数 返回文本中的 Unicode 码点数，结果类型为 int。参见 [E取文本长度]。
 func E取文本字数(value string) int {
-	return 码点数(value)
+	return utf8scan.Count(value)
 }
 
 // E判断文本 将关键字逐个转为文本，报告是否至少有一个出现在内容中。无关键字时返回 false。

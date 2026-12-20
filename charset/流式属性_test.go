@@ -128,6 +128,9 @@ func 核对候选(t *testing.T, data []byte) map[string]bool {
 	if name != want {
 		t.Fatalf("%x 的首选为 %q，逐字节评分应选 %q", copyData, name, want)
 	}
+	if got := MostlikeString(string(copyData)); got != want {
+		t.Fatalf("字符串 %x 的首选为 %q，逐字节评分应选 %q", copyData, got, want)
+	}
 	names := Possible(data)
 	if !bytes.Equal(copyData, data) || !reflect.DeepEqual(names, Possible(copyData)) {
 		t.Fatalf("输入或查询顺序变化 %x", data)
@@ -221,6 +224,8 @@ func Test编码选择属性(t *testing.T) {
 
 // Fuzz候选编码 以曾触发最低分下标错误的序列及字节顺序标记为种子。
 func Fuzz候选编码(f *testing.F) {
+	f.Add(bytes.Repeat([]byte("中文🌱"), 32))
+	f.Add([]byte("~{5DR;TZHKAKSPVPJG~}"))
 	for _, s := range []string{"", "\xdc\x30\x81\x30\x00\xdc\x40", "\xff\xfe\x00\x00", "\xbf\xb7\xca\xb9", "示例"} {
 		f.Add([]byte(s))
 	}

@@ -43,10 +43,28 @@ done:
 
 // bulkCount 按合法首字节扣除对应的续字节，同时检查跨块序列。未配对的非法字节各计一个码点。
 TEXT ·bulkCount(SB), NOSPLIT, $0-32
+	MOVQ s_base+0(FP), SI
+	MOVQ n+16(FP), CX
+	LEAQ ret+24(FP), DI
 #include "count_amd64.h"
 
 // bulkPair 同时统计合法起点和续字节，各用 32 位。
 TEXT ·bulkPair(SB), NOSPLIT, $0-32
+	MOVQ s_base+0(FP), SI
+	MOVQ n+16(FP), CX
+	LEAQ ret+24(FP), DI
+	JMP pair512Body<>(SB)
+
+// bulkPairBytes 用 AVX-512 对字节集做相同的双计数。
+TEXT ·bulkPairBytes(SB), NOSPLIT, $0-40
+	MOVQ data_base+0(FP), SI
+	MOVQ n+24(FP), CX
+	LEAQ ret+32(FP), DI
+	JMP pair512Body<>(SB)
+
+// pair512Body 从 SI 开始检查 CX 个起点，结果写到 DI。BX 保留首地址以计算 ASCII 长度。
+TEXT pair512Body<>(SB), NOSPLIT, $0
+	MOVQ SI, BX
 #define PAIR
 #include "count_amd64.h"
 #undef PAIR
