@@ -1,0 +1,77 @@
+goos: linux
+goarch: amd64
+pkg: example.org/record
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkRecord/15B/roundtrip=false         	   27510	      5289 ns/op	     448 B/op	       6 allocs/op
+BenchmarkRecord/15B/roundtrip=true          	   14676	     10516 ns/op	   42320 B/op	      16 allocs/op
+BenchmarkRecord/960B/roundtrip=false        	   13424	     11196 ns/op	    1488 B/op	       6 allocs/op
+BenchmarkRecord/960B/roundtrip=true         	    6291	     22300 ns/op	   47305 B/op	      20 allocs/op
+BenchmarkRecord/61440B/roundtrip=false      	     742	    204832 ns/op	   74713 B/op	       7 allocs/op
+BenchmarkRecord/61440B/roundtrip=true       	     291	    489660 ns/op	  405923 B/op	      34 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: example.org/record
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkRecord/15B/roundtrip=false         	   27936	      6989 ns/op	     448 B/op	       6 allocs/op
+BenchmarkRecord/15B/roundtrip=true          	   13981	     10595 ns/op	   42320 B/op	      16 allocs/op
+BenchmarkRecord/960B/roundtrip=false        	   13596	     11385 ns/op	    1488 B/op	       6 allocs/op
+BenchmarkRecord/960B/roundtrip=true         	    6450	     22699 ns/op	   47305 B/op	      20 allocs/op
+BenchmarkRecord/61440B/roundtrip=false      	     702	    206770 ns/op	   74713 B/op	       7 allocs/op
+BenchmarkRecord/61440B/roundtrip=true       	     301	    509369 ns/op	  401688 B/op	      34 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: example.org/record
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkRecord/15B/roundtrip=false         	   27006	      7499 ns/op	     448 B/op	       6 allocs/op
+BenchmarkRecord/15B/roundtrip=true          	   12570	     10704 ns/op	   42320 B/op	      16 allocs/op
+BenchmarkRecord/960B/roundtrip=false        	   13581	     11654 ns/op	    1488 B/op	       6 allocs/op
+BenchmarkRecord/960B/roundtrip=true         	    6954	     22907 ns/op	   47305 B/op	      20 allocs/op
+BenchmarkRecord/61440B/roundtrip=false      	     728	    214548 ns/op	   74713 B/op	       7 allocs/op
+BenchmarkRecord/61440B/roundtrip=true       	     291	    521217 ns/op	  401688 B/op	      34 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: example.org/record
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkRecord/15B/roundtrip=false         	   27208	      5466 ns/op	     448 B/op	       6 allocs/op
+BenchmarkRecord/15B/roundtrip=true          	   14215	     10899 ns/op	   42320 B/op	      16 allocs/op
+BenchmarkRecord/960B/roundtrip=false        	   13111	     12603 ns/op	    1488 B/op	       6 allocs/op
+BenchmarkRecord/960B/roundtrip=true         	    7161	     22372 ns/op	   47305 B/op	      20 allocs/op
+BenchmarkRecord/61440B/roundtrip=false      	     716	    206504 ns/op	   74713 B/op	       7 allocs/op
+BenchmarkRecord/61440B/roundtrip=true       	     303	    512669 ns/op	  401688 B/op	      34 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: example.org/record
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkRecord/15B/roundtrip=false         	   27926	      5323 ns/op	     448 B/op	       6 allocs/op
+BenchmarkRecord/15B/roundtrip=true          	   14205	     10419 ns/op	   42320 B/op	      16 allocs/op
+BenchmarkRecord/960B/roundtrip=false        	   13562	     11122 ns/op	    1488 B/op	       6 allocs/op
+BenchmarkRecord/960B/roundtrip=true         	    7134	     23730 ns/op	   47305 B/op	      20 allocs/op
+BenchmarkRecord/61440B/roundtrip=false      	     775	    255546 ns/op	   74713 B/op	       7 allocs/op
+BenchmarkRecord/61440B/roundtrip=true       	     316	    501957 ns/op	  405587 B/op	      34 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: example.org/record
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkRecord/15B/roundtrip=false         	   27871	      5285 ns/op	     448 B/op	       6 allocs/op
+BenchmarkRecord/15B/roundtrip=true          	   13615	     11724 ns/op	   42320 B/op	      16 allocs/op
+BenchmarkRecord/960B/roundtrip=false        	   13550	     11290 ns/op	    1488 B/op	       6 allocs/op
+BenchmarkRecord/960B/roundtrip=true         	    5892	     22891 ns/op	   47305 B/op	      20 allocs/op
+BenchmarkRecord/61440B/roundtrip=false      	     753	    206659 ns/op	   74713 B/op	       7 allocs/op
+BenchmarkRecord/61440B/roundtrip=true       	     297	    494277 ns/op	  401688 B/op	      34 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: example.org/record
+cpu: AMD EPYC 9V74 80-Core Processor
+BenchmarkRecord/15B/roundtrip=false         	   28797	      5222 ns/op	     448 B/op	       6 allocs/op
+BenchmarkRecord/15B/roundtrip=true          	   10000	     16494 ns/op	   42320 B/op	      16 allocs/op
+BenchmarkRecord/960B/roundtrip=false        	   13483	     11480 ns/op	    1488 B/op	       6 allocs/op
+BenchmarkRecord/960B/roundtrip=true         	    6879	     22647 ns/op	   47305 B/op	      20 allocs/op
+BenchmarkRecord/61440B/roundtrip=false      	     763	    217560 ns/op	   74713 B/op	       7 allocs/op
+BenchmarkRecord/61440B/roundtrip=true       	     259	    547454 ns/op	  406446 B/op	      34 allocs/op
+PASS

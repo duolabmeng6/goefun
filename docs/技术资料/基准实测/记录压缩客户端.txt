@@ -1,0 +1,35 @@
+package main
+
+import (
+	"encoding/json"
+	"os"
+
+	"github.com/duolabmeng6/goefun/v3/gzip"
+	"github.com/duolabmeng6/goefun/v3/identifier"
+)
+
+type record struct {
+	ID      string
+	Store   string
+	Message string
+}
+
+func encode(message string) (record, []byte, error) {
+	item := record{identifier.E取UUID(), "青禾书店", message}
+	data, err := json.Marshal(item)
+	if err != nil {
+		return item, nil, err
+	}
+	payload, err := gzip.Gzip压缩数据(data)
+	return item, payload, err
+}
+
+func main() {
+	_, payload, err := encode("取件码 0386")
+	if err != nil {
+		panic(err)
+	}
+	if _, err := os.Stdout.Write(payload); err != nil {
+		panic(err)
+	}
+}

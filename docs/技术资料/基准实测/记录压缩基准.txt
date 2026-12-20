@@ -1,0 +1,75 @@
+package main
+
+import (
+	"bytes"
+	"compress/gzip"
+	"encoding/json"
+	"fmt"
+	"io"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+func decode(data []byte) (record, error) {
+	var item record
+	r, err := gzip.NewReader(bytes.NewReader(data))
+	if err != nil {
+		return item, err
+	}
+	defer r.Close()
+	plain, err := io.ReadAll(r)
+	if err != nil {
+		return item, err
+	}
+	err = json.Unmarshal(plain, &item)
+	return item, err
+}
+
+func TestRoundTrip(t *testing.T) {
+	pattern := regexp.MustCompile("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
+	var saved [][]byte
+	var items []record
+	seen := map[string]bool{}
+	for i := 0; i < 512; i++ {
+		msg := fmt.Sprintf("取件码 %04d\n<&>🍀", i)
+		item, buf, err := encode(msg)
+		if err != nil || item.Store != "青禾书店" || item.Message != msg || !pattern.MatchString(item.ID) || seen[item.ID] {
+			t.Fatal(i, item, err)
+		}
+		seen[item.ID] = true
+		saved = append(saved, buf)
+		items = append(items, item)
+	}
+	for i, data := range saved {
+		got, err := decode(data)
+		if err != nil || got != items[i] {
+			t.Fatal(i, got, err)
+		}
+	}
+}
+
+var result []byte
+
+func BenchmarkRecord(b *testing.B) {
+	for _, num := range []int{1, 64, 4096} {
+		msg := strings.Repeat("取件码 0386\n", num)
+		for _, rt := range []bool{false, true} {
+			b.Run(fmt.Sprintf("%dB/roundtrip=%t", len(msg), rt), func(b *testing.B) {
+				for i := 0; i < b.N; i++ {
+					item, buf, err := encode(msg)
+					if err != nil {
+						b.Fatal(err)
+					}
+					result = buf
+					if rt {
+						got, err := decode(buf)
+						if err != nil || got != item {
+							b.Fatal(err, got)
+						}
+					}
+				}
+			})
+		}
+	}
+}
