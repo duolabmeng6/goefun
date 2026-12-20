@@ -3,6 +3,7 @@ package services
 
 import (
 	"database/sql"
+	"errors"
 	"math"
 	"net"
 	"os"
@@ -33,7 +34,13 @@ func address(t *testing.T, key string) string {
 // dsn 使用临时库、独立用户及有限超时。
 func dsn(t *testing.T) string {
 	t.Helper()
-	return "goefun:" + os.Getenv("MYSQL_PASSWORD") + "@tcp(" + address(t, "GOEFUN_TEST_MYSQL") + ")/goefun_ci?parseTime=true&timeout=5s&readTimeout=5s&writeTimeout=5s"
+	return mysqlDSN(t, "goefun", os.Getenv("MYSQL_PASSWORD"))
+}
+
+// mysqlDSN 只与测试容器通信，允许比较建表用户和读写用户的权限。
+func mysqlDSN(t *testing.T, user, password string) string {
+	t.Helper()
+	return user + ":" + password + "@tcp(" + address(t, "GOEFUN_TEST_MYSQL") + ")/goefun_ci?parseTime=true&timeout=5s&readTimeout=5s&writeTimeout=5s"
 }
 
 // Test真实事务属性 用 MySQL 验证不同绑定方式在事务内读到的行数和事务结束后保留的行数。
@@ -320,5 +327,113 @@ func Test真实缓存管理器(t *testing.T) {
 	}
 	if ok, err := m.Exists(key); ok || err != nil {
 		t.Fatal(ok, err)
+	}
+}
+
+// Test真实MySQL自定义缓存表 检查默认表、中文表与保留字表的隔离，重新打开后应仍可覆盖原键。
+func Test真实MySQL自定义缓存表(t *testing.T) {
+	m := cache.New缓存管理器("ecache")
+	for _, name := range []string{"ecache", "订单_项目1", "select", "cache"} {
+		c, err := mysqlcache.E打开Mysql缓存表(dsn(t), name)
+		if err != nil {
+			t.Fatal(name, err)
+		}
+		defer c.Close()
+		if err = m.SetStorage(name, c); err != nil {
+			t.Fatal(err)
+		}
+		if err = m.GetStorage(name).Set("同名", name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range []string{"ecache", "订单_项目1", "select", "cache"} {
+		c, err := mysqlcache.E打开Mysql缓存表(dsn(t), name)
+		if err != nil {
+			t.Fatal(name, err)
+		}
+		defer c.Close()
+		if v, err := c.Get("同名"); err != nil || v != name {
+			t.Fatal(name, v, err)
+		}
+		if err = c.Set("同名", "更新", 60); err != nil {
+			t.Fatal(err)
+		}
+		if v, err := m.GetStorage(name).Get("同名"); err != nil || v != "更新" {
+			t.Fatal(name, v, err)
+		}
+		if err = c.Set("同名", "过期", -1); err != nil {
+			t.Fatal(err)
+		}
+		if ok, err := m.GetStorage(name).Exists("同名"); ok || err != nil {
+			t.Fatal(name, ok, err)
+		}
+	}
+}
+
+// Test自定义表保护 错误的列、前缀唯一索引、组合键和其他唯一约束都不允许接管。
+func Test自定义表保护(t *testing.T) {
+	db, err := sql.Open("mysql", dsn(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for i, columns := range []string{
+		"remark text",
+		"k varchar(191),v longtext,end_time bigint",
+		"k varchar(191),v longtext,end_time bigint, UNIQUE(k(3))",
+		"k varchar(191),v longtext,end_time bigint, UNIQUE(k,end_time)",
+		"k varchar(191) PRIMARY KEY,v longtext,end_time bigint UNIQUE",
+		"k varchar(191) PRIMARY KEY,v longtext,end_time int",
+	} {
+		table := "biz" + strconv.Itoa(i)
+		if _, err := db.Exec("CREATE TABLE " + table + " (" + columns + ")"); err != nil {
+			t.Fatal(err)
+		}
+		var before, after string
+		if err = db.QueryRow("SHOW CREATE TABLE "+table).Scan(&table, &before); err != nil {
+			t.Fatal(err)
+		}
+		if c, err := mysqlcache.E打开Mysql缓存表(dsn(t), table); err == nil || c != nil {
+			t.Fatal("接受了非缓存表", table)
+		}
+		if err = db.QueryRow("SHOW CREATE TABLE "+table).Scan(&table, &after); err != nil || before != after {
+			t.Fatal("原表被修改", table, err)
+		}
+	}
+}
+
+// Test已有MySQL表权限 无建表权限的应用仍能使用已准备好的自定义缓存表。
+func Test已有MySQL表权限(t *testing.T) {
+	owner, err := mysqlcache.E打开Mysql缓存表(dsn(t), "prepared")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer owner.Close()
+	if err = owner.Set("订单", "甲", 60); err != nil {
+		t.Fatal(err)
+	}
+	rw := mysqlDSN(t, "cache_rw", os.Getenv("GOEFUN_TEST_MYSQL_RW_PASSWORD"))
+	if c, err := mysqlcache.E打开Mysql缓存表(rw, "forbidden"); c != nil || err == nil {
+		t.Fatal("测试用户不应能建表")
+	}
+	c, err := mysqlcache.E打开Mysql缓存表(rw, "prepared")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	if v, err := c.Get("订单"); err != nil || v != "甲" {
+		t.Fatal(v, err)
+	}
+	if err := c.Set("订单", "乙", 60); err != nil {
+		t.Fatal(err)
+	}
+	if v, err := owner.Get("订单"); err != nil || v != "乙" {
+		t.Fatal(v, err)
+	}
+	if err = c.Del("订单"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = owner.Get("订单"); !errors.Is(err, cache.ErrNotFound) {
+		t.Fatal(err)
 	}
 }

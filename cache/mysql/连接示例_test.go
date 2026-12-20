@@ -21,3 +21,11 @@ func ExampleE打开Mysql缓存器() {
 	// Output:
 	// true
 }
+
+// 表名只允许一个名称。含点号时在尝试连接前返回错误。
+func ExampleE打开Mysql缓存表() {
+	_, err := mysql.E打开Mysql缓存表("", "项目.缓存")
+	fmt.Println(err)
+	// Output:
+	// 缓存表名只能包含字母、数字和下划线，首字符不能是数字
+}

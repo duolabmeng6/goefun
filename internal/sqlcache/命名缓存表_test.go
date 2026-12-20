@@ -3,6 +3,7 @@ package sqlcache
 import (
 	"database/sql"
 	"fmt"
+	"path/filepath"
 	"testing"
 
 	_ "github.com/mattn/go-sqlite3"
@@ -43,6 +44,24 @@ func ExampleUsePostgres() {
 	}
 	defer db.Close()
 	_, err = UsePostgres(db, "含 空格")
+	fmt.Println(err != nil)
+	// Output:
+	// true
+}
+
+// TestOpenMySQLTable 无效名称和不存在的临时数据库套接字均应得到错误。
+func TestOpenMySQLTable(t *testing.T) {
+	dsn := "goefun@unix(" + filepath.Join(t.TempDir(), "missing.sock") + ")/cache?timeout=1s"
+	for _, name := range []string{"bad.table", "cache", "ecache", ""} {
+		if c, err := OpenMySQLTable(dsn, name); err == nil || c != nil {
+			t.Fatal(name, c, err)
+		}
+	}
+}
+
+// 使用无效表名演示连接前的校验。
+func ExampleOpenMySQLTable() {
+	_, err := OpenMySQLTable("", "1号")
 	fmt.Println(err != nil)
 	// Output:
 	// true

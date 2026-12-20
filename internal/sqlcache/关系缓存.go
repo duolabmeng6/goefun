@@ -44,17 +44,37 @@ func newStore(db *sql.DB, driver, table string) *Store {
 
 // Open 使用调用方已注册的 mysql 或 sqlite3 驱动打开连接并准备缓存表。使用后由调用方关闭。
 func Open(driver, dsn string) (*Store, error) {
+	return openTable(driver, dsn, "ecache")
+}
+
+// OpenMySQLTable 校验指定表名并打开 MySQL。空表名使用旧的 ecache 表及迁移规则。
+func OpenMySQLTable(dsn, name string) (*Store, error) {
+	name, err := tableName(name)
+	if err != nil {
+		return nil, err
+	}
+	return openTable("mysql", dsn, name)
+}
+
+// openTable 按驱动准备缓存表。失败时关闭本次新建的连接池。
+func openTable(driver, dsn, name string) (*Store, error) {
 	db, err := sql.Open(driver, dsn)
 	if err != nil {
 		return nil, err
 	}
+	table := "ecache"
 	switch driver {
 	case "sqlite3":
 		// SQLite 内存库按连接隔离。保留单连接，确保读写访问同一个表。
 		db.SetMaxOpenConns(1)
 		err = prepareSQLite(db)
 	case "mysql":
-		err = prepareMySQL(db)
+		if name == "ecache" {
+			err = prepareMySQL(db)
+		} else {
+			table = "`" + name + "`"
+			err = prepareNamedMySQL(db, name, table)
+		}
 	default:
 		err = errors.New("不支持的缓存驱动")
 	}
@@ -62,7 +82,7 @@ func Open(driver, dsn string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	return newStore(db, driver, "ecache"), nil
+	return newStore(db, driver, table), nil
 }
 
 // write 由 PostgreSQL 隐式提交单条语句，其他后端保留独立事务以兼容关闭自动提交的连接。

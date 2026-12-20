@@ -5,9 +5,9 @@ import (
 	"strings"
 )
 
-// columns 只读取 ecache 的列名及类型，返回前释放连接，避免单连接 SQLite 自锁。
-func columns(db *sql.DB, query string) (map[string]string, error) {
-	rows, err := db.Query(query)
+// columns 只读取缓存表的列名及类型，返回前释放连接，避免单连接 SQLite 自锁。
+func columns(db *sql.DB, query string, args ...any) (map[string]string, error) {
+	rows, err := db.Query(query, args...)
 	if err != nil {
 		return nil, err
 	}

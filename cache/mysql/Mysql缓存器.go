@@ -6,7 +6,7 @@ import (
 	"github.com/duolabmeng6/goefun/v3/internal/sqlcache"
 )
 
-// Mysql缓存器 使用 MySQL 的 ecache 表保存 JSON，使用后调用 [Mysql缓存器.Close]。
+// Mysql缓存器 使用 MySQL 的独立缓存表保存 JSON，使用后调用 [Mysql缓存器.Close]。
 type Mysql缓存器 struct{ store *sqlcache.Store }
 
 // NewMysql缓存器 打开 MySQL 缓存，连接或建表失败时会 panic。需要处理错误时用 [E打开Mysql缓存器]。
@@ -18,9 +18,17 @@ func NewMysql缓存器(数据库连接字符串 string) *Mysql缓存器 {
 	return c
 }
 
-// E打开Mysql缓存器 连接 MySQL 并准备缓存表，连接或建表失败返回错误。
+// E打开Mysql缓存器 连接 MySQL 并准备默认的 ecache 表，连接或建表失败返回错误。
 func E打开Mysql缓存器(数据库连接字符串 string) (*Mysql缓存器, error) {
-	store, err := sqlcache.Open("mysql", 数据库连接字符串)
+	return E打开Mysql缓存表(数据库连接字符串, "")
+}
+
+// E打开Mysql缓存表 按连接串和表名打开 MySQL 缓存。使用后调用 [Mysql缓存器.Close]。
+//
+// 空表名或 ecache 沿用默认表的迁移规则。其他名称限 63 字节，可含中文等字母、数字和下划线，
+// 首字符不能是数字。指定的专用表不存在时会建表，已有表只检查列类型和唯一键，不自动修改结构。
+func E打开Mysql缓存表(数据库连接字符串, 表名 string) (*Mysql缓存器, error) {
+	store, err := sqlcache.OpenMySQLTable(数据库连接字符串, 表名)
 	if err != nil {
 		return nil, err
 	}

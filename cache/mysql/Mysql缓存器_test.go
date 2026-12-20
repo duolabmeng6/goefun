@@ -1,6 +1,7 @@
 package mysql
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -54,5 +55,20 @@ func Test缓存后端(t *testing.T) {
 	}
 	if value, err := cache.Get("expired"); err == nil || !strings.Contains(err.Error(), "过期") || value != nil {
 		t.Fatalf("过期返回 %v，错误 %v", value, err)
+	}
+}
+
+// TestE打开Mysql缓存表 在连接前拒绝非法表名，默认表和命名表的连接错误均返回给调用方。
+func TestE打开Mysql缓存表(t *testing.T) {
+	for _, name := range []string{"x.y", "a b", "分区`1", "_a/", "9", "\x00"} {
+		if c, err := E打开Mysql缓存表("invalid-dsn", name); err == nil || c != nil || !strings.Contains(err.Error(), "表名") {
+			t.Fatal(name, c, err)
+		}
+	}
+	dsn := "goefun@unix(" + filepath.Join(t.TempDir(), "missing.sock") + ")/cache?timeout=1s"
+	for _, name := range []string{"", "ecache", "订单1"} {
+		if c, err := E打开Mysql缓存表(dsn, name); err == nil || c != nil || strings.Contains(err.Error(), "表名") {
+			t.Fatal(name, c, err)
+		}
 	}
 }
