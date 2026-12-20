@@ -7,7 +7,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 export GOWORK=off GOPROXY=off GOMODCACHE="$tmp/empty" GOFLAGS="-mod=readonly"
 go build ./core
-go build ./cache ./internal/sqlcache ./cache/memory ./cache/file ./cache/postgres ./queue ./keyvalue ./digest ./storage ./storage/local ./translate ./translate/system ./translate/openai ./jsondata ./cookiejar
+go build ./voice ./cache ./internal/sqlcache ./cache/memory ./cache/file ./cache/postgres ./queue ./keyvalue ./digest ./storage ./storage/local ./translate ./translate/system ./translate/openai ./jsondata ./cookiejar
 # 同时验证扩展的测试代码不依赖外部模块。
 go test -run '^$' ./value ./encrypt ./zipfile ./dotenv ./identifier ./snowflake \
   ./translate/aliyun ./translate/tencent ./translate/volcengine
@@ -57,4 +57,17 @@ go mod tidy
 go run cache.go > "$tmp/cache.out"
 printf '英文\nfalse\n中文\n' > "$tmp/cache.want"
 diff -u "$tmp/cache.want" "$tmp/cache.out"
+test ! -s go.sum
+
+# 在空模块缓存中核对语音角色切换，不需要任何厂商驱动或账号。
+mkdir "$tmp/voice"
+cd "$tmp/voice"
+go mod init example.org/goefun-voice
+go mod edit -go=1.20 -require=github.com/duolabmeng6/goefun/v3@v3.0.0 \
+  "-replace=github.com/duolabmeng6/goefun/v3=$root"
+sed -n '/^~~~go$/,/^~~~$/p' "$root/docs/使用教程/语音合成.md" | sed '1d;$d' > main.go
+go mod tidy
+go run . > "$tmp/voice.out"
+printf '欢迎回来。 [2 0] 旁白\n' > "$tmp/voice.want"
+diff -u "$tmp/voice.want" "$tmp/voice.out"
 test ! -s go.sum
