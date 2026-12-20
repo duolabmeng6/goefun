@@ -7,8 +7,8 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 export GOWORK=off GOPROXY=off GOMODCACHE="$tmp/empty" GOFLAGS="-mod=readonly"
 go build ./core
-go build ./cache ./cache/memory ./cache/file ./queue ./keyvalue ./digest ./storage ./storage/local ./translate ./translate/system ./translate/openai ./jsondata
-# 旧格式、转换与 ZIP 的测试也必须能在空模块缓存中编译。
+go build ./cache ./cache/memory ./cache/file ./queue ./keyvalue ./digest ./storage ./storage/local ./translate ./translate/system ./translate/openai ./jsondata ./cookiejar
+# 同时验证扩展的测试代码不依赖外部模块。
 go test -run '^$' ./value ./encrypt ./zipfile
 go list -deps -f '{{if and (not .Standard) (not .Module.Main)}}{{.ImportPath}}{{end}}' ./core > "$tmp/deps"
 if [[ -s "$tmp/deps" ]]; then

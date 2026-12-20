@@ -13,7 +13,6 @@ require (
 	github.com/boombuler/barcode v1.0.2
 	github.com/bwmarrin/snowflake v0.3.0
 	github.com/elliotchance/orderedmap/v2 v2.2.0
-	github.com/ganlvtech/go-exportable-cookiejar v0.0.0-20181231191301-34af33d7487e
 	github.com/gin-gonic/gin v1.10.1
 	github.com/glebarez/sqlite v1.10.0
 	github.com/go-sql-driver/mysql v1.7.0
