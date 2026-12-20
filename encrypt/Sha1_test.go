@@ -10,37 +10,20 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-
-	"github.com/gogf/gf/test/gtest"
 )
 
-type user struct {
-	name     string
-	password string
-	age      int
+// TestSha1加密 对照结构体和字符串的既有 SHA-1 摘要。
+func TestSha1加密(t *testing.T) {
+	if got := Sha1加密(&user{"派大星", "123456", 23}); got != "97386736e3ee4adee5ca595c78c12129f6032cad" {
+		t.Errorf("结构体的 SHA-1 为 %s", got)
+	}
+	if got := Sha1加密("pibigstar"); got != "5b4c1c2a08ca85ddd031ef8627414f4cb2620b41" {
+		t.Errorf("字符串的 SHA-1 为 %s", got)
+	}
 }
 
-// TestEncryptsha1 对照结构体和字符串的既有 SHA-1 摘要。
-func TestEncryptsha1(t *testing.T) {
-	gtest.Case(t, func() {
-		user := &user{
-			name:     "派大星",
-			password: "123456",
-			age:      23,
-		}
-		result := "97386736e3ee4adee5ca595c78c12129f6032cad"
-		encrypt := Sha1加密(user)
-		gtest.AssertEQ(encrypt, result)
-	})
-	gtest.Case(t, func() {
-		result := "5b4c1c2a08ca85ddd031ef8627414f4cb2620b41"
-		s := Sha1加密("pibigstar")
-		gtest.AssertEQ(s, result)
-	})
-}
-
-// TestEncryptFile 核对临时文件的 SHA-1 摘要和不存在路径的错误。
-func TestEncryptFile(t *testing.T) {
+// TestSha1加密从文件 核对临时文件的 SHA-1 摘要和不存在路径的错误。
+func TestSha1加密从文件(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "sample.txt")
 	if err := os.WriteFile(file, []byte("Hello Go Frame"), 0600); err != nil {
 		t.Fatal(err)

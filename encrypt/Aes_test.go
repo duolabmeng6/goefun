@@ -7,150 +7,137 @@
 package encrypt
 
 import (
+	"bytes"
+	"encoding/base64"
+	"encoding/hex"
 	"testing"
-
-	"github.com/gogf/gf/encoding/gbase64"
-
-	"github.com/gogf/gf/crypto/gaes"
-	"github.com/gogf/gf/test/gtest"
 )
 
-var (
-	content          = []byte("pibigstar")
-	content_16, _    = gbase64.DecodeString("v1jqsGHId/H8onlVHR8Vaw==")
-	content_24, _    = gbase64.DecodeString("0TXOaj5KMoLhNWmJ3lxY1A==")
-	content_32, _    = gbase64.DecodeString("qM/Waw1kkWhrwzek24rCSA==")
-	content_16_iv, _ = gbase64.DecodeString("DqQUXiHgW/XFb6Qs98+hrA==")
-	content_32_iv, _ = gbase64.DecodeString("ZuLgAOii+lrD5KJoQ7yQ8Q==")
-	// iv 长度必须等于blockSize，只能为16
-	iv         = []byte("Hello My GoFrame")
-	key_16     = []byte("1234567891234567")
-	key_17     = []byte("12345678912345670")
-	key_24     = []byte("123456789123456789123456")
-	key_32     = []byte("12345678912345678912345678912345")
-	keys       = []byte("12345678912345678912345678912346")
-	key_err    = []byte("1234")
-	key_32_err = []byte("1234567891234567891234567891234 ")
-
-	// CFB 兼容样本的补零长度。
-	padding_size      = 16 - len(content)
-	content_16_cfb, _ = gbase64.DecodeString("oSmget3aBDT1nJnBp8u6kA==")
-)
-
-// TestEncrypt 对照三种合法密钥长度的 CBC 兼容样本。
-func TestEncrypt(t *testing.T) {
-	gtest.Case(t, func() {
-		data, err := Aes加密(content, key_16)
-		gtest.Assert(err, nil)
-		gtest.Assert(data, []byte(content_16))
-		data, err = Aes加密(content, key_24)
-		gtest.Assert(err, nil)
-		gtest.Assert(data, []byte(content_24))
-		data, err = Aes加密(content, key_32)
-		gtest.Assert(err, nil)
-		gtest.Assert(data, []byte(content_32))
-		data, err = Aes加密(content, key_16, iv)
-		gtest.Assert(err, nil)
-		gtest.Assert(data, []byte(content_16_iv))
-		data, err = Aes加密(content, key_32, iv)
-		gtest.Assert(err, nil)
-		gtest.Assert(data, []byte(content_32_iv))
-	})
+// TestAes加密 核对三种密钥长度、默认向量和自定义向量下的旧版 CBC 密文，并直接解密既有样本。
+func TestAes加密(t *testing.T) {
+	const key = "12345678912345678912345678912345"
+	iv := [][]byte{[]byte("Hello My GoFrame"), []byte("忽略")}
+	for _, tc := range []struct {
+		size int
+		iv   [][]byte
+		want string
+	}{
+		{16, nil, "v1jqsGHId/H8onlVHR8Vaw=="},
+		{24, nil, "0TXOaj5KMoLhNWmJ3lxY1A=="},
+		{32, nil, "qM/Waw1kkWhrwzek24rCSA=="},
+		{16, iv, "DqQUXiHgW/XFb6Qs98+hrA=="},
+		{32, iv, "ZuLgAOii+lrD5KJoQ7yQ8Q=="},
+	} {
+		k := []byte(key[:tc.size])
+		want, err := base64.StdEncoding.DecodeString(tc.want)
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, err := Aes加密([]byte("pibigstar"), k, tc.iv...)
+		if err != nil || !bytes.Equal(data, want) {
+			t.Errorf("CBC 密文 %x，期望 %x，错误 %v", data, want, err)
+		}
+		plain, err := Aes解密(want, k, tc.iv...)
+		if err != nil || string(plain) != "pibigstar" {
+			t.Errorf("CBC 样本 %q 解密为 %q，错误 %v", tc.want, plain, err)
+		}
+	}
 }
 
-// TestDecrypt 核对既有 CBC 样本还原的字节内容。
-func TestDecrypt(t *testing.T) {
-	gtest.Case(t, func() {
-		decrypt, err := Aes解密([]byte(content_16), key_16)
-		gtest.Assert(err, nil)
-		gtest.Assert(decrypt, content)
-
-		decrypt, err = Aes解密([]byte(content_24), key_24)
-		gtest.Assert(err, nil)
-		gtest.Assert(decrypt, content)
-
-		decrypt, err = Aes解密([]byte(content_32), key_32)
-		gtest.Assert(err, nil)
-		gtest.Assert(decrypt, content)
-
-		decrypt, err = Aes解密([]byte(content_16_iv), key_16, iv)
-		gtest.Assert(err, nil)
-		gtest.Assert(decrypt, content)
-
-		decrypt, err = Aes解密([]byte(content_32_iv), key_32, iv)
-		gtest.Assert(err, nil)
-		gtest.Assert(decrypt, content)
-
-		_, err = Aes解密([]byte(content_32_iv), keys, iv)
-		gtest.Assert(err, "invalid padding")
-	})
+// TestAesCFB加密 核对指定向量的旧版 CFB 样本和默认向量下空正文的整块补零。
+func TestAesCFB加密(t *testing.T) {
+	key := []byte("1234567891234567")
+	iv := []byte("Hello My GoFrame")
+	want, err := base64.StdEncoding.DecodeString("oSmget3aBDT1nJnBp8u6kA==")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var padding int
+	data, err := AesCFB加密([]byte("pibigstar"), key, &padding, iv)
+	if err != nil || padding != 7 || !bytes.Equal(data, want) {
+		t.Errorf("CFB 密文 %x，期望 %x，补零 %d，错误 %v", data, want, padding, err)
+	}
+	plain, err := AesCFB解密(want, key, 7, iv)
+	if err != nil || string(plain) != "pibigstar" {
+		t.Errorf("CFB 样本解密为 %q，错误 %v", plain, err)
+	}
+	data, err = AesCFB加密(nil, bytes.Repeat([]byte{16}, 16), &padding)
+	if err != nil || padding != 16 || hex.EncodeToString(data) != "f5aa9e420b8af02323be8ac4e85f67d8" {
+		t.Errorf("空正文 CFB 密文 %x，补零 %d，错误 %v", data, padding, err)
+	}
 }
 
-// TestEncryptErr 验证加密拒绝非法密钥长度。
-func TestEncryptErr(t *testing.T) {
-	gtest.Case(t, func() {
-		// encrypt key error
-		_, err := Aes加密(content, key_err)
-		gtest.AssertNE(err, nil)
-	})
+// TestAes分组边界 验证正文末尾的零可往返，填充既不覆盖输入切片也不改写它的预留容量。
+func TestAes分组边界(t *testing.T) {
+	key := make([]byte, 24)
+	for n := 0; n <= 65; n++ {
+		buf := bytes.Repeat([]byte{1, 0}, 48)
+		want := bytes.Clone(buf)
+		cbc, err := Aes加密(buf[:n], key)
+		if err != nil || len(cbc) != (n/16+1)*16 {
+			t.Fatalf("长度 %d 的 CBC 密文长 %d，错误 %v", n, len(cbc), err)
+		}
+		plain, err := Aes解密(cbc, key)
+		if err != nil || !bytes.Equal(plain, want[:n]) {
+			t.Errorf("长度 %d 的 CBC 还原为 %x，错误 %v", n, plain, err)
+		}
+		var pad int
+		cfb, err := AesCFB加密(buf[:n], key, &pad)
+		if err != nil || pad != 16-n%16 || len(cfb) != n+pad {
+			t.Fatalf("长度 %d 的 CFB 密文长 %d，补零 %d，错误 %v", n, len(cfb), pad, err)
+		}
+		plain, err = AesCFB解密(cfb, key, pad)
+		if err != nil || !bytes.Equal(plain, want[:n]) {
+			t.Errorf("长度 %d 的 CFB 还原为 %x，错误 %v", n, plain, err)
+		}
+		if !bytes.Equal(buf, want) {
+			t.Fatalf("长度 %d 的正文所在缓冲区被覆盖", n)
+		}
+	}
 }
 
-// TestDecryptErr 验证解密处理无效密钥和错误密文长度。
-func TestDecryptErr(t *testing.T) {
-	gtest.Case(t, func() {
-		// decrypt key error
-		encrypt, err := Aes加密(content, key_16)
-		gtest.Assert(err, nil)
-		_, err = Aes解密(encrypt, key_err)
-		gtest.AssertNE(err, nil)
-
-		// decrypt content too short error
-		_, err = Aes解密([]byte("test"), key_16)
-		gtest.AssertNE(err, nil)
-
-		// decrypt content size error
-		_, err = Aes解密(key_17, key_16)
-		gtest.AssertNE(err, nil)
-	})
+// TestAesCFB解密 保留读取至少一块且尾部未对齐的 CFB 密文的能力。
+func TestAesCFB解密(t *testing.T) {
+	key := make([]byte, 16)
+	var pad int
+	text := []byte("12345678901234567")
+	data, err := AesCFB加密(text, key, &pad)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plain, err := AesCFB解密(data[:len(text)], key, 0)
+	if err != nil || !bytes.Equal(plain, text) {
+		t.Errorf("未对齐密文还原为 %q，错误 %v", plain, err)
+	}
 }
 
-// TestPKCS5UnPaddingErr 保留底层库的填充参数错误回归测试。
-func TestPKCS5UnPaddingErr(t *testing.T) {
-	gtest.Case(t, func() {
-		// PKCS5UnPadding blockSize zero
-		_, err := gaes.PKCS5UnPadding(content, 0)
-		gtest.AssertNE(err, nil)
-
-		// PKCS5UnPadding src len zero
-		_, err = gaes.PKCS5UnPadding([]byte(""), 16)
-		gtest.AssertNE(err, nil)
-
-		// PKCS5UnPadding src len > blockSize
-		_, err = gaes.PKCS5UnPadding(key_17, 16)
-		gtest.AssertNE(err, nil)
-
-		// PKCS5UnPadding src len > blockSize
-		_, err = gaes.PKCS5UnPadding(key_32_err, 32)
-		gtest.AssertNE(err, nil)
-	})
-}
-
-// TestEncryptCFB 核对旧格式的补零长度和密文。
-func TestEncryptCFB(t *testing.T) {
-	gtest.Case(t, func() {
-		var padding int = 0
-		data, err := AesCFB加密(content, key_16, &padding, iv)
-		gtest.Assert(err, nil)
-		gtest.Assert(padding, padding_size)
-		gtest.Assert(data, []byte(content_16_cfb))
-	})
-}
-
-// TestDecryptCFB 核对旧格式去掉补零后的内容。
-func TestDecryptCFB(t *testing.T) {
-	gtest.Case(t, func() {
-		decrypt, err := AesCFB解密([]byte(content_16_cfb), key_16, padding_size, iv)
-		gtest.Assert(err, nil)
-		gtest.Assert(decrypt, content)
-	})
+// TestAes解密 检查错误密钥、密文长度、向量及填充参数均返回错误和 nil 数据。
+func TestAes解密(t *testing.T) {
+	key := make([]byte, 16)
+	var pad int
+	check := func(out []byte, err error) {
+		t.Helper()
+		if out != nil || err == nil {
+			t.Errorf("期望 nil 和错误，得到 %x 和 %v", out, err)
+		}
+	}
+	check(Aes加密(nil, key[:15]))
+	check(Aes解密(key, key[:15]))
+	check(AesCFB加密(nil, key[:15], &pad))
+	check(AesCFB解密(key, key[:15], 0))
+	check(Aes加密(nil, key, nil))
+	check(Aes解密(key, key, key[:15]))
+	check(AesCFB加密(nil, key, &pad, key[:15]))
+	check(AesCFB解密(key, key, 0, key[:15]))
+	check(Aes解密(nil, key))
+	check(Aes解密(make([]byte, 17), key))
+	check(AesCFB加密(nil, key, nil))
+	check(AesCFB解密(key[:15], key, 0))
+	check(AesCFB解密(key, key, -1))
+	check(AesCFB解密(key, key, 17))
+	data, err := base64.StdEncoding.DecodeString("ZuLgAOii+lrD5KJoQ7yQ8Q==")
+	if err != nil {
+		t.Fatal(err)
+	}
+	check(Aes解密(data, []byte("12345678912345678912345678912346"), []byte("Hello My GoFrame")))
 }

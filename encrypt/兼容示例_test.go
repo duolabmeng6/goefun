@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 
 	"github.com/duolabmeng6/goefun/v3/encrypt"
-	"github.com/gogf/gf/crypto/gdes"
 )
 
 // 按八位十六进制显示 IEEE 校验值。
@@ -168,7 +167,7 @@ func ExampleDesECB加密() {
 	if _, err := rand.Read(key); err != nil {
 		panic(err)
 	}
-	data, err := encrypt.DesECB加密([]byte("hello"), key, gdes.PKCS5PADDING)
+	data, err := encrypt.DesECB加密([]byte("hello"), key, 1)
 	if err != nil {
 		panic(err)
 	}
@@ -183,11 +182,11 @@ func ExampleDesECB解密() {
 	if _, err := rand.Read(key); err != nil {
 		panic(err)
 	}
-	data, err := encrypt.DesECB加密([]byte("hello"), key, gdes.PKCS5PADDING)
+	data, err := encrypt.DesECB加密([]byte("hello"), key, 1)
 	if err != nil {
 		panic(err)
 	}
-	plain, err := encrypt.DesECB解密(data, key, gdes.PKCS5PADDING)
+	plain, err := encrypt.DesECB解密(data, key, 1)
 	if err != nil {
 		panic(err)
 	}

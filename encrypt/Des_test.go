@@ -7,243 +7,62 @@
 package encrypt
 
 import (
+	"bytes"
 	"encoding/hex"
 	"testing"
-
-	"github.com/gogf/gf/crypto/gdes"
-	"github.com/gogf/gf/test/gtest"
 )
 
-var (
-	errKey     = []byte("1111111111111234123456789")
-	errIv      = []byte("123456789")
-	errPadding = 5
-)
-
-// TestDesECB 保留旧数据格式的往返和参数错误回归测试。
-func TestDesECB(t *testing.T) {
-	gtest.Case(t, func() {
-		key := []byte("11111111")
-		text := []byte("12345678")
-		padding := gdes.NOPADDING
-		result := "858b176da8b12503"
-		// encrypt test
-		cipherText, err := DesECB加密(text, key, padding)
-		gtest.AssertEQ(err, nil)
-		gtest.AssertEQ(hex.EncodeToString(cipherText), result)
-		// decrypt test
-		clearText, err := DesECB解密(cipherText, key, padding)
-		gtest.AssertEQ(err, nil)
-		gtest.AssertEQ(string(clearText), "12345678")
-
-		// encrypt err test. when throw exception,the err is not equal nil and the string is nil
-		errEncrypt, err := DesECB加密(text, key, errPadding)
-		gtest.AssertNE(err, nil)
-		gtest.AssertEQ(errEncrypt, nil)
-		errEncrypt, err = DesECB加密(text, errKey, padding)
-		gtest.AssertNE(err, nil)
-		gtest.AssertEQ(errEncrypt, nil)
-		// err decrypt test.
-		errDecrypt, err := DesECB解密(cipherText, errKey, padding)
-		gtest.AssertNE(err, nil)
-		gtest.AssertEQ(errDecrypt, nil)
-		errDecrypt, err = DesECB解密(cipherText, key, errPadding)
-		gtest.AssertNE(err, nil)
-		gtest.AssertEQ(errDecrypt, nil)
-	})
-
-	gtest.Case(t, func() {
-		key := []byte("11111111")
-		text := []byte("12345678")
-		padding := gdes.PKCS5PADDING
-		errPadding := 5
-		result := "858b176da8b12503ad6a88b4fa37833d"
-		cipherText, err := DesECB加密(text, key, padding)
-		gtest.AssertEQ(err, nil)
-		gtest.AssertEQ(hex.EncodeToString(cipherText), result)
-		// decrypt test
-		clearText, err := DesECB解密(cipherText, key, padding)
-		gtest.AssertEQ(err, nil)
-		gtest.AssertEQ(string(clearText), "12345678")
-
-		// err test
-		errEncrypt, err := DesECB加密(text, key, errPadding)
-		gtest.AssertNE(err, nil)
-		gtest.AssertEQ(errEncrypt, nil)
-		errDecrypt, err := DesECB解密(cipherText, errKey, padding)
-		gtest.AssertNE(err, nil)
-		gtest.AssertEQ(errDecrypt, nil)
-	})
+// TestDesECB加密 核对无填充与 PKCS#5 两种旧格式的密文和还原结果，覆盖空数据和整块输入。
+func TestDesECB加密(t *testing.T) {
+	key := []byte("11111111")
+	for _, tc := range []struct {
+		plain string
+		pad   int
+		want  string
+	}{
+		{"", 0, ""},
+		{"", 1, "ad6a88b4fa37833d"},
+		{"\x00", 1, "8f797de62d2e7880"},
+		{"12345678", 0, "858b176da8b12503"},
+		{"12345678", 1, "858b176da8b12503ad6a88b4fa37833d"},
+	} {
+		want, err := hex.DecodeString(tc.want)
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, err := DesECB加密([]byte(tc.plain), key, tc.pad)
+		if err != nil || data == nil || !bytes.Equal(data, want) {
+			t.Errorf("DES 密文 %x，期望 %x，错误 %v", data, want, err)
+		}
+		plain, err := DesECB解密(want, key, tc.pad)
+		if err != nil || plain == nil || string(plain) != tc.plain {
+			t.Errorf("DES 样本 %q 还原为 %q，期望 %q，错误 %v", tc.want, plain, tc.plain, err)
+		}
+	}
 }
 
-// Test3DesECB 核对上游库三重 DES 的 ECB 兼容样本。
-func Test3DesECB(t *testing.T) {
-	gtest.Case(t, func() {
-		key := []byte("1111111111111234")
-		text := []byte("1234567812345678")
-		padding := gdes.NOPADDING
-		result := "a23ee24b98c26263a23ee24b98c26263"
-		// encrypt test
-		cipherText, err := gdes.EncryptECBTriple(text, key, padding)
-		gtest.AssertEQ(err, nil)
-		gtest.AssertEQ(hex.EncodeToString(cipherText), result)
-		// decrypt test
-		clearText, err := gdes.DecryptECBTriple(cipherText, key, padding)
-		gtest.AssertEQ(err, nil)
-		gtest.AssertEQ(string(clearText), "1234567812345678")
-		// err test
-		errEncrypt, err := DesECB加密(text, key, errPadding)
-		gtest.AssertNE(err, nil)
-		gtest.AssertEQ(errEncrypt, nil)
-	})
-
-	gtest.Case(t, func() {
-		key := []byte("111111111111123412345678")
-		text := []byte("123456789")
-		padding := gdes.PKCS5PADDING
-		errPadding := 5
-		result := "37989b1effc07a6d00ff89a7d052e79f"
-		// encrypt test
-		cipherText, err := gdes.EncryptECBTriple(text, key, padding)
-		gtest.AssertEQ(err, nil)
-		gtest.AssertEQ(hex.EncodeToString(cipherText), result)
-		// decrypt test
-		clearText, err := gdes.DecryptECBTriple(cipherText, key, padding)
-		gtest.AssertEQ(err, nil)
-		gtest.AssertEQ(string(clearText), "123456789")
-		// err test, when key is err, but text and padding is right
-		errEncrypt, err := gdes.EncryptECBTriple(text, errKey, padding)
-		gtest.AssertNE(err, nil)
-		gtest.AssertEQ(errEncrypt, nil)
-		// when padding is err,but key and text is right
-		errEncrypt, err = gdes.EncryptECBTriple(text, key, errPadding)
-		gtest.AssertNE(err, nil)
-		gtest.AssertEQ(errEncrypt, nil)
-		// decrypt err test,when key is err
-		errEncrypt, err = gdes.DecryptECBTriple(text, errKey, padding)
-		gtest.AssertNE(err, nil)
-		gtest.AssertEQ(errEncrypt, nil)
-	})
-}
-
-// TestDesCBC 核对上游库的 DES-CBC 兼容样本和参数错误。
-func TestDesCBC(t *testing.T) {
-	gtest.Case(t, func() {
-		key := []byte("11111111")
-		text := []byte("1234567812345678")
-		padding := gdes.NOPADDING
-		iv := []byte("12345678")
-		result := "40826a5800608c87585ca7c9efabee47"
-		// encrypt test
-		cipherText, err := gdes.EncryptCBC(text, key, iv, padding)
-		gtest.AssertEQ(err, nil)
-		gtest.AssertEQ(hex.EncodeToString(cipherText), result)
-		// decrypt test
-		clearText, err := gdes.DecryptCBC(cipherText, key, iv, padding)
-		gtest.AssertEQ(err, nil)
-		gtest.AssertEQ(string(clearText), "1234567812345678")
-		// encrypt err test.
-		errEncrypt, err := gdes.EncryptCBC(text, errKey, iv, padding)
-		gtest.AssertNE(err, nil)
-		gtest.AssertEQ(errEncrypt, nil)
-		// the iv is err
-		errEncrypt, err = gdes.EncryptCBC(text, key, errIv, padding)
-		gtest.AssertNE(err, nil)
-		gtest.AssertEQ(errEncrypt, nil)
-		// the padding is err
-		errEncrypt, err = gdes.EncryptCBC(text, key, iv, errPadding)
-		gtest.AssertNE(err, nil)
-		gtest.AssertEQ(errEncrypt, nil)
-		// decrypt err test. the key is err
-		errDecrypt, err := gdes.DecryptCBC(cipherText, errKey, iv, padding)
-		gtest.AssertNE(err, nil)
-		gtest.AssertEQ(errDecrypt, nil)
-		// the iv is err
-		errDecrypt, err = gdes.DecryptCBC(cipherText, key, errIv, padding)
-		gtest.AssertNE(err, nil)
-		gtest.AssertEQ(errDecrypt, nil)
-		// the padding is err
-		errDecrypt, err = gdes.DecryptCBC(cipherText, key, iv, errPadding)
-		gtest.AssertNE(err, nil)
-		gtest.AssertEQ(errDecrypt, nil)
-	})
-
-	gtest.Case(t, func() {
-		key := []byte("11111111")
-		text := []byte("12345678")
-		padding := gdes.PKCS5PADDING
-		iv := []byte("12345678")
-		result := "40826a5800608c87100a25d86ac7c52c"
-		// encrypt test
-		cipherText, err := gdes.EncryptCBC(text, key, iv, padding)
-		gtest.AssertEQ(err, nil)
-		gtest.AssertEQ(hex.EncodeToString(cipherText), result)
-		// decrypt test
-		clearText, err := gdes.DecryptCBC(cipherText, key, iv, padding)
-		gtest.AssertEQ(err, nil)
-		gtest.AssertEQ(string(clearText), "12345678")
-		// err test
-		errEncrypt, err := gdes.EncryptCBC(text, key, errIv, padding)
-		gtest.AssertNE(err, nil)
-		gtest.AssertEQ(errEncrypt, nil)
-	})
-}
-
-// Test3DesCBC 核对上游库三重 DES 的 CBC 兼容样本。
-func Test3DesCBC(t *testing.T) {
-	gtest.Case(t, func() {
-		key := []byte("1111111112345678")
-		text := []byte("1234567812345678")
-		padding := gdes.NOPADDING
-		iv := []byte("12345678")
-		result := "bfde1394e265d5f738d5cab170c77c88"
-		// encrypt test
-		cipherText, err := gdes.EncryptCBCTriple(text, key, iv, padding)
-		gtest.AssertEQ(err, nil)
-		gtest.AssertEQ(hex.EncodeToString(cipherText), result)
-		// decrypt test
-		clearText, err := gdes.DecryptCBCTriple(cipherText, key, iv, padding)
-		gtest.AssertEQ(err, nil)
-		gtest.AssertEQ(string(clearText), "1234567812345678")
-		// encrypt err test
-		errEncrypt, err := gdes.EncryptCBCTriple(text, errKey, iv, padding)
-		gtest.AssertNE(err, nil)
-		gtest.AssertEQ(errEncrypt, nil)
-		// the iv is err
-		errEncrypt, err = gdes.EncryptCBCTriple(text, key, errIv, padding)
-		gtest.AssertNE(err, nil)
-		gtest.AssertEQ(errEncrypt, nil)
-		// the padding is err
-		errEncrypt, err = gdes.EncryptCBCTriple(text, key, iv, errPadding)
-		gtest.AssertNE(err, nil)
-		gtest.AssertEQ(errEncrypt, nil)
-		// decrypt err test
-		errDecrypt, err := gdes.DecryptCBCTriple(cipherText, errKey, iv, padding)
-		gtest.AssertNE(err, nil)
-		gtest.AssertEQ(errDecrypt, nil)
-		// the iv is err
-		errDecrypt, err = gdes.DecryptCBCTriple(cipherText, key, errIv, padding)
-		gtest.AssertNE(err, nil)
-		gtest.AssertEQ(errDecrypt, nil)
-		// the padding is err
-		errDecrypt, err = gdes.DecryptCBCTriple(cipherText, key, iv, errPadding)
-		gtest.AssertNE(err, nil)
-		gtest.AssertEQ(errDecrypt, nil)
-	})
-	gtest.Case(t, func() {
-		key := []byte("111111111234567812345678")
-		text := []byte("12345678")
-		padding := gdes.PKCS5PADDING
-		iv := []byte("12345678")
-		result := "40826a5800608c87100a25d86ac7c52c"
-		// encrypt test
-		cipherText, err := gdes.EncryptCBCTriple(text, key, iv, padding)
-		gtest.AssertEQ(err, nil)
-		gtest.AssertEQ(hex.EncodeToString(cipherText), result)
-		// decrypt test
-		clearText, err := gdes.DecryptCBCTriple(cipherText, key, iv, padding)
-		gtest.AssertEQ(err, nil)
-		gtest.AssertEQ(string(clearText), "12345678")
-	})
-
+// TestDesECB解密 检查无效密钥、非整块、未知填充类型及损坏的填充均安全返回错误。
+func TestDesECB解密(t *testing.T) {
+	key := []byte("11111111")
+	check := func(data []byte, err error) {
+		t.Helper()
+		if data != nil || err == nil {
+			t.Errorf("期望 nil 和错误，得到 %x 和 %v", data, err)
+		}
+	}
+	check(DesECB加密(key, key[:7], 0))
+	check(DesECB解密(key, key[:7], 0))
+	check(DesECB加密(key, key, 5))
+	check(DesECB解密(key, key, 5))
+	check(DesECB加密(key[:7], key, 0))
+	check(DesECB解密(key[:7], key, 0))
+	check(DesECB解密(key[:7], key, 1))
+	check(DesECB解密(nil, key, 1))
+	for _, raw := range []string{"1234567\x00", "1234567\xff", "1234567\x02"} {
+		data, err := DesECB加密([]byte(raw), key, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		check(DesECB解密(data, key, 1))
+	}
 }

@@ -10,56 +10,32 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-
-	"github.com/gogf/gf/crypto/gmd5"
-	"github.com/gogf/gf/test/gtest"
 )
 
-var (
-	s = "pibigstar"
-	// online generated MD5 value
-	result = "d175a1ff66aedde64344785f7f7a3df8"
-)
-
-type user2 struct {
+type user struct {
 	name     string
 	password string
 	age      int
 }
 
-// TestEncryptmd5 对照多种输入类型的既有 MD5 摘要。
-func TestEncryptmd5(t *testing.T) {
-	gtest.Case(t, func() {
-		encryptString, _ := Md5加密(s)
-		gtest.Assert(encryptString, result)
-
-		result := "1427562bb29f88a1161590b76398ab72"
-		encrypt, _ := Md5加密(123456)
-		gtest.AssertEQ(encrypt, result)
-	})
-
-	gtest.Case(t, func() {
-		user2 := &user2{
-			name:     "派大星",
-			password: "123456",
-			age:      23,
+// TestMd5加密 对照多种输入类型的既有 MD5 摘要。
+func TestMd5加密(t *testing.T) {
+	for _, tc := range []struct {
+		input any
+		want  string
+	}{
+		{"pibigstar", "d175a1ff66aedde64344785f7f7a3df8"},
+		{123456, "1427562bb29f88a1161590b76398ab72"},
+		{&user{"派大星", "123456", 23}, "70917ebce8bd2f78c736cda63870fb39"},
+	} {
+		if got, err := Md5加密(tc.input); err != nil || got != tc.want {
+			t.Errorf("%T 的 MD5 为 %s，期望 %s，错误 %v", tc.input, got, tc.want, err)
 		}
-		result := "70917ebce8bd2f78c736cda63870fb39"
-		encrypt, _ := Md5加密(user2)
-		gtest.AssertEQ(encrypt, result)
-	})
+	}
 }
 
-// TestEncryptString 校验底层字符串摘要与已知值一致。
-func TestEncryptString(t *testing.T) {
-	gtest.Case(t, func() {
-		encryptString, _ := gmd5.EncryptString(s)
-		gtest.Assert(encryptString, result)
-	})
-}
-
-// TestEncryptFilemd5 核对临时文件的 MD5 摘要和不存在路径的错误。
-func TestEncryptFilemd5(t *testing.T) {
+// TestMd5加密从文件 核对临时文件的 MD5 摘要和不存在路径的错误。
+func TestMd5加密从文件(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "sample.txt")
 	if err := os.WriteFile(file, []byte("Hello Go Frame"), 0600); err != nil {
 		t.Fatal(err)
@@ -68,7 +44,9 @@ func TestEncryptFilemd5(t *testing.T) {
 	if err != nil || sum != "e6e6e1cd41895beebff16d5452dfce12" {
 		t.Errorf("摘要 %s，错误 %v", sum, err)
 	}
-	if _, err := Md5加密从文件(file + ".absent"); err == nil {
-		t.Errorf("文件缺失时应报错")
+	for _, path := range []string{file + ".absent", filepath.Dir(file)} {
+		if got, err := Md5加密从文件(path); got != "" || err == nil {
+			t.Errorf("无效文件 %q 应返回空摘要和错误，得到 %q 和 %v", path, got, err)
+		}
 	}
 }
