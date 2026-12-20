@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duolabmeng6/goefun/v3/ginhelper/middleware"
 	"github.com/duolabmeng6/goefun/v3/ginhelper/jwt"
+	"github.com/duolabmeng6/goefun/v3/ginhelper/middleware"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
