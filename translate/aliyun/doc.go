@@ -1,2 +1,2 @@
-// Package aliyun 提供阿里云翻译的配置与调用入口。使用前请核对服务及运行环境的要求。
+// Package aliyun 通过标准库调用阿里云杭州地域的通用文本翻译接口。
 package aliyun

@@ -35,9 +35,7 @@ sqlite='gorm\.io/driver/sqlite|github\.com/mattn/go-sqlite3|modernc\.org/sqlite'
 check_isolation cache/mysql "$sqlite|$redis|gorm\.io"
 check_isolation cache/sqlite "$mysql|$redis|gorm\.io"
 check_isolation cache/redis "$mysql|$sqlite|gorm\.io/gorm"
-# 阿里云凭据 SDK 自己使用 INI，其他适配器不应通过配置加载器引入它。
-formats='github\.com/BurntSushi/toml|gopkg\.in/yaml\.v2|github\.com/duolabmeng6/goefun/v3/jsondoc'
-config="$formats|gopkg\.in/ini\.v1"
+config='github\.com/BurntSushi/toml|gopkg\.in/yaml\.v2|github\.com/duolabmeng6/goefun/v3/jsondoc|gopkg\.in/ini\.v1'
 check_isolation dingtalk/stream "$mysql|$sqlite|$redis|$config|github\.com/tidwall/gjson|$module/httpclient"
 check_isolation dingtalk/webhook 'github\.com/open-dingtalk/dingtalk-stream-sdk-go'
 oss='github\.com/aliyun/aliyun-oss-go-sdk'
@@ -45,14 +43,10 @@ qiniu='github\.com/qiniu/go-sdk'
 check_isolation storage/oss "$qiniu"
 check_isolation storage/qiniu "$oss"
 
-ali='github\.com/alibabacloud-go'
-tencent='github\.com/tencentcloud/tencentcloud-sdk-go'
-volc='github\.com/volcengine/volc-sdk-golang'
-check_isolation translate/aliyun "$tencent|$volc|$formats"
-check_isolation translate/tencent "$ali|$volc|$config"
-check_isolation translate/volcengine "$ali|$tencent|$config"
+# 三个签名翻译包由 check-core.sh 在空缓存下验证。网页适配器无需云 SDK 和通用 JSON 查询。
+sdk='github\.com/alibabacloud-go|github\.com/tencentcloud/tencentcloud-sdk-go|github\.com/volcengine/volc-sdk-golang'
 for provider in aliyunweb baidu bing caiyun deepl iciba openai sogou youdao; do
-  check_isolation "translate/$provider" "$ali|$tencent|$volc|$config|github\.com/tidwall/gjson"
+  check_isolation "translate/$provider" "$sdk|$config|github\.com/tidwall/gjson"
 done
 
 # 有道翻译只用仓内 UUID，不应为请求标识引入外部生成器。

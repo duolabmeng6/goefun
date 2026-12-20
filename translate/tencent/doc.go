@@ -1,2 +1,2 @@
-// Package tencent 提供腾讯翻译的配置与调用入口。使用前请核对服务及运行环境的要求。
+// Package tencent 通过标准库调用腾讯云北京地域的文本翻译接口。
 package tencent
