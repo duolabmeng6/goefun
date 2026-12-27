@@ -150,7 +150,9 @@ func 分隔位置[T string | []byte](data T, line bool) int {
 	for offset := 0; offset < len(data); {
 		part := data[offset:]
 		if len(part) > 4096 {
-			part = part[:4096]
+			// 大段内存先查 1 KiB、2 KiB，再按 4 KiB 查找。仅有 CR 时，少扫后续记录。
+			// 此处至少还剩 4,097 字节，offset+1024 不会溢出。磁盘输入最多只有 4 KiB。
+			part = part[:min(offset+1024, 4096)]
 		}
 		i := find(part, a)
 		if i >= 0 {
