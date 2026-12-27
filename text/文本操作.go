@@ -2,6 +2,7 @@ package text
 
 import (
 	"fmt"
+	"math"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -35,30 +36,130 @@ func E到小写(value string) string {
 	return strings.ToLower(value)
 }
 
+// 全角字符 按照空格至波浪号的次序，列出三个字节的全角编码。
+const 全角字符 = "　！＂＃＄％＆＇（）＊＋，－．／" +
+	"０１２３４５６７８９：；＜＝＞？" +
+	"＠ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯ" +
+	"ＰＱＲＳＴＵＶＷＸＹＺ［＼］＾＿" +
+	"｀ａｂｃｄｅｆｇｈｉｊｋｌｍｎｏ" +
+	"ｐｑｒｓｔｕｖｗｘｙｚ｛｜｝～"
+
 // E到全角 将 ASCII 空格和可见字符转为全角，保留其他字符。
 func E到全角(value string) string {
-	return strings.Map(func(r rune) rune {
-		if r == ' ' {
-			return '　'
+	// 可见 ASCII 字节不会出现在多字节码点内部。每个待转换字符和损坏字节都增加两字节。
+	count := 0
+	for i := 0; i < len(value); i++ {
+		if value[i] >= ' ' && value[i] <= '~' {
+			count++
 		}
-		if r >= '!' && r <= '~' {
-			return r + 0xFEE0
+	}
+	if count == 0 {
+		return 码点片段(value, len(value))
+	}
+	bad := utf8scan.InvalidBytes(value)
+	var out strings.Builder
+	预留转换空间(&out, len(value), count+bad)
+	start := 0
+	for i := 0; i < len(value); i++ {
+		c := value[i]
+		switch {
+		case c >= ' ' && c <= '~':
+			if start < i {
+				out.WriteString(value[start:i])
+			}
+			pos := int(c-' ') * 3
+			out.WriteString(全角字符[pos : pos+3])
+		case bad != 0 && c >= utf8.RuneSelf:
+			if _, size := utf8.DecodeRuneInString(value[i:]); size > 1 {
+				i += size - 1
+				continue
+			}
+			out.WriteString(value[start:i])
+			out.WriteString("\ufffd")
+			bad--
+		default:
+			continue
 		}
-		return r
-	}, value)
+		start = i + 1
+	}
+	out.WriteString(value[start:])
+	return out.String()
 }
 
 // E到半角 将全角空格和全角 ASCII 可见字符转为半角。沿用历史行为，U+FF00 也会转为空格。
 func E到半角(value string) string {
-	return strings.Map(func(r rune) rune {
-		if r == '　' {
-			return ' '
+	// U+3000 的首字节是 E3，U+FF00 到 U+FF5E 的首字节是 EF。
+	if strings.IndexByte(value, 0xef) < 0 && strings.IndexByte(value, 0xe3) < 0 {
+		return 码点片段(value, len(value))
+	}
+	bad := utf8scan.InvalidBytes(value)
+	var out strings.Builder
+	start := 0
+	for i := 0; i < len(value); i++ {
+		c := value[i]
+		if c < utf8.RuneSelf || bad == 0 && c != 0xe3 && c != 0xef {
+			continue
 		}
-		if r >= 0xFF00 && r <= 0xFF5E {
-			return r - 0xFEE0
+		// 后缀合法时，两个候选首字节一定开启一个完整三字节码点。
+		// 有损坏字节时先逐个解码，只有单字节错误和目标码点需要改写。
+		n := 3
+		if bad != 0 {
+			_, n = utf8.DecodeRuneInString(value[i:])
 		}
-		return r
-	}, value)
+		var b byte
+		switch n {
+		case 1:
+			// 非 ASCII 字节只解出一字节，写入 U+FFFD。
+		case 3:
+			b = 对应半角(value[i : i+3])
+			if b == 0 {
+				i += 2
+				continue
+			}
+		default:
+			i += n - 1
+			continue
+		}
+		if start == 0 {
+			预留转换空间(&out, len(value), bad)
+		}
+		if start < i {
+			out.WriteString(value[start:i])
+		}
+		if n == 1 {
+			out.WriteString("\ufffd")
+			bad--
+		} else {
+			out.WriteByte(b)
+		}
+		start = i + n
+		i += n - 1
+	}
+	if start == 0 {
+		return value
+	}
+	out.WriteString(value[start:])
+	return out.String()
+}
+
+// 对应半角 将合法的三字节编码映射到空格至波浪号，零表示保持原样。范围见 P124。
+func 对应半角(s string) byte {
+	switch {
+	case s[0] == 0xef && s[1] == 0xbc: // U+FF00 至 U+FF3F
+		return ' ' + (s[2] - 0x80)
+	case s[0] == 0xef && s[1] == 0xbd && s[2] <= 0x9e: // U+FF40 至 U+FF5E
+		return 0x60 + (s[2] - 0x80)
+	case s[0] == 0xe3 && s[1] == 0x80 && s[2] == 0x80: // U+3000
+		return ' '
+	}
+	return 0
+}
+
+// 预留转换空间 仅当输出上界可以用 int 表示时预分配，其余情况由 Builder 按实际输出扩容。
+func 预留转换空间(out *strings.Builder, size, extra int) {
+	if extra <= (math.MaxInt-size)/2 {
+		out.Grow(size + 2*extra)
+	}
 }
 
 // E删首空 删除开头连续的半角空格，保留制表符等其他空白。

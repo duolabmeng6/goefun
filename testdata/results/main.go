@@ -54,6 +54,7 @@ func traceText() {
 		)
 		record("换行", core.E文本自动换行("  "+s+"  "+sub+" \r\n"+s+" "+rep+" ", offset, rep))
 		record("删空", core.E删全部空(" \u3000"+s+"\t"+sub+"\u2002"+rep+"\n"))
+		record("全半角", core.E到全角(s+" "+rep), core.E到半角("Ａ"+s+"　"+sub+"\uff00"))
 		parts := core.E分割文本(s, sub)
 		record("分割", parts, cap(parts))
 		record("匹配",
