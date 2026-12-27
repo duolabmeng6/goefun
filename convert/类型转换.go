@@ -8,6 +8,8 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+
+	"github.com/duolabmeng6/goefun/v2/internal/intconv"
 )
 
 // E到字节集 将文本按原始字节转换，字节切片直接返回，nil 返回 nil。
@@ -65,11 +67,11 @@ func E到整数(value any) int64 {
 	case int64:
 		return x
 	case float64:
-		return truncateFloat(x)
+		return intconv.Truncate(x)
 	case string:
-		return parseInteger(strings.TrimSpace(x))
+		return intconv.Parse(x)
 	case []byte:
-		return parseInteger(strings.TrimSpace(string(x)))
+		return intconv.ParseBytes(x)
 	}
 	v := reflect.ValueOf(value)
 	switch v.Kind() {
@@ -84,7 +86,7 @@ func E到整数(value any) int64 {
 		switch value.(type) {
 		case fmt.Stringer, fmt.Formatter, error:
 		default:
-			return truncateFloat(v.Float())
+			return intconv.Truncate(v.Float())
 		}
 	case reflect.Bool:
 		if v.Bool() {
@@ -92,97 +94,7 @@ func E到整数(value any) int64 {
 		}
 		return 0
 	}
-	return parseInteger(strings.TrimSpace(E到文本(value)))
-}
-
-// truncateFloat 将浮点值向零截断，非有限值和越界值返回 0。
-func truncateFloat(n float64) int64 {
-	if n >= math.MinInt64 && n < 1<<63 {
-		return int64(n)
-	}
-	return 0
-}
-
-// parseInteger 将十进制文本向零截断，保留原有的十六进制浮点写法。
-func parseInteger(text string) int64 {
-	s := text
-	negative := false
-	if len(s) > 0 && (s[0] == '-' || s[0] == '+') {
-		negative, s = s[0] == '-', s[1:]
-	}
-	if (strings.HasPrefix(s, "0x") || strings.HasPrefix(s, "0X")) && strings.ContainsAny(s, ".eE") {
-		n, err := strconv.ParseFloat(text, 64)
-		if err != nil {
-			return 0
-		}
-		return truncateFloat(n)
-	}
-
-	var significand uint64
-	var decimalShift, exp, expSign int64
-	var fraction, hasSeparator bool
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		switch {
-		case c >= '0' && c <= '9':
-			if expSign != 0 {
-				exp = exp*10 + int64(c-'0')
-				if exp > int64(len(s))+19 {
-					return 0
-				}
-			} else if significand < 1e18 {
-				significand = significand*10 + uint64(c-'0')
-				if fraction {
-					decimalShift--
-				}
-			} else if !fraction {
-				decimalShift++
-			}
-		case c == '_':
-			if i == 0 || i+1 == len(s) || s[i-1]-'0' > 9 || s[i+1]-'0' > 9 {
-				return 0
-			}
-			hasSeparator = true
-		case c == '.' && !fraction && expSign == 0:
-			fraction = true
-		case (c == 'e' || c == 'E') && expSign == 0:
-			expSign = 1
-			if i+1 < len(s) && (s[i+1] == '-' || s[i+1] == '+') {
-				i++
-				if s[i] == '-' {
-					expSign = -1
-				}
-			}
-			if i+1 == len(s) {
-				return 0
-			}
-		default:
-			return 0
-		}
-	}
-	if hasSeparator && !fraction && expSign == 0 {
-		return 0
-	}
-	decimalShift += expSign * exp
-	if decimalShift <= -19 || decimalShift >= 19 {
-		return 0
-	}
-	for ; decimalShift < 0; decimalShift++ {
-		significand /= 10
-	}
-	for ; decimalShift > 0; decimalShift-- {
-		if significand >= 1e18 {
-			return 0
-		}
-		significand *= 10
-	}
-	if negative && significand <= 1<<63 {
-		return -int64(significand)
-	}
-	if significand > math.MaxInt64 {
-		return 0
-	}
-	return int64(significand)
+	return intconv.Parse(E到文本(value))
 }
 
 // E到数值 将输入转换为 float64，true 返回 1，无法解析或超出范围时返回 0。

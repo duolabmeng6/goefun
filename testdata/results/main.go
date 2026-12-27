@@ -272,6 +272,28 @@ func traceStringArray() {
 	}
 }
 
+// traceSumValues 区分每个字符串和字节集的整数转换，记录整批求和时本机整数的溢出行为。
+func traceSumValues() {
+	targets := []string{"0", "-0", "-1", "  +7", "-.99", "1.2_3e2", "0x1.ep1", "0x1p2", "1_000", "\ufffd", "\xff", "\u00a0\t42\u3000", "-9223372036854775808", "9223372036854775807", "9223372036854775808", "-9223372036854775809", "1e", "1e9999999999999999999", "NaN", "Inf"}
+	for _, width := range []int{1, 8, 16, 17, 18, 19, 20, 21, 23, 31, 32, 33, 63, 128, 512, 10000} {
+		digits := strings.Repeat("9", width)
+		for _, x := range []string{digits, "-" + digits, "+" + digits, "." + digits, digits + "e-" + strconv.Itoa(width-1), " 1." + digits + "e5\t", digits + "x", "1" + strings.Repeat("0", width) + "e-" + strconv.Itoa(width)} {
+			targets = append(targets, x)
+		}
+	}
+	for i, x := range targets {
+		v := core.E到整数(x)
+		w := core.E到整数([]byte(x))
+		a := core.NewStrArrayFrom([]string{x}, i%2 == 0)
+		record("逐项转换", i, len(x), v, w, a.Sum())
+	}
+	for _, n := range []int{0, 1, 2, 13, 19, 20, len(targets)} {
+		inputs := slices.Clone(targets[:n])
+		a := core.NewStrArrayFrom(inputs, n%2 == 0)
+		record("数组求和", n, a.Sum(), len(a.Array), cap(a.Array), slices.Equal(inputs, targets[:n]))
+	}
+}
+
 // traceSparse 在两种下标表切换的两侧记录完整读取结果，并核对原数组及下一次随机值。
 func traceSparse() {
 	input := make([]string, 1<<19)
@@ -569,6 +591,7 @@ func main() {
 	traceRankBoundary()
 	traceBlockCounts()
 	traceStringArray()
+	traceSumValues()
 	traceSparse()
 	traceFiles()
 	traceMemory()

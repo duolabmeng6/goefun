@@ -18,6 +18,7 @@ import (
 	"strings"
 
 	"github.com/duolabmeng6/goefun/v2/convert"
+	"github.com/duolabmeng6/goefun/v2/internal/intconv"
 	"github.com/duolabmeng6/goefun/v2/internal/rwmutex"
 )
 
@@ -93,7 +94,7 @@ func (a *StrArray) Sum() (sum int) {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
 	for _, v := range a.Array {
-		sum += int(convert.E到整数(v))
+		sum += int(intconv.Parse(v))
 	}
 	return
 }
