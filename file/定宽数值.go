@@ -1,7 +1,6 @@
 package file
 
 import (
-	"bytes"
 	"encoding/binary"
 	"io"
 	"math"
@@ -9,31 +8,16 @@ import (
 
 const 数值块字节 = 64 << 10
 
-// 编码定宽数值 直接在缓冲区尾部按小端序编码一个数值。
-func 编码定宽数值(b *bytes.Buffer, data any) bool {
-	b.Grow(binary.Size(data))
-	buf, err := binary.Append(b.AvailableBuffer(), binary.LittleEndian, data)
-	if err != nil {
-		return false
-	}
-	b.Write(buf)
-	return true
-}
-
-// 编码数值切片 同步复制小端视图，或直接填充缓冲区的空闲部分。调用方已排除有长度前缀的字节集。
-func 编码数值切片(b *bytes.Buffer, data any) bool {
+// 编码数值切片 同步复制小端视图，或直接填充记录的空闲部分。调用方已排除有长度前缀的字节集。
+func 编码数值切片(buf []byte, data any, more []any) ([]byte, bool) {
 	if raw, ok := 借用数值字节(data); ok {
-		b.Write(raw)
-		return true
+		buf = 记录扩容(buf, len(raw), more)
+		return append(buf, raw...), true
 	}
 	n := binary.Size(data)
-	b.Grow(n)
-	block := b.AvailableBuffer()[:n]
-	if !转换数值块(block, data, true) {
-		return false
-	}
-	b.Write(block)
-	return true
+	end := len(buf) + n
+	next := 记录扩容(buf, n, more)[:end]
+	return next, 转换数值块(next[len(buf):], data, true)
 }
 
 // 解码定宽数值块 读满一块临时切片。不能借用字节视图时，复用同一字段的缓冲区按元素转换。

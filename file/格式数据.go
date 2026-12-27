@@ -2,11 +2,11 @@ package file
 
 import (
 	"bufio"
-	"bytes"
 	"encoding/binary"
 	"io"
 	"math"
 	"reflect"
+	"slices"
 	"strings"
 	"time"
 )
@@ -35,13 +35,56 @@ func E写出数据(文件号 int, 数据 ...any) bool {
 			return 编辑(文件号, src, false, 0)
 		}
 	}
-	var b bytes.Buffer
-	for _, v := range 数据 {
-		if !编码字段(&b, reflect.ValueOf(v)) {
+	return 写入记录(文件号, 数据)
+}
+
+// 写入记录 预先编码本条记录的全部字段。
+func 写入记录(文件号 int, 数据 []any) bool {
+	var local [256]byte
+	buf := local[:0]
+	for i, v := range 数据 {
+		var ok bool
+		if buf, ok = 编码字段(buf, reflect.ValueOf(v), 数据[i+1:]); !ok {
 			return false
 		}
 	}
-	return 编辑(文件号, b.Bytes(), false, 0)
+	return 编辑(文件号, buf, false, 0)
+}
+
+// 记录扩容 只在当前变长字段放不下时估算后续字段的字节数。
+// 最多向后看 16 个字段，额外预留量不超过 1 MiB。超过这个范围仍可按需写入。
+func 记录扩容(buf []byte, n int, more []any) []byte {
+	if n <= cap(buf)-len(buf) {
+		return buf
+	}
+	const limit = 1 << 20
+	if len(more) > 16 || n > limit || len(buf) > math.MaxInt-limit {
+		return slices.Grow(buf, n)
+	}
+	total := n
+	for _, v := range more {
+		var extra int
+		switch x := v.(type) {
+		case string:
+			extra = len(x) + 1
+		case []byte:
+			extra = len(x) + 4
+		case int, uint, bool:
+			extra = 4
+		case time.Time:
+			extra = 8
+		case int8, uint8, int16, uint16, int32, uint32, int64, uint64, float32, float64,
+			[]int8, []int16, []uint16, []int32, []uint32, []int64, []uint64, []float32, []float64:
+			extra = binary.Size(x)
+		default:
+			return slices.Grow(buf, n)
+		}
+		if extra < 0 || extra > limit-total {
+			return slices.Grow(buf, n)
+		}
+		total += extra
+	}
+	return slices.Grow(buf, total)
 }
 
 const 日期偏移天数 = 25569
@@ -49,65 +92,83 @@ const 日期偏移天数 = 25569
 // 有效天数 限制在公元 1 年元旦至 10000 年元旦之间，不含上界。两个比较同时排除 NaN 与无穷值。
 func 有效天数(days float64) bool { return days >= -693593 && days < 2958466 }
 
-// 编码字段 逐个展开数组，平台相关整数先检查范围再固定宽度。
-func 编码字段(b *bytes.Buffer, v reflect.Value) bool {
+// 编码字段 将一个字段追加到本次记录。复合字段按原有的反射类型和下标顺序递归展开。
+func 编码字段(buf []byte, v reflect.Value, more []any) ([]byte, bool) {
 	if !v.IsValid() || !v.CanInterface() {
-		return false
+		return nil, false
 	}
 	data := v.Interface()
+	order := binary.LittleEndian
 	switch x := data.(type) {
 	case time.Time:
 		year := x.UTC().Year()
 		days := float64(x.Unix())/86400 + float64(x.Nanosecond())/86400e9 + 日期偏移天数
 		if year < 1 || year > 9999 || !有效天数(days) {
-			return false
+			return nil, false
 		}
-		data = days
+		return order.AppendUint64(buf, math.Float64bits(days)), true
 	case string:
 		if strings.IndexByte(x, 0) >= 0 {
-			return false
+			return nil, false
 		}
-		b.WriteString(x)
-		b.WriteByte(0)
-		return true
+		buf = 记录扩容(buf, len(x)+1, more)
+		return append(append(buf, x...), 0), true
 	case []byte:
 		if len(x) > math.MaxInt32 || len(x) > math.MaxInt-4 {
-			return false
+			return nil, false
 		}
-		b.Grow(4 + len(x))
-		block := binary.LittleEndian.AppendUint32(b.AvailableBuffer(), uint32(len(x)))
-		b.Write(append(block, x...))
-		return true
+		buf = 记录扩容(buf, 4+len(x), more)
+		return append(order.AppendUint32(buf, uint32(len(x))), x...), true
 	case bool:
-		data = int32(0)
+		var n uint32
 		if x {
-			data = int32(1)
+			n = 1
 		}
+		return order.AppendUint32(buf, n), true
 	case int:
 		if x < math.MinInt32 || x > math.MaxInt32 {
-			return false
+			return nil, false
 		}
-		data = int32(x)
+		return order.AppendUint32(buf, uint32(x)), true
 	case uint:
 		if uint64(x) > math.MaxUint32 {
-			return false
+			return nil, false
 		}
-		data = uint32(x)
-	case int8, uint8, int16, uint16, int32, uint32, int64, uint64, float32, float64:
+		return order.AppendUint32(buf, uint32(x)), true
+	case int8:
+		return append(buf, byte(x)), true
+	case uint8:
+		return append(buf, x), true
+	case int16:
+		return order.AppendUint16(buf, uint16(x)), true
+	case uint16:
+		return order.AppendUint16(buf, x), true
+	case int32:
+		return order.AppendUint32(buf, uint32(x)), true
+	case uint32:
+		return order.AppendUint32(buf, x), true
+	case int64:
+		return order.AppendUint64(buf, uint64(x)), true
+	case uint64:
+		return order.AppendUint64(buf, x), true
+	case float32:
+		return order.AppendUint32(buf, math.Float32bits(x)), true
+	case float64:
+		return order.AppendUint64(buf, math.Float64bits(x)), true
 	case []int8, []int16, []uint16, []int32, []uint32, []int64, []uint64, []float32, []float64:
-		return 编码数值切片(b, data)
+		return 编码数值切片(buf, data, more)
 	default:
 		if v.Type().PkgPath() != "" || (v.Kind() != reflect.Array && v.Kind() != reflect.Slice) {
-			return false
+			return nil, false
 		}
 		for i := 0; i < v.Len(); i++ {
-			if !编码字段(b, v.Index(i)) {
-				return false
+			var ok bool
+			if buf, ok = 编码字段(buf, v.Index(i), nil); !ok {
+				return nil, false
 			}
 		}
-		return true
+		return buf, true
 	}
-	return 编码定宽数值(b, data)
 }
 
 // E读入数据 从当前位置将 [E写出数据] 的格式数据读到一个或多个非空指针中。

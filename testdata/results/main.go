@@ -409,6 +409,28 @@ func traceMemoryFields() {
 	}
 }
 
+// traceWrites 在非零位置覆盖已有内容，比较成功、末字段非法和嵌套数组三种记录的完整字节。
+func traceWrites() {
+	for _, n := range []int{0, 1, 7, 31, 32, 63, 64, 127, 128, 253, 255, 256, 257, 511, 512, 1025, 4097, 16385} {
+		data := []byte(strings.Repeat("a", n))
+		fields := []any{int32(-7), data, []int16{-1, 32767}, true, "甲\x1a", time.Unix(43200, 0), math.Float64frombits(0x7ff8000000001234)}
+		for i, calls := range [][]any{fields, append(fields, "\x00"), {[2][2]int16{{-1, 5}, {32, -42}}, data, string(data), byte(7)}, {[]any{[]int{1}}}} {
+			h := core.E打开内存文件()
+			if h <= 0 || !core.E写出文本(h, "abcdefghijklmnop") || !core.E移动读写位置(h, 3) {
+				panic("无法准备写入记录")
+			}
+			ok := core.E写出数据(h, calls...)
+			pos := core.E取读写位置(h)
+			count := core.E取文件长度(h)
+			if !core.E移到文件首(h) {
+				panic("无法复位")
+			}
+			record("记录写入", n, i, ok, pos, count, core.E读入字节集(h, count+1))
+			core.E关闭文件(h)
+		}
+	}
+}
+
 // main 执行所有固定输入并检查输出错误。
 func main() {
 	traceText()
@@ -422,6 +444,7 @@ func main() {
 	traceFiles()
 	traceMemory()
 	traceMemoryFields()
+	traceWrites()
 	if err := writer.Flush(); err != nil {
 		panic(err)
 	}
