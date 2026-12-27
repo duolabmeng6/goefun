@@ -2843,3 +2843,17 @@
             (distinct (bvand next (bit end)) (_ bv0 64))))
 (check-sat)
 (pop 1)
+
+; C40 先舍入到单精度再扩大，不等于按单精度的十进制表示 0.1 直接舍入到双精度。
+(echo "C40")
+(push 1)
+(define-fun tenth () Real (/ 1.0 10.0))
+(define-fun single () (_ FloatingPoint 8 24) ((_ to_fp 8 24) RNE tenth))
+(define-fun widened () (_ FloatingPoint 11 53) ((_ to_fp 11 53) RNE single))
+(define-fun parsed () (_ FloatingPoint 11 53) ((_ to_fp 11 53) RNE tenth))
+(assert (= (fp.to_ieee_bv single) #x3dcccccd))
+(assert (= (fp.to_ieee_bv widened) #x3fb99999a0000000))
+(assert (= (fp.to_ieee_bv parsed) #x3fb999999999999a))
+(assert (not (fp.eq widened parsed)))
+(check-sat)
+(pop 1)

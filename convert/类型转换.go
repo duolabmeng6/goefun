@@ -59,6 +59,18 @@ func E到字节(value any) byte { return byte(E到整数(value)) }
 // 十进制文本支持科学计数法，直接按十进制截断。例如 "1.999999999999999999e2" 返回 199。
 // 传入浮点数时按实际存储的值截断。自定义了文本格式的浮点类型沿用其格式化结果。
 func E到整数(value any) int64 {
+	switch x := value.(type) {
+	case int:
+		return int64(x)
+	case int64:
+		return x
+	case float64:
+		return truncateFloat(x)
+	case string:
+		return parseInteger(strings.TrimSpace(x))
+	case []byte:
+		return parseInteger(strings.TrimSpace(string(x)))
+	}
 	v := reflect.ValueOf(value)
 	switch v.Kind() {
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
@@ -175,10 +187,57 @@ func parseInteger(text string) int64 {
 
 // E到数值 将输入转换为 float64，true 返回 1，无法解析或超出范围时返回 0。
 func E到数值(value any) float64 {
-	if b, ok := value.(bool); ok && b {
-		return 1
+	// 仅匹配内置类型。命名类型仍需遵守自定义格式及 JSON 转换规则。
+	switch x := value.(type) {
+	case nil:
+		return 0
+	case bool:
+		if x {
+			return 1
+		}
+		return 0
+	case float64:
+		// 保留 NaN 经过文本往返后的标准位型。
+		if !math.IsNaN(x) {
+			return x
+		}
+	case int:
+		return float64(x)
+	case int8:
+		return float64(x)
+	case int16:
+		return float64(x)
+	case int32:
+		return float64(x)
+	case int64:
+		return float64(x)
+	case uint:
+		return float64(x)
+	case uint8:
+		return float64(x)
+	case uint16:
+		return float64(x)
+	case uint32:
+		return float64(x)
+	case uint64:
+		return float64(x)
+	case uintptr:
+		return float64(x)
+	case string:
+		return 解析数值(x)
+	case []byte:
+		return 解析数值(string(x))
+	case float32:
+		// 保留单精度的最短十进制表示，例如 0.1 不能直接扩大为双精度。
+		var buf [64]byte
+		return 解析数值(string(strconv.AppendFloat(buf[:0], float64(x), 'f', -1, 32)))
 	}
-	n, err := strconv.ParseFloat(strings.TrimSpace(E到文本(value)), 64)
+	return 解析数值(E到文本(value))
+}
+
+// 解析数值 按原有的浮点文本规则解析，溢出和格式错误均返回零。
+func 解析数值(s string) float64 {
+	n, err := strconv.ParseFloat(strings.TrimSpace(s), 64)
 	if err != nil {
 		return 0
 	}
@@ -199,6 +258,30 @@ func E到文本(value any) string {
 		return strconv.FormatFloat(float64(x), 'f', -1, 32)
 	case float64:
 		return strconv.FormatFloat(x, 'f', -1, 64)
+	case bool:
+		return strconv.FormatBool(x)
+	case int:
+		return strconv.Itoa(x)
+	case int8:
+		return strconv.FormatInt(int64(x), 10)
+	case int16:
+		return strconv.FormatInt(int64(x), 10)
+	case int32:
+		return strconv.FormatInt(int64(x), 10)
+	case int64:
+		return strconv.FormatInt(x, 10)
+	case uint:
+		return strconv.FormatUint(uint64(x), 10)
+	case uint8:
+		return strconv.FormatUint(uint64(x), 10)
+	case uint16:
+		return strconv.FormatUint(uint64(x), 10)
+	case uint32:
+		return strconv.FormatUint(uint64(x), 10)
+	case uint64:
+		return strconv.FormatUint(x, 10)
+	case uintptr:
+		return strconv.FormatUint(uint64(x), 10)
 	case fmt.Stringer:
 		return fmt.Sprint(x)
 	}
