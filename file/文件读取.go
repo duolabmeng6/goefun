@@ -171,15 +171,17 @@ func 分隔位置[T string | []byte](data T, line bool) int {
 func (h *打开项) 读取磁盘文本(end, n int, line bool) string {
 	var buf [4096]byte
 	var out strings.Builder
+	// 只在能先查外部锁时调整首块大小。Windows 由系统按实际读取范围检查锁。
+	chunk := len(buf)
+	if line && h.本机锁 && h.行预读 != 0 {
+		chunk = int(h.行预读)
+	}
 	for h.位置 < end {
-		want := end - h.位置
-		if want > len(buf) {
-			want = len(buf)
-		}
+		want := min(end-h.位置, chunk)
+		chunk = len(buf)
 		got, err := h.ReadAt(buf[:want], int64(h.位置))
 		i := 分隔位置(buf[:got], line)
 		h.位置 += i
-		out.Write(buf[:i])
 		if i < got {
 			h.位置++
 			if line && buf[i] == '\r' && h.位置 < end {
@@ -193,9 +195,21 @@ func (h *打开项) 读取磁盘文本(end, n int, line bool) string {
 					h.位置++
 				}
 			}
-			break
+			if line && h.本机锁 {
+				// 给下一行留出长度变化和 CRLF 的空间，范围为 128 至 4096 字节。
+				length := min(out.Len()+i, len(buf)/2-2)
+				h.行预读 = uint16(max(128, 2*(length+2)))
+			}
+			if out.Len() == 0 {
+				return string(buf[:i])
+			}
 		}
-		if err == io.EOF {
+		// 长行跨多个整块时按倍数扩容，避免每次只增长少量再复制全部内容。
+		if i == got && h.位置 < end && out.Cap() < 1<<20 {
+			out.Grow(i)
+		}
+		out.Write(buf[:i])
+		if i < got || err == io.EOF {
 			break
 		}
 		if err != nil || got == 0 {

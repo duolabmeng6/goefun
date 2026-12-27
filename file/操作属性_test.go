@@ -502,3 +502,69 @@ func Test关闭与读取属性(t *testing.T) {
 		}
 	}
 }
+
+// Test磁盘读行切口 交替读不同长度的行，在下一行的预读边界两侧检查 CR、LF 和 CRLF，逐次核对读写位置。
+func Test磁盘读行切口(t *testing.T) {
+	var data strings.Builder
+	type record struct {
+		line string
+		end  int
+	}
+	var rows []record
+	appendLine := func(line, sep string) {
+		data.WriteString(line)
+		data.WriteString(sep)
+		rows = append(rows, record{line, data.Len()})
+	}
+	for _, n := range []int{0, 1, 61, 62, 63, 71, 511, 2046, 2047, 8191} {
+		for _, delta := range []int{-2, -1, 0, 1, 2, 4095, 4096} {
+			for _, sep := range []string{"\r", "\n", "\r\n"} {
+				appendLine(strings.Repeat("x", n), "\r\n")
+				size := min(4096, max(128, 2*(n+2))) + delta
+				appendLine(strings.Repeat("!", size-5)+"\x00\x1a\xe4\xb8\xff", sep)
+			}
+		}
+	}
+	appendLine(strings.Repeat("甲", 400000), "\r\n")
+	appendLine("末行", "")
+	path := fixtureFile(t, data.String())
+	h := file.E打开文件(path, file.E读入)
+	if h == 0 {
+		t.Fatal("打开失败")
+	}
+	defer file.E关闭文件(h)
+	for i, row := range rows {
+		got := file.E读入一行(h)
+		if pos := file.E取读写位置(h); got != row.line || pos != row.end {
+			t.Fatalf("行 %d，读到 %d 字节、位置 %d，期望 %d、%d", i, len(got), pos, len(row.line), row.end)
+		}
+	}
+	if !file.E是否在文件尾(h) {
+		t.Fatal("读完末行后未到文件尾")
+	}
+}
+
+// Test短行后截断追加 在同一个文件号上重新读取已经预读过的位置，外部更新必须立即可见。
+func Test短行后截断追加(t *testing.T) {
+	path := fixtureFile(t, "首行\n"+strings.Repeat("旧", 4096))
+	h := file.E打开文件(path, file.E读入)
+	if h == 0 {
+		t.Fatal("打开失败")
+	}
+	defer file.E关闭文件(h)
+	if file.E读入一行(h) != "首行" {
+		t.Fatal("首行读取失败")
+	}
+	if err := os.Truncate(path, 0); err != nil {
+		t.Fatal(err)
+	}
+	if file.E读入一行(h) != "" || file.E取读写位置(h) != 0 {
+		t.Fatal("截断后应回到文件尾")
+	}
+	if err := os.WriteFile(path, []byte("新行\n末行"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if file.E读入一行(h) != "新行" || file.E读入一行(h) != "末行" {
+		t.Fatal("追加后仍读到旧数据")
+	}
+}

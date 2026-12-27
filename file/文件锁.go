@@ -12,6 +12,9 @@ func (h *打开项) 可访问末尾(首, 尾 int) int {
 
 // 本地可访问末尾 检查进程内文件号。加锁请求另由系统原子执行并报告能否重试。
 func (h *打开项) 本地可访问末尾(首, 尾 int) int {
+	if len(h.组.成员) == 1 && h.组.成员[h] {
+		return 尾
+	}
 	for other := range h.组.成员 {
 		if other == h {
 			continue
