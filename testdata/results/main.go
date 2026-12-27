@@ -252,6 +252,26 @@ func traceBlockCounts() {
 	}
 }
 
+// traceStringArray 同时保留列表的带引号文本、源切片与数组内容，逐字节核对转义。
+func traceStringArray() {
+	var all []string
+	for i := range 256 {
+		all = append(all, string([]byte{byte(i)}))
+	}
+	inputs := [][]string{nil, {}, all, {"", "订单 📦", "\x00\n\t\x7f", "\u2028\ufffd", "\xe2\x82", "\xff", "\u00a0", "\\\""}}
+	for _, n := range []int{1, 7, 8, 9, 63, 64, 127, 128, 129, 4096} {
+		x := strings.Repeat("A", n)
+		inputs = append(inputs, []string{x + "\n", x + "\x80", strings.Repeat("中", n), strings.Repeat("\x01", n)})
+	}
+	for _, values := range inputs {
+		for _, safe := range []bool{false, true} {
+			data := slices.Clone(values)
+			a := core.NewStrArrayFrom(data, safe)
+			record("数组文本", safe, a.String(), a.Array, data)
+		}
+	}
+}
+
 // traceSparse 在两种下标表切换的两侧记录完整读取结果，并核对原数组及下一次随机值。
 func traceSparse() {
 	input := make([]string, 1<<19)
@@ -548,6 +568,7 @@ func main() {
 	traceArrays()
 	traceRankBoundary()
 	traceBlockCounts()
+	traceStringArray()
 	traceSparse()
 	traceFiles()
 	traceMemory()

@@ -9,6 +9,7 @@
 package array
 
 import (
+	"encoding/binary"
 	"encoding/json"
 	"math"
 	"reflect"
@@ -512,16 +513,76 @@ func (a *StrArray) IteratorDesc(f func(k int, v string) bool) {
 func (a *StrArray) String() string {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
+	if len(a.Array) == 0 {
+		return "[]"
+	}
+	// 两侧方括号、每项两个引号、项间逗号合计 3n+1 字节。
+	// 标准库转义只会增加长度。如果下界已经超出 int，保留按需扩容的行为。
+	size := 1
+	for _, x := range a.Array {
+		if len(x) > math.MaxInt-size-3 {
+			size = 0
+			break
+		}
+		size += len(x) + 3
+	}
 	var b strings.Builder
+	b.Grow(size)
+	var local [128]byte
+	scratch := local[:0]
 	b.WriteByte('[')
 	for i, x := range a.Array {
-		if i > 0 {
+		if i != 0 {
 			b.WriteByte(',')
 		}
-		b.WriteString(strconv.Quote(x))
+		n := quotePrefix(x)
+		b.WriteByte('"')
+		b.WriteString(x[:n])
+		if n == len(x) {
+			b.WriteByte('"')
+			continue
+		}
+		// 切口在码点边界。标准库保留合法的替代字符，对每个损坏字节使用十六进制转义。
+		// 起始引号已经写入，只跳过后缀第一个引号，保留其结束引号。
+		scratch = strconv.AppendQuote(scratch[:0], x[n:])
+		b.Write(scratch[1:])
 	}
 	b.WriteByte(']')
 	return b.String()
+}
+
+// quotePrefix 返回双引号内可以确定无须转义的前缀长度。遇到替代字符也交由标准库判断。
+func quotePrefix(x string) int {
+	// 同时检查八个 ASCII 字节的范围、引号和反斜杠。
+	// 若出现借位，整组回到逐码点检查。见 P163。
+	const ones = 0x0101010101010101
+	const high = ones << 7
+	off := 0
+	for off <= len(x)-8 {
+		w := binary.LittleEndian.Uint64([]byte(x[off : off+8]))
+		outside := w | (w - 0x20*ones) | (w + ones)
+		special := ((w ^ 0x22*ones) - ones) | ((w ^ 0x5c*ones) - ones)
+		if (outside|special)&high != 0 {
+			break
+		}
+		off += 8
+	}
+	for i, r := range x[off:] {
+		if r < 0x80 {
+			if r < 0x20 || r == 0x7f || r == '"' || r == '\\' {
+				return off + i
+			}
+			continue
+		}
+		// 基本汉字、全角 ASCII 形式和中日韩标点块内除 U+3000 外的码点均可打印。
+		if r >= 0x4e00 && r <= 0x9fff || r >= 0xff01 && r <= 0xff5e || r >= 0x3001 && r <= 0x303f {
+			continue
+		}
+		if r == '\ufffd' || !strconv.IsPrint(r) {
+			return off + i
+		}
+	}
+	return len(x)
 }
 
 // MarshalJSON 将当前切片编码为 JSON，返回编码结果和错误。
