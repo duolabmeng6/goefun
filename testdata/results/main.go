@@ -1,0 +1,270 @@
+// 此客户端由维护脚本分别在两版模块的根目录中构建，只读写本次生成的数据。
+package main
+
+import (
+	"bufio"
+	"encoding/binary"
+	"fmt"
+	"math"
+	"math/rand"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/duolabmeng6/goefun/v2/core"
+)
+
+var writer = bufio.NewWriter(os.Stdout)
+
+// record 用 Go 字面量保留损坏字节、空值、整数宽度与切片内容。
+func record(group string, values ...any) {
+	if _, err := fmt.Fprintf(writer, "%s %#v\n", group, values); err != nil {
+		panic(err)
+	}
+}
+
+// traceText 记录截取、分割、查找、定长覆盖、变长替换和码点转换。
+func traceText() {
+	g := rand.New(rand.NewSource(20261227))
+	pieces := []string{
+		"", "a", "A", "k", "K", "ſ", "s", "$1", "[x]", "\x00", "\r\n", "甲乙",
+		"🌱", "a\u0301", "�", "\xff", "\xc2", "\x80", "\xe2\x82", "\x80\x80", "\xed\xa0\x80",
+	}
+	for i := 0; i < 1500; i++ {
+		var buf strings.Builder
+		for n := g.Intn(56); n > 0; n-- {
+			buf.WriteString(pieces[g.Intn(len(pieces))])
+		}
+		s := buf.String()
+		sub := pieces[g.Intn(len(pieces))]
+		rep := pieces[g.Intn(len(pieces))]
+		offset := g.Intn(utf8.RuneCountInString(s)+5) - 2
+		count := g.Intn(8) - 2
+		record("文本",
+			core.E取文本长度(s),
+			core.E取文本左边(s, int64(count)),
+			core.E取文本右边(s, int64(count)),
+			core.E取文本中间(s, int64(offset), int64(count)),
+			core.E文本删中间(s, int64(offset), int64(count)),
+			core.E文本首字母改大写(s),
+			core.E文本颠倒(s),
+		)
+		parts := core.E分割文本(s, sub)
+		record("分割", parts, cap(parts))
+		record("匹配",
+			core.E寻找文本(s, sub, offset, i%2 == 0),
+			core.E倒找文本(s, sub, offset, i%2 == 0),
+			core.E子文本替换(s, sub, rep, offset, count, i%2 == 0),
+			core.E文本替换(s, offset, count, rep),
+		)
+		percent := float64(-1)
+		score := core.E文本相似文本(s, sub+rep, &percent)
+		record("相似", score, math.Float64bits(percent))
+	}
+	for _, sep := range []string{"::", "\r\n", "甲", "a", "aa", "aba", "\xff\x80"} {
+		for _, n := range []int{127, 128, 1023, 1024, 1025, 4096} {
+			s := sep + strings.Repeat("a"+sep, n) + sep
+			parts := core.E分割文本(s, sep)
+			record("分割", parts, cap(parts))
+		}
+	}
+	for _, unit := range pieces[1:] {
+		s := strings.Repeat(unit, 8221/len(unit)+1) + "尾\xe2\x82"
+		for _, k := range []int64{127, 128, 511, 512, 513, 2047, 2048, 2049, math.MaxInt64} {
+			record("长文",
+				core.E取文本长度(s),
+				core.E取文本左边(s, k),
+				core.E取文本右边(s, k),
+				core.E取文本中间(s, 13, k),
+				core.E文本删中间(s, k, 7),
+				core.E文本替换(s, int(k), 2, "测\xff"),
+				core.E文本颠倒(s),
+			)
+		}
+	}
+}
+
+// traceScalars 记录内置标量转文本、数值和整数，按位输出浮点结果。
+func traceScalars() {
+	g := rand.New(rand.NewSource(5752))
+	for i := 0; i < 1024; i++ {
+		x := g.Uint64()
+		if i < 64 {
+			x = uint64(1)<<i + 1
+		}
+		for _, v := range []any{
+			int(x), int8(x), int16(x), int32(x), int64(x),
+			uint(x), uint8(x), uint16(x), uint32(x), x, uintptr(x),
+			math.Float32frombits(uint32(x)), math.Float64frombits(x), i%2 == 0, []byte(strconv.FormatUint(x, 10)),
+		} {
+			record("转换", core.E到文本(v), math.Float64bits(core.E到数值(v)), core.E到整数(v))
+		}
+	}
+}
+
+// traceRandomText 交错生成定长文本、姓氏和打乱后的码点，保留下一次随机数。
+func traceRandomText() {
+	for _, seed := range []int64{1, -37, 28753, math.MinInt64, math.MaxInt64} {
+		core.E置随机数种子(seed)
+		for _, n := range []int{-1, 0, 1, 2, 6, 16, 31, 32, 63, 64, 65, 127, 128, 129, 4096} {
+			for kind := -1; kind <= 3; kind++ {
+				s := strings.Repeat("x\xff甲🌱e\u0301", max(0, n/6))
+				record("随机文本",
+					core.E文本取随机字母(n, kind),
+					core.E文本取随机字母和数字(n),
+					core.E文本取随机数字(n),
+					core.E文本取随机姓氏(),
+					core.E文本随机文本(s),
+					core.E取随机数(math.MinInt, math.MaxInt),
+				)
+			}
+		}
+		for range 1024 {
+			record("姓氏", core.E文本取随机姓氏())
+		}
+	}
+}
+
+// traceArrays 核对抽样、原地打乱、移除，记录共享切片尾部、长度、容量和下一次取数。
+func traceArrays() {
+	for _, n := range []int{0, 1, 2, 3, 4, 8, 9, 16, 63, 64, 65, 127, 128, 129, 255, 256, 257, 511, 512, 1024, 4096, 65536, 131072} {
+		counts := []int{-1, 0, 1, 4, 8, 9, 16, 32, 63, 64, 65, n / 2, n, n + 1}
+		if n > 4096 {
+			counts = []int{n / 2}
+		}
+		for _, k := range counts {
+			core.E置随机数种子(83281 + int64(n+k))
+			buf := make([]string, n+2)
+			for i := range buf {
+				if i%17 != 0 {
+					buf[i] = strconv.Itoa(i % 457)
+				}
+			}
+			a := core.NewStrArrayFrom(buf[1:n+1], k%2 == 0)
+			draws := a.Rands(k)
+			record("读取", draws, buf, core.E取随机数(math.MinInt, math.MaxInt))
+			same := a.Shuffle() == a
+			record("打乱", same, buf, core.E取随机数(math.MinInt, math.MaxInt))
+			removed := a.PopRands(k)
+			record("移除", removed, len(a.Array), cap(a.Array), buf, core.E取随机数(math.MinInt, math.MaxInt))
+		}
+	}
+}
+
+// traceSlice 对照写入字节、完整与截断的读取结果、目标切片是否换存储及原切片的位模式。
+func traceSlice[T any](src []T) {
+	h := core.E打开内存文件()
+	if h <= 0 {
+		panic("无法打开内存文件")
+	}
+	ok := core.E写出数据(h, src)
+	pos := core.E取读写位置(h)
+	end := core.E取文件长度(h)
+	core.E移到文件首(h)
+	b := core.E读入字节集(h, end)
+	core.E关闭文件(h)
+	record("写入", fmt.Sprintf("%T", src), ok, pos, end, b)
+	for size := range len(b) + 1 {
+		h = core.E打开内存文件()
+		if h <= 0 || !core.E写出字节集(h, b[:size]) || !core.E移到文件首(h) {
+			panic("无法准备测试片段")
+		}
+		old := slices.Clone(src)
+		slices.Reverse(old)
+		dst := old
+		got := core.E读入数据(h, &dst)
+		same := len(dst) > 0 && &dst[0] == &old[0]
+		record("读入", size, got, core.E取读写位置(h), dst == nil, cap(dst), same, wireBytes(dst), wireBytes(old))
+		core.E关闭文件(h)
+	}
+}
+
+// wireBytes 用标准库保留负零及 NaN 的有效载荷。
+func wireBytes(v any) []byte {
+	b, err := binary.Append(nil, binary.LittleEndian, v)
+	if err != nil {
+		panic(err)
+	}
+	return b
+}
+
+// traceFiles 遍历九类定宽切片和不同换行位置，磁盘数据仅使用本次生成的临时文件。
+func traceFiles() {
+	traceSlice([]int8{-128, 0, 1, 127})
+	traceSlice([]int16{math.MinInt16, -1, 0, math.MaxInt16})
+	traceSlice([]uint16{0, 1, 0x1234, math.MaxUint16})
+	traceSlice([]int32{math.MinInt32, -1, 1, math.MaxInt32})
+	traceSlice([]uint32{0, 1, 0x12345678, math.MaxUint32})
+	traceSlice([]int64{math.MinInt64, -1, 0, math.MaxInt64})
+	traceSlice([]uint64{0, 1, 0x123456789abcdef0, math.MaxUint64})
+	traceSlice([]float32{math.Float32frombits(1 << 31), math.Float32frombits(0x7fc04001), float32(math.Inf(-1)), 0.5})
+	traceSlice([]float64{math.Copysign(0, -1), math.Float64frombits(0x7ff8000000000005), math.Inf(1), 0.75})
+	traceSlice([]byte{0, 0, 1, 255})
+	dir, err := os.MkdirTemp("", "goefun-file-*")
+	if err != nil {
+		panic(err)
+	}
+	defer os.RemoveAll(dir)
+	path := filepath.Join(dir, "lines")
+	for _, n := range []int{0, 1, 63, 126, 127, 128, 129, 255, 256, 511, 512, 4095, 4096, 4097, 65535} {
+		s := "\r\n单行\r\n" + strings.Repeat("x", n) + "\r\n\r甲\n乙\x00丙\x1a丁\r\n\xff末"
+		if err := os.WriteFile(path, []byte(s), 0600); err != nil {
+			panic(err)
+		}
+		record("整读", n, core.E读入文本(path))
+		h := core.E打开文件(path, core.E读入)
+		if h <= 0 {
+			panic("无法打开临时文件")
+		}
+		for range 9 {
+			line := core.E读入一行(h)
+			record("逐行", n, line, core.E取读写位置(h), core.E是否在文件尾(h))
+		}
+		core.E关闭文件(h)
+	}
+}
+
+// traceMemory 在相同内容的只读原文与可编辑内存文件上检查两类标记和读后位置。
+func traceMemory() {
+	for _, n := range []int{0, 1, 511, 512, 1023, 1024, 1025, 2047, 2048, 2049, 3072, 4095, 4096, 4097, 5120, 8192, 9216} {
+		for _, sep := range []string{"\r", "\r\n", "\n", "\x00", "\x1a"} {
+			s := strings.Repeat("x", n) + sep + strings.Repeat("行", 1600) + "\r\n\x00"
+			for _, bytesMode := range []bool{false, true} {
+				h := core.E打开内存文件()
+				var ok bool
+				if bytesMode {
+					ok = core.E写出字节集(h, []byte(s))
+				} else {
+					ok = core.E写出文本(h, s)
+				}
+				if !ok || !core.E移到文件首(h) {
+					panic("无法准备内存文件")
+				}
+				line := core.E读入一行(h)
+				after := core.E取读写位置(h)
+				if !core.E移到文件首(h) {
+					panic("无法复位")
+				}
+				text := core.E读入文本(h)
+				record("内存", n, sep, bytesMode, line, after, text, core.E取读写位置(h))
+				core.E关闭文件(h)
+			}
+		}
+	}
+}
+
+// main 执行所有固定输入并检查输出错误。
+func main() {
+	traceText()
+	traceScalars()
+	traceRandomText()
+	traceArrays()
+	traceFiles()
+	traceMemory()
+	if err := writer.Flush(); err != nil {
+		panic(err)
+	}
+}
