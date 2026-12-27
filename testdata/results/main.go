@@ -234,6 +234,9 @@ func traceSparse() {
 
 // traceSlice 对照写入字节、完整与截断的读取结果、目标切片是否换存储及原切片的位模式。
 func traceSlice[T any](src []T) {
+	if _, byteSlice := any(src).([]byte); !byteSlice {
+		traceGroups(src)
+	}
 	h := core.E打开内存文件()
 	if h <= 0 {
 		panic("无法打开内存文件")
@@ -278,6 +281,40 @@ func traceSlice[T any](src []T) {
 		same := len(dst) > 0 && &dst[0] == &old[0]
 		record("混合数值", fmt.Sprintf("%T", src), size, raw, ok, head, tail, core.E取读写位置(h), dst == nil, cap(dst), same, wireBytes(dst), wireBytes(old))
 		core.E关闭文件(h)
+	}
+}
+
+// traceGroups 对照跨 64 KiB 边界的原文和改写文件，记录全部字节的相等性以及目标切片的存储变化。
+func traceGroups[T any](sample []T) {
+	var zero T
+	chunk := (64 << 10) / binary.Size(zero)
+	for _, n := range []int{chunk - 1, chunk, chunk + 1, chunk + 2, chunk + 3} {
+		src := make([]T, n)
+		for i := range src {
+			src[i] = sample[i%len(sample)]
+		}
+		data := wireBytes(src)
+		raw := append(append([]byte{0x7f}, data...), 1, 2)
+		for _, edit := range []bool{false, true} {
+			for _, count := range []int{len(raw) - 1, len(raw)} {
+				h := core.E打开内存文件()
+				if h <= 0 || !core.E写出字节集(h, raw[:count]) || !core.E移到文件首(h) || edit && (!core.E写出字节集(h, raw[:1]) || !core.E移到文件首(h)) {
+					panic("无法准备数值分组")
+				}
+				old := make([]T, n+1)
+				dst := old[:n]
+				start, end := byte(9), uint16(9)
+				ok := core.E读入数据(h, &start, &dst, &end)
+				want := data
+				if count < len(raw) {
+					want = make([]byte, len(data))
+				}
+				record("数值分组", fmt.Sprintf("%T", src), n, edit, count, ok, start, end, core.E取读写位置(h),
+					len(dst), cap(dst), len(dst) > 0 && &dst[0] == &old[0], slices.Equal(wireBytes(dst), want),
+					slices.Equal(wireBytes(old), make([]byte, (n+1)*binary.Size(zero))))
+				core.E关闭文件(h)
+			}
+		}
 	}
 }
 

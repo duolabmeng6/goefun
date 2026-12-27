@@ -66,10 +66,6 @@ func 读内存记录[T string | []byte](h *打开项, src T, fields []any) (hand
 				return true, false
 			}
 			n = x.Len() * width
-			// 不为没有原生视图的大段原文分配同样大小的字节缓冲区。
-			if !原生小端 && n > 数值块字节 && h.原文 != "" {
-				return false, false
-			}
 		default:
 			return false, false
 		}
@@ -117,16 +113,24 @@ func 提交内存字段[T string | []byte](data T, total int, dst any) {
 		} else {
 			*x, _ = io.ReadAll(bytes.NewReader(any(raw).([]byte)))
 		}
-	case *[]int8, *[]int16, *[]uint16, *[]int32, *[]uint32, *[]int64, *[]uint64, *[]float32, *[]float64:
-		// 每个目标都取得独立切片，不能覆盖原切片或文件内容。
-		v := reflect.ValueOf(x).Elem()
-		next := reflect.MakeSlice(v.Type(), v.Len(), v.Len())
-		if raw, ok := 借用数值字节(next.Interface()); ok {
-			copy(raw, data)
-		} else {
-			转换数值块([]byte(data), next.Interface(), false)
-		}
-		v.Set(next)
+	case *[]int8:
+		提交数值切片(data, x)
+	case *[]int16:
+		提交数值切片(data, x)
+	case *[]uint16:
+		提交数值切片(data, x)
+	case *[]int32:
+		提交数值切片(data, x)
+	case *[]uint32:
+		提交数值切片(data, x)
+	case *[]int64:
+		提交数值切片(data, x)
+	case *[]uint64:
+		提交数值切片(data, x)
+	case *[]float32:
+		提交数值切片(data, x)
+	case *[]float64:
+		提交数值切片(data, x)
 	case *uint8:
 		*x = data[0]
 	case *int8:
@@ -148,4 +152,15 @@ func 提交内存字段[T string | []byte](data T, total int, dst any) {
 	case *float64:
 		*x = math.Float64frombits(binary.LittleEndian.Uint64([]byte(data)))
 	}
+}
+
+// 提交数值切片 使用目标的原长度分配独立切片。调用方已经检查输入长度和元素类型。
+func 提交数值切片[S string | []byte, T 定宽元素](data S, dst *[]T) {
+	next := make([]T, len(*dst))
+	if raw, ok := 借用数值字节(next); ok {
+		copy(raw, data)
+	} else {
+		读数值块(data, next)
+	}
+	*dst = next
 }

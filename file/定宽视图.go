@@ -10,12 +10,6 @@ import (
 	"unsafe"
 )
 
-// 定宽元素 只接受编码宽度与内存步长相等、无指针且每一种位模式都有效的内置类型。
-// []byte 有独立的长度前缀，int、uint、bool 及用户定义的类型不能加入。
-type 定宽元素 interface {
-	int8 | int16 | uint16 | int32 | uint32 | int64 | uint64 | float32 | float64
-}
-
 var 原生小端 = binary.NativeEndian.Uint16([]byte{1, 0}) == 1
 
 // 数值视图 将小端平台的定宽数组按字节借用到本次同步读写结束，不能留存在文件对象中。
