@@ -267,17 +267,16 @@ func E文本逐字分割(s string) []string {
 
 // E文本颠倒 按 Unicode 码点逆序排列文本，组合字符的各部分也会逆序。每个无效 UTF-8 字节按一个 U+FFFD 处理。
 func E文本颠倒(s string) string {
-	if !utf8scan.ValidString(s) {
-		runes := []rune(s)
-		for from, to := 0, len(runes)-1; from < to; from, to = from+1, to-1 {
-			runes[from], runes[to] = runes[to], runes[from]
-		}
-		return string(runes)
+	if bad := utf8scan.InvalidBytes(s); bad != 0 {
+		return 颠倒损坏文本(s, bad)
 	}
-
 	var result strings.Builder
 	result.Grow(len(s))
-	for end := len(s); end > 0; {
+	end := len(s)
+	if end >= 8 {
+		end = 逆序整块(&result, s)
+	}
+	for end > 0 {
 		start := end - 1
 		if b := s[start]; b < utf8.RuneSelf {
 			result.WriteByte(b)

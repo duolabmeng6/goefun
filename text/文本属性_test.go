@@ -720,3 +720,42 @@ func Test长片段属性(t *testing.T) {
 		}
 	}
 }
+
+// Test逆序分块属性 穷举尾部八字节中所有合法码点宽度组合，并把损坏序列放在分块切口附近。
+func Test逆序分块属性(t *testing.T) {
+	check := func(s string) {
+		t.Helper()
+		runes := []rune(s)
+		for i, j := 0, len(runes)-1; i < j; i, j = i+1, j-1 {
+			runes[i], runes[j] = runes[j], runes[i]
+		}
+		if got := text.E文本颠倒(s); got != string(runes) {
+			t.Fatalf("输入 %d 字节，逆序不一致，得到 %q，期望 %q", len(s), got, string(runes))
+		}
+	}
+	var build func(string)
+	build = func(tail string) {
+		if len(tail) >= 8 {
+			check(tail)
+			check(strings.Repeat(tail+"z", 37))
+			return
+		}
+		for _, r := range []rune{'a', 'ß', '林', '🦉'} {
+			build(string(r+rune(len(tail))) + tail)
+		}
+	}
+	build("")
+	for _, seq := range []string{"\x80\x80\x80\x80", "\xf0\x9f\x8c", "\xed\xa0\x80", "\xff", "�", "🦉", "\x00", "中", "a\u0301"} {
+		for pos := 1019; pos <= 1029; pos++ {
+			check("起点\xff" + strings.Repeat("m", 1023) + seq + strings.Repeat("n", pos))
+		}
+	}
+	rng := rand.New(rand.NewSource(123))
+	for _, size := range []int{0, 1, 7, 8, 9, 16, 255, 256, 257, 1024, 2049, 65537} {
+		data := make([]byte, size)
+		for i := range data {
+			data[i] = byte(rng.Intn(256))
+		}
+		check(string(data))
+	}
+}
