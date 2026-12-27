@@ -3,7 +3,6 @@ package file
 import (
 	"bytes"
 	"encoding/binary"
-	"io"
 	"math"
 	"reflect"
 	"strings"
@@ -104,14 +103,16 @@ func 提交内存字段[T string | []byte](data T, total int, dst any) {
 		}
 		*x = s
 	case *[]byte:
-		// 短记录保留 io.ReadAll 的容量约定。内存读取只可能以 EOF 结束。
+		// 对齐 Go 1.27 的 io.ReadAll。首块有 512 字节，剩余空间小于 1/16 时，
+		// 标准库会把完整内容追加到空切片。空记录仍需返回非 nil 的独立切片。
 		raw := data[4:]
-		if len(raw) >= 512 {
-			*x = append([]byte(nil), raw...)
-		} else if s, ok := any(raw).(string); ok {
-			*x, _ = io.ReadAll(strings.NewReader(s))
+		const first = 512
+		if len(raw) <= first-first/16 {
+			b := make([]byte, len(raw), first)
+			copy(b, raw)
+			*x = b
 		} else {
-			*x, _ = io.ReadAll(bytes.NewReader(any(raw).([]byte)))
+			*x = append([]byte(nil), raw...)
 		}
 	case *[]int8:
 		提交数值切片(data, x)

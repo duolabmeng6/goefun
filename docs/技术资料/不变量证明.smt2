@@ -3748,3 +3748,28 @@
                            (< (- (after (+ i 1)) 1) (* n w)))))))
 (check-sat)
 (pop 1)
+
+; P155 初始 512 字节缓冲区中，读满长度前缀规定的字节数后才得到 EOF。
+; 若首块移出，记第一次移出时的累计字节数为 used。否则首块含全部数据。
+(echo "P155")
+(push 1)
+(declare-const n Int)
+(declare-const used Int)
+(declare-const moved Bool)
+(assert (and (<= 0 n) (<= n 268435456) (<= 0 used) (<= used 512) (<= used n)))
+(assert (= moved (< (- 512 used) (div 512 16))))
+(assert (=> (not moved) (= used n)))
+(check-sat)
+(assert (not (and (= moved (> n 480))
+                  (=> (not moved) (<= 0 (- 512 n)))
+                  (=> (= n 0) (not moved)))))
+(check-sat)
+(pop 1)
+
+; C44 即便长度和内容相同，按精确长度创建字节集也会改变调用方能观察到的容量。
+(echo "C44")
+(push 1)
+(declare-const n Int)
+(assert (and (= n 1) (>= (- 512 n) (div 512 16)) (distinct n 512)))
+(check-sat)
+(pop 1)

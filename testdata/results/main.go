@@ -327,8 +327,40 @@ func wireBytes(v any) []byte {
 	return b
 }
 
+// traceBlobs 对照带长度前缀的短字节集，记录容量、尾部、原有切片与文件内容。
+func traceBlobs() {
+	for _, n := range []int{0, 1, 8, 31, 128, 240, 479, 480, 481, 482, 510, 511, 512, 513, 1024, 4096} {
+		src := make([]byte, n)
+		for i := range src {
+			src[i] = byte(i*73 + 22)
+		}
+		wire := append(binary.LittleEndian.AppendUint32(nil, uint32(n)), src...)
+		for _, edit := range []bool{false, true} {
+			for _, count := range []int{len(wire) - 1, len(wire)} {
+				h := core.E打开内存文件()
+				if h <= 0 || !core.E写出字节集(h, wire[:count]) || !core.E移到文件首(h) || edit && (!core.E写出字节集(h, wire[:1]) || !core.E移到文件首(h)) {
+					panic("无法准备字节集")
+				}
+				old := []byte{0x5e, 0x5f}
+				dst := old
+				ok := core.E读入数据(h, &dst)
+				pos := core.E取读写位置(h)
+				tail := dst[len(dst):cap(dst)]
+				equal, zero := slices.Equal(src, dst), slices.Equal(tail, make([]byte, len(tail)))
+				if ok {
+					clear(dst[:cap(dst)])
+				}
+				intact := core.E移到文件首(h) && slices.Equal(wire[:count], core.E读入字节集(h, len(wire)))
+				record("字节集记录", n, edit, count, ok, pos, dst == nil, len(dst), cap(dst), equal, zero, old, intact)
+				core.E关闭文件(h)
+			}
+		}
+	}
+}
+
 // traceFiles 遍历九类定宽切片和不同换行位置，磁盘数据仅使用本次生成的临时文件。
 func traceFiles() {
+	traceBlobs()
 	traceSlice([]int8{-128, 0, 1, 127})
 	traceSlice([]int16{math.MinInt16, -1, 0, math.MaxInt16})
 	traceSlice([]uint16{0, 1, 0x1234, math.MaxUint16})
