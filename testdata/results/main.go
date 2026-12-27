@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/duolabmeng6/goefun/v2/core"
@@ -382,6 +383,32 @@ func traceMemory() {
 	}
 }
 
+// traceMemoryFields 保留每个目标的值、长度、容量和位置，覆盖校验失败与重复目标。
+func traceMemoryFields() {
+	for _, n := range []int{0, 1, 480, 481, 511, 512, 513, 4095, 4096, 4097, 16385} {
+		data := []byte(strings.Repeat("a", n))
+		raw := append([]byte{0xd2, 0xf1, 'a', 26, 0xff, 0}, binary.LittleEndian.AppendUint32(nil, uint32(n))...)
+		raw = append(raw, data...)
+		raw = binary.LittleEndian.AppendUint64(raw, math.Float64bits(25569.25))
+		raw = append(raw, 1, 0, 2, 3, 4, 5, 6, 7, 8, 9)
+		for _, edit := range []bool{false, true} {
+			for _, limit := range []int{0, 2, 5, 9, 10 + n, 17 + n, len(raw) - 2, len(raw) - 1, len(raw)} {
+				h := core.E打开内存文件()
+				if h <= 0 || !core.E写出字节集(h, []byte{7}, raw[:limit]) || edit && (!core.E移到文件首(h) || !core.E写出字节集(h, []byte{8})) || !core.E移动读写位置(h, 1) {
+					panic("无法准备混合内存记录")
+				}
+				x, s := byte(33), "原文"
+				blob := []byte{1, 2}
+				var date time.Time
+				a := []int32{1, 2}
+				ok := core.E读入数据(h, &x, &x, &s, &blob, &date, &a)
+				record("内存记录", n, edit, limit, ok, core.E取读写位置(h), x, s, blob == nil, cap(blob), blob, date.UnixMicro(), a)
+				core.E关闭文件(h)
+			}
+		}
+	}
+}
+
 // main 执行所有固定输入并检查输出错误。
 func main() {
 	traceText()
@@ -394,6 +421,7 @@ func main() {
 	traceSparse()
 	traceFiles()
 	traceMemory()
+	traceMemoryFields()
 	if err := writer.Flush(); err != nil {
 		panic(err)
 	}

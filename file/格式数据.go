@@ -133,14 +133,23 @@ func E读入数据(文件号 int, 目标 ...any) bool {
 		if handled, ok := 尝试读数值(h, n-h.位置, 目标[0]); handled {
 			return ok
 		}
-		if dst, ok := 目标[0].(*[]byte); ok && h.磁盘 == nil && len(h.组.成员) == 1 {
-			if handled, ok := h.尝试读字节记录(n, dst); handled {
-				return ok
-			}
+	}
+	size := 4096
+	if h.磁盘 == nil && len(h.组.成员) == 1 {
+		var handled, ok bool
+		if h.原文 != "" {
+			handled, ok = 读内存记录(h, h.原文, 目标)
+		} else {
+			handled, ok = 读内存记录(h, h.内存, 目标)
 		}
+		if handled {
+			return ok
+		}
+		// 复合类型仍由通用解码器处理，短记录无需分配整个预读缓冲区。
+		size = min(size, n-h.位置)
 	}
 	section := io.NewSectionReader(h, int64(h.位置), int64(n-h.位置))
-	r := bufio.NewReader(section)
+	r := bufio.NewReaderSize(section, size)
 	values := make([]reflect.Value, len(目标))
 	for i, target := range 目标 {
 		v := reflect.ValueOf(target)
@@ -175,7 +184,7 @@ func 解码字段(r *bufio.Reader, section *io.SectionReader, original, dst refl
 		if !read(&days) || !有效天数(days) {
 			return false
 		}
-		*target = time.UnixMicro(int64(math.Round((days - 日期偏移天数) * 86400e6))).UTC()
+		*target = 还原日期(days)
 	case *string:
 		s, err := r.ReadString(0)
 		if err != nil {
@@ -250,31 +259,7 @@ func 解码字段(r *bufio.Reader, section *io.SectionReader, original, dst refl
 	return true
 }
 
-// 尝试读字节记录 仅从独立内存文件读取一个有长度前缀的字节集，返回是否处理和是否成功。
-// 短记录沿用 io.ReadAll 的小缓冲区。大记录在检查完整长度后直接复制到独立结果。
-func (h *打开项) 尝试读字节记录(n int, dst *[]byte) (handled, ok bool) {
-	if dst == nil || n-h.位置 < 4 {
-		return true, false
-	}
-	start := h.位置 + 4
-	var size int
-	if h.原文 != "" {
-		size = int(binary.LittleEndian.Uint32([]byte(h.原文[h.位置:start])))
-	} else {
-		size = int(binary.LittleEndian.Uint32(h.内存[h.位置:start]))
-	}
-	if size < 0 || size > n-start {
-		return true, false
-	}
-	if size < 512 {
-		return false, false
-	}
-	end := start + size
-	if h.原文 != "" {
-		*dst = append([]byte(nil), h.原文[start:end]...)
-	} else {
-		*dst = append([]byte(nil), h.内存[start:end]...)
-	}
-	h.位置 = end
-	return true, true
+// 还原日期 将校验过的天数按微秒舍入为 UTC 时间。
+func 还原日期(days float64) time.Time {
+	return time.UnixMicro(int64(math.Round((days - 日期偏移天数) * 86400e6))).UTC()
 }
