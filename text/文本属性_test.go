@@ -703,7 +703,7 @@ func Test长片段属性(t *testing.T) {
 			t.Fatalf("%d 字节按非零偏移取 %d 个码点与期望不符", len(s), n)
 		}
 	}
-	for _, n := range []int{2047, 2048, 2049, 8192} {
+	for _, n := range []int{511, 512, 513, 2047, 2048, 2049, 8192} {
 		check(strings.Repeat("A", n+1), int64(n))
 		for _, edge := range []string{"é", "猫", "🌱", "�", "\xc0\x80", "\xf0\xbf\xbf", "\x80\x80\x80\x80", "\xff"} {
 			for k := 0; k <= 4; k++ {
@@ -715,7 +715,7 @@ func Test长片段属性(t *testing.T) {
 	}
 	for _, unit := range []string{"a", "🌱", "甲xé🌱\xff", "\x80\xc2", "\xf4\x90\x80\x80"} {
 		s := strings.Repeat(unit, 10000)
-		for _, n := range []int64{2048, 8193, 10000, math.MaxInt32 + 1, math.MaxInt64} {
+		for _, n := range []int64{511, 512, 513, 2048, 8193, 10000, math.MaxInt32 + 1, math.MaxInt64} {
 			check(s, n)
 		}
 	}
@@ -788,6 +788,32 @@ func Test搜索首尾切口(t *testing.T) {
 					check(s, sub, start, false)
 					check(s, sub, start, true)
 				}
+			}
+		}
+	}
+}
+
+// Test定长覆盖分段属性 以独立解码的三段为准，核对区间两端、长前缀、替换串不足和损坏字节。
+func Test定长覆盖分段属性(t *testing.T) {
+	for _, n := range []int{0, 1, 15, 16, 63, 64, 65, 127, 128, 255, 256, 510, 511, 512, 513, 2047, 2048, 2049, 8191, 8192, 8193} {
+		left := strings.Repeat("🌱", n) + "\xe2"
+		right := "\xac" + strings.Repeat("甲\xff☀", n/4)
+		at := n + 1
+		for _, sub := range []string{"\x82", "\x82" + strings.Repeat("乙", n) + "\xe2", strings.Repeat("a中\xff", n) + "\ufffd"} {
+			k := utf8.RuneCountInString(sub)
+			src := left + strings.Repeat("文", k) + right
+			want := string([]rune(left)) + string([]rune(sub)) + string([]rune(right))
+			if text.E文本替换(src, at, k, sub+"\xff") != want {
+				t.Fatalf("分段覆盖不一致，前缀 %d，替换 %d", at, k)
+			}
+			if text.E文本替换(src, at, k+1, sub) != src || text.E文本替换(src, utf8.RuneCountInString(src), 1, sub) != src {
+				t.Fatalf("失败时改变了原文，前缀 %d，替换 %d", at, k)
+			}
+			if got := text.E文本删中间(src, int64(at), int64(k)); got != string([]rune(left))+string([]rune(right)) {
+				t.Fatalf("删除改变了切口解码，前缀 %d，删除 %d", at, k)
+			}
+			if got := text.E文本替换(strings.Repeat("文", k), 0, k, sub+"后缀"); got != string([]rune(sub)) {
+				t.Fatalf("全文覆盖不一致，替换 %d", k)
 			}
 		}
 	}

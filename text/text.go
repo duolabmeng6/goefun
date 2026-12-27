@@ -124,10 +124,8 @@ func 字节偏移(s string, n int64) (int, bool) {
 	return i, ok
 }
 
-// 分块截取 判断是否对 n 个码点分块定位。
-func 分块截取(n int64) bool {
-	return n >= 2048 && utf8scan.Available()
-}
+// 分块下限 达到这个码点数时，正反向定位均可用整块计数，保留部分同时记录损坏字节数。
+const 分块下限 = 512
 
 // 分块定位 从指定方向逐块跳过码点，返回待处理文本、剩余请求和保留部分的损坏字节数。
 // 跳过全文且不保留时，正向只区分余量是否为零，反向忽略余量。
@@ -177,7 +175,7 @@ func 后移切口(s string, cut int) int {
 // 前移 跳过至多 n 个码点，返回字节偏移和是否达到指定数量。保留前缀时还返回其中的损坏字节数。
 func 前移(s string, n int64, 保留前缀 bool) (int, bool, int) {
 	i, bad := 0, 0
-	if n >= 512 && (!保留前缀 || 分块截取(n)) {
+	if n >= 分块下限 {
 		rest, left, b := 分块定位(s, n, false, 保留前缀)
 		i, n, bad = len(s)-len(rest), left, b
 	}
@@ -212,7 +210,7 @@ func 前移(s string, n int64, 保留前缀 bool) (int, bool, int) {
 // 尾部偏移 从末尾跳过至多 n 个码点，返回字节偏移。保留尾部时还返回其中的损坏字节数。
 func 尾部偏移(s string, n int64, 保留尾部 bool) (int, int) {
 	bad := 0
-	if 分块截取(n) {
+	if n >= 分块下限 {
 		s, n, bad = 分块定位(s, n, true, 保留尾部)
 	}
 	end := len(s)

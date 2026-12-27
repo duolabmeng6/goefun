@@ -86,27 +86,28 @@ func E删全部空(内容 string) string {
 // 覆盖成功时，保留部分和替换部分的每个无效 UTF-8 字节都按一个 U+FFFD 处理。
 func E文本替换(欲被替换的文本 string, 起始替换位置, 替换长度 int, 用作替换的文本 string) string {
 	r, sub := 欲被替换的文本, 用作替换的文本
-	if 起始替换位置 < 0 || 替换长度 <= 0 || 替换长度 > len(r)-起始替换位置 {
+	if 起始替换位置 < 0 || 替换长度 <= 0 || 替换长度 > len(r)-起始替换位置 || 替换长度 > len(sub) {
 		return r
 	}
-	k, ok := 字节偏移(sub, int64(替换长度))
+	k, ok, subBad := 前移(sub, int64(替换长度), true)
 	if !ok {
 		return r
 	}
-	i, _ := 字节偏移(r, int64(起始替换位置))
+	i, _, leftBad := 前移(r, int64(起始替换位置), true)
 	n, ok := 字节偏移(r[i:], int64(替换长度))
 	if !ok {
 		return r
 	}
 	if i == 0 && n == len(r) {
-		return 码点片段(sub[:k], len(sub))
+		return 截取片段(sub[:k], len(sub), subBad)
 	}
-	return 拼接码点(r[:i], sub[:k], r[i+n:])
+	return 拼接码点(r[:i], sub[:k], r[i+n:], leftBad+subBad)
 }
 
-// 拼接码点 分段解码后拼接，避免相邻的损坏字节拼成有效码点。
-func 拼接码点(left, sub, right string) string {
-	bad := utf8scan.InvalidBytes(left) + utf8scan.InvalidBytes(sub) + utf8scan.InvalidBytes(right)
+// 拼接码点 补查右段后拼接。bad 是左段与替换段各自解码时的损坏字节数之和。
+// 三段单独处理，避免切口两侧的损坏字节拼成有效码点。
+func 拼接码点(left, sub, right string, bad int) string {
+	bad += utf8scan.InvalidBytes(right)
 	if bad == 0 {
 		return left + sub + right
 	}
@@ -249,9 +250,9 @@ func E文本删中间(欲处理文本 string, 起始位置 int64, 删除长度 i
 	if 起始位置 < 0 || 删除长度 < 0 {
 		return E取文本左边(欲处理文本, 起始位置) + E文本删左边(欲处理文本, 起始位置+删除长度)
 	}
-	i, _ := 字节偏移(欲处理文本, 起始位置)
+	i, _, bad := 前移(欲处理文本, 起始位置, true)
 	n, _ := 字节偏移(欲处理文本[i:], 删除长度)
-	return 拼接码点(欲处理文本[:i], "", 欲处理文本[i+n:])
+	return 拼接码点(欲处理文本[:i], "", 欲处理文本[i+n:], bad)
 }
 
 // E文本取出文本中汉字 按原顺序保留文本中属于 Unicode 汉字脚本的码点。
@@ -354,7 +355,7 @@ func E文本首字母改大写(s string) string {
 	}
 	const upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 	i := s[0] - 'a'
-	return 拼接码点("", upper[i:i+1], s[1:])
+	return 拼接码点("", upper[i:i+1], s[1:], 0)
 }
 
 // E取文本字数 返回文本中的 Unicode 码点数，结果类型为 int。参见 [E取文本长度]。

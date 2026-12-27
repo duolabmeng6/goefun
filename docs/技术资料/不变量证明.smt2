@@ -1689,7 +1689,7 @@
 (check-sat)
 (pop 1)
 
-; P64 在完整码点之间切分，前缀和后缀的每个码点各占 1 到 4 个字节。
+; P64 进入分块的初始请求至少为 512，后续每轮至少为 128。在完整码点之间切分，前缀和后缀的每个码点各占 1 到 4 个字节。
 ; 比较剩余码点而不是字节，保留恰好到达和越界的区别，检查进度与所有中间下标。
 (echo "P64")
 (push 1)
@@ -1701,7 +1701,7 @@
 (declare-const first Int)
 (declare-const rest Int)
 (assert (or (= limit 2147483647) (= limit 9223372036854775807)))
-(assert (and (<= 0 off) (<= (+ off size) limit) (<= 512 n size) (<= (- n 3) cut n)
+(assert (and (<= 0 off) (<= (+ off size) limit) (<= 128 n size) (<= (- n 3) cut n)
              (<= first cut (* 4 first)) (<= rest (- size cut) (* 4 rest))))
 (define-fun left () Int (- n first))
 (check-sat)
@@ -2222,7 +2222,7 @@
 (define-fun end () Int (+ (- size n) drop))
 (define-fun remaining () Int (- n suf))
 (assert (or (= limit 2147483647) (= limit 9223372036854775807)))
-(assert (and (<= 512 n size limit) (<= 0 drop 3)
+(assert (and (<= 128 n size limit) (<= 0 drop 3)
              (<= pre end (* 4 pre)) (<= suf (- size end) (* 4 suf))))
 (check-sat)
 (assert (not (and (<= 0 (- size n) end (+ (- size n) 3)) (< (+ (- size n) 3) size)
@@ -2314,7 +2314,7 @@
 (declare-const y Int)
 (declare-const lenx Int)
 (declare-const leny Int)
-(assert (and (<= 512 n) (< n size) (<= total size (* 4 total))
+(assert (and (<= 128 n) (< n size) (<= total size (* 4 total))
              (<= (- n 3) lenx n) (<= (- n 4) leny (- n 1))
              (<= x lenx (* 4 x)) (<= y leny (* 4 y)) (<= x total) (<= y total)))
 (define-fun left ((count Int)) Int
