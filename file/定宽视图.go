@@ -3,7 +3,10 @@
 package file
 
 import (
+	"bufio"
 	"encoding/binary"
+	"io"
+	"runtime"
 	"unsafe"
 )
 
@@ -90,12 +93,22 @@ func 读数值切片[T 定宽元素](h *打开项, 剩余 int, dst *[]T) bool {
 	next := make([]T, len(*dst))
 	data := 数值视图(next)
 	pos := h.位置
+	// Windows 按实际请求范围检查其他进程的锁。记录后还有数据时，短尾块的预读
+	// 也可能碰到锁，须与通用解码使用相同的分段、预读和文件边界。
+	var r *bufio.Reader
+	if runtime.GOOS == "windows" && h.磁盘 != nil && len(data) < 剩余 {
+		r = bufio.NewReader(io.NewSectionReader(h, int64(pos), int64(剩余)))
+	}
 	for len(data) > 0 {
 		part := data
 		if h.磁盘 != nil && len(part) > 数值块字节 {
 			part = part[:数值块字节]
 		}
-		if n, err := h.ReadAt(part, int64(pos)); err != nil || n != len(part) {
+		if r != nil {
+			if _, err := io.ReadFull(r, part); err != nil {
+				return false
+			}
+		} else if n, err := h.ReadAt(part, int64(pos)); err != nil || n != len(part) {
 			return false
 		}
 		pos += len(part)
