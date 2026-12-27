@@ -57,13 +57,14 @@ type Ranks [64]int
 // Next 返回剩余 total-i 项中的随机排名。抽取 count 项时，i 从 0 开始逐次加一。
 func (r *Ranks) Next(i, total, count int) int {
 	if i%len(r) == 0 {
-		r.fill(total-i, count-i)
+		r.Batch(total-i, count-i)
 	}
 	return r[i%len(r)]
 }
 
-// fill 只生成本批需要的排名，避免末批多消耗随机数。
-func (r *Ranks) fill(total, count int) {
+// Batch 从剩余 total 项中生成至多一批顺序排名。count 须在 0 与 total 之间。
+// 结果与 r 共用内存，可就地修改，在下一次填充前使用。
+func (r *Ranks) Batch(total, count int) []int {
 	if count > len(r) {
 		count = len(r)
 	}
@@ -72,4 +73,5 @@ func (r *Ranks) fill(total, count int) {
 	for i := range r[:count] {
 		r[i] = draw(uint(total - i))
 	}
+	return r[:count:count]
 }

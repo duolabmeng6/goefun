@@ -2,6 +2,7 @@ package prng_test
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/internal/prng"
@@ -35,6 +36,13 @@ func ExampleRanks_Next() {
 	// true
 }
 
+// 只抽两项，返回的切片不会包含上批剩余的排名。
+func ExampleRanks_Batch() {
+	var ranks prng.Ranks
+	fmt.Println(len(ranks.Batch(100, 2)))
+	// Output: 2
+}
+
 // Test分批排名属性 检查完整批、末批、重新使用同一缓冲区和只剩最后一个位置时的序列消耗。
 func Test分批排名属性(t *testing.T) {
 	defer prng.Seed(0)
@@ -57,6 +65,20 @@ func Test分批排名属性(t *testing.T) {
 			if got := prng.Int(-1024, 1024); got != next {
 				t.Fatalf("总数 %d 取 %d 后的随机数为 %d，期望 %d", n, count, got, next)
 			}
+			prng.Seed(seed)
+			for i := 0; i < count; {
+				batch := ranks.Batch(n-i, count-i)
+				end := i + min(len(ranks), count-i)
+				if !slices.Equal(batch, want[i:end]) || cap(batch) != len(batch) {
+					t.Fatalf("总数 %d 取 %d，批次 [%d,%d) 不一致", n, count, i, end)
+				}
+				clear(batch)
+				i = end
+			}
+			if got := prng.Int(-1024, 1024); got != next {
+				t.Fatalf("总数 %d 取 %d，整批读取后序列不一致", n, count)
+			}
+
 		}
 	}
 }
