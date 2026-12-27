@@ -187,3 +187,20 @@ func Test并发抽样属性(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+// Test读取下标复用属性 对照逐项交换，覆盖跨阈值复用、重复字符串和超过一兆字节的临时下标。
+func Test读取下标复用属性(t *testing.T) {
+	defer random.E置随机数种子(0)
+	for _, n := range []int{255, 256, 4097, 2048, 65536, 257, 1<<18 + 1} {
+		input := make([]string, n)
+		for i := range input {
+			input[i] = strconv.Itoa(i)
+			if i%23 == 0 {
+				input[i] = "重复"
+			}
+		}
+		for _, k := range []int{8, 9, n / 32, n/32 + 1, n} {
+			checkSample(t, input, k, int64(n*31+k), true, false)
+		}
+	}
+}

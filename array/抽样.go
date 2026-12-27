@@ -10,6 +10,7 @@ package array
 
 import (
 	"math/bits"
+	"sync"
 
 	"github.com/duolabmeng6/goefun/v2/internal/prng"
 	"github.com/duolabmeng6/goefun/v2/random"
@@ -38,9 +39,16 @@ func (a *StrArray) Rands(size int) []string {
 	if size == 1 {
 		return []string{a.Array[random.E取随机数(0, len(a.Array)-1)]}
 	}
-	// 样本很少时只记录交换过的位置，抽取比例较高时直接复制洗牌更省时。
+	// 小样本按交换历史反查，无需为每次调用建立映射表。
+	if size <= 8 {
+		return tinySample(a.Array, size)
+	}
 	if size <= len(a.Array)/32 {
 		return sparseSample(a.Array, size)
+	}
+	// 大批量时交换下标以减少字符串写入。小数组直接复制，超出 uint32 范围时也按原宽度处理。
+	if len(a.Array) >= 256 && uint64(len(a.Array)) <= 1<<32 {
+		return indexedSample(a.Array, size)
 	}
 	n := make([]string, len(a.Array))
 	copy(n, a.Array)
@@ -50,6 +58,53 @@ func (a *StrArray) Rands(size int) []string {
 		n[i], n[j] = n[j], n[i]
 	}
 	return n[:size:size]
+}
+
+// tinySample 反向重放前几次交换，找到当前选中位置在原数组中的下标。只处理至多八项。
+func tinySample(src []string, size int) []string {
+	var swapped [8]int
+	var ranks prng.Ranks
+	out := make([]string, size)
+	for i := range out {
+		j := i + ranks.Next(i, len(src), size)
+		swapped[i] = j
+		// 第 k 轮左侧的位置已不再参与抽取。若选中右侧，回到交换前的左侧。
+		for k := i - 1; k >= 0; k-- {
+			if j == swapped[k] {
+				j = k
+			}
+		}
+		out[i] = src[j]
+	}
+	return out
+}
+
+// sampleIndexes 只缓存数字下标，不保存调用方的字符串或结果切片。
+var sampleIndexes sync.Pool
+
+// indexedSample 用原数组下标执行部分洗牌。只需更新尚未选出的右侧，左侧直接写入结果。
+func indexedSample(src []string, size int) []string {
+	work, _ := sampleIndexes.Get().(*[]uint32)
+	if work == nil || cap(*work) < len(src) {
+		buf := make([]uint32, len(src))
+		work = &buf
+	}
+	idx := (*work)[:len(src)]
+	for i := range idx {
+		idx[i] = uint32(i)
+	}
+	out := make([]string, size)
+	var ranks prng.Ranks
+	for i := range out {
+		j := i + ranks.Next(i, len(src), size)
+		out[i] = src[idx[j]]
+		idx[j] = idx[i]
+	}
+	// 不让一次超大输入留下超过 1 MiB 的空闲缓冲区。
+	if cap(*work) <= 1<<18 {
+		sampleIndexes.Put(work)
+	}
+	return out
 }
 
 // sparseSample 按原来的部分洗牌顺序只记录被换过的位置。左侧已输出的成员不再被访问。
@@ -62,8 +117,9 @@ func sparseSample(src []string, size int) []string {
 		return src[i]
 	}
 	out := make([]string, size)
+	var ranks prng.Ranks
 	for i := range out {
-		j := random.E取随机数(i, len(src)-1)
+		j := i + ranks.Next(i, len(src), size)
 		out[i] = at(j)
 		swaps[j] = at(i)
 	}
