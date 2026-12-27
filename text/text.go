@@ -261,6 +261,10 @@ func 截取片段(s string, total, bad int) string {
 	return s
 }
 
+// 每个损坏字节写出三个字节。常量覆盖一整块连续损坏的情况。
+const 八个替代字符 = "\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd"
+const 连续替代字符 = 八个替代字符 + 八个替代字符 + 八个替代字符 + 八个替代字符 + 八个替代字符 + 八个替代字符 + 八个替代字符 + 八个替代字符
+
 // 修复码点 将每段中的每个损坏字节替换为一个 U+FFFD，再拼接各段。bad 必须是各段单独解码时的损坏字节数之和。
 func 修复码点(bad int, parts ...string) string {
 	var out strings.Builder
@@ -283,23 +287,65 @@ func 修复码点(bad int, parts ...string) string {
 				out.WriteString(chunk)
 				continue
 			}
-			start := 0
-			for i, r := range chunk {
-				if r == utf8.RuneError && !strings.HasPrefix(chunk[i:], "\ufffd") {
-					out.WriteString(chunk[start:i])
-					out.WriteString("\ufffd")
-					start = i + 1
-					bad--
-					if bad == 0 {
-						break
+			var start, i int
+			start, i, bad = 写出损坏区间(&out, chunk, bad)
+			for i < len(chunk) && bad > 0 {
+				if chunk[i] < utf8.RuneSelf {
+					i++
+					continue
+				}
+				// 非 ASCII 的合法首字节只能在 C2 至 F4 之间。
+				if chunk[i] >= 0xc2 && chunk[i] <= 0xf4 {
+					if _, width := utf8.DecodeRuneInString(chunk[i:]); width > 1 {
+						i += width
+						continue
 					}
 				}
+				// 已知当前字节损坏。后续的孤立续字节和非法首字节也各自解码为一个替代字符。
+				end := i + 1
+				for end < len(chunk) && end-i < 64 {
+					b := chunk[end]
+					if b < utf8.RuneSelf || b >= 0xc2 && b <= 0xf4 {
+						break
+					}
+					end++
+				}
+				out.WriteString(chunk[start:i])
+				out.WriteString(连续替代字符[:3*(end-i)])
+				bad -= end - i
+				start, i = end, end
 			}
 			out.WriteString(chunk[start:])
+
 		}
 		out.WriteString(s)
 	}
 	return out.String()
+}
+
+// 写出损坏区间 根据短块掩码批量修复。返回未复制片段的开头、下一个待解码位置和剩余损坏数。
+func 写出损坏区间(out *strings.Builder, s string, left int) (int, int, int) {
+	start, i := 0, 0
+	for left > 0 {
+		width, mask := utf8scan.InvalidPrefix(s[i:])
+		if width == 0 {
+			break
+		}
+		for mask != 0 {
+			at := bits.TrailingZeros64(mask)
+			n := bits.TrailingZeros64(^(mask >> at))
+			if start < i+at {
+				out.WriteString(s[start : i+at])
+			}
+			out.WriteString(连续替代字符[:3*n])
+			left -= n
+			start = i + at + n
+			// 一次清除最低的连续 n 个 1。at+n 为 64 时无符号减法产生全 1 掩码。见 P115。
+			mask &^= (uint64(1) << (at + n)) - 1
+		}
+		i += width
+	}
+	return start, i, left
 }
 
 // 搜索文本 先按约定转小写。有效子串的首字节一定在码点边界，除替代字符外可直接按字节匹配。

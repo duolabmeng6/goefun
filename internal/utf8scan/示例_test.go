@@ -3,6 +3,7 @@ package utf8scan_test
 import (
 	"encoding/binary"
 	"fmt"
+	"math/bits"
 	"strings"
 	"unicode/utf8"
 
@@ -83,4 +84,15 @@ func ExampleCommonPair() {
 	word := binary.LittleEndian.Uint64([]byte("西湖01"))
 	fmt.Println(utf8scan.CommonPair(word))
 	// Output: true
+}
+
+// ExampleInvalidPrefix 统计一个短块内的损坏字节，未取得完整掩码时按通用路径计数。
+func ExampleInvalidPrefix() {
+	s := strings.Repeat("京", 12) + "\xff�"
+	if n, mask := utf8scan.InvalidPrefix(s); n == len(s) {
+		fmt.Println(bits.OnesCount64(mask))
+	} else {
+		fmt.Println(utf8scan.InvalidBytes(s))
+	}
+	// Output: 1
 }
