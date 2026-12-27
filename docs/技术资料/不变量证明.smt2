@@ -768,6 +768,32 @@
 (check-sat)
 (pop 1)
 
+; P110 复用 P25 的四字节参考定义。切口后第一字节不是续字节，前面三个位置的解码宽度不变。
+(echo "P110")
+(push 1)
+(declare-const pre3 B)
+(declare-const pre2 B)
+(declare-const pre1 B)
+(declare-const next1 B)
+(declare-const next2 B)
+(declare-const next3 B)
+(assert (not (cont next1)))
+(check-sat)
+(assert (or (distinct (spec pre3 pre2 pre1 next1) (spec pre3 pre2 pre1 #x00))
+            (distinct (spec pre2 pre1 next1 next2) (spec pre2 pre1 #x00 #x00))
+            (distinct (spec pre1 next1 next2 next3) (spec pre1 #x00 #x00 #x00))))
+(check-sat)
+(pop 1)
+
+; C39 匹配到开头或末尾的字节不一定能匹配一个码点。C3 A9 是 é，两个单字节各自解码时均损坏。
+(echo "C39")
+(push 1)
+(assert (and (= (spec #xc3 #xa9 #x00 #x00) #x01)
+             (= (spec #xc3 #x00 #x00 #x00) #x00)
+             (= (spec #xa9 #x00 #x00 #x00) #x00)))
+(check-sat)
+(pop 1)
+
 (pop 1)
 
 ; P26 每列扣除 0 至 3，乘以重复的 01 后，最高字节就是全部扣除量，没有向下一列进位。

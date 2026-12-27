@@ -759,3 +759,36 @@ func Test逆序分块属性(t *testing.T) {
 		check(string(data))
 	}
 }
+
+// Test搜索首尾切口 用可能跨越首尾切口的字节检查正向位置与倒找偏移。合法多字节码点的一部分不能单独匹配。
+func Test搜索首尾切口(t *testing.T) {
+	check := func(s, sub string, start int, fold bool) {
+		wantFirst, wantLast := 搜索参考(s, sub, start, fold)
+		first := text.E寻找文本(s, sub, start, fold)
+		last := text.E倒找文本(s, sub, start, fold)
+		if first != wantFirst || last != wantLast {
+			t.Fatalf("原文 %x，查找 %x，起点 %d，转小写 %t，得到 (%d,%d)，期望 (%d,%d)", s, sub, start, fold, first, last, wantFirst, wantLast)
+		}
+	}
+	for lead := 0; lead < 256; lead++ {
+		for next := 0x80; next < 0xc0; next++ {
+			edge := string([]byte{byte(lead), byte(next)})
+			s := edge + "AbC西湖😀İ" + edge
+			for _, fold := range []bool{false, true} {
+				check(s, edge[:1], 0, fold)
+				check(s, edge[1:], 0, fold)
+			}
+		}
+	}
+	for _, unit := range []string{"🍐", "\xe4\xb8", "\x80\xff", "�", "İK", "\xed\xa0\x80", "\xf4\x8f\xbf\xbf", "AABAB"} {
+		for _, size := range []int{0, 7, 8, 9, 23, 24, 25, 63, 64, 65, 255, 256, 257} {
+			s := unit + strings.Repeat("a", size) + "aabaaba" + unit
+			for _, sub := range []string{"", unit, unit[:len(unit)-1], unit[1:], "ABA", "aaba", "aabaaba", "aabaabaab", "�", "\xff"} {
+				for _, start := range []int{math.MinInt, 0, 1, 2, size + 2, math.MaxInt} {
+					check(s, sub, start, false)
+					check(s, sub, start, true)
+				}
+			}
+		}
+	}
+}

@@ -52,23 +52,38 @@ func E取文本中间(文本 string, 起始位置, 数目 int64) string {
 //
 // 起始位置小于 1 时从头查找。空子串可匹配到末尾后一位。忽略大小写时先将双方转为小写。将结果传给 [E取文本中间] 前，先判断是否命中，再减 1。
 func E寻找文本(文本, 子文本 string, 起始搜寻位置 int, 是否不区分大小写 bool) int {
-	if 起始搜寻位置 < 1 {
+	if 起始搜寻位置 <= 1 {
+		if 子文本 == "" {
+			return 1
+		}
+		// 原始前缀相同且切口不在码点内部，两边逐码点转小写或修复损坏字节后仍相同。
+		if 文本 != "" && 文本[0] == 子文本[0] && strings.HasPrefix(文本, 子文本) &&
+			(len(文本) == len(子文本) || utf8.RuneStart(文本[len(子文本)])) {
+			return 1
+		}
 		起始搜寻位置 = 1
 	}
 	s, sub := 搜索文本(文本, 子文本, 是否不区分大小写)
-	start, ok := 字节偏移(s, int64(起始搜寻位置-1))
-	if !ok {
-		return -1
+	if 起始搜寻位置 > 1 {
+		start, ok := 字节偏移(s, int64(起始搜寻位置-1))
+		if !ok {
+			return -1
+		}
+		s = s[start:]
 	}
-	s = s[start:]
 	// 长文本遇到重复前缀时，先排除末字节一定不能匹配的起点。
 	// 即使 skip 位于多字节字符内部，最终位置仍按完整前缀的码点数计算。
 	skip := 0
-	if last := len(sub) - 1; len(s) >= 64 && last > 0 && last < len(s) && s[last] != sub[last] {
+	if last := len(sub) - 1; len(s) >= 24 && last > 0 && last < len(s) && s[last] != sub[last] {
 		skip = utf8scan.IndexByte(s[last:], sub[last])
 		if skip < 0 {
 			return -1
 		}
+		// 标记命中的位置保证这个候选完整。失败后只移一字节，以免漏掉重叠匹配。
+		if s[skip:skip+len(sub)] == sub {
+			return 起始搜寻位置 + utf8scan.Count(s[:skip])
+		}
+		skip++
 	}
 	i := strings.Index(s[skip:], sub)
 	if i < 0 {
@@ -81,6 +96,10 @@ func E寻找文本(文本, 子文本 string, 起始搜寻位置 int, 是否不�
 //
 // 起始搜寻位置指定从头起算的搜索长度，小于 1 或超过全文长度时搜索全文。空子串返回搜索长度。忽略大小写时先将双方转为小写。偏移可直接用于 [E取文本中间]。
 func E倒找文本(文本, 子文本 string, 起始搜寻位置 int, 是否不区分大小写 bool) int {
+	// 只要原始后缀从码点边界开始，逐码点转换就不改变它之前的码点数。
+	if 起始搜寻位置 <= 0 && (子文本 == "" || utf8.RuneStart(子文本[0]) && strings.HasSuffix(文本, 子文本)) {
+		return utf8scan.Count(文本[:len(文本)-len(子文本)])
+	}
 	s, sub := 搜索文本(文本, 子文本, 是否不区分大小写)
 	if 起始搜寻位置 > 0 {
 		end, _ := 字节偏移(s, int64(起始搜寻位置))
@@ -290,9 +309,24 @@ func 修复码点(bad int, parts ...string) string {
 func 搜索文本(s, sub string, fold bool) (string, string) {
 	if fold {
 		s, sub = strings.ToLower(s), strings.ToLower(sub)
+	} else if 短单字节串(sub) {
+		return s, sub
 	}
 	if strings.ContainsRune(sub, utf8.RuneError) {
-		return string([]rune(s)), string([]rune(sub))
+		return 码点片段(s, len(s)), 码点片段(sub, len(sub))
 	}
 	return s, sub
+}
+
+// 短单字节串 快速排除短搜索串中出现损坏字节或替代字符的可能。
+func 短单字节串(s string) bool {
+	if len(s) > 8 {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		if s[i] >= utf8.RuneSelf {
+			return false
+		}
+	}
+	return true
 }
