@@ -55,3 +55,47 @@ func Test相似文本属性(t *testing.T) {
 		}
 	}
 }
+
+// Test相似文本分段属性 验证分散修改、同长并列、跨分组共同前缀和单侧未出现的反例。
+func Test相似文本分段属性(t *testing.T) {
+	check := func(a, b string, want int) {
+		t.Helper()
+		ratio := -1.0
+		if got := text.E文本相似文本(a, b, &ratio); got != want || ratio != float64(want)*200/float64(len(a)+len(b)) {
+			t.Fatalf("比较 %q 和 %q 得到 %d 字节、%v%%，期望 %d 字节", a, b, got, ratio, want)
+		}
+	}
+	for _, n := range []int{0, 27, 28, 29, 92, 128} {
+		a := "abaa" + strings.Repeat("x", n)
+		b := "aaaa" + strings.Repeat("y", n)
+		check(a, b, 2)
+		check(b, a, 2)
+	}
+	for _, n := range []int{1, 31, 32, 33, 63, 64, 65, 95, 96, 97, 128, 1024} {
+		a := strings.Repeat("ab\x00a\xff", n)
+		b := strings.Repeat("ab\x00a\x80", n)
+		check(a, b, 4*n)
+		check(a, a[1:]+"!", len(a)-1)
+		check(a, "!"+a[:len(a)-1], len(a)-1)
+		check(a, "!"+a[1:], len(a)-1)
+		check(a, a[:len(a)-1]+"!", len(a)-1)
+		check(a, "前"+a+"后", len(a))
+	}
+}
+
+// Fuzz相似文本 检查任意字节和两个方向的并列顺序，限制穷举参考算法的输入长度。
+func Fuzz相似文本(f *testing.F) {
+	f.Add("aba", "babba")
+	f.Add("abaa"+strings.Repeat("x", 32), "aaaa"+strings.Repeat("y", 32))
+	f.Add(strings.Repeat("12Aa", 24), strings.Repeat("12Aa", 20)+"1b2a")
+	f.Add(strings.Repeat("甲", 33), strings.Repeat("申", 33))
+	f.Add("\xff\x00", "\x00\xfe")
+	f.Fuzz(func(t *testing.T, a, b string) {
+		if len(a) > 144 || len(b) > 144 {
+			return
+		}
+		if got, want := text.E文本相似文本(a, b, nil), 相似参考(a, b); got != want {
+			t.Fatalf("%q 和 %q 得到 %d 字节，期望 %d", a, b, got, want)
+		}
+	})
+}
