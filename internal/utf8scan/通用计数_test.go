@@ -18,6 +18,9 @@ func 核对通用计数(t *testing.T, s string) {
 		count++
 		rest = rest[n:]
 	}
+	if got := Count(s); got != count {
+		t.Fatalf("输入 %d 字节，单独计数得到 %d，期望 %d", len(s), got, count)
+	}
 	if n, e := 截取计数(s, nil); n != count || e != bad {
 		t.Fatalf("通用路径 %d 字节，码点和损坏 %d、%d，期望 %d、%d", len(s), n, e, count, bad)
 	}

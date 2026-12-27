@@ -136,27 +136,30 @@ func InvalidBytes(s string) int {
 // Count 返回 s 的码点数，每个损坏字节计作一个码点。
 // 对大段重复文本先验证周期。跳过完整 ASCII 块后，按剩余长度分开处理。
 func Count(s string) int {
+	n := 0
 	if len(s) >= 8192 {
-		if n, i := 周期计数(s, 2048); n > 0 {
-			return n + 直接计数(s[i:])
+		prefix, i := 周期计数(s, 2048)
+		n, s = prefix, s[i:]
+	}
+	if 续字节数 != nil && len(s) >= 128 {
+		// 已扣除跨界续字节，尾段单独计数再加到整块结果上。
+		count, _, tail := 整块计数(s, 续字节数)
+		n, s = n+count, tail
+	} else if len(s) >= 64 {
+		i := 连续单字节(s)
+		n, s = n+i, s[i:]
+		if len(s) >= 128 {
+			return n + 大段计数(s)
 		}
 	}
-	return 直接计数(s)
-}
-
-// 直接计数 不推断数据周期。未命中周期的余下部分也走这条路径。
-func 直接计数(s string) int {
-	if 续字节数 != nil && len(s) >= 128 {
-		count, _, tail := 整块计数(s, 续字节数)
-		return count + 尾段计数(tail)
+	if 短块掩码 != nil && len(s) >= 16 && len(s) <= 64 {
+		starts, _ := 短块掩码(s)
+		return n + bits.OnesCount64(starts)
 	}
-
-	i := 连续单字节(s)
-	s = s[i:]
-	if len(s) >= 128 {
-		return i + 大段计数(s)
+	if len(s) >= 8 && s[0] >= 0xe0 {
+		return n + 连续码点数(s)
 	}
-	return i + 尾段计数(s)
+	return n + utf8.RuneCountInString(s)
 }
 
 // 连续单字节 跳过连续的完整 64 字节 ASCII 块。
@@ -174,18 +177,6 @@ func 连续单字节(s string) int {
 		i += 64
 	}
 	return i
-}
-
-// 尾段计数 对短片段或整块计数剩下的字节统计码点。
-func 尾段计数(s string) int {
-	if 短块掩码 != nil && len(s) >= 16 && len(s) <= 64 {
-		starts, _ := 短块掩码(s)
-		return bits.OnesCount64(starts)
-	}
-	if len(s) >= 8 && s[0] >= 0xe0 {
-		return 连续码点数(s)
-	}
-	return utf8.RuneCountInString(s)
 }
 
 // 汉字对 每个小端字只检查低六字节。两个首字节 E4..EB 分别减四后都应落在 E0..E7。
