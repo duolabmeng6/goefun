@@ -151,11 +151,22 @@ func (a *StrArray) Shuffle() *StrArray {
 
 // PopRand 随机移除并返回一个元素，空数组返回空串。
 func (a *StrArray) PopRand() string {
-	items := a.PopRands(1)
-	if len(items) == 0 {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if len(a.Array) == 0 {
 		return ""
 	}
-	return items[0]
+	return a.popOne()
+}
+
+// popOne 从非空数组随机移除一项。调用方持有写锁，左移后保留共享切片原有的尾值。
+func (a *StrArray) popOne() string {
+	src := a.Array
+	i := random.E取随机数(0, len(src)-1)
+	value := src[i]
+	copy(src[i:], src[i+1:])
+	a.Array = a.Array[:len(src)-1]
+	return value
 }
 
 // PopRands 随机移除并返回指定数量的元素，保留剩余项的相对顺序。数量非正时返回空切片，超过长度时取出全部元素。
@@ -165,27 +176,29 @@ func (a *StrArray) PopRands(size int) []string {
 	if size <= 0 || len(a.Array) == 0 {
 		return []string{}
 	}
-	if size > len(a.Array) {
-		size = len(a.Array)
-	}
-	out := make([]string, size)
-	// 单次保留直接左移。小数组取少量时复用同一批排名。
+	size = min(size, len(a.Array))
 	if size == 1 {
-		index := random.E取随机数(0, len(a.Array)-1)
-		out[0] = a.Array[index]
-		a.Array = append(a.Array[:index], a.Array[index+1:]...)
-		return out
+		return []string{a.popOne()}
 	}
+	return a.popMany(size)
+}
+
+// popMany 持有数组写锁时移除至少两项。
+func (a *StrArray) popMany(size int) []string {
+	out := make([]string, size)
 	if size > len(prng.Ranks{}) || (len(a.Array) >= 1024 && size >= 4) {
 		removeSample(a.Array, out)
 		a.Array = a.Array[:len(a.Array)-size]
 		return out
 	}
+	src := a.Array
 	var ranks prng.Ranks
-	for i, index := range ranks.Batch(len(a.Array), size) {
-		out[i] = a.Array[index]
-		a.Array = append(a.Array[:index], a.Array[index+1:]...)
+	for i, index := range ranks.Batch(len(src), size) {
+		out[i] = src[index]
+		copy(src[index:], src[index+1:])
+		src = src[:len(src)-1]
 	}
+	a.Array = a.Array[:len(src)]
 	return out
 }
 
