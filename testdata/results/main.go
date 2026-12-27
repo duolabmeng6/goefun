@@ -168,6 +168,23 @@ func traceArrays() {
 	}
 }
 
+// traceSparse 在两种下标表切换的两侧记录完整读取结果，并核对原数组及下一次随机值。
+func traceSparse() {
+	input := make([]string, 1<<19)
+	for i := range input {
+		input[i] = strconv.Itoa(i)
+	}
+	work := slices.Clone(input)
+	for _, n := range []int{65*128 - 1, 65 * 128, 1 << 17, 1 << 18, 1<<18 + 1, 1 << 19} {
+		a := core.NewStrArrayFrom(work[:n], n%2 == 0)
+		for _, k := range []int{64, 65, n / 512, n / 128, n/128 + 1, n / 32, n/32 + 1} {
+			core.E置随机数种子(-(9353*int64(n) + int64(k)))
+			got := a.Rands(k)
+			record("稀疏读取", n, k, got, cap(got), slices.Equal(a.Array, input[:n]), slices.Equal(work, input), core.E取随机数(math.MinInt, math.MaxInt))
+		}
+	}
+}
+
 // traceSlice 对照写入字节、完整与截断的读取结果、目标切片是否换存储及原切片的位模式。
 func traceSlice[T any](src []T) {
 	h := core.E打开内存文件()
@@ -276,6 +293,7 @@ func main() {
 	traceScalars()
 	traceRandomText()
 	traceArrays()
+	traceSparse()
 	traceFiles()
 	traceMemory()
 	if err := writer.Flush(); err != nil {

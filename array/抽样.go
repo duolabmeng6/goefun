@@ -47,7 +47,7 @@ func (a *StrArray) Rands(size int) []string {
 		return tinySample(a.Array, size)
 	}
 	// 稀疏时只记下发生过交换的位置。超过池上限后，下标表须每次重新分配。
-	if size <= n/512 || (n > maxSampleIndexes && size <= n/32) {
+	if size <= n/128 || (n > maxSampleIndexes && size <= n/32) {
 		return sparseSample(a.Array, size)
 	}
 	if uint64(n) > 1<<32 {
@@ -93,16 +93,21 @@ func indexedSample(src []string, size int) []string {
 	if len(src) > maxSampleIndexes {
 		return permutedSample(src, make([]uint32, len(src)), size)
 	}
-	work, _ := sampleIndexes.Get().(*[]uint32)
-	if work == nil || cap(*work) < len(src) {
-		buf := make([]uint32, len(src))
-		work = &buf
-	} else {
-		clear((*work)[:len(src)])
-	}
+	work := sampleTable(len(src), len(src))
 	out := permutedSample(src, (*work)[:len(src)], size)
 	sampleIndexes.Put(work)
 	return out
+}
+
+// sampleTable 借出至少 count 个单元。密集读取清空全表，稀疏读取只需清空桶头。
+func sampleTable(count, reset int) *[]uint32 {
+	work, _ := sampleIndexes.Get().(*[]uint32)
+	if work == nil || cap(*work) < count {
+		buf := make([]uint32, count)
+		return &buf
+	}
+	clear((*work)[:reset])
+	return work
 }
 
 // permutedSample 用清零的下标表执行部分洗牌。尚未选出的位置 p 存放原下标与 p 的异或，零表示原位。
@@ -128,15 +133,55 @@ func permutedSample[T uint8 | uint32 | int](src []string, idx []T, size int) []s
 	return out
 }
 
-// sparseSample 与 permutedSample 使用相同的下标表示。未记录的位置直接取映射的零值。
+// sparseSample 为每次交换保留原下标和旧桶头。桶数取不小于两倍样本数的最小二次幂。
+// 调用时 size 至多为原长度的 1/32，所需单元少于 6*size，不会超过原长度。
 func sparseSample(src []string, size int) []string {
-	swaps := make(map[int]int, size)
-	out := make([]string, size)
+	buckets := 2 << bits.Len(uint(size-1))
+	count := buckets + 2*size
+	if uint64(len(src)) > 1<<32 {
+		return sampleWithIndex(src, make([]int, count), size, buckets)
+	}
+	if count > maxSampleIndexes {
+		return sampleWithIndex(src, make([]uint32, count), size, buckets)
+	}
+	work := sampleTable(count, buckets)
+	out := sampleWithIndex(src, (*work)[:count], size, buckets)
+	sampleIndexes.Put(work)
+	return out
+}
+
+// sampleWithIndex 在稀疏表上反查选中位置的原下标。桶数须为二次幂，桶头须清零。
+// T 须能容纳原数组的最大下标，桶头之后还要有 2*size 个单元。
+func sampleWithIndex[T uint32 | int](src []string, idx []T, size, buckets int) []string {
+	// 第 i 次交换把当时位置 i 的值移至 j，只记录 i < j 的情况。
+	// head 和 prev 以 i+1 表示第 i 步，零为链尾。swapped[i] 保存完整的 j。
+	head := idx[:buckets]
+	prev := idx[buckets : buckets+size]
+	swapped := idx[buckets+size:]
 	var ranks prng.Ranks
+	out := make([]string, size)
 	for i := range out {
 		j := i + ranks.Next(i, len(src), size)
-		out[i] = src[swaps[j]^j]
-		swaps[j] = swaps[i] ^ i ^ j
+		v := j
+		for {
+			// 从最近的交换开始，同桶但位置不同的记录不能命中。
+			at := head[v&(buckets-1)]
+			for at != 0 && int(swapped[at-1]) != v {
+				at = prev[at-1]
+			}
+			if at == 0 {
+				break
+			}
+			// 回到本次交换的左端。此后不能再选中该位置，继续查到的只可能是更早的交换。
+			v = int(at - 1)
+		}
+		out[i] = src[v]
+		if j != i {
+			off := j & (buckets - 1)
+			prev[i] = head[off]
+			swapped[i] = T(j)
+			head[off] = T(i + 1)
+		}
 	}
 	return out
 }

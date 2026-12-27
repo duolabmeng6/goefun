@@ -207,15 +207,15 @@ func Test读取下标复用属性(t *testing.T) {
 	}
 }
 
-// Test稀疏读取属性 在映射、可复用下标和一次性下标的交界处核对每个元素和后续序列。
+// Test稀疏读取属性 在稀疏、密集和超出复用容量的下标表之间核对每个元素和后续序列。
 func Test稀疏读取属性(t *testing.T) {
 	defer random.E置随机数种子(0)
-	for _, n := range []int{65*512 - 1, 65 * 512, 65536, 1 << 18, 1<<18 + 1} {
+	for _, n := range []int{65*128 - 1, 65 * 128, 65*512 - 1, 65 * 512, 65536, 1 << 18, 1<<18 + 1} {
 		input := make([]string, n)
 		for i := range input {
 			input[i] = strconv.Itoa(i)
 		}
-		for _, k := range []int{64, 65, n / 512, n/512 + 1, n / 32, n/32 + 1} {
+		for _, k := range []int{64, 65, n / 512, n/512 + 1, n / 128, n/128 + 1, n / 32, n/32 + 1} {
 			checkSample(t, input, k, -int64(n+k), k%2 == 0, false)
 		}
 	}
@@ -287,4 +287,69 @@ func Test单批移除边界(t *testing.T) {
 			}
 		}
 	}
+}
+
+// Test并发复用下标 在相同的只读数组上交替做密集和稀疏读取。每个调用独立使用完整的下标表。
+func Test并发复用下标(t *testing.T) {
+	defer random.E置随机数种子(0)
+	const n = 32768
+	input := make([]string, n)
+	for i := range input {
+		input[i] = strconv.Itoa(i)
+	}
+	a := array.NewStrArrayFrom(input, true)
+	var wg sync.WaitGroup
+	for worker := 0; worker < 4; worker++ {
+		wg.Go(func() {
+			var seen [n]byte
+			counts := [...]int{257, 65, 513, 256, 128}
+			for step := 1; step <= 64; step++ {
+				count := counts[(step+worker)%len(counts)]
+				samples := a.Rands(count)
+				if len(samples) != count || cap(samples) != count {
+					t.Errorf("期望取出 %d 项，长度 %d，容量 %d", count, len(samples), cap(samples))
+					return
+				}
+				for _, item := range samples {
+					k, err := strconv.Atoi(item)
+					if err != nil || k < 0 || k >= n || seen[k] == byte(step) || input[k] != item {
+						t.Errorf("第 %d 次取 %d 项，重复或无效成员 %q", step, count, item)
+						return
+					}
+					seen[k] = byte(step)
+				}
+			}
+		})
+	}
+	wg.Wait()
+	for i, item := range input {
+		if item != strconv.Itoa(i) {
+			t.Fatalf("原数组第 %d 项发生变化", i)
+		}
+	}
+}
+
+// Fuzz稀疏抽样 在稀疏表的启用区间及两侧对照逐次交换，同时核对原数组和后续随机值。
+func Fuzz稀疏抽样(f *testing.F) {
+	defer random.E置随机数种子(0)
+	input := make([]string, 32768)
+	for i := range input {
+		input[i] = strconv.Itoa(i)
+	}
+	for _, n := range []int{65*128 - 1, 65 * 128, len(input)} {
+		for _, k := range []int{64, 65, n / 128, n/128 + 1} {
+			f.Add(uint16(n), uint16(k), int64(-271))
+		}
+	}
+	f.Fuzz(func(t *testing.T, length, count uint16, seed int64) {
+		n := int(length)
+		if n < 8192 || n > len(input) {
+			n = 8192 + n%(len(input)-8192+1)
+		}
+		k := int(count) % (n/128 + 2)
+		if seed == 0 {
+			seed = 1
+		}
+		checkSample(t, input[:n], k, seed, true, false)
+	})
 }
