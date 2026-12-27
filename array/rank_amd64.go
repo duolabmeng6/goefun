@@ -7,9 +7,9 @@ var useVectorRanks = vectorRanksAvailable()
 // rankStarts 保存八个孩子在本节点内的首个排名。空孩子与下一个孩子的起点相同。
 type rankStarts [8]int32
 
-// rankIndex 从叶向根记录各层，排名较大或缺少指令集时回退到树状数组。
+// rankIndex 从叶向根记录各层，排名较大或缺少指令集时使用纯 Go 排名索引。
 type rankIndex struct {
-	binaryIndex
+	rankTree
 	layers [8][]rankStarts
 	depth  int
 }
@@ -21,7 +21,7 @@ func (t *rankIndex) build(blocks int) {
 	t.layers = [8][]rankStarts{}
 	t.depth = 0
 	if !useVectorRanks || blocks > 1<<24 {
-		t.binaryIndex.build(blocks)
+		t.rankTree.build(blocks)
 		return
 	}
 	// 每层向右补齐。虚拟位置只出现在所有真实位置之后，合法排名永远选不到它。
@@ -54,7 +54,7 @@ func (t *rankIndex) build(blocks int) {
 // take 对非空的一批排名，从根向下逐层选择子区间。同一层内必须保持抽取顺序。
 func (t *rankIndex) take(removed []uint64, ranks, positions []int) {
 	if t.depth == 0 {
-		t.binaryIndex.take(removed, ranks, positions)
+		t.rankTree.take(removed, ranks, positions)
 		return
 	}
 	for i := t.depth - 1; i >= 0; i-- {

@@ -37,10 +37,10 @@ func Test移除排名属性(t *testing.T) {
 	for _, n := range []int{65, 127, 128, 129, 511, 512, 513, 4095, 4096, 4097, 32767, 32768, 32769, 131072, 262145} {
 		for mode := 0; mode < 3; mode++ {
 			var actual rankIndex
-			var reference binaryIndex
+			var reference rankTree
 			blocks := (n + 63) / 64
 			actual.build(blocks)
-			reference.build(blocks)
+			reference.reset(blocks, 0)
 			removed := make([]uint64, blocks)
 			model := make([]uint64, blocks)
 			seen := make([]bool, n)
@@ -89,8 +89,8 @@ func Test移除工作区复用(t *testing.T) {
 				t.Fatalf("%d 块，第 %d 个掩码未清空", blocks, i)
 			}
 		}
-		var ref binaryIndex
-		ref.build(blocks)
+		var ref rankTree
+		ref.reset(blocks, 0)
 		model := make([]uint64, blocks)
 		var ranks, other, got, want [64]int
 		remain := 64*blocks - 7
@@ -127,7 +127,7 @@ func Test分层排名与逐项删除(t *testing.T) {
 			for i := range alive {
 				alive[i] = i
 			}
-			var index binaryIndex
+			var index rankTree
 			index.build(blocks)
 			removed := make([]uint64, blocks)
 			var batch, got, want [64]int
@@ -151,17 +151,90 @@ func Test分层排名与逐项删除(t *testing.T) {
 				if !slices.Equal(got[:size], want[:size]) {
 					t.Fatalf("长度 %d，模式 %d，剩余 %d，得到 %v，期望 %v", n, mode, len(alive), got[:size], want[:size])
 				}
-				for i, lost := range index.lost {
-					end := i + 1
-					count := 0
-					for _, word := range removed[end&(end-1) : end] {
-						count += bits.OnesCount64(word)
-					}
-					if count != lost {
-						t.Fatalf("长度 %d，节点 %d 的删除数 %d，期望 %d", n, end, lost, count)
-					}
-				}
+				checkRankCounts(t, &index, removed)
 			}
+		}
+	}
+}
+
+// checkRankCounts 根据每块的实际掩码独立计算各层的前缀。最后一组不满时，补位的删除数恒为零。
+func checkRankCounts(t *testing.T, tree *rankTree, removed []uint64) {
+	t.Helper()
+	if len(tree.lost) > len(removed)-1 {
+		t.Fatalf("%d 块的索引占用 %d 个整数", len(removed), len(tree.lost))
+	}
+	count := func(start, end int) int {
+		n := 0
+		for _, mask := range removed[start:min(end, len(removed))] {
+			n += bits.OnesCount64(mask)
+		}
+		return n
+	}
+	group := 1 << (2 * tree.packed)
+	at := 0
+	for end := 1; end*group < len(removed); end++ {
+		n := count((end&(end-1))*group, end*group)
+		if tree.lost[at] != n {
+			t.Fatalf("二分节点 %d 的删除数 %d，期望 %d", end, tree.lost[at], n)
+		}
+		at++
+	}
+	for ; group > 1; group /= 4 {
+		for i := 0; i < len(removed); i += group {
+			var want uint64
+			for k := 1; k < 4; k++ {
+				want = want<<20 | uint64(count(i, i+k*group/4))
+			}
+			if got := uint64(tree.lost[at]); got != want {
+				t.Fatalf("每组 %d 块，从块 %d 开始的三个分界为 %#x，期望 %#x", group, i, got, want)
+			}
+			at++
+		}
+	}
+	if at != len(tree.lost) {
+		t.Fatalf("使用了 %d 个整数，分配了 %d 个", at, len(tree.lost))
+	}
+}
+
+// Test四分排名边界 在六层的上下界改变树高，核对相邻子区间被抽空、最后一个块不满和工作区复用。
+func Test四分排名边界(t *testing.T) {
+	rng := rand.New(rand.NewSource(61))
+	var tree, reference rankTree
+	for _, blocks := range []int{2, 3, 4, 5, 15, 16, 17, 64, 65, 255, 256, 257, 1024, 1025, 4095, 4096, 4097, 8193, 3, 512, 2049} {
+		tree.build(blocks)
+		reference.reset(blocks, 0)
+		removed, model := make([]uint64, blocks), make([]uint64, blocks)
+		checkRankCounts(t, &tree, removed)
+		var ranks, other, got, want [64]int
+		remain := blocks*64 - 29
+		for round := 0; round < 196 && remain > 0; round++ {
+			size := min(remain, 1+rng.Intn(len(ranks)))
+			for j := range size {
+				switch round % 4 {
+				case 0:
+					ranks[j] = 0
+				case 1:
+					ranks[j] = remain - 1
+				case 2:
+					ranks[j] = remain / 2
+				default:
+					ranks[j] = rng.Intn(remain)
+				}
+				remain--
+			}
+			other = ranks
+			tree.take(removed, ranks[:size], got[:size])
+			reference.take(model, other[:size], want[:size])
+			if !slices.Equal(got[:size], want[:size]) {
+				t.Fatalf("%d 块第 %d 轮的下标不符", blocks, round)
+			}
+			if round%64 == 0 {
+				checkRankCounts(t, &tree, removed)
+			}
+		}
+		checkRankCounts(t, &tree, removed)
+		if !slices.Equal(removed, model) {
+			t.Fatalf("%d 块的删除掩码不同", blocks)
 		}
 	}
 }

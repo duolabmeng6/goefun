@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// Benchmark树状数组排名 使用相同的排名分批移除，单独测量不依赖处理器扩展的索引实现。
+// Benchmark树状数组排名 使用相同的排名分批移除，单独测量包含二分和四分两种节点的纯 Go 索引。
 func Benchmark树状数组排名(b *testing.B) {
 	for _, n := range []int{257, 4096, 6001, 32768, 65537, 100003, 131072} {
 		b.Run(strconv.Itoa(n), func(b *testing.B) {
@@ -17,7 +17,7 @@ func Benchmark树状数组排名(b *testing.B) {
 				values[i] = rng.Intn(n - i)
 			}
 			removed := make([]uint64, (n+63)/64)
-			var tree binaryIndex
+			var tree rankTree
 			var batch, positions [64]int
 			for b.Loop() {
 				tree.build(len(removed))
