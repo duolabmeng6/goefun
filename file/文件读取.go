@@ -73,7 +73,7 @@ func E读入文本[T string | int](文件名或文件号 T, 长度 ...int) strin
 	switch v := any(文件名或文件号).(type) {
 	case string:
 		if len(长度) == 0 {
-			return string(E读入文件(v))
+			return 读取文件全文(v)
 		}
 	case int:
 		if len(长度) <= 1 {
