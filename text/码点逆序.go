@@ -41,34 +41,58 @@ var 逆序表 = func() (table [256]逆序规则) {
 // 逆序整块 从有效 UTF-8 的末尾取完整码点，返回留给调用方逐个处理的前缀字节数。
 func 逆序整块[T string | []byte](out *strings.Builder, s T) int {
 	const high = 0x8080808080808080
-	var buf [256]byte
+	var buf [512]byte
 	pos, end := 0, len(s)
 	for end >= 8 {
-		if pos > len(buf)-16 {
+		if pos > len(buf)-32 {
 			out.Write(buf[:pos])
 			pos = 0
 		}
-		dst := buf[pos : pos+16]
+		dst := buf[pos : pos+32]
 		w := binary.LittleEndian.Uint64([]byte(s[end-8 : end]))
 		if w&high == 0 {
 			binary.BigEndian.PutUint64(dst, w)
 			pos += 8
 			end -= 8
-			if end >= 8 {
-				prev := binary.LittleEndian.Uint64([]byte(s[end-8 : end]))
-				if prev&high == 0 {
-					binary.BigEndian.PutUint64(dst[8:], prev)
-					pos += 8
-					end -= 8
+			// 再确认第二组的八字节，连续的两组都为 ASCII 时才尝试追加十六字节。
+			if end < 8 {
+				continue
+			}
+			prev := binary.LittleEndian.Uint64([]byte(s[end-8 : end]))
+			if prev&high != 0 {
+				continue
+			}
+			binary.BigEndian.PutUint64(dst[8:], prev)
+			pos += 8
+			end -= 8
+			if end >= 16 {
+				w1 := binary.LittleEndian.Uint64([]byte(s[end-8 : end]))
+				w2 := binary.LittleEndian.Uint64([]byte(s[end-16 : end-8]))
+				if (w1|w2)&high == 0 {
+					binary.BigEndian.PutUint64(dst[16:], w1)
+					binary.BigEndian.PutUint64(dst[24:], w2)
+					pos += 16
+					end -= 16
 				}
 			}
 			continue
 		}
-		// 第 2 和第 5 个零基字节均以 1110 开头，末尾就是两个连续的三字节码点。
-		if w&0x0000f00000f00000 == 0x0000e00000e00000 {
+		// 每个小端字中偏移 2 与 5 的字节都以 1110 开头，末尾就是两个完整的三字节码点。见 P144。
+		const heads = 0x0000f00000f00000
+		const triple = 0x0000e00000e00000
+		if w&heads == triple {
 			binary.LittleEndian.PutUint64(dst, w>>40|(w&0xffffff0000)<<8)
 			pos += 6
 			end -= 6
+			if end >= 8 {
+				prev := binary.LittleEndian.Uint64([]byte(s[end-8 : end]))
+				if prev&heads == triple {
+					// 第二次写入覆盖第一次末尾的两个填充字节，实际各推进六字节。
+					binary.LittleEndian.PutUint64(dst[6:], prev>>40|(prev&0xffffff0000)<<8)
+					pos += 6
+					end -= 6
+				}
+			}
 			continue
 		}
 		// 每个 10xxxxxx 留下一个高位，再把八个高位压到同一字节。参见性质 P106。
@@ -76,12 +100,10 @@ func 逆序整块[T string | []byte](out *strings.Builder, s T) int {
 		rule := &逆序表[mask]
 		v := bits.ReverseBytes64(w)
 		// 三组字节对互不重叠。用同一差值异或两端即可交换对应字节。
-		d := (v ^ (v >> 8)) & rule.swap[0]
-		v ^= d | d<<8
-		d = (v ^ (v >> 16)) & rule.swap[1]
-		v ^= d | d<<16
-		d = (v ^ (v >> 24)) & rule.swap[2]
-		v ^= d | d<<24
+		d1 := (v ^ (v >> 8)) & rule.swap[0]
+		d2 := (v ^ (v >> 16)) & rule.swap[1]
+		d3 := (v ^ (v >> 24)) & rule.swap[2]
+		v ^= (d1 | d1<<8) | (d2 | d2<<16) | (d3 | d3<<24)
 		binary.LittleEndian.PutUint64(dst, v)
 		pos += rule.n
 		end -= rule.n

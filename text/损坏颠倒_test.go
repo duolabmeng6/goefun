@@ -70,3 +70,24 @@ func Fuzz损坏颠倒(f *testing.F) {
 		}
 	})
 }
+
+// Test三字节逆序分组 检查连续三字节码点、插入不同宽度的字符以及多组写入跨越临时缓冲区的情形。
+func Test三字节逆序分组(t *testing.T) {
+	var all strings.Builder
+	for r := rune(0x800); r <= 0xffff; r++ {
+		if r < 0xd800 || r > 0xdfff {
+			all.WriteRune(r)
+		}
+	}
+	核对损坏颠倒(t, all.String())
+	for _, count := range []int{4, 5, 8, 9, 42, 43, 85, 86, 168, 169, 170, 171} {
+		chars := []rune(all.String()[:3*count])
+		src := string(chars)
+		for _, part := range []string{"a", "é", "\ufffd", "💡", "\r\n", "\x80", "\xe2\x82", ""} {
+			for at := 0; at <= min(10, count); at++ {
+				index := (count - at) * 3
+				核对损坏颠倒(t, src[:index]+part+src[index:])
+			}
+		}
+	}
+}

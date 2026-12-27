@@ -275,59 +275,81 @@ func 修复码点(bad int, parts ...string) string {
 	}
 	out.Grow(size)
 	for index, s := range parts {
-		for len(s) > 0 && bad > 0 {
-			// 最后一段剩余的字节全部损坏时，用已写入的替代字符补齐。
-			if index == len(parts)-1 && bad == len(s) && bad <= math.MaxInt/3 {
-				start := out.Len()
-				out.WriteString(连续替代字符[:3*min(64, bad)])
-				重复末段(&out, start, 3*bad)
-				return out.String()
-			}
-			// 向量检查 4 KiB 需要三个后继字节。切口再向后移至多三字节，避免截断合法码点。
-			const block = 4096 + 3
-			n := len(s)
-			if n > block+3 {
-				n = 后移切口(s, block)
-			}
-			chunk := s[:n]
-			s = s[n:]
-			if n >= 256 && utf8scan.ValidString(chunk) {
-				out.WriteString(chunk)
-				continue
-			}
-			var start, i int
-			start, i, bad = 写出损坏区间(&out, chunk, bad)
-			for i < len(chunk) && bad > 0 {
-				if chunk[i] < utf8.RuneSelf {
-					i++
-					continue
+		if bad > 0 && len(s) <= math.MaxInt/3 {
+			if p, end := utf8scan.RepeatPrefix(s); p != 0 {
+				unit := s[:p]
+				broken := utf8scan.InvalidBytes(unit)
+				if broken == 0 {
+					out.WriteString(s[:end])
+				} else {
+					start := out.Len()
+					写入修复段(&out, unit, broken, true)
+					total := broken * (end / p)
+					重复末段(&out, start, end+2*total)
+					bad -= total
 				}
-				// 非 ASCII 的合法首字节只能在 C2 至 F4 之间。
-				if chunk[i] >= 0xc2 && chunk[i] <= 0xf4 {
-					if _, width := utf8.DecodeRuneInString(chunk[i:]); width > 1 {
-						i += width
-						continue
-					}
-				}
-				// 已知当前字节损坏。后续的孤立续字节和非法首字节也各自解码为一个替代字符。
-				end := i + 1
-				for end < len(chunk) && end-i < 64 {
-					b := chunk[end]
-					if b < utf8.RuneSelf || b >= 0xc2 && b <= 0xf4 {
-						break
-					}
-					end++
-				}
-				out.WriteString(chunk[start:i])
-				out.WriteString(连续替代字符[:3*(end-i)])
-				bad -= end - i
-				start, i = end, end
+				s = s[end:]
 			}
-			out.WriteString(chunk[start:])
 		}
-		out.WriteString(s)
+		bad = 写入修复段(&out, s, bad, index == len(parts)-1)
 	}
 	return out.String()
+}
+
+// 写入修复段 按从左到右的顺序修复 s，返回仍未处理的损坏字节数。last 表示该段之后不再有其他损坏字节。
+func 写入修复段(out *strings.Builder, s string, bad int, last bool) int {
+	for len(s) > 0 && bad > 0 {
+		// 最后一段剩余的字节全部损坏时，用已写入的替代字符补齐。
+		if last && bad == len(s) && bad <= math.MaxInt/3 {
+			start := out.Len()
+			out.WriteString(连续替代字符[:3*min(64, bad)])
+			重复末段(out, start, 3*bad)
+			return 0
+		}
+		// 向量检查 4 KiB 需要三个后继字节。切口再向后移至多三字节，避免截断合法码点。
+		const block = 4096 + 3
+		n := len(s)
+		if n > block+3 {
+			n = 后移切口(s, block)
+		}
+		chunk := s[:n]
+		s = s[n:]
+		if n >= 256 && utf8scan.ValidString(chunk) {
+			out.WriteString(chunk)
+			continue
+		}
+		var start, i int
+		start, i, bad = 写出损坏区间(out, chunk, bad)
+		for i < len(chunk) && bad > 0 {
+			if chunk[i] < utf8.RuneSelf {
+				i++
+				continue
+			}
+			// 非 ASCII 的合法首字节只能在 C2 至 F4 之间。
+			if chunk[i] >= 0xc2 && chunk[i] <= 0xf4 {
+				if _, width := utf8.DecodeRuneInString(chunk[i:]); width > 1 {
+					i += width
+					continue
+				}
+			}
+			// 已知当前字节损坏。后续的孤立续字节和非法首字节也各自解码为一个替代字符。
+			end := i + 1
+			for end < len(chunk) && end-i < 64 {
+				b := chunk[end]
+				if b < utf8.RuneSelf || b >= 0xc2 && b <= 0xf4 {
+					break
+				}
+				end++
+			}
+			out.WriteString(chunk[start:i])
+			out.WriteString(连续替代字符[:3*(end-i)])
+			bad -= end - i
+			start, i = end, end
+		}
+		out.WriteString(chunk[start:])
+	}
+	out.WriteString(s)
+	return bad
 }
 
 // 重复末段 将从 start 起已写入的非空片段扩充到 total 字节。仅从已写区域复制，允许最后一次只复制前缀。

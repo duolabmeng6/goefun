@@ -12,13 +12,15 @@ import (
 var 三字扫描 func(string) int
 
 // 前段计数 先核实重复段，再检查连续三字节码点。输入至少 8 KiB。
-// 只跳过完整的合法码点，遇到其他内容从尚未确认的组首继续通用计数。
-func 前段计数(s string, 窗口 int) (int, int) {
-	if n, i := 周期计数(s, 窗口); n != 0 {
-		return n, i
+// 返回已确认前缀的码点数、损坏字节数和总字节数。
+func 前段计数(s string, 窗口 int) (int, int, int) {
+	if p, end := 重复前缀(s, 窗口, 续字节数 != nil); p != 0 {
+		count, bad := 截取计数(s[:p], 起点及续字节数)
+		times := end / p
+		return times * count, times * bad, end
 	}
 	if 三字扫描 == nil || s[0]&0xf0 != 0xe0 || s[3]&0xf0 != 0xe0 {
-		return 0, 0
+		return 0, 0, 0
 	}
 	// 每次至多检查 8,192 个完整的 96 字节组，限制一次汇编调用的执行时间。
 	const limit = 8192 * 96
@@ -28,21 +30,29 @@ func 前段计数(s string, 窗口 int) (int, int) {
 		scanned := 三字扫描(s[pos : pos+n])
 		pos += scanned
 		if scanned < limit || pos == len(s) {
-			return pos / 3, pos
+			return pos / 3, 0, pos
 		}
 	}
 }
 
-// 周期计数 仅在整段字节相等且单个周期是完整 UTF-8 时复用计数，尾部单独解码。
-// 返回已验证前缀的码点数和字节数。未确定周期时两者都是零。
-func 周期计数(s string, 窗口 int) (int, int) {
-	// 调用方保证至少 8 KiB，窗口为 128 或 2048 字节。首 32 字节只用于猜测周期，未找到或猜错就按常规路径计数。
-	p := strings.Index(s[1:窗口], s[:32]) + 1
-	if p == 0 || !utf8.ValidString(s[:p]) {
+// RepeatPrefix 在长文本中查找可独立解码的连续重复前缀。返回每段的字节数和整个前缀的字节数。
+// 未确认时均为零。探测范围有限，跳过的输入应继续按常规路径解码。
+func RepeatPrefix(s string) (int, int) {
+	if len(s) < 8192 {
 		return 0, 0
 	}
-	runes := utf8.RuneCountInString(s[:p])
-	if 续字节数 != nil && runes == p {
+	return 重复前缀(s, 2048, false)
+}
+
+// 重复前缀 只接受已逐字节核实的前缀。调用处已检查长度至少为 8 KiB。
+func 重复前缀(s string, 窗口 int, 跳过ASCII bool) (int, int) {
+	// 首 32 字节只用于猜测周期。每段都以非续字节开头，各段不会拼成新的合法码点。
+	p := strings.Index(s[1:窗口], s[:32]) + 1
+	if p == 0 || !utf8.RuneStart(s[0]) {
+		return 0, 0
+	}
+	// 有向量计数时，整段 ASCII 可以直接成批计数，比逐块核对相同字节快。
+	if 跳过ASCII && utf8.RuneCountInString(s[:p]) == p && utf8.ValidString(s[:p]) {
 		return 0, 0
 	}
 	end := len(s) / p * p
@@ -58,10 +68,14 @@ func 周期计数(s string, 窗口 int) (int, int) {
 		}
 		pos = next
 	}
-	if pos == p {
+	// 未核实的尾部若以续字节开头，保留最后一整段与尾部一起处理。
+	if pos < len(s) && !utf8.RuneStart(s[pos]) {
+		pos -= p
+	}
+	if pos <= p {
 		return 0, 0
 	}
-	return pos / p * runes, pos
+	return p, pos
 }
 
 // 无向量实现或 CPU 不支持时保留 nil。只在包初始化阶段选择实现。
@@ -137,9 +151,9 @@ func Available() bool {
 func CountAndErrors(s string) (int, int) {
 	if len(s) >= 8192 {
 		// 校验经常针对短于原文的片段，只在前 128 字节探测，限制未命中开销。
-		if n, i := 前段计数(s, 128); n > 0 {
+		if n, prefixBad, i := 前段计数(s, 128); n > 0 {
 			tail, bad := 截取计数(s[i:], 起点及续字节数)
-			return n + tail, bad
+			return n + tail, prefixBad + bad
 		}
 	}
 	return 截取计数(s, 起点及续字节数)
@@ -163,7 +177,7 @@ func InvalidBytes(s string) int {
 func Count(s string) int {
 	n := 0
 	if len(s) >= 8192 {
-		prefix, i := 前段计数(s, 2048)
+		prefix, _, i := 前段计数(s, 2048)
 		n, s = prefix, s[i:]
 	}
 	if 续字节数 != nil && len(s) >= 128 {

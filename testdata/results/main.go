@@ -116,6 +116,18 @@ func traceRepairs() {
 	}
 }
 
+// tracePeriods 检查重复段末尾的残缺字节、可能补齐的尾部，以及切口两侧的修改。
+func tracePeriods() {
+	for _, unit := range []string{"a\x80甲", "\x80\xc2", "x\xe2\x82", "末\xf0", "例\xff\ufffd", "e\u0301🦉", "\xfe\xff"} {
+		prefix := strings.Repeat(unit, 16384/len(unit)+1)
+		for _, tail := range []string{"", "尾", "\xac", "\x90\x80\x80", "\x80\x80"} {
+			s := prefix + tail
+			n := utf8.RuneCountInString(s)
+			record("重复段", core.E取文本长度(s), core.E文本首字母改大写(s), core.E文本颠倒(s), core.E文本替换(s, n/2, 2, "\x80🌏"), core.E取文本右边(s, 17))
+		}
+	}
+}
+
 // traceReplacements 在重复片段前后插入不同内容，观察未命中、限次和大小写混排的完整输出。
 func traceReplacements() {
 	for _, tc := range []struct{ unit, old, next string }{
@@ -325,6 +337,7 @@ func traceMemory() {
 func main() {
 	traceText()
 	traceRepairs()
+	tracePeriods()
 	traceReplacements()
 	traceScalars()
 	traceRandomText()

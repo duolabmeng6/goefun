@@ -492,21 +492,41 @@ func E文本逐字分割(s string) []string {
 
 // E文本颠倒 按 Unicode 码点逆序排列文本，组合字符的各部分也会逆序。每个无效 UTF-8 字节按一个 U+FFFD 处理。
 func E文本颠倒(s string) string {
+	var out strings.Builder
+	// 限制长度，保证即使全部字节都损坏，重复段的输出字节数仍可用 int 表示。
+	if len(s) <= math.MaxInt/3 {
+		if p, end := utf8scan.RepeatPrefix(s); p != 0 {
+			unit, tail := s[:p], s[end:]
+			b, rest := utf8scan.InvalidBytes(unit), utf8scan.InvalidBytes(tail)
+			bad := b * (end / p)
+			out.Grow(len(s) + 2*(bad+rest))
+			// 逆序时尾部在前，后面是若干份相同的逆序片段。
+			写入逆序(&out, tail, rest)
+			start := out.Len()
+			写入逆序(&out, unit, b)
+			重复末段(&out, start, end+2*bad)
+			return out.String()
+		}
+	}
 	bad := utf8scan.InvalidBytes(s)
 	if bad == len(s) {
 		return strings.Repeat("\ufffd", bad)
 	}
-	var out strings.Builder
 	out.Grow(len(s) + 2*bad)
+	写入逆序(&out, s, bad)
+	return out.String()
+}
+
+// 写入逆序 按输入长度和损坏密度选择分块方式。bad 是这一段独立解码时的损坏字节数。
+func 写入逆序(out *strings.Builder, s string, bad int) {
 	// 短串直接解码。没有向量计数时，少量损坏仍用单次正向解码，避免为每块生成掩码。
 	if bad == 0 {
-		逆序有效(&out, s)
+		逆序有效(out, s)
 	} else if len(s) < 256 || !utf8scan.Available() && bad <= len(s)/32 {
-		少量损坏逆序(&out, s)
+		少量损坏逆序(out, s)
 	} else {
-		颠倒损坏文本(&out, s)
+		颠倒损坏文本(out, s)
 	}
-	return out.String()
 }
 
 // 姓氏表 每个码点均为三个字节。顺序和重复项决定固定种子的输出。

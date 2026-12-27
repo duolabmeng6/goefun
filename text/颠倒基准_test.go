@@ -114,3 +114,32 @@ func Benchmark短串损坏颠倒(b *testing.B) {
 		})
 	}
 }
+
+// Benchmark分行颠倒 每行都是不同的三字节汉字，检查换行、标点和数字落在连续汉字两侧的效果。
+func Benchmark分行颠倒(b *testing.B) {
+	for _, n := range []int{5, 24, 160, 65536} {
+		var src strings.Builder
+		rng := rand.New(rand.NewSource(986))
+		for i := range 65536 {
+			src.WriteRune('一' + rune(rng.Intn(19000)))
+			if (i+1)%n == 0 {
+				src.WriteString("。\r\n")
+			}
+		}
+		src.WriteString("读完 42\n")
+		s := src.String()
+		r := []rune(s)
+		slices.Reverse(r)
+		want := string(r)
+		b.Run(fmt.Sprintf("每行%d字", n), func(b *testing.B) {
+			b.ReportAllocs()
+			var got string
+			for b.Loop() {
+				got = text.E文本颠倒(s)
+			}
+			if got != want {
+				b.Fatal("逆序错误")
+			}
+		})
+	}
+}
