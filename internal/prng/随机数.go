@@ -1,4 +1,4 @@
-// Package prng 为随机数命令和数组抽样提供同一条伪随机序列。
+// Package prng 为随机数命令、文本生成和数组抽样提供同一条伪随机序列。
 package prng
 
 import (
@@ -48,7 +48,7 @@ func bounded(x, span uint) int {
 }
 
 // redraw 拒绝会让部分余数额外出现一次的前缀。
-// 单独编译重抽循环，使 bounded 能在两处调用点内联。
+// 单独编译重抽循环，使 bounded 能在调用点内联。
 //
 //go:noinline
 func redraw(x, span uint) uint {
@@ -89,4 +89,23 @@ func (r *Ranks) Batch(total, count int) []int {
 		r[i] = bounded(uint(rng.Uint64()), uint(total-i))
 	}
 	return r[:count:count]
+}
+
+// Fill 有放回地按字节抽样并填充 dst。空表保持 dst 不变，单项不消耗随机数。
+func Fill(dst []byte, alphabet string) {
+	if len(alphabet) == 0 {
+		return
+	}
+	if len(alphabet) == 1 {
+		for i := range dst {
+			dst[i] = alphabet[0]
+		}
+		return
+	}
+	sequence.Lock()
+	defer sequence.Unlock()
+	rng := sequence.rng
+	for i := range dst {
+		dst[i] = alphabet[bounded(uint(rng.Uint64()), uint(len(alphabet)))]
+	}
 }

@@ -108,3 +108,35 @@ func Test宽区间排名(t *testing.T) {
 		}
 	}
 }
+
+// ExampleFill 同一个字符可以重复抽到。
+func ExampleFill() {
+	var b [3]byte
+	prng.Fill(b[:], "A")
+	fmt.Println(string(b[:]))
+	// Output: AAA
+}
+
+// TestFill 逐次抽取作为参考，核对重放结果、目标切片边界和尾随随机值。
+func TestFill(t *testing.T) {
+	defer prng.Seed(0)
+	for _, alphabet := range []string{"", "a", "0123456789", "\x00\xff\x80", "aabc"} {
+		for _, n := range []int{0, 1, 6, 32, 63, 64, 65, 129, 4096} {
+			want := make([]byte, n+2)
+			seed := int64(n + 1)
+			prng.Seed(seed)
+			if alphabet != "" {
+				for i := 1; i <= n; i++ {
+					want[i] = alphabet[prng.Int(0, len(alphabet)-1)]
+				}
+			}
+			next := prng.Int(math.MinInt, math.MaxInt)
+			prng.Seed(seed)
+			got := make([]byte, n+2)
+			prng.Fill(got[1:n+1], alphabet)
+			if !slices.Equal(got, want) || prng.Int(math.MinInt, math.MaxInt) != next {
+				t.Fatalf("字符表 %q 长度 %d，内容或后续序列改变", alphabet, n)
+			}
+		}
+	}
+}

@@ -5,18 +5,27 @@ import (
 	"math/bits"
 	"strings"
 
-	"github.com/duolabmeng6/goefun/v2/random"
+	"github.com/duolabmeng6/goefun/v2/internal/prng"
 )
 
-// 随机文本 从给定码点表中有放回地抽样，空表或非正长度返回空串。
+// 随机文本 从内置的 ASCII 字符表中有放回地抽样，空表或非正长度返回空串。
 func 随机文本(字符表 string, 长度 int) string {
 	if 字符表 == "" || 长度 <= 0 {
 		return ""
 	}
-	候选 := []rune(字符表)
+	if 长度 == 1 {
+		i := prng.Int(0, len(字符表)-1)
+		return 字符表[i : i+1]
+	}
 	var out strings.Builder
-	for i := 0; i < 长度; i++ {
-		out.WriteRune(候选[random.E取随机数(0, len(候选)-1)])
+	out.Grow(长度)
+	// 每次只在取这一批下标时持有序列锁，拼接结果时不占用锁。
+	var buf [64]byte
+	for 长度 > 0 {
+		b := buf[:min(len(buf), 长度)]
+		prng.Fill(b, 字符表)
+		out.Write(b)
+		长度 -= len(b)
 	}
 	return out.String()
 }
