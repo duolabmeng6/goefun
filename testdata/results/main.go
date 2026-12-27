@@ -257,6 +257,27 @@ func traceSlice[T any](src []T) {
 		record("读入", size, got, core.E取读写位置(h), dst == nil, cap(dst), same, wireBytes(dst), wireBytes(old))
 		core.E关闭文件(h)
 	}
+	// 混合记录含未对齐的数值起点。末字段少一个字节时，已读切片也必须保持不变。
+	h = core.E打开内存文件()
+	if h <= 0 || !core.E写出数据(h, byte(0x23), src, uint16(0x3281)) || !core.E移到文件首(h) {
+		panic("准备混合记录失败")
+	}
+	raw := core.E读入字节集(h, core.E取文件长度(h))
+	core.E关闭文件(h)
+	for _, size := range []int{1, len(raw) - 1, len(raw)} {
+		h = core.E打开内存文件()
+		if h <= 0 || !core.E写出字节集(h, raw[:size]) || !core.E移到文件首(h) {
+			panic("准备混合记录前缀失败")
+		}
+		old := slices.Clone(src)
+		slices.Reverse(old)
+		dst := old
+		head, tail := byte(7), uint16(9)
+		ok := core.E读入数据(h, &head, &dst, &tail)
+		same := len(dst) > 0 && &dst[0] == &old[0]
+		record("混合数值", fmt.Sprintf("%T", src), size, raw, ok, head, tail, core.E取读写位置(h), dst == nil, cap(dst), same, wireBytes(dst), wireBytes(old))
+		core.E关闭文件(h)
+	}
 }
 
 // wireBytes 用标准库保留负零及 NaN 的有效载荷。

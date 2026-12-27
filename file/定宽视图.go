@@ -28,8 +28,8 @@ func 数值视图[T 定宽元素](s []T) []byte {
 	return unsafe.Slice((*byte)(unsafe.Pointer(unsafe.SliceData(s))), len(s)*int(unsafe.Sizeof(s[0])))
 }
 
-// 数值写入源 检查单个字段能否直接沿用已有的权限、区域锁和编辑逻辑。
-func 数值写入源(v any) ([]byte, bool) {
+// 借用数值字节 只借用内置定宽数值切片。编码时只读，解码时只传入新建的临时切片。
+func 借用数值字节(v any) ([]byte, bool) {
 	if !原生小端 {
 		return nil, false
 	}

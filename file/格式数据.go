@@ -31,7 +31,7 @@ func E写出数据(文件号 int, 数据 ...any) bool {
 		return false
 	}
 	if len(数据) == 1 {
-		if src, ok := 数值写入源(数据[0]); ok {
+		if src, ok := 借用数值字节(数据[0]); ok {
 			return 编辑(文件号, src, false, 0)
 		}
 	}
@@ -93,8 +93,9 @@ func 编码字段(b *bytes.Buffer, v reflect.Value) bool {
 			return false
 		}
 		data = uint32(x)
-	case int8, uint8, int16, uint16, int32, uint32, int64, uint64, float32, float64,
-		[]int8, []int16, []uint16, []int32, []uint32, []int64, []uint64, []float32, []float64:
+	case int8, uint8, int16, uint16, int32, uint32, int64, uint64, float32, float64:
+	case []int8, []int16, []uint16, []int32, []uint32, []int64, []uint64, []float32, []float64:
+		return 编码数值切片(b, data)
 	default:
 		if v.Type().PkgPath() != "" || (v.Kind() != reflect.Array && v.Kind() != reflect.Slice) {
 			return false
