@@ -36,11 +36,14 @@ def size(rev):
           f"全部 Go {total - lines['汇编']:,}", f"手写库含汇编 {lines['手写库'] + lines['汇编']:,}", f"总计 {total:,}")
 
 
+ORDERS = {"订单/字段", "订单/整读", "订单/逐行"}
+
+
 def suite(names):
-    if names == {"订单/字段", "订单/整读", "订单/逐行"}:
+    if names == ORDERS:
         return "orders"
     root = Path(__file__).resolve().parents[1] / "docs/技术资料/基准实测"
-    for group, label, size in (
+    groups = (
         ("core", "第四轮", 42), ("array", "数组第一轮", 40),
         ("offset", "长文定位", 18), ("replace", "中文替换", 14),
         ("replace", "短词折叠", 19), ("similar", "相似文本", 14),
@@ -48,14 +51,24 @@ def suite(names):
         ("validate", "长文校验", 24), ("slice", "长片段", 24),
         ("charset", "判码", 30), ("compression", "标识和压缩", 7), ("format", "日期与地址", 8),
         ("archive", "记录压缩", 6),
-    ):
-        if len(names) != size:
+    )
+    # 全量组直接取历史用例名的并集，避免两边恰好都漏测同一项。
+    full = len(names) == 223
+    expected_all = ORDERS.copy()
+    for group, label, size in groups:
+        if full and group in ("charset", "compression", "format", "archive"):
+            continue
+        if not full and len(names) != size:
             continue
         frozen = (root / (label + "优化前.txt")).read_text(encoding="utf-8").splitlines()
         expected = {row.split()[0][9:] for row in frozen if row.startswith("Benchmark")}
-        if names == expected:
+        if full:
+            expected_all.update(expected)
+        elif names == expected:
             return group
-    raise ValueError("需要完整的 42 项核心、40 项数组、18 项长文截取、14 或 19 项替换、14 项相似文本、14 项数值切片、25 项定长文本、24 项长文校验、24 项长片段、30 项判码、7 项标识和压缩、8 项日期与地址、6 项记录压缩或 3 项订单用例")
+    if full and names == expected_all:
+        return "all"
+    raise ValueError("需要完整的 223 项全量、42 项核心、40 项数组、18 项长文截取、14 或 19 项替换、14 项相似文本、14 项数值切片、25 项定长文本、24 项长文校验、24 项长片段、30 项判码、7 项标识和压缩、8 项日期与地址、6 项记录压缩或 3 项订单用例")
 
 
 def read(path):
@@ -94,13 +107,21 @@ def read(path):
     return env, samples
 
 
-def compare(before, after, count=7, ranges=False):
+def compare(before, after, count=7, ranges=False, full=False):
     """每项分别取中位数。总耗时比按每个操作执行一次计算。"""
     env, a = read(before)
     current, b = read(after)
+    # 历史脚本的两个基线包曾位于 /v3，保留原始记录中的路径并显式列出差异。
+    if not full and env.get("pkg") in {"github.com/duolabmeng6/goefun/v3/core",
+                                      "github.com/duolabmeng6/goefun/v3/charset"}:
+        if current.get("pkg") == env["pkg"].replace("/v3/", "/v2/"):
+            print("历史基准路径", env["pkg"], "→", current["pkg"])
+            env["pkg"] = current["pkg"]
     if env != current or a.keys() != b.keys() or any(len(v) != count for v in [*a.values(), *b.values()]):
         raise ValueError("两边的运行环境、用例或样本次数不一致")
     group = suite(a.keys())
+    if full and group != "all":
+        raise ValueError("全量对照需要全部 223 项核心基准")
     print(*env.values(), "每项次数", count)
     print("| 用例 | 优化前 ns/op | 优化后 ns/op | 倍数 | B/op 前 → 后 | 分配次数前 → 后 |" +
           (" 前范围 ns/op | 后范围 ns/op |" if ranges else ""))
@@ -117,13 +138,19 @@ def compare(before, after, count=7, ranges=False):
         print(row)
     if group in ("orders", "offset", "replace", "similar", "record", "fixed", "validate", "slice", "charset", "compression", "format", "archive"):
         return
-    for group in ("核心", "文本对照", "数组抽样/读取", "数组抽样/移除", ""):
-        pairs = [v for key, v in data.items() if key.startswith(group)]
+    if group == "all":
+        prefixes = sorted({key.split("/")[0] + "/" for key in data}) + [""]
+        threshold = 2
+    else:
+        prefixes = ("核心", "文本对照", "数组抽样/读取", "数组抽样/移除", "")
+        threshold = 100
+    for prefix in prefixes:
+        pairs = [v for key, v in data.items() if key.startswith(prefix)]
         if not pairs:
             continue
         x, y = map(sum, zip(*pairs))
         ratios = [t / u for t, u in pairs]
-        print(group or "全部", len(pairs), "达到100倍", sum(r >= 100 for r in ratios),
+        print(prefix.rstrip("/") or "全部", len(pairs), f"达到{threshold}倍", sum(r >= threshold for r in ratios),
               f"中位 {statistics.median(ratios):.2f} 几何平均 {statistics.geometric_mean(ratios):.2f}",
               f"各执行一次 {x:,.2f} → {y:,.2f} ns 总耗时比 {x/y:.2f}")
 
@@ -136,12 +163,13 @@ if __name__ == "__main__":
     bench.add_argument("files", nargs=2, type=Path)
     bench.add_argument("--count", type=int, default=7, help="每项应有的测量次数")
     bench.add_argument("--ranges", action="store_true", help="附每项最短和最长耗时")
+    bench.add_argument("--full", action="store_true", help="要求基线的全部 223 项")
     args = parser.parse_args()
     if args.command == "size":
         for revision in args.refs:
             size(revision)
     else:
         try:
-            compare(*args.files, count=args.count, ranges=args.ranges)
+            compare(*args.files, count=args.count, ranges=args.ranges, full=args.full)
         except (OSError, ValueError) as error:
             parser.error(str(error))

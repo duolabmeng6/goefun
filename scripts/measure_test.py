@@ -21,6 +21,20 @@ class BenchmarkData(unittest.TestCase):
                         after = path.with_name(path.name.replace("前.txt", "后.txt"))
                         measure.compare(path, after, count=7)
 
+    def test_full(self):
+        root = Path(__file__).resolve().parents[1] / "docs/技术资料/基准实测"
+        names = set(measure.ORDERS)
+        for label in ("第四轮", "数组第一轮", "长文定位", "短词折叠", "相似文本",
+                      "数值切片", "定长文本", "长文校验", "长片段"):
+            names.update(measure.read(root / (label + "优化前.txt"))[1])
+        self.assertEqual(len(names), 223)
+        self.assertEqual(measure.suite(names), "all")
+        names.remove("订单/整读")
+        with self.assertRaises(ValueError):
+            measure.suite(names)
+        with self.assertRaises(ValueError):
+            measure.suite(names | {"订单/未知"})
+
     def test_invalid(self):
         header = "goos: linux\ngoarch: amd64\npkg: core\ncpu: model\n"
         row = "Benchmark订单/{} 1 11 ns/op 10 B/op 1 allocs/op\n"
@@ -31,6 +45,16 @@ class BenchmarkData(unittest.TestCase):
             a.write_text(valid, encoding="utf-8")
             b.write_text(valid, encoding="utf-8")
             measure.compare(a, b, count=2, ranges=True)
+            with self.assertRaises(ValueError):
+                measure.compare(a, b, count=2, full=True)
+            pkg = "github.com/duolabmeng6/goefun"
+            a.write_text(valid.replace("pkg: core", "pkg: " + pkg + "/v3/core"), encoding="utf-8")
+            b.write_text(valid.replace("pkg: core", "pkg: " + pkg + "/v2/core"), encoding="utf-8")
+            measure.compare(a, b, count=2)
+            b.write_text(valid.replace("pkg: core", "pkg: " + pkg + "/v2/charset"), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                measure.compare(a, b, count=2)
+            a.write_text(valid, encoding="utf-8")
             for key, bad in (
                 ("次数", batch),
                 ("缺项", valid.replace(row.format("逐行"), "")),
