@@ -1,10 +1,13 @@
 package text
 
 import (
+	"encoding/binary"
 	"regexp"
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/duolabmeng6/goefun/v2/internal/utf8scan"
 )
 
 // 正则折叠替换 处理长变宽模式，维持原有的编译限制和字面量替换规则。
@@ -128,20 +131,23 @@ func 定位末字节(s string, ch, mask byte) int {
 	if mask == 0 {
 		return strings.IndexByte(s, ch)
 	}
+	// 近处先查短块。两种大小写都未出现时，再逐步增大范围。
+	span := 512
 	for pos := 0; pos < len(s); {
-		end := pos + min(512, len(s)-pos)
+		end := pos + min(span, len(s)-pos)
 		part := s[pos:end]
-		upper := strings.IndexByte(part, ch^32)
+		upper := utf8scan.IndexByte(part, ch^32)
 		if upper >= 0 {
 			part = part[:upper]
 		}
-		if lower := strings.IndexByte(part, ch); lower >= 0 {
+		if lower := utf8scan.IndexByte(part, ch); lower >= 0 {
 			return pos + lower
 		}
 		if upper >= 0 {
 			return pos + upper
 		}
 		pos = end
+		span = min(span*4, 8192)
 	}
 	return -1
 }
@@ -213,6 +219,19 @@ scan:
 			}
 		}
 		result.WriteString(s[last:at])
+		// 命中位置靠近上次输出的末尾时，在栈上分组覆盖。孤立命中仍按原方式跳过长段。
+		if width <= 2 && len(next) == width && last != 0 && n != 1 && at-last <= 8 {
+			used, count := 连续覆盖(&result, s[at:], next, n, first, firstMask, end, endMask)
+			at += used
+			last = at
+			if n > 0 {
+				n -= count
+				if n == 0 {
+					break
+				}
+			}
+			continue
+		}
 		result.WriteString(next)
 		at += width
 		last = at
@@ -228,4 +247,36 @@ scan:
 	}
 	result.WriteString(s[last:])
 	return result.String()
+}
+
+// 连续覆盖 在同一块中等长替换一或两个字节，返回已消费的字节数与替换次数。
+// 首个位置已确认匹配。最后不够两个字节时保留尾字节，让外层在原文上继续找跨块匹配。
+func 连续覆盖(out *strings.Builder, s, next string, n int, first, firstMask, end, endMask byte) (used, count int) {
+	var buf [256]byte
+	size := copy(buf[:], s)
+	if len(next) == 1 {
+		for used < size && count != n {
+			if buf[used]|firstMask == first {
+				buf[used] = next[0]
+				count++
+			}
+			used++
+		}
+	} else {
+		// 首末各自使用字母掩码，标点和非 ASCII 字节不能忽略大小写位。
+		mask := uint16(firstMask) | uint16(endMask)<<8
+		target := uint16(first) | uint16(end)<<8
+		value := uint16(next[0]) | uint16(next[1])<<8
+		for used+1 < size && count != n {
+			if binary.LittleEndian.Uint16(buf[used:])|mask != target {
+				used++
+				continue
+			}
+			binary.LittleEndian.PutUint16(buf[used:], value)
+			count++
+			used += 2
+		}
+	}
+	out.Write(buf[:used])
+	return used, count
 }
