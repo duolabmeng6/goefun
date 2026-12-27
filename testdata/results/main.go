@@ -65,6 +65,9 @@ func traceText() {
 		score := core.E文本相似文本(s, sub+rep, &percent)
 		record("相似", score, math.Float64bits(percent))
 	}
+	for _, n := range []int{math.MinInt, -1, 0, 1, 127, 128, 129, 1023, 1024, 1025, 4095, 4096, 4097, 8192, 8193, 32768} {
+		record("空格", core.E取空白文本(n), core.E取重复文本(n, " "), core.E取重复文本(n, "甲a"))
+	}
 	for _, sep := range []string{"::", "\r\n", "甲", "a", "aa", "aba", "\xff\x80"} {
 		for _, n := range []int{127, 128, 1023, 1024, 1025, 4096} {
 			s := sep + strings.Repeat("a"+sep, n) + sep
