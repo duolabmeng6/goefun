@@ -71,6 +71,14 @@ func traceText() {
 			record("分割", parts, cap(parts))
 		}
 	}
+	// 起始两个字与后续内容不同，不会被识别为周期。每个尾部均独立对照。
+	para := "正文" + strings.Repeat("细雨，春江。", 50000)
+	for _, n := range []int{8190, 8193, 3<<18 - 3, 3 << 18, 3<<18 + 3} {
+		for _, tail := range []string{"", "END", "🌱", "\xe0\xa0\x80", "\xed\xa0\x80", "\xff\xc2"} {
+			v := para[:n] + tail
+			record("三字节", core.E取文本长度(v), core.E寻找文本(v, "END", 1, false), core.E取文本中间(v, int64(n/3-4), 10), core.E取文本右边(v, 12))
+		}
+	}
 	for _, unit := range pieces[1:] {
 		s := strings.Repeat(unit, 8221/len(unit)+1) + "尾\xe2\x82"
 		for _, k := range []int64{127, 128, 511, 512, 513, 2047, 2048, 2049, math.MaxInt64} {

@@ -8,6 +8,31 @@ import (
 	"unicode/utf8"
 )
 
+// 三字扫描 仅在 Linux amd64 确认系统和处理器都支持 AVX2 后设置。
+var 三字扫描 func(string) int
+
+// 前段计数 先核实重复段，再检查连续三字节码点。输入至少 8 KiB。
+// 只跳过完整的合法码点，遇到其他内容从尚未确认的组首继续通用计数。
+func 前段计数(s string, 窗口 int) (int, int) {
+	if n, i := 周期计数(s, 窗口); n != 0 {
+		return n, i
+	}
+	if 三字扫描 == nil || s[0]&0xf0 != 0xe0 || s[3]&0xf0 != 0xe0 {
+		return 0, 0
+	}
+	// 每次至多检查 8,192 个完整的 96 字节组，限制一次汇编调用的执行时间。
+	const limit = 8192 * 96
+	pos := 0
+	for {
+		n := min(len(s)-pos, limit)
+		scanned := 三字扫描(s[pos : pos+n])
+		pos += scanned
+		if scanned < limit || pos == len(s) {
+			return pos / 3, pos
+		}
+	}
+}
+
 // 周期计数 仅在整段字节相等且单个周期是完整 UTF-8 时复用计数，尾部单独解码。
 // 返回已验证前缀的码点数和字节数。未确定周期时两者都是零。
 func 周期计数(s string, 窗口 int) (int, int) {
@@ -112,7 +137,7 @@ func Available() bool {
 func CountAndErrors(s string) (int, int) {
 	if len(s) >= 8192 {
 		// 校验经常针对短于原文的片段，只在前 128 字节探测，限制未命中开销。
-		if n, i := 周期计数(s, 128); n > 0 {
+		if n, i := 前段计数(s, 128); n > 0 {
 			tail, bad := 截取计数(s[i:], 起点及续字节数)
 			return n + tail, bad
 		}
@@ -134,11 +159,11 @@ func InvalidBytes(s string) int {
 }
 
 // Count 返回 s 的码点数，每个损坏字节计作一个码点。
-// 对大段重复文本先验证周期。跳过完整 ASCII 块后，按剩余长度分开处理。
+// 对长文本先验证周期或连续三字节前缀，再按剩余长度分块处理。
 func Count(s string) int {
 	n := 0
 	if len(s) >= 8192 {
-		prefix, i := 周期计数(s, 2048)
+		prefix, i := 前段计数(s, 2048)
 		n, s = prefix, s[i:]
 	}
 	if 续字节数 != nil && len(s) >= 128 {

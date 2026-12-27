@@ -22,7 +22,13 @@ func init() {
 		return
 	}
 	跳过整块 = skipBlocks
+	三字扫描 = tripleBytes256
 }
+
+// tripleBytes256 返回已确认的连续合法三字节码点的总字节数。只检查完整组。
+//
+//go:noescape
+func tripleBytes256(s string) int
 
 // vectorWidth 返回系统和 CPU 共同支持的计数向量宽度（32 或 64 字节），不支持时返回 0。
 // 非零返回值保证可用 AVX2 执行 skipBlocks。

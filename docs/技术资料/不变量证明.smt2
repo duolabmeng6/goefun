@@ -2954,3 +2954,24 @@
                   (<= (+ gone (ite toLeft 1 0)) width))))
 (check-sat)
 (pop 1)
+
+; P120 三字节前缀。在每个字节内做模 256 减法，结果与该位允许跨度比较。
+; E0 和 ED 对后一个字节有额外限制，交给通用路径，不能按常数宽度跳过。
+(echo "P120")
+(push 1)
+(declare-const x (_ BitVec 8))
+(declare-const y (_ BitVec 8))
+(declare-const z (_ BitVec 8))
+(define-fun inside ((b (_ BitVec 8)) (hi (_ BitVec 8)) (span (_ BitVec 8))) Bool
+  (and (bvule (bvsub hi b) span) (not (= b #xed))))
+(define-fun advance () Bool
+  (and (inside x #xef #x0e) (inside y #xbf #x3f) (inside z #xbf #x3f)))
+(define-fun continuation ((b (_ BitVec 8))) Bool (= (bvand b #xc0) #x80))
+(define-fun validTriple () Bool
+  (and (bvule #xe0 x) (bvule x #xef) (continuation y) (continuation z)
+       (=> (= x #xe0) (bvuge y #xa0))
+       (=> (= x #xed) (bvult y #xa0))))
+(check-sat)
+(assert (not (= advance (and validTriple (not (= x #xe0)) (not (= x #xed))))))
+(check-sat)
+(pop 1)
