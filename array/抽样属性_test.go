@@ -204,3 +204,43 @@ func Test读取下标复用属性(t *testing.T) {
 		}
 	}
 }
+
+// Test稀疏读取属性 在映射、可复用下标和一次性下标的交界处核对每个元素和后续序列。
+func Test稀疏读取属性(t *testing.T) {
+	defer random.E置随机数种子(0)
+	for _, n := range []int{65*512 - 1, 65 * 512, 65536, 1 << 18, 1<<18 + 1} {
+		input := make([]string, n)
+		for i := range input {
+			input[i] = strconv.Itoa(i)
+		}
+		for _, k := range []int{64, 65, n / 512, n/512 + 1, n / 32, n/32 + 1} {
+			checkSample(t, input, k, -int64(n+k), k%2 == 0, false)
+		}
+	}
+}
+
+// Test小样本反查属性 在一批中重复抽到同一位置或位图中相隔 512 的位置，均须按完整下标反查。
+func Test小样本反查属性(t *testing.T) {
+	defer random.E置随机数种子(0)
+	input := make([]string, 1025)
+	for i := range input {
+		input[i] = strconv.Itoa(i)
+	}
+	repeated, collision := false, false
+	for seed := int64(1); seed <= 64; seed++ {
+		var seen [512]int
+		random.E置随机数种子(seed)
+		for i := 0; i < 64; i++ {
+			j := random.E取随机数(i, len(input)-1)
+			if prev := seen[j%512]; prev != 0 {
+				repeated = repeated || prev == j+1
+				collision = collision || prev != j+1
+			}
+			seen[j%512] = j + 1
+		}
+		checkSample(t, input, 64, seed, seed%2 == 0, false)
+	}
+	if !repeated || !collision {
+		t.Fatal("未覆盖重复位置和不同位置的位图碰撞")
+	}
+}

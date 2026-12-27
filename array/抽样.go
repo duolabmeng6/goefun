@@ -30,48 +30,51 @@ func (a *StrArray) Rand() string {
 func (a *StrArray) Rands(size int) []string {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
-	if size <= 0 {
+	n := len(a.Array)
+	if size <= 0 || n == 0 {
 		return []string{}
 	}
-	if size > len(a.Array) {
-		size = len(a.Array)
-	}
+	size = min(size, n)
 	if size == 1 {
-		return []string{a.Array[random.E取随机数(0, len(a.Array)-1)]}
+		return []string{a.Array[random.E取随机数(0, n-1)]}
 	}
-	// 小样本按交换历史反查，无需为每次调用建立映射表。
-	if size <= 8 {
+	// 取四项以内时，反查至多比较六次，省去整张下标表。
+	if n <= 256 && size > 4 {
+		var idx [256]uint8
+		return permutedSample(a.Array, idx[:n], size)
+	}
+	if size <= len(prng.Ranks{}) {
 		return tinySample(a.Array, size)
 	}
-	if size <= len(a.Array)/32 {
+	// 稀疏时只记下发生过交换的位置。超过池上限后，下标表须每次重新分配。
+	if size <= n/512 || (n > maxSampleIndexes && size <= n/32) {
 		return sparseSample(a.Array, size)
 	}
-	// 大批量时交换下标以减少字符串写入。小数组直接复制，超出 uint32 范围时也按原宽度处理。
-	if len(a.Array) >= 256 && uint64(len(a.Array)) <= 1<<32 {
-		return indexedSample(a.Array, size)
+	if uint64(n) > 1<<32 {
+		return permutedSample(a.Array, make([]int, n), size)
 	}
-	n := make([]string, len(a.Array))
-	copy(n, a.Array)
-	var ranks prng.Ranks
-	for i := 0; i < size; i++ {
-		j := i + ranks.Next(i, len(n), size)
-		n[i], n[j] = n[j], n[i]
-	}
-	return n[:size:size]
+	return indexedSample(a.Array, size)
 }
 
-// tinySample 反向重放前几次交换，找到当前选中位置在原数组中的下标。只处理至多八项。
+// tinySample 反向追溯一批以内的交换。位图只排除未出现过的下标，碰撞时仍逐个核对。
 func tinySample(src []string, size int) []string {
-	var swapped [8]int
 	var ranks prng.Ranks
 	out := make([]string, size)
-	for i := range out {
-		j := i + ranks.Next(i, len(src), size)
+	var seen [8]uint64
+	swapped := ranks.Batch(len(src), size)
+	for i, v := range swapped {
+		j := i + v
 		swapped[i] = j
-		// 第 k 轮左侧的位置已不再参与抽取。若选中右侧，回到交换前的左侧。
-		for k := i - 1; k >= 0; k-- {
-			if j == swapped[k] {
-				j = k
+		word := &seen[(j>>6)&7]
+		bit := uint64(1) << (j & 63)
+		if *word&bit == 0 {
+			*word |= bit
+		} else {
+			// 第 k 轮左侧的位置已不再参与抽取。若选中右侧，回到交换前的左侧。
+			for k := i - 1; k >= 0; k-- {
+				if j == swapped[k] {
+					j = k
+				}
 			}
 		}
 		out[i] = src[j]
@@ -82,46 +85,58 @@ func tinySample(src []string, size int) []string {
 // sampleIndexes 只缓存数字下标，不保存调用方的字符串或结果切片。
 var sampleIndexes sync.Pool
 
-// indexedSample 用原数组下标执行部分洗牌。只需更新尚未选出的右侧，左侧直接写入结果。
+// maxSampleIndexes 将池中每张下标表的容量限制在 1 MiB 以内。
+const maxSampleIndexes = 1 << 18
+
+// indexedSample 为可用 uint32 表示的下标准备清零的工作区。
 func indexedSample(src []string, size int) []string {
+	if len(src) > maxSampleIndexes {
+		return permutedSample(src, make([]uint32, len(src)), size)
+	}
 	work, _ := sampleIndexes.Get().(*[]uint32)
 	if work == nil || cap(*work) < len(src) {
 		buf := make([]uint32, len(src))
 		work = &buf
+	} else {
+		clear((*work)[:len(src)])
 	}
-	idx := (*work)[:len(src)]
-	for i := range idx {
-		idx[i] = uint32(i)
+	out := permutedSample(src, (*work)[:len(src)], size)
+	sampleIndexes.Put(work)
+	return out
+}
+
+// permutedSample 用清零的下标表执行部分洗牌。尚未选出的位置 p 存放原下标与 p 的异或，零表示原位。
+// 已选出的位置不再参与后面的交换，直接存放最终下标。T 须能容纳原数组的最大下标。
+func permutedSample[T uint8 | uint32 | int](src []string, idx []T, size int) []string {
+	var ranks prng.Ranks
+	for first := 0; first < size; {
+		batch := ranks.Batch(len(src)-first, size-first)
+		for k, v := range batch {
+			i := first + k
+			j := i + v
+			pick := idx[j] ^ T(j)
+			idx[j] = idx[i] ^ T(i^j)
+			// i 和 j 可能相同，最后写入本次选中的下标。
+			idx[i] = pick
+		}
+		first += len(batch)
 	}
 	out := make([]string, size)
-	var ranks prng.Ranks
-	for i := range out {
-		j := i + ranks.Next(i, len(src), size)
-		out[i] = src[idx[j]]
-		idx[j] = idx[i]
-	}
-	// 不让一次超大输入留下超过 1 MiB 的空闲缓冲区。
-	if cap(*work) <= 1<<18 {
-		sampleIndexes.Put(work)
+	for i, v := range idx[:size] {
+		out[i] = src[v]
 	}
 	return out
 }
 
-// sparseSample 按原来的部分洗牌顺序只记录被换过的位置。左侧已输出的成员不再被访问。
+// sparseSample 与 permutedSample 使用相同的下标表示。未记录的位置直接取映射的零值。
 func sparseSample(src []string, size int) []string {
-	swaps := make(map[int]string, size)
-	at := func(i int) string {
-		if v, ok := swaps[i]; ok {
-			return v
-		}
-		return src[i]
-	}
+	swaps := make(map[int]int, size)
 	out := make([]string, size)
 	var ranks prng.Ranks
 	for i := range out {
 		j := i + ranks.Next(i, len(src), size)
-		out[i] = at(j)
-		swaps[j] = at(i)
+		out[i] = src[swaps[j]^j]
+		swaps[j] = swaps[i] ^ i ^ j
 	}
 	return out
 }
