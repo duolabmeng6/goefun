@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/prng"
 	"github.com/duolabmeng6/goefun/v2/random"
 )
 
@@ -69,5 +70,34 @@ func Test随机地址序列属性(t *testing.T) {
 	}
 	if random.E取随机数(50, 254) != part() {
 		t.Fatal("地址之后的随机序列发生变化")
+	}
+}
+
+// Test随机排名跨批序列 用任意精度余数模型核对多批排名。宽区间有较高的拒绝概率，单项不能推进序列。
+func Test随机排名跨批序列(t *testing.T) {
+	defer random.E置随机数种子(0)
+	for _, seed := range []int64{19, -7, 21521, math.MinInt64, math.MaxInt64} {
+		random.E置随机数种子(seed)
+		ref := rand.New(rand.NewSource(seed))
+		var ranks prng.Ranks
+		for _, total := range []int{1, 2, 63, 64, 65, 127, 128, 129, 1025, math.MaxInt/2 + 1024, math.MaxInt/3 + 512, math.MaxInt} {
+			count := min(total, 257)
+			for i := 0; i < count; {
+				batch := ranks.Batch(total-i, count-i)
+				if len(batch) != min(len(ranks), count-i) || cap(batch) != len(batch) {
+					t.Fatal("末批长度或容量不符")
+				}
+				for _, value := range batch {
+					if want := 参考闭区间(ref, 0, total-i-1); value != want {
+						t.Fatalf("种子 %d，长度 %d，序号 %d，得到 %d，期望 %d", seed, total, i, value, want)
+					}
+					i++
+				}
+				clear(batch)
+			}
+			if got, want := random.E取随机数(math.MinInt, math.MaxInt), 参考闭区间(ref, math.MinInt, math.MaxInt); got != want {
+				t.Fatalf("种子 %d，长度 %d 后的下一次取数不同", seed, total)
+			}
+		}
 	}
 }

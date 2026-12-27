@@ -7,10 +7,11 @@ import (
 	"time"
 )
 
+// rand.NewSource 保证返回值实现 rand.Source64。这里仅调用 Seed 和 Uint64。
 var sequence = struct {
 	sync.Mutex
-	rng *rand.Rand
-}{rng: rand.New(rand.NewSource(time.Now().UnixNano()))}
+	rng rand.Source64
+}{rng: rand.NewSource(time.Now().UnixNano()).(rand.Source64)}
 
 // Seed 重置序列，传入 0 时以当前纳秒时间戳为种子。
 func Seed(seed int64) {
@@ -34,21 +35,28 @@ func Int(lo, hi int) int {
 	if span == 0 {
 		return int(sequence.rng.Uint64())
 	}
-	return lo + draw(span)
+	return lo + bounded(uint(sequence.rng.Uint64()), span)
 }
 
-// draw 在持锁时从 [0, span) 取数，拒绝会导致取模偏差的开头一段。
-func draw(span uint) int {
-	if span == 1 {
-		return 0
+// bounded 从已经取到的机器字按指定宽度取值，调用方持有序列锁且宽度至少为二。
+func bounded(x, span uint) int {
+	// 拒绝阈值为 2^字长 对 span 的余数，必定小于 span。
+	if x < span {
+		x = redraw(x, span)
 	}
+	return int(x % span)
+}
+
+// redraw 拒绝会让部分余数额外出现一次的前缀。
+// 单独编译重抽循环，使 bounded 能在两处调用点内联。
+//
+//go:noinline
+func redraw(x, span uint) uint {
 	lower := -span % span
-	for {
-		x := uint(sequence.rng.Uint64())
-		if x >= lower {
-			return int(x % span)
-		}
+	for x < lower {
+		x = uint(sequence.rng.Uint64())
 	}
+	return x
 }
 
 // Ranks 缓存一次抽样的排名，批量取数后释放锁，再由调用方处理数组。
@@ -70,8 +78,15 @@ func (r *Ranks) Batch(total, count int) []int {
 	}
 	sequence.Lock()
 	defer sequence.Unlock()
-	for i := range r[:count] {
-		r[i] = draw(uint(total - i))
+	rng := sequence.rng
+	// 最后只剩一个候选时，排名固定为零，不能消耗随机数。
+	draws := count
+	if draws > 0 && total == count {
+		draws--
+		r[draws] = 0
+	}
+	for i := range r[:draws] {
+		r[i] = bounded(uint(rng.Uint64()), uint(total-i))
 	}
 	return r[:count:count]
 }

@@ -2,6 +2,7 @@ package prng_test
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"testing"
 
@@ -79,6 +80,31 @@ func Test分批排名属性(t *testing.T) {
 				t.Fatalf("总数 %d 取 %d，整批读取后序列不一致", n, count)
 			}
 
+		}
+	}
+}
+
+// Test宽区间排名 检查需要重抽的区间，空批次和末项均不能改变序列。
+func Test宽区间排名(t *testing.T) {
+	defer prng.Seed(0)
+	var ranks prng.Ranks
+	const total = math.MaxInt/2 + 1024
+	for seed := int64(1); seed <= 32; seed++ {
+		prng.Seed(seed)
+		if len(ranks.Batch(0, 0)) != 0 || len(ranks.Batch(total, 0)) != 0 {
+			t.Fatal("空批次产生排名")
+		}
+		ranks.Batch(total, len(ranks))
+		if ranks.Batch(1, 1)[0] != 0 {
+			t.Fatal("单项排名不为零")
+		}
+		next := prng.Int(math.MinInt, math.MaxInt)
+		prng.Seed(seed)
+		for i := range ranks {
+			prng.Int(0, total-i-1)
+		}
+		if got := prng.Int(math.MinInt, math.MaxInt); got != next {
+			t.Fatalf("种子 %d，分批后下一次取数不同", seed)
 		}
 	}
 }
