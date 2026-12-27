@@ -78,7 +78,57 @@ func E删首尾空(内容 string) string {
 
 // E删全部空 删除文本中的所有 Unicode 空白，包括换行和制表符。
 func E删全部空(内容 string) string {
-	return strings.Join(strings.Fields(内容), "")
+	s := strings.TrimSpace(内容)
+	i, next := 下一空白(s)
+	if i == len(s) {
+		return s
+	}
+	rest := strings.TrimSpace(s[next:])
+	var out strings.Builder
+	out.Grow(删空容量(i, rest))
+	out.WriteString(s[:i])
+	for len(rest) > 0 {
+		n, next := 下一空白(rest)
+		if n > 0 {
+			// 直接复制原字节，不把删除后相邻的损坏字节拼成新码点再解码。
+			out.WriteString(rest[:n])
+		}
+		rest = rest[next:]
+		if n == 0 && len(rest) > 0 && rest[0] <= ' ' {
+			// 连续多次遇到空白时，交给标准库批量跳过余下的空白。
+			rest = strings.TrimSpace(rest)
+		}
+	}
+	return out.String()
+}
+
+// 删空容量 计算输出长度的上界。长文先核对一部分内容，避免为零星几个字预留整段空间。
+func 删空容量(kept int, rest string) int {
+	// 退出时，余量至多 4 KiB 或不足已知保留量的八倍加八。见 P122。
+	for len(rest) > 4096 && kept < len(rest)/8 {
+		n, next := 下一空白(rest)
+		kept += n
+		rest = strings.TrimSpace(rest[next:])
+	}
+	return kept + len(rest)
+}
+
+// 下一空白 返回首个 Unicode 空白的起止字节位置，没有空白时两个位置均为文本长度。
+func 下一空白(s string) (int, int) {
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		switch {
+		case c == ' ' || c >= '\t' && c <= '\r':
+			return i, i + 1
+		case c == 0xc2 || c >= 0xe1 && c <= 0xe3:
+			// 这四个首字节覆盖非 ASCII 空白。损坏字节原样保留。
+			r, n := utf8.DecodeRuneInString(s[i:])
+			if unicode.IsSpace(r) {
+				return i, i + n
+			}
+		}
+	}
+	return len(s), len(s)
 }
 
 // E文本替换 从指定位置起，用替换文本的前 n 个码点覆盖原文中的 n 个码点。
