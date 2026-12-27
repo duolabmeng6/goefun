@@ -600,8 +600,8 @@
  (gap (gap (bvand f (tail a) (tail b) (tail c) (bvor (reaches #xf1) ge90))
            (reaches #xf5)) (bvand (reaches #xf4) ge90)))
 (define-fun marks () W
- (bvadd (bvlshr two (_ bv7 64)) (bvlshr three (_ bv6 64))
-        (bvmul (_ bv3 64) (bvlshr four (_ bv7 64)))))
+ (bvor (bvlshr (bvor two four) (_ bv7 64))
+       (bvlshr (bvor three four) (_ bv6 64))))
 (define-fun between ((val B) (lo B) (up B)) Bool (and (bvuge val lo) (bvule val up)))
 (define-fun cont ((v B)) Bool (between v #x80 #xbf))
 (define-fun spec ((r B) (s B) (u B) (v B)) B
@@ -2800,5 +2800,24 @@
 (define-fun moved () Bool (xor left (xor i j)))
 (check-sat)
 (assert (or (distinct (xor i false) i) (distinct pick originJ) (distinct (xor moved j) originI)))
+(check-sat)
+(pop 1)
+
+; P114 每个字节的低两位是 P25 求得的续字节数。统计高位为零或续字节数非零的位置。
+(echo "P114")
+(push 1)
+(declare-const x (_ BitVec 64))
+(declare-const lengths (_ BitVec 64))
+(declare-const k (_ BitVec 64))
+(assert (= (bvand lengths #xfcfcfcfcfcfcfcfc) #x0000000000000000))
+(assert (bvult k (_ bv8 64)))
+(define-fun offset () (_ BitVec 64) (bvshl k (_ bv3 64)))
+(define-fun mark () (_ BitVec 64)
+  (bvand #x8080808080808080
+    (bvor (bvnot x) (bvshl lengths (_ bv7 64)) (bvshl lengths (_ bv6 64)))))
+(check-sat)
+(assert (distinct (= ((_ extract 7 7) (bvlshr mark offset)) #b1)
+                  (or (= ((_ extract 7 7) (bvlshr x offset)) #b0)
+                      (distinct ((_ extract 7 0) (bvlshr lengths offset)) #x00))))
 (check-sat)
 (pop 1)

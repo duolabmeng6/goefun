@@ -74,7 +74,7 @@ func ValidString(s string) bool {
 // 校验整块 返回已验证的前缀长度和校验结果。遇到损坏时立即返回 false，尾部交给标准库。
 func 校验整块[T string | []byte](data T) (int, bool) {
 	pos, limit := 0, 256
-	for 向量校验(len(data) - pos) {
+	for len(data)-pos >= 256 && Available() {
 		n := 整块长度(len(data) - pos)
 		if n > limit {
 			n = limit

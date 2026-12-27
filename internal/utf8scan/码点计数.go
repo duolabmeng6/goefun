@@ -9,16 +9,16 @@ import (
 )
 
 // 周期计数 仅在整段字节相等且单个周期是完整 UTF-8 时复用计数，尾部单独解码。
-// 返回 0 表示调用方应对全文直接计数。
-func 周期计数(s string) int {
-	// 调用方保证至少 8 KiB。首 32 字节只用于猜测周期，未找到或猜错就按常规路径计数。
-	p := strings.Index(s[1:2048], s[:32]) + 1
+// 返回已验证前缀的码点数和字节数。未确定周期时两者都是零。
+func 周期计数(s string, 窗口 int) (int, int) {
+	// 调用方保证至少 8 KiB，窗口为 128 或 2048 字节。首 32 字节只用于猜测周期，未找到或猜错就按常规路径计数。
+	p := strings.Index(s[1:窗口], s[:32]) + 1
 	if p == 0 || !utf8.ValidString(s[:p]) {
-		return 0
+		return 0, 0
 	}
 	runes := utf8.RuneCountInString(s[:p])
 	if 续字节数 != nil && runes == p {
-		return 0
+		return 0, 0
 	}
 	end := len(s) / p * p
 	pos := p
@@ -34,9 +34,9 @@ func 周期计数(s string) int {
 		pos = next
 	}
 	if pos == p {
-		return 0
+		return 0, 0
 	}
-	return pos/p*runes + 直接计数(s[pos:])
+	return pos / p * runes, pos
 }
 
 // 无向量实现或 CPU 不支持时保留 nil。只在包初始化阶段选择实现。
@@ -68,7 +68,7 @@ func 整块计数(s string, bulk func(string, int) uint64) (int, int, string) {
 	return count, valid, s
 }
 
-// 截取计数 返回 s 的码点数和损坏字节数。bulk 为 nil 时逐个解码，否则须同时统计续字节和合法起点。
+// 截取计数 返回 s 的码点数和损坏字节数。bulk 为 nil 时使用通用路径，否则须同时统计续字节和合法起点。
 func 截取计数(s string, bulk func(string, int) uint64) (int, int) {
 	count, valid := 0, 0
 	if bulk != nil {
@@ -78,6 +78,22 @@ func 截取计数(s string, bulk func(string, int) uint64) (int, int) {
 			return count + bits.OnesCount64(starts), count - valid + bits.OnesCount64(bad)
 		}
 	}
+	if bulk == nil && len(s) >= 64 {
+		ascii := 连续单字节(s)
+		s = s[ascii:]
+		han := 汉字段(s)
+		s = s[han*3:]
+		var bad int
+		n := 混排码点数(s, &bad)
+		return ascii + han + n, bad
+	}
+	tail, bad := 尾段损坏(s)
+	return count + tail, count - valid + bad
+}
+
+// 尾段损坏 逐码点核对剩余部分。
+func 尾段损坏(s string) (int, int) {
+	count, valid := 0, 0
 	for i, r := range s {
 		count++
 		if r != utf8.RuneError || strings.HasPrefix(s[i:], "\ufffd") {
@@ -94,17 +110,19 @@ func Available() bool {
 
 // CountAndErrors 返回 s 的码点数和损坏字节数。每个损坏字节计作一个码点。
 func CountAndErrors(s string) (int, int) {
+	if len(s) >= 8192 {
+		// 校验经常针对短于原文的片段，只在前 128 字节探测，限制未命中开销。
+		if n, i := 周期计数(s, 128); n > 0 {
+			tail, bad := 截取计数(s[i:], 起点及续字节数)
+			return n + tail, bad
+		}
+	}
 	return 截取计数(s, 起点及续字节数)
-}
-
-// 向量校验 判断 n 字节的输入是否使用向量计数校验。
-func 向量校验(n int) bool {
-	return n >= 256 && Available()
 }
 
 // InvalidBytes 返回 s 中无法解码的字节数，合法编码的 U+FFFD 不计入。
 func InvalidBytes(s string) int {
-	if 向量校验(len(s)) {
+	if len(s) >= 256 {
 		_, bad := CountAndErrors(s)
 		return bad
 	}
@@ -119,8 +137,8 @@ func InvalidBytes(s string) int {
 // 对大段重复文本先验证周期。跳过完整 ASCII 块后，按剩余长度分开处理。
 func Count(s string) int {
 	if len(s) >= 8192 {
-		if n := 周期计数(s); n > 0 {
-			return n
+		if n, i := 周期计数(s, 2048); n > 0 {
+			return n + 直接计数(s[i:])
 		}
 	}
 	return 直接计数(s)
@@ -133,6 +151,16 @@ func 直接计数(s string) int {
 		return count + 尾段计数(tail)
 	}
 
+	i := 连续单字节(s)
+	s = s[i:]
+	if len(s) >= 128 {
+		return i + 大段计数(s)
+	}
+	return i + 尾段计数(s)
+}
+
+// 连续单字节 跳过连续的完整 64 字节 ASCII 块。
+func 连续单字节(s string) int {
 	i := 0
 	for len(s)-i >= 64 {
 		b := []byte(s[i : i+64])
@@ -145,11 +173,7 @@ func 直接计数(s string) int {
 		}
 		i += 64
 	}
-	s = s[i:]
-	if len(s) >= 128 {
-		return i + 大段计数(s)
-	}
-	return i + 尾段计数(s)
+	return i
 }
 
 // 尾段计数 对短片段或整块计数剩下的字节统计码点。
@@ -198,6 +222,12 @@ func 连续码点数(s string) int {
 
 // 大段计数 连续的常见汉字每次取八个，按字并行核对。四次读取重叠的字节不参与比较。
 func 大段计数(s string) int {
+	n := 汉字段(s)
+	return n + 混排码点数(s[3*n:], 只计数{})
+}
+
+// 汉字段 统计开头的完整八字组。
+func 汉字段(s string) int {
 	n := 0
 	for len(s) >= 26 {
 		b := []byte(s[:26])
@@ -208,7 +238,7 @@ func 大段计数(s string) int {
 		n += 8
 		s = s[24:]
 	}
-	return n + 混排码点数(s)
+	return n
 }
 
 // 达到 在每个字节的低七位加上偏置。最高位为一表示低七位不小于阈值的低七位。
@@ -217,16 +247,24 @@ func 达到(x uint64, target byte) uint64 {
 	return (x & 0x7f7f7f7f7f7f7f7f) + uint64(256-int(target))*0x0101010101010101
 }
 
+// 只计数 让编译器在仅求长度时省去合法起点统计。
+type 只计数 struct{}
+
 // 混排码点数 每次评估八个起点，再看三个字节判定末尾的非 ASCII 序列是否完整。
-func 混排码点数(s string) int {
+// 传入非空整数指针时，同时写入损坏字节数。两种调用共用同一套码点规则。
+func 混排码点数[T 只计数 | *int](s string, mode T) int {
+	out, check := any(mode).(*int)
 	const high = uint64(0x8080808080808080)
-	n := len(s)
+	n, valid := len(s), 0
 	for len(s) >= 11 {
 		b := []byte(s[:11])
 		x := binary.LittleEndian.Uint64(b)
 		// lead、t 和 f 分别标记前缀 11、111 和 1111。续字节与 ASCII 都不会开始多字节序列。
 		lead := x & (x << 1) & high
 		if lead == 0 {
+			if check {
+				valid += 8 - bits.OnesCount64(x&high)
+			}
 			s = s[8:]
 			continue
 		}
@@ -234,7 +272,7 @@ func 混排码点数(s string) int {
 		c := binary.LittleEndian.Uint64(b[2:])
 		c1, c2 := a&^(a<<1), c&^(c<<1)
 		// 所有首字节都在 E1..EC 内时，检查两个续字节就足够。
-		total := (lead & c1 & c2) >> 6
+		var total uint64
 		if lead&^(达到(x, 0xe1)^达到(x, 0xed)) != 0 {
 			d := binary.LittleEndian.Uint64(b[3:])
 			c3 := d &^ (d << 1)
@@ -247,13 +285,29 @@ func 混排码点数(s string) int {
 			large := a<<2 | a<<3
 			four := f & c1 & c2 & c3 & (达到(x, 0xf1) | large) &^ 达到(x, 0xf5)
 			four &^= 达到(x, 0xf4) & large
-			total = (two >> 7) + (three >> 6) + 3*(four>>7)
+			// 续字节数 1、2、3 的低位来自双字节和四字节起点，高位来自三字节和四字节起点。
+			total = ((two | four) >> 7) | ((three | four) >> 6)
+		} else {
+			total = (lead & c1 & c2) >> 6
+		}
+		if check {
+			// ASCII 和带续字节的合法起点各计一次，孤立续字节不计。见 P114。
+			starts := ^x&high | (total<<7|total<<6)&high
+			valid += bits.OnesCount64(starts)
 		}
 		// 各列扣掉 0 到 3 个续字节，合计不超过 24。跨块续字节不能再成为起点。见 P25、P26。
 		n -= int((total * 0x0101010101010101) >> 56)
 		s = s[8:]
 	}
-	return n - len(s) + utf8.RuneCountInString(s)
+
+	if !check {
+		return n - len(s) + utf8.RuneCountInString(s)
+	}
+	// 整块末尾伸入尾段的续字节已被扣过，必须合并两部分后才得到实际损坏数。
+	count, bad := 尾段损坏(s)
+	n = n - len(s) + count
+	*out = n - valid - (count - bad)
+	return n
 }
 
 // IndexByte 返回 mark 在 s 中首次出现的字节偏移，从 0 开始，未找到返回 -1。
