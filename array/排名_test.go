@@ -344,3 +344,41 @@ func Test块内前缀复用(t *testing.T) {
 		}
 	}
 }
+
+// Test排名批次边界 逐个检查 1 到 64 项的批次，包含奇数长度和完整批次。
+// 将两端各留一格，检查就地更新的排名和输出位置均未越过切片边界。
+func Test排名批次边界(t *testing.T) {
+	rng := rand.New(rand.NewSource(801779))
+	for _, n := range []int{65, 513, 4097, 8193, 32769, 65536, 100003, 131072, 131073, 262144} {
+		blocks := (n + 63) / 64
+		var work removalState
+		var ref rankTree
+		masks := make([]uint64, blocks)
+		remaining := 0
+		for k := 1; k <= 64; k++ {
+			if remaining < k {
+				work.reset(blocks, n)
+				ref.reset(blocks, 0, false)
+				clear(masks)
+				remaining = n
+			}
+			var ranks, positions [66]int
+			ranks[0], ranks[k+1] = -1, -1
+			positions[0], positions[k+1] = -1, -1
+			for i := range k {
+				ranks[1+i] = rng.Intn(remaining - i)
+			}
+			var want [64]int
+			other := ranks
+			ref.take(masks, other[1:k+1], want[:k])
+			work.tree.take(work.removed, ranks[1:k+1:k+1], positions[1:k+1:k+1])
+			if ranks[0] != -1 || ranks[k+1] != -1 || positions[0] != -1 || positions[k+1] != -1 {
+				t.Fatalf("总数 %d、批量 %d，写入了切片外的位置", n, k)
+			}
+			if !slices.Equal(want[:k], positions[1:k+1]) || !slices.Equal(masks, work.removed) {
+				t.Fatalf("总数 %d、批量 %d，位置或掩码与二分索引不符", n, k)
+			}
+			remaining -= k
+		}
+	}
+}

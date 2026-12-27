@@ -49,9 +49,10 @@ root:
 	XORL $7, R10
 	VPSUBD Y1, Y0, Y3
 	VPADDD Y2, Y1, Y1
-	MOVL R10, X4
+	// 保持 VEX 编码，避免在 YMM 运算间切换到旧式 SSE 指令。
+	VMOVD R10, X4
 	VPERMD Y3, Y4, Y3
-	MOVL X3, AX
+	VMOVD X3, AX
 	MOVQ AX, (SI)(BX*8)
 	MOVQ R10, (DX)(BX*8)
 	INCQ BX
