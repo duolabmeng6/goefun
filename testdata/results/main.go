@@ -302,6 +302,34 @@ func traceFiles() {
 		}
 		core.E关闭文件(h)
 	}
+	// 在同一个文件号上多次重写后续数据，读长提示不能替代重新读取。
+	head := "首行\n"
+	if err := os.WriteFile(path, []byte(head+strings.Repeat("旧行\n", 2000)), 0600); err != nil {
+		panic(err)
+	}
+	h := core.E打开文件(path, core.E读入)
+	if h == 0 {
+		panic("打开临时文件失败")
+	}
+	defer core.E关闭文件(h)
+	record("变化起点", core.E读入一行(h), core.E取读写位置(h))
+	for _, n := range []int{0, 1, 126, 127, 128, 255, 514, 1031, 2065, 4094, 4095, 4096, 4097, 8192} {
+		for _, sep := range []string{"\r\n", "\r", "\n"} {
+			row := strings.Repeat("a", n)
+			body := head + row + sep
+			if err := os.WriteFile(path, []byte(body+strings.Repeat("尾行\n", 650)), 0600); err != nil {
+				panic(err)
+			}
+			record("变化读行", n, sep, core.E读入一行(h), core.E取读写位置(h))
+			head = body
+		}
+	}
+	for _, s := range []string{"短", "短追加\r\n尾", "短追加\r\n尾行", ""} {
+		if err := os.WriteFile(path, []byte(s), 0600); err != nil {
+			panic(err)
+		}
+		record("截短追加", core.E读入一行(h), core.E取读写位置(h), core.E是否在文件尾(h))
+	}
 }
 
 // traceMemory 在相同内容的只读原文与可编辑内存文件上检查两类标记和读后位置。

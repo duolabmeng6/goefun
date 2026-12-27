@@ -62,3 +62,48 @@ func Benchmark磁盘逐行(b *testing.B) {
 		})
 	}
 }
+
+// Benchmark磁盘行尾 重复定位到文件首读完整个短文件，核对末次读取以及再次尝试读取时的位置。
+func Benchmark磁盘行尾(b *testing.B) {
+	for _, tc := range []struct {
+		name  string
+		lines []string
+		sep   string
+		extra int
+	}{
+		{"一行后读空", []string{"单行", ""}, "\n", 2},
+		{"两行无换行结尾", []string{"首", "末"}, "\r\n", 1},
+		{"短文件", []string{"甲", "", "乙", "丙", "丁", ""}, "\r", 1},
+		{"两百短行", strings.Split(strings.Repeat("0123456789\n", 200), "\n"), "\r\n", 1},
+		{"跨块长行", []string{"笔记", strings.Repeat("页", 1744), "附录", ""}, "\n", 1},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			data := strings.Join(tc.lines, tc.sep)
+			path := filepath.Join(b.TempDir(), "尾行.txt")
+			if err := os.WriteFile(path, []byte(data), 0600); err != nil {
+				b.Fatal(err)
+			}
+			h := file.E打开文件(path, file.E读入)
+			if h == 0 {
+				b.Fatal("打开失败")
+			}
+			defer file.E关闭文件(h)
+			b.ReportAllocs()
+			for b.Loop() {
+				if !file.E移到文件首(h) {
+					b.Fatal("定位失败")
+				}
+				for _, want := range tc.lines {
+					if file.E读入一行(h) != want {
+						b.Fatal("读取错误")
+					}
+				}
+				for i := 0; i < tc.extra; i++ {
+					if file.E读入一行(h) != "" || file.E取读写位置(h) != len(data) {
+						b.Fatal("文件尾位置错误")
+					}
+				}
+			}
+		})
+	}
+}

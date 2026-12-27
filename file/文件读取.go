@@ -3,6 +3,7 @@ package file
 import (
 	"bytes"
 	"io"
+	"math/bits"
 	"strings"
 )
 
@@ -94,6 +95,11 @@ func 读取文本(文件号 int, 按行 bool, 限制 []int) string {
 		return ""
 	}
 	defer h.组.Unlock()
+	// Linux 支持查询文件描述锁时，允许按上一行的提示试读。32 位平台仍先检查长度是否超出 int。
+	if 按行 && bits.UintSize == 64 && h.本机锁 && h.磁盘 != nil && h.保护 == nil &&
+		h.行预读 != 0 && h.位置 < h.预读上界 {
+		return h.读取磁盘文本(h.预读上界, -1, true)
+	}
 	n := h.长度()
 	if n < 0 {
 		return ""
@@ -170,6 +176,7 @@ func 分隔位置[T string | []byte](data T, line bool) int {
 }
 
 // 读取磁盘文本 分块读取当前可访问区域，预读不推进位置。终止符可能位于锁边界或缓冲区最后一字节。
+// n 为 -1 表示读行时尚未查询文件长度，end 只限定第一次读取的范围。
 func (h *打开项) 读取磁盘文本(end, n int, line bool) string {
 	var buf [4096]byte
 	var out strings.Builder
@@ -183,6 +190,24 @@ func (h *打开项) 读取磁盘文本(end, n int, line bool) string {
 		chunk = len(buf)
 		got, err := h.ReadAt(buf[:want], int64(h.位置))
 		i := 分隔位置(buf[:got], line)
+		// 只有读满且能在首块内确定换行长度时才省去长度查询。块尾的 CR 可能还有后继 LF。
+		if n < 0 && (err != nil || i == got || i+1 == got && buf[i] == '\r') {
+			n = h.长度()
+			if n < 0 {
+				return ""
+			}
+			h.预读上界 = n
+			if h.位置 >= n || h.权限&E读入 == 0 {
+				h.位置 = n
+				return ""
+			}
+			end = n
+			// 普通短读恰好到尾时可以复用刚读到的字节。范围不符或遇锁才重新读取。
+			if got != min(want, n-h.位置) || err != nil && err != io.EOF {
+				chunk = want
+				continue
+			}
+		}
 		h.位置 += i
 		if i < got {
 			h.位置++
@@ -198,7 +223,10 @@ func (h *打开项) 读取磁盘文本(end, n int, line bool) string {
 				}
 			}
 			if line && h.本机锁 {
-				// 给下一行留出长度变化和 CRLF 的空间，范围为 128 至 4096 字节。
+				// 只记录上次查询的长度和首块提示，不保留行尾后的字节。
+				if n >= 0 {
+					h.预读上界 = n
+				}
 				length := min(out.Len()+i, len(buf)/2-2)
 				h.行预读 = uint16(max(128, 2*(length+2)))
 			}

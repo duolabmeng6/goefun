@@ -48,3 +48,40 @@ func Test读行跨进程锁(t *testing.T) {
 		t.Fatalf("子进程失败 %v\n%s", err, out)
 	}
 }
+
+// Test读行锁在首块内 下一行前的短行已提供读长提示。锁在内容里时应失败，锁在换行后时应读出整行。
+func Test读行锁在首块内(t *testing.T) {
+	const prefix = "头\n"
+	const line = "下一条记录"
+	data := prefix + line + "\r\n" + strings.Repeat("末行\n", 90)
+	for _, tc := range []struct {
+		offset int
+		want   string
+		pos    int
+	}{
+		{0, "", len(data)},
+		{4, "", len(data)},
+		{len(line), "", len(data)},
+		{len(line) + 1, line, len(prefix) + len(line) + 1},
+		{len(line) + 2, line, len(prefix) + len(line) + 2},
+		{120, line, len(prefix) + len(line) + 2},
+	} {
+		path := fixtureFile(t, data)
+		owner := file.E打开文件(path)
+		h := file.E打开文件(path, file.E读入)
+		if owner == 0 || h == 0 {
+			t.Fatal("文件打开失败")
+		}
+		t.Cleanup(func() {
+			file.E关闭文件(h)
+			file.E关闭文件(owner)
+		})
+		if file.E读入一行(h) != "头" || !file.E锁住文件(owner, len(prefix)+tc.offset, 1) {
+			t.Fatal("准备短行或锁失败")
+		}
+		got := file.E读入一行(h)
+		if pos := file.E取读写位置(h); got != tc.want || pos != tc.pos {
+			t.Fatalf("锁相对位置 %d，得到 %q 和位置 %d，期望 %q 和 %d", tc.offset, got, pos, tc.want, tc.pos)
+		}
+	}
+}
