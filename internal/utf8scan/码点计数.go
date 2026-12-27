@@ -73,6 +73,10 @@ func 截取计数(s string, bulk func(string, int) uint64) (int, int) {
 	count, valid := 0, 0
 	if bulk != nil {
 		count, valid, s = 整块计数(s, bulk)
+		if 短块掩码 != nil && len(s) >= 16 && len(s) <= 64 {
+			starts, bad := 短块掩码(s)
+			return count + bits.OnesCount64(starts), count - valid + bits.OnesCount64(bad)
+		}
 	}
 	for i, r := range s {
 		count++
@@ -124,9 +128,9 @@ func Count(s string) int {
 
 // 直接计数 不推断数据周期。未命中周期的余下部分也走这条路径。
 func 直接计数(s string) int {
-	if 续字节数 != nil && len(s) >= 256 {
+	if 续字节数 != nil && len(s) >= 128 {
 		count, _, tail := 整块计数(s, 续字节数)
-		return count + utf8.RuneCountInString(tail)
+		return count + 尾段计数(tail)
 	}
 
 	i := 0
@@ -145,10 +149,19 @@ func 直接计数(s string) int {
 	if len(s) >= 128 {
 		return i + 大段计数(s)
 	}
-	if len(s) >= 8 && s[0] >= 0xe0 {
-		return i + 连续码点数(s)
+	return i + 尾段计数(s)
+}
+
+// 尾段计数 对短片段或整块计数剩下的字节统计码点。
+func 尾段计数(s string) int {
+	if 短块掩码 != nil && len(s) >= 16 && len(s) <= 64 {
+		starts, _ := 短块掩码(s)
+		return bits.OnesCount64(starts)
 	}
-	return i + utf8.RuneCountInString(s)
+	if len(s) >= 8 && s[0] >= 0xe0 {
+		return 连续码点数(s)
+	}
+	return utf8.RuneCountInString(s)
 }
 
 // 汉字对 每个小端字只检查低六字节。两个首字节 E4..EB 分别减四后都应落在 E0..E7。

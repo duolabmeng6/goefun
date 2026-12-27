@@ -1,6 +1,7 @@
 package utf8scan_test
 
 import (
+	"encoding/binary"
 	"fmt"
 	"strings"
 	"unicode/utf8"
@@ -55,4 +56,31 @@ func ExampleValidString() {
 func ExampleIndexByte() {
 	fmt.Println(utf8scan.IndexByte("甲,乙", ','))
 	// Output: 3
+}
+
+// ExamplePrefixBounds 取一段位于 ASCII 前缀内的编号。
+func ExamplePrefixBounds() {
+	s := "Order 0123456789 已发货"
+	start, end, bad, ok := utf8scan.PrefixBounds(s, 6, 4)
+	if ok {
+		fmt.Println(s[start:end], bad)
+	}
+	// Output: 0123 0
+}
+
+// ExampleSuffixBounds 在末尾定位最后四个数字。
+func ExampleSuffixBounds() {
+	s := "编号 0123456789012345"
+	start, bad, ok := utf8scan.SuffixBounds(s, 4)
+	if ok {
+		fmt.Println(s[start:], bad)
+	}
+	// Output: 2345 0
+}
+
+// ExampleCommonPair 识别可以直接跳过的两个常见三字节码点。
+func ExampleCommonPair() {
+	word := binary.LittleEndian.Uint64([]byte("西湖01"))
+	fmt.Println(utf8scan.CommonPair(word))
+	// Output: true
 }

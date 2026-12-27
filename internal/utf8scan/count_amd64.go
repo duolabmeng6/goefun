@@ -13,6 +13,9 @@ func init() {
 		续字节数 = bulkCount256
 		起点及续字节数 = bulk256
 	case 64:
+		if shortCPU() {
+			短块掩码, 选取起点 = shortMasks, shortCut
+		}
 		续字节数 = bulkCount
 		起点及续字节数 = bulkPair
 	default:

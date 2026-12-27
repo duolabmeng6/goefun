@@ -4,6 +4,7 @@ package text
 
 import (
 	"encoding/binary"
+	"math/bits"
 	"strings"
 	"unicode/utf8"
 
@@ -25,6 +26,9 @@ func E取文本右边(文本 string, 数目 int64) string {
 	if 数目 <= 0 {
 		return ""
 	}
+	if start, bad, ok := utf8scan.SuffixBounds(文本, 数目); ok {
+		return 截取片段(文本[start:], len(文本), bad)
+	}
 	start, bad := 尾部偏移(文本, 数目, true)
 	return 截取片段(文本[start:], len(文本), bad)
 }
@@ -35,6 +39,9 @@ func E取文本右边(文本 string, 数目 int64) string {
 func E取文本中间(文本 string, 起始位置, 数目 int64) string {
 	if 数目 <= 0 {
 		return ""
+	}
+	if first, end, bad, ok := utf8scan.PrefixBounds(文本, max(起始位置, 0), 数目); ok {
+		return 截取片段(文本[first:end], len(文本), bad)
 	}
 	first, _ := 字节偏移(文本, 起始位置)
 	end, _, bad := 前移(文本[first:], 数目, true)
@@ -107,7 +114,7 @@ func 分块截取(n int64) bool {
 // 跳过全文且不保留时，正向只区分余量是否为零，反向忽略余量。
 func 分块定位(s string, n int64, 反向, 保留 bool) (string, int64, int) {
 	bad := 0
-	for n >= 512 && len(s) > 0 {
+	for n >= 128 && len(s) > 0 {
 		var part string
 		if n >= int64(len(s)) {
 			if !保留 && (反向 || n > int64(len(s))) {
@@ -155,20 +162,29 @@ func 前移(s string, n int64, 保留前缀 bool) (int, bool, int) {
 		rest, left, b := 分块定位(s, n, false, 保留前缀)
 		i, n, bad = len(s)-len(rest), left, b
 	}
-	for n >= 8 && len(s)-i >= 8 && binary.LittleEndian.Uint64([]byte(s[i:i+8]))&0x8080808080808080 == 0 {
-		n -= 8
-		i += 8
-	}
 	for n > 0 && i < len(s) {
-		if s[i] < utf8.RuneSelf {
-			i++
-		} else {
-			_, width := utf8.DecodeRuneInString(s[i:])
-			if width == 1 {
-				bad++
+		if n >= 2 && len(s)-i >= 8 {
+			w := binary.LittleEndian.Uint64([]byte(s[i : i+8]))
+			if byte(w) < utf8.RuneSelf {
+				ascii := bits.TrailingZeros64(w&0x8080808080808080) / 8
+				if n <= int64(ascii) {
+					return i + int(n), true, bad
+				}
+				i += ascii
+				n -= int64(ascii)
+				continue
 			}
-			i += width
+			if utf8scan.CommonPair(w) {
+				i += 6
+				n -= 2
+				continue
+			}
 		}
+		_, width := utf8.DecodeRuneInString(s[i:])
+		if width == 1 && s[i] >= utf8.RuneSelf {
+			bad++
+		}
+		i += width
 		n--
 	}
 	return i, n == 0, bad
@@ -181,20 +197,29 @@ func 尾部偏移(s string, n int64, 保留尾部 bool) (int, int) {
 		s, n, bad = 分块定位(s, n, true, 保留尾部)
 	}
 	end := len(s)
-	for n >= 8 && end >= 8 && binary.LittleEndian.Uint64([]byte(s[end-8:end]))&0x8080808080808080 == 0 {
-		n -= 8
-		end -= 8
-	}
 	for n > 0 && end > 0 {
-		if s[end-1] < utf8.RuneSelf {
-			end--
-		} else {
-			_, width := utf8.DecodeLastRuneInString(s[:end])
-			if width == 1 {
-				bad++
+		if n >= 2 && end >= 8 {
+			w := binary.LittleEndian.Uint64([]byte(s[end-8 : end]))
+			if byte(w>>56) < utf8.RuneSelf {
+				ascii := bits.LeadingZeros64(w&0x8080808080808080) / 8
+				if n <= int64(ascii) {
+					return end - int(n), bad
+				}
+				end -= ascii
+				n -= int64(ascii)
+				continue
 			}
-			end -= width
+			if utf8scan.CommonPair(w >> 16) {
+				end -= 6
+				n -= 2
+				continue
+			}
 		}
+		_, width := utf8.DecodeLastRuneInString(s[:end])
+		if width == 1 && s[end-1] >= utf8.RuneSelf {
+			bad++
+		}
+		end -= width
 		n--
 	}
 	return end, bad
