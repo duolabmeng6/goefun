@@ -482,28 +482,45 @@ func E文本句子首字母大写(s string) string {
 //
 // 宽度判断使用 UTF-8 字节数，长单词可能超过指定宽度。
 func E文本自动换行(s string, 每行几个字符 int, 分隔符 string) string {
-	if 每行几个字符 <= 0 || len(s) <= 每行几个字符 {
+	if 每行几个字符 <= 0 || len(s) <= 每行几个字符 || 分隔符 == " " {
 		return s
 	}
 	if 分隔符 == "" {
 		分隔符 = "\n"
 	}
-	lines := strings.Split(s, "\n")
-	for i, line := range lines {
-		words := strings.Split(line, " ")
-		size := len(words[0])
-		for j := 1; j < len(words); j++ {
-			if size > 0 && size+1+len(words[j]) > 每行几个字符 {
-				words[j] = 分隔符 + words[j]
-				size = len(words[j]) - len(分隔符)
-			} else {
-				words[j] = " " + words[j]
-				size += len(words[j])
-			}
+	// 只替换触发换行的半角空格。保留原换行、制表符、空单词和损坏字节。
+	var out strings.Builder
+	last, start := 0, 0
+	for line := range strings.SplitSeq(s, "\n") {
+		end := start + len(line)
+		start = end + 1
+		if len(line) <= 每行几个字符 {
+			continue
 		}
-		lines[i] = strings.Join(words, "")
+		first, rest, found := strings.Cut(line, " ")
+		size := len(first)
+		for found {
+			at := end - len(rest) - 1
+			var word string
+			word, rest, found = strings.Cut(rest, " ")
+			if size == 0 || size+1+len(word) <= 每行几个字符 {
+				size += 1 + len(word)
+				continue
+			}
+			if last == 0 {
+				out.Grow(len(s))
+			}
+			out.WriteString(s[last:at])
+			out.WriteString(分隔符)
+			last = at + 1
+			size = len(word)
+		}
 	}
-	return strings.Join(lines, "\n")
+	if last == 0 {
+		return s
+	}
+	out.WriteString(s[last:])
+	return out.String()
 }
 
 // E文本相似文本 返回递归匹配得到的相同字节数。

@@ -52,6 +52,7 @@ func traceText() {
 			core.E文本首字母改大写(s),
 			core.E文本颠倒(s),
 		)
+		record("换行", core.E文本自动换行("  "+s+"  "+sub+" \r\n"+s+" "+rep+" ", offset, rep))
 		parts := core.E分割文本(s, sub)
 		record("分割", parts, cap(parts))
 		record("匹配",
