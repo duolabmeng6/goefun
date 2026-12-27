@@ -160,7 +160,67 @@ func E取重复文本(重复次数 int, 待重复文本 string) string {
 
 // E分割文本 用指定分隔串拆分文本，保留相邻分隔符之间的空串。空分隔串按 UTF-8 序列拆分。
 func E分割文本(待分割文本 string, 用作分割的文本 string) []string {
-	return strings.Split(待分割文本, 用作分割的文本)
+	s, sep := 待分割文本, 用作分割的文本
+	// 空串按码点拆分，单字节使用标准库的批量计数。长串的分隔位置要能放入 uint32。
+	if len(sep) < 2 || len(s) < 128 || uint64(len(s)) > 1<<32-1 {
+		return strings.Split(s, sep)
+	}
+
+	first := strings.Index(s, sep)
+	if first < 0 {
+		return []string{s}
+	}
+	return 按分隔位置拆分(s, sep, first)
+}
+
+// 按分隔位置拆分 把前 1,024 个分隔串的起点存入 4 KiB 局部数组，按实际片段数分配结果。
+func 按分隔位置拆分(s, sep string, first int) []string {
+	var ends [1024]uint32
+	ends[0] = uint32(first)
+	offset, n := first+len(sep), 1
+	for n < len(ends) {
+		i := 下个分隔串(s[offset:], sep)
+		if i < 0 {
+			break
+		}
+		offset += i
+		ends[n] = uint32(offset)
+		offset += len(sep)
+		n++
+	}
+	// 每次跳过整个分隔串。位置表已满时只需统计尚未访问的尾部。
+	size := n + 1
+	if n == len(ends) {
+		size += strings.Count(s[offset:], sep)
+	}
+	out := make([]string, size)
+	start := 0
+	for i, end := range ends[:n] {
+		out[i] = s[start:int(end)]
+		start = int(end) + len(sep)
+	}
+	s = s[start:]
+	for ; n < size-1; n++ {
+		i := 下个分隔串(s, sep)
+		out[n] = s[:i]
+		s = s[i+len(sep):]
+	}
+	out[n] = s
+	return out
+}
+
+// 下个分隔串 返回首个分隔串的字节偏移。双字节分隔串先查末字节，候选不符时交由标准库处理。
+func 下个分隔串(s, sep string) int {
+	if len(sep) == 2 && len(s) > 1 {
+		i := strings.IndexByte(s[1:], sep[1])
+		if i < 0 {
+			return -1
+		}
+		if s[i] == sep[0] {
+			return i
+		}
+	}
+	return strings.Index(s, sep)
 }
 
 // E格式化文本 按 [fmt.Sprintf] 的格式和参数生成文本。
