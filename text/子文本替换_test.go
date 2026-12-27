@@ -123,3 +123,114 @@ func Test替换扩展窗口(t *testing.T) {
 		}
 	}
 }
+
+// Test重复片段替换 对照逐个位置查找。重复段前后都可能有不同内容，原始字节可以损坏。
+// 起点可能落在多字节字符中，次数可能用尽在一次批量复制的正中间。
+func Test重复片段替换(t *testing.T) {
+	for _, tc := range []struct{ unit, old, next string }{
+		{"abc", "abc", "$1!"},
+		{"aaaaa", "aaa", "aab"},
+		{"ababa", "aba", "baa"},
+		{"xyzAbC", "abc", "xyz"},
+		{"主键、取件码", "取件码", "订单号"},
+		{"\xff123\x00", "123", "\xe0\x80\xff"},
+		{"\xff\xe0\x80\xff", "\xe0\x80\xff", "abc"},
+		{"xAB@", "ab@", "$1\\"},
+	} {
+		prefix := "前." + tc.unit + tc.old + " "
+		block := strings.Repeat(tc.unit, 3073/len(tc.unit)+1)
+		s := prefix + block + "!" + block[:len(block)-1] + tc.old + "尾"
+		for _, start := range []int{math.MinInt, 1, 2, len(prefix) + 1, len(prefix) + len(tc.unit), len(s) - 1023} {
+			for _, n := range []int{math.MinInt, -1, 1, 2, 3, 4, 7, 8, 9, 127, 258, math.MaxInt} {
+				for _, sensitive := range []bool{false, true} {
+					got := text.E子文本替换(s, tc.old, tc.next, start, n, sensitive)
+					if want := 替换参考(s, tc.old, tc.next, start, n, sensitive); got != want {
+						t.Fatalf("单元 %q 查找 %q 起点 %d 次数 %d 区分大小写 %v，结果与逐个替换不符", tc.unit, tc.old, start, n, sensitive)
+					}
+				}
+			}
+		}
+	}
+}
+
+// Fuzz重复片段替换 把任意字节扩展为两段重复记录，在中间插入变化，核对限次、大小写和重叠候选。
+func Fuzz重复片段替换(f *testing.F) {
+	f.Add("abc", "abc", "123", uint16(0), int16(-1), true)
+	f.Add("ababA", "ABA", "abA", uint16(7), int16(54), false)
+	f.Add("取件码", "取件码", "订单号", uint16(3), int16(251), false)
+	f.Add("\xff\x80\x80", "\xff\x80\x80", "ABC", uint16(2), int16(-1), true)
+	f.Fuzz(func(t *testing.T, unit, old, next string, skip uint16, count int16, sensitive bool) {
+		if len(unit) == 0 || len(unit) > 96 || len(old) < 3 || len(old) > 48 || len(next) > 48 {
+			return
+		}
+		if len(old) != len(next) {
+			next = strings.Repeat("!", len(old))
+		}
+		record := unit + old
+		block := strings.Repeat(record, 1+2048/len(record))
+		s := block + "|" + unit + "\xff" + block[:len(block)-1]
+		start, n := 1+int(skip)%len(block), int(count)
+		got := text.E子文本替换(s, old, next, start, n, sensitive)
+		if got != 替换参考(s, old, next, start, n, sensitive) {
+			t.Fatalf("单元 %q 查找 %q 替换 %q 起点 %d 次数 %d 区分大小写 %v", unit, old, next, start, n, sensitive)
+		}
+	})
+}
+
+// Test折叠近处字节 遍历所有字节，夹在两组相邻的大小写候选前，核对借位、字宽和分块边缘。
+func Test折叠近处字节(t *testing.T) {
+	for _, pos := range []int{2, 7, 8, 9, 15, 16, 31, 32, 63, 64, 65, 66, 511, 512, 513} {
+		left := strings.Repeat(".", pos)
+		right := "hIHi" + strings.Repeat("-", 71)
+		for v := range 256 {
+			s := left + string([]byte{byte(v)}) + right
+			expect := left + string([]byte{byte(v)}) + "!IHi" + right[4:]
+			if v == 'H' || v == 'h' {
+				expect = left + "!" + right
+			}
+			if got := text.E子文本替换(s, "h", "!", 1, 1, false); got != expect {
+				t.Fatalf("偏移 %d 字节 %#x，未替换首次出现的字母", pos, v)
+			}
+		}
+	}
+}
+
+// Test短串覆盖位型 穷举八个位置上的两种字节。重复相同块以覆盖块间相邻、重叠及末尾限次。
+func Test短串覆盖位型(t *testing.T) {
+	for _, tc := range []struct {
+		old, next, chars string
+		sensitive        bool
+	}{
+		{"a", "\xff", "Ab", false}, {"AB", "$1", "aB", false}, {"aa", "aA", "Ab", false},
+		{"@@", "~^", "@`", false}, {"\xff\x80", "\x00a", "\xff\x80", true},
+	} {
+		for m := range 256 {
+			var block [8]byte
+			for i := range block {
+				block[i] = tc.chars[m>>i&1]
+			}
+			s := tc.old + tc.old + strings.Repeat(string(block[:]), 9) + tc.old
+			for _, n := range []int{math.MinInt, 3, 5, 9, 14, 33, math.MaxInt} {
+				if got, want := text.E子文本替换(s, tc.old, tc.next, 1, n, tc.sensitive), 替换参考(s, tc.old, tc.next, 1, n, tc.sensitive); got != want {
+					t.Fatalf("字节分布 %08b，查找 %q 次数 %d，得到 %q，期望 %q", m, tc.old, n, got, want)
+				}
+			}
+		}
+	}
+}
+
+// Test固定首字节替换 在首字节不参与折叠时核对跳过的前缀及原有字节起点。
+func Test固定首字节替换(t *testing.T) {
+	for _, lenPrefix := range []int{64, 1023, 1024, 2047, 8193} {
+		for _, old := range []string{"商品ID", "[Key", "0s", "订K", "🌱Go"} {
+			for _, prefix := range []string{"x", old[:1], "\xff"} {
+				s := strings.Repeat(prefix, lenPrefix) + strings.ToLower(old) + "++" + strings.ToUpper(old)
+				for _, start := range []int{1, 2, lenPrefix + 1, lenPrefix + 2} {
+					if got, want := text.E子文本替换(s, old, "$0", start, -1, false), 替换参考(s, old, "$0", start, -1, false); got != want {
+						t.Fatalf("前缀长度 %d，查找 %q 起点 %d，跳过的字节不正确", lenPrefix, old, start)
+					}
+				}
+			}
+		}
+	}
+}

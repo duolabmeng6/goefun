@@ -101,6 +101,25 @@ func traceText() {
 	}
 }
 
+// traceReplacements 在重复片段前后插入不同内容，观察未命中、限次和大小写混排的完整输出。
+func traceReplacements() {
+	for _, tc := range []struct{ unit, old, next string }{
+		{"条码、编码和号码", "取件码", "订单号"},
+		{"订单和取件码", "取件码", "订单号"},
+		{"aCtIvE/Active", "active", "$1test"},
+		{"ababA", "ABA", "aab"},
+		{"ab\xff", "ab\xff", "\xffBA"},
+	} {
+		block := strings.Repeat(tc.unit, 2048/len(tc.unit)+1)
+		s := "不同" + tc.unit + block + "!" + block[:len(block)-1] + tc.old
+		for _, n := range []int{1, 3, 31, 125, -1, math.MinInt} {
+			for _, exact := range []bool{true, false} {
+				record("批量替换", core.E子文本替换(s, tc.old, tc.next, 2, n, exact))
+			}
+		}
+	}
+}
+
 // traceScalars 记录内置标量转文本、数值和整数，按位输出浮点结果。
 func traceScalars() {
 	g := rand.New(rand.NewSource(5752))
@@ -290,6 +309,7 @@ func traceMemory() {
 // main 执行所有固定输入并检查输出错误。
 func main() {
 	traceText()
+	traceReplacements()
 	traceScalars()
 	traceRandomText()
 	traceArrays()
