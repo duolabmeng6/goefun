@@ -272,3 +272,19 @@ func Test原地打乱序列(t *testing.T) {
 		}
 	}
 }
+
+// Test单批移除边界 在取样数量、数组长度和比例改变算法的相邻位置核对原始下标和可见尾值。
+func Test单批移除边界(t *testing.T) {
+	defer random.E置随机数种子(0)
+	for _, n := range []int{7, 8, 9, 15, 16, 17, 47, 48, 49, 111, 112, 113, 127, 128, 129, 143, 144, 145, 239, 240, 241, 255, 256, 257, 511, 512, 513, 1023, 1024} {
+		input := make([]string, n)
+		for i := range input {
+			input[i] = strconv.Itoa(i)
+		}
+		for _, k := range []int{3, 4, 5, 7, 8, 9, n / 16, n/16 + 1, 63, 64, 65, n} {
+			for _, seed := range []int64{3, -473, 6675} {
+				checkSample(t, input, k, seed, seed > 0, true)
+			}
+		}
+	}
+}

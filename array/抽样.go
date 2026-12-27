@@ -186,20 +186,51 @@ func (a *StrArray) PopRands(size int) []string {
 // popMany 持有数组写锁时移除至少两项。
 func (a *StrArray) popMany(size int) []string {
 	out := make([]string, size)
-	if size > len(prng.Ranks{}) || (len(a.Array) >= 1024 && size >= 4) {
-		removeSample(a.Array, out)
-		a.Array = a.Array[:len(a.Array)-size]
-		return out
-	}
 	src := a.Array
-	var ranks prng.Ranks
-	for i, index := range ranks.Batch(len(src), size) {
-		out[i] = src[index]
-		copy(src[index:], src[index+1:])
-		src = src[:len(src)-1]
+	switch {
+	case size > len(prng.Ranks{}) || len(src) >= 512 && size >= 4:
+		// 分批定位，或在长数组中按段移动，避免反复复制后缀。
+		removeSample(src, out)
+	case size >= 8 && len(src) <= len(originalPositions) && 16*size >= len(src):
+		// 此处 size 至多为一批。较密集时才值得初始化整张字节表。
+		removeByIndex(src, out)
+	default:
+		var ranks prng.Ranks
+		for i, index := range ranks.Batch(len(src), size) {
+			out[i] = src[index]
+			copy(src[index:], src[index+1:])
+			src = src[:len(src)-1]
+		}
 	}
-	a.Array = a.Array[:len(src)]
+	a.Array = a.Array[:len(a.Array)-size]
 	return out
+}
+
+// originalPositions 是只读的原始下标。每个下标占一个字节，最多表示 256 项。
+var originalPositions = func() (table [256]byte) {
+	for i := range table {
+		table[i] = byte(i)
+	}
+	return table
+}()
+
+// removeByIndex 在至多 256 项中移除一批。先在下标表上逐次左移，再合并写回字符串。
+// 每次移动都保留原尾值，因此连共享切片可见的尾部也与逐次移除相同。
+func removeByIndex(src, out []string) {
+	var ranks prng.Ranks
+	var idx [len(originalPositions)]byte
+	copy(idx[:], originalPositions[:len(src)])
+	first := len(src) - 1
+	for i, pos := range ranks.Batch(len(src), len(out)) {
+		out[i] = src[idx[pos]]
+		first = min(first, pos)
+		copy(idx[pos:], idx[pos+1:len(src)-i])
+	}
+	// 左移后 idx[i] 始终不小于 i，正向写回不会覆盖后续要读的原成员。
+	// 首次发生变化的位置之前以及原数组最后一项均无须写回。
+	for i := first; i < len(src)-1; i++ {
+		src[i] = src[idx[i]]
+	}
 }
 
 // removalState 只保存整数掩码和排名索引，不能持有原数组或返回切片。
