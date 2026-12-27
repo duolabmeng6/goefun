@@ -51,3 +51,45 @@ func Benchmark读取密度(b *testing.B) {
 		}
 	}
 }
+
+// Benchmark移除工作区 覆盖分批门槛、工作区复用上限以及上限外的首个大小。
+func Benchmark移除工作区(b *testing.B) {
+	defer random.E置随机数种子(0)
+	for _, n := range []int{65, 128, 256, 1024, 4096, 8192, 16384, 32768, 32769} {
+		input := make([]string, n)
+		for i := range input {
+			input[i] = strconv.Itoa(i)
+		}
+		count := max(65, n/2)
+		b.Run(fmt.Sprintf("%d取%d", n, count), func(b *testing.B) {
+			random.E置随机数种子(28011)
+			a := array.NewStrArrayFromCopy(input, true)
+			var out []string
+			for b.Loop() {
+				a.Array = a.Array[:n]
+				copy(a.Array, input)
+				out = a.PopRands(count)
+			}
+			if len(out) != count || len(a.Array) != n-count {
+				b.Fatal("数量改变")
+			}
+			seen := make([]bool, n)
+			for _, s := range out {
+				i, err := strconv.Atoi(s)
+				if err != nil || i < 0 || i >= n || seen[i] {
+					b.Fatal("抽取成员无效或重复")
+				}
+				seen[i] = true
+			}
+			j := 0
+			for i, removed := range seen {
+				if !removed {
+					if a.Array[j] != input[i] {
+						b.Fatal("剩余成员顺序改变")
+					}
+					j++
+				}
+			}
+		})
+	}
+}

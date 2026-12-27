@@ -189,6 +189,28 @@ func (a *StrArray) PopRands(size int) []string {
 	return out
 }
 
+// removalState 只保存整数掩码和排名索引，不能持有原数组或返回切片。
+type removalState struct {
+	removed []uint64
+	tree    rankIndex
+}
+
+// 小型工作区的掩码和索引合计不超过 8 KiB。更大的工作区按次分配。
+const maxRemovalBlocks = 512
+
+var removalStates sync.Pool
+
+// reset 为至少两个块重建排名索引。复用旧容量时也要清除重新变长的区间。
+func (w *removalState) reset(blocks int) {
+	if cap(w.removed) < blocks {
+		w.removed = make([]uint64, blocks)
+	} else {
+		w.removed = w.removed[:blocks]
+		clear(w.removed)
+	}
+	w.tree.build(blocks)
+}
+
 // removeSample 按剩余位置抽取，每次抽中末项时记录抽取序号，最后统一整理原数组。
 func removeSample(src, out []string) {
 	var ranks prng.Ranks
@@ -215,9 +237,19 @@ func removeSample(src, out []string) {
 		}
 		copy(src[write:], src[read:])
 	} else {
-		removed := make([]uint64, (len(src)+63)/64)
-		var tree rankIndex
-		tree.build(len(removed))
+		blocks := (len(src) + 63) / 64
+		var local removalState
+		work := &local
+		var pooled *removalState
+		if blocks <= maxRemovalBlocks {
+			pooled, _ = removalStates.Get().(*removalState)
+			if pooled == nil {
+				pooled = new(removalState)
+			}
+			work = pooled
+		}
+		work.reset(blocks)
+		removed := work.removed
 		for i := 0; i < len(out); i += len(ranks) {
 			batch := ranks.Batch(len(src)-i, len(out)-i)
 			for j, rank := range batch {
@@ -225,7 +257,7 @@ func removeSample(src, out []string) {
 					ends = append(ends, i+j)
 				}
 			}
-			tree.take(removed, batch, positions[:len(batch)])
+			work.tree.take(removed, batch, positions[:len(batch)])
 			dst := out[i : i+len(batch)]
 			for j, pos := range positions[:len(batch)] {
 				dst[j] = src[pos]
@@ -233,6 +265,9 @@ func removeSample(src, out []string) {
 		}
 		if len(out) < len(src) {
 			compactSample(src, removed)
+		}
+		if pooled != nil {
+			removalStates.Put(pooled)
 		}
 	}
 	restoreTail(src, out, ends)

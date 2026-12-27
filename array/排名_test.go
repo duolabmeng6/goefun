@@ -74,3 +74,45 @@ func Test移除排名属性(t *testing.T) {
 		}
 	}
 }
+
+// Test移除工作区复用 交替缩小、放大树的深度与宽度。把复用后的每次移除与全新索引对照。
+func Test移除工作区复用(t *testing.T) {
+	var w removalState
+	rng := rand.New(rand.NewSource(3783))
+	for _, blocks := range []int{2, 3, 8, 9, 65, 513, 4097, 2, 64, 7, 513, 4096, 4097, maxRemovalBlocks, 3, 8, 65, maxRemovalBlocks - 1} {
+		w.reset(blocks)
+		if len(w.removed) != blocks {
+			t.Fatalf("期望 %d 个掩码，实际 %d", blocks, len(w.removed))
+		}
+		for i, mask := range w.removed {
+			if mask != 0 {
+				t.Fatalf("%d 块，第 %d 个掩码未清空", blocks, i)
+			}
+		}
+		var ref binaryIndex
+		ref.build(blocks)
+		model := make([]uint64, blocks)
+		var ranks, other, got, want [64]int
+		remain := 64*blocks - 7
+		for step := 0; step < 120 && remain > 0; step++ {
+			n := min(remain, 1+rng.Intn(len(ranks)))
+			for i := range n {
+				ranks[i] = rng.Intn(remain)
+				remain--
+			}
+			other = ranks
+			w.tree.take(w.removed, ranks[:n], got[:n])
+			ref.take(model, other[:n], want[:n])
+			if !slices.Equal(got[:n], want[:n]) {
+				t.Fatalf("%d 块，第 %d 批的排名不同", blocks, step)
+			}
+		}
+		if !slices.Equal(w.removed, model) {
+			t.Fatalf("%d 块，最终掩码不符", blocks)
+		}
+		// 污染全部位置，下一次缩短再变长时也必须清零。
+		for i := range w.removed {
+			w.removed[i] = ^uint64(0)
+		}
+	}
+}

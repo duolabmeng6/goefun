@@ -10,7 +10,12 @@ type binaryIndex struct {
 
 // build 为至少两个块建立索引。各层的块数按二次幂递减。
 func (t *binaryIndex) build(blocks int) {
-	t.lost = make([]int, blocks-1)
+	if cap(t.lost) < blocks-1 {
+		t.lost = make([]int, blocks-1)
+	} else {
+		t.lost = t.lost[:blocks-1]
+		clear(t.lost)
+	}
 	t.step = 1 << (bits.Len(uint(blocks-1)) - 1)
 }
 

@@ -16,6 +16,10 @@ type rankIndex struct {
 
 // build 为至少两个块建立索引。八层最多覆盖 64 × 8⁸ 项，全部起点和排名都能用有符号 32 位整数表示。
 func (t *rankIndex) build(blocks int) {
+	// 第一层从整块存储的开头开始。先保存容量，再丢弃旧层，避免较浅的树引用过期节点。
+	nodes := t.layers[0]
+	t.layers = [8][]rankStarts{}
+	t.depth = 0
 	if !useVectorRanks || blocks > 1<<24 {
 		t.binaryIndex.build(blocks)
 		return
@@ -26,7 +30,11 @@ func (t *rankIndex) build(blocks int) {
 		n = (n + 7) / 8
 		total += n
 	}
-	nodes := make([]rankStarts, total)
+	if cap(nodes) < total {
+		nodes = make([]rankStarts, total)
+	} else {
+		nodes = nodes[:total]
+	}
 	for width := 64; blocks > 1; width *= 8 {
 		blocks = (blocks + 7) / 8
 		var starts rankStarts
