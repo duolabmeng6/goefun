@@ -111,7 +111,7 @@ func traceRepairs() {
 				data[i+src.Intn(min(span, n-i))] = 0xff
 			}
 			s := "首" + string(data)
-			record("分段修复", core.E文本首字母改大写(s), core.E文本删左边(s, 1), core.E文本替换(s, 2, 1, ""))
+			record("分段修复", core.E文本颠倒(s), core.E文本首字母改大写(s), core.E文本删左边(s, 1), core.E文本替换(s, 2, 1, "\x80"))
 		}
 	}
 }

@@ -31,12 +31,22 @@ var 修复表 = func() (t [16]修复布局) {
 	return
 }()
 
+// 修复块空间 每组固定写 16 字节，只前进 4 至 12 字节。末组预留 4 字节余量。
+const 修复块空间 = 64*3 + 4
+
 // 转写损坏块 按 mask 修复 64 字节中的前 n 个字节，返回损坏字节数。mask 在第 n 位及以后必须为零。
 func 转写损坏块(out *strings.Builder, s string, n int, mask uint64) int {
-	// 每组固定写 16 字节，只前进 4 至 12 字节。末组预留 4 字节余量。
-	var buf [64*3 + 4]byte
-	pos := 0
+	var buf [修复块空间]byte
 	broken := bits.OnesCount64(mask)
+	填充修复块(buf[:], s, mask)
+	out.Write(buf[:n+2*broken])
+	return broken
+}
+
+// 填充修复块 按掩码修复 64 个字节。调用方提供至少 196 字节的缓冲区，
+// 只取切口长度加两倍损坏数的输出，切口之后的未标记字节留给下一轮。
+func 填充修复块(buf []byte, s string, mask uint64) {
+	pos := 0
 	for j := 0; j < 64; j += 4 {
 		row := &修复表[mask&15]
 		dst := buf[pos : pos+16]
@@ -49,7 +59,4 @@ func 转写损坏块(out *strings.Builder, s string, n int, mask uint64) int {
 		pos += int(row.length)
 		mask >>= 4
 	}
-	// 未参与本轮解码的后缀至多三个字节，舍弃其原值。
-	out.Write(buf[:n+2*broken])
-	return broken
 }

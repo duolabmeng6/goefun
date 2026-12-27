@@ -5,6 +5,8 @@ import (
 	"math/bits"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/duolabmeng6/goefun/v2/internal/utf8scan"
 )
 
 // 逆序规则 记录八字节末尾完整码点的总宽度，以及反转字节后需要互换的字节对。
@@ -37,7 +39,7 @@ var 逆序表 = func() (table [256]逆序规则) {
 }()
 
 // 逆序整块 从有效 UTF-8 的末尾取完整码点，返回留给调用方逐个处理的前缀字节数。
-func 逆序整块(out *strings.Builder, s string) int {
+func 逆序整块[T string | []byte](out *strings.Builder, s T) int {
 	const high = 0x8080808080808080
 	var buf [256]byte
 	pos, end := 0, len(s)
@@ -88,11 +90,70 @@ func 逆序整块(out *strings.Builder, s string) int {
 	return end
 }
 
-// 颠倒损坏文本 分块正向解码、反向填入缓冲区。每个坏字节独立替换，最多扩展到三个字节。
-func 颠倒损坏文本(s string, bad int) string {
-	const block = 1024
-	var out strings.Builder
-	out.Grow(len(s) + 2*bad)
+// 逆序有效 以码点为单位颠倒已经确认合法的 UTF-8 文本。
+func 逆序有效[T string | []byte](out *strings.Builder, s T) {
+	end := len(s)
+	if end >= 8 {
+		end = 逆序整块(out, s)
+	}
+	for end > 0 {
+		start := end - 1
+		if b := s[start]; b < utf8.RuneSelf {
+			out.WriteByte(b)
+		} else {
+			for !utf8.RuneStart(s[start]) {
+				start--
+			}
+			out.WriteString(string(s[start:end]))
+		}
+		end = start
+	}
+}
+
+// 颠倒损坏文本 从末尾按码点边界分块。先正向修复一块，再使用合法文本的逆序规则。
+func 颠倒损坏文本(out *strings.Builder, s string) {
+	const block = 2048
+
+	var buf [block * 3]byte
+	for end := len(s); end > 0; {
+		start := 0
+		if end > block {
+			start = 后移切口(s[:end], end-block)
+		}
+		if utf8scan.ValidString(s[start:end]) {
+			逆序有效(out, s[start:end])
+			end = start
+			continue
+		}
+		chunk := s[start:end]
+		pos := 0
+		for len(chunk) >= 67 {
+			n, mask := utf8scan.InvalidPrefix(chunk)
+			if n == 0 {
+				break
+			}
+			if mask == 0 {
+				pos += copy(buf[pos:], chunk[:n])
+			} else {
+				// 尚有至少 67 个字节，预留的 201 字节足够容纳 196 字节的临时写入。
+				填充修复块(buf[pos:pos+修复块空间], chunk[:64], mask)
+				pos += n + 2*bits.OnesCount64(mask)
+			}
+			chunk = chunk[n:]
+		}
+		// 尾部按 Go 的逐码点解码规则处理，避免把已经编码的 U+FFFD 误当成坏字节。
+		for _, r := range chunk {
+			pos += utf8.EncodeRune(buf[pos:], r)
+		}
+		逆序有效(out, buf[:pos])
+		end = start
+	}
+}
+
+// 少量损坏逆序 将每个码点依次放入缓冲区前端，坏字节各写一个替代字符。
+func 少量损坏逆序(out *strings.Builder, s string) {
+	const block = 256
+
 	var buf [block * 3]byte
 	for end := len(s); end > 0; {
 		start := 0
@@ -120,5 +181,5 @@ func 颠倒损坏文本(s string, bad int) string {
 		out.Write(buf[pos:])
 		end = start
 	}
-	return out.String()
+
 }

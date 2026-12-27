@@ -492,28 +492,21 @@ func E文本逐字分割(s string) []string {
 
 // E文本颠倒 按 Unicode 码点逆序排列文本，组合字符的各部分也会逆序。每个无效 UTF-8 字节按一个 U+FFFD 处理。
 func E文本颠倒(s string) string {
-	if bad := utf8scan.InvalidBytes(s); bad != 0 {
-		return 颠倒损坏文本(s, bad)
+	bad := utf8scan.InvalidBytes(s)
+	if bad == len(s) {
+		return strings.Repeat("\ufffd", bad)
 	}
-	var result strings.Builder
-	result.Grow(len(s))
-	end := len(s)
-	if end >= 8 {
-		end = 逆序整块(&result, s)
+	var out strings.Builder
+	out.Grow(len(s) + 2*bad)
+	// 短串直接解码。没有向量计数时，少量损坏仍用单次正向解码，避免为每块生成掩码。
+	if bad == 0 {
+		逆序有效(&out, s)
+	} else if len(s) < 256 || !utf8scan.Available() && bad <= len(s)/32 {
+		少量损坏逆序(&out, s)
+	} else {
+		颠倒损坏文本(&out, s)
 	}
-	for end > 0 {
-		start := end - 1
-		if b := s[start]; b < utf8.RuneSelf {
-			result.WriteByte(b)
-		} else {
-			for !utf8.RuneStart(s[start]) {
-				start--
-			}
-			result.WriteString(s[start:end])
-		}
-		end = start
-	}
-	return result.String()
+	return out.String()
 }
 
 // 姓氏表 每个码点均为三个字节。顺序和重复项决定固定种子的输出。
