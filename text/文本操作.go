@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/duolabmeng6/goefun/v2/convert"
+	"github.com/duolabmeng6/goefun/v2/internal/prng"
 	"github.com/duolabmeng6/goefun/v2/internal/utf8scan"
 	"github.com/duolabmeng6/goefun/v2/random"
 )
@@ -459,12 +460,36 @@ func E文本相似文本(first, second string, percent *float64) int {
 
 // E文本随机文本 按码点打乱文本，保留每个码点的出现次数。
 func E文本随机文本(s string) string {
-	r := []rune(s)
-	for i := len(r) - 1; i > 0; i-- {
-		j := random.E取随机数(0, i)
-		r[i], r[j] = r[j], r[i]
+	for i := 0; i < len(s); i++ {
+		if s[i] >= utf8.RuneSelf {
+			return 打乱码点(s)
+		}
 	}
-	return string(r)
+	b := []byte(s)
+	prng.Shuffle(b)
+	return string(b)
+}
+
+// 打乱码点 保留多字节码点，按每个损坏字节补一个替代字符的规则预留输出空间。
+func 打乱码点(s string) string {
+	// 32 个码点最多占 128 字节。短串保留直接转换，让编译器可用栈缓冲。
+	if len(s) <= 128 {
+		r := []rune(s)
+		prng.Shuffle(r)
+		return string(r)
+	}
+	n, bad := utf8scan.CountAndErrors(s)
+	r := make([]rune, 0, n)
+	for _, c := range s {
+		r = append(r, c)
+	}
+	prng.Shuffle(r)
+	var out strings.Builder
+	out.Grow(len(s) + 2*bad)
+	for _, c := range r {
+		out.WriteRune(c)
+	}
+	return out.String()
 }
 
 // E文本搜索切片文本 返回首个与目标完全相等的元素下标，从 0 起算，未找到返回 -1。

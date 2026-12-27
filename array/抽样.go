@@ -145,10 +145,7 @@ func sparseSample(src []string, size int) []string {
 func (a *StrArray) Shuffle() *StrArray {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	for i := len(a.Array) - 1; i > 0; i-- {
-		j := random.E取随机数(0, i)
-		a.Array[i], a.Array[j] = a.Array[j], a.Array[i]
-	}
+	prng.Shuffle(a.Array)
 	return a
 }
 

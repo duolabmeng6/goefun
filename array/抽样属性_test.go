@@ -2,7 +2,9 @@ package array_test
 
 import (
 	"fmt"
+	"math"
 	"reflect"
+	"slices"
 	"strconv"
 	"sync"
 	"testing"
@@ -242,5 +244,31 @@ func Test小样本反查属性(t *testing.T) {
 	}
 	if !repeated || !collision {
 		t.Fatal("未覆盖重复位置和不同位置的位图碰撞")
+	}
+}
+
+// Test原地打乱序列 核对有锁和无锁数组的共享底层、原对象、尾部保护位及后续随机值。
+func Test原地打乱序列(t *testing.T) {
+	defer random.E置随机数种子(0)
+	for _, safe := range []bool{false, true} {
+		for _, n := range []int{0, 1, 2, 3, 4, 63, 64, 65, 66, 127, 128, 129, 130, 4096} {
+			data := make([]string, n+2)
+			for k := range data {
+				data[k] = strconv.Itoa(k)
+			}
+			want := slices.Clone(data)
+			seed := int64(n + 17)
+			random.E置随机数种子(seed)
+			for i := n; i > 1; i-- {
+				j := 1 + random.E取随机数(0, i-1)
+				want[i], want[j] = want[j], want[i]
+			}
+			next := random.E取随机数(math.MinInt, math.MaxInt)
+			random.E置随机数种子(seed)
+			a := array.NewStrArrayFrom(data[1:n+1], safe)
+			if a.Shuffle() != a || !slices.Equal(data, want) || !slices.Equal(a.Array, want[1:n+1]) || cap(a.Array) != n+1 || n > 0 && &data[1] != &a.Array[0] || random.E取随机数(math.MinInt, math.MaxInt) != next {
+				t.Fatalf("长度 %d 启用锁 %v，排列、共享存储或后续序列改变", n, safe)
+			}
+		}
 	}
 }

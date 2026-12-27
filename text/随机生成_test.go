@@ -96,3 +96,26 @@ func Test并发随机数字(t *testing.T) {
 		t.Fatal("并发消耗的序列与顺序抽取不符")
 	}
 }
+
+// Test随机打乱序列 用逐次抽取和逐码点交换核对有效、损坏及混合文本，覆盖批次边界。
+func Test随机打乱序列(t *testing.T) {
+	defer random.E置随机数种子(0)
+	for _, unit := range []string{"a1b2", "湖中月🌱", "e\u0301λ�\xf0\x9f", "x\xff\xfe甲a", "\xc2\x80\x80"} {
+		src := strings.Repeat(unit, 4097/len(unit)+1)
+		for _, end := range []int{0, 1, 2, 3, 4, 63, 64, 65, 66, 127, 128, 129, 191, 192, 193, 255, 256, 257, 4095, 4096, 4097} {
+			s := src[:end]
+			want := []rune(s)
+			seed := int64(1141 + end)
+			random.E置随机数种子(seed)
+			for i := len(want) - 1; i > 0; i-- {
+				j := random.E取随机数(0, i)
+				want[i], want[j] = want[j], want[i]
+			}
+			next := random.E取随机数(math.MinInt, math.MaxInt)
+			random.E置随机数种子(seed)
+			if got := E文本随机文本(s); got != string(want) || random.E取随机数(math.MinInt, math.MaxInt) != next {
+				t.Fatalf("单元 %q 长度 %d 的排列或后续随机值不同", unit, end)
+			}
+		}
+	}
+}

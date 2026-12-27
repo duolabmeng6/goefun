@@ -109,3 +109,22 @@ func Fill(dst []byte, alphabet string) {
 		dst[i] = alphabet[bounded(uint(rng.Uint64()), uint(len(alphabet)))]
 	}
 }
+
+// Shuffle 原地按从末尾向前的次序打乱切片。每一批在释放序列锁后才交换元素。
+func Shuffle[T any](values []T) {
+	// 短切片至多两次取数，直接交换即可。
+	if len(values) <= 3 {
+		for i := len(values) - 1; i > 0; i-- {
+			j := Int(0, i)
+			values[i], values[j] = values[j], values[i]
+		}
+		return
+	}
+	var ranks Ranks
+	for end := len(values); end > 1; {
+		for _, j := range ranks.Batch(end, end-1) {
+			end--
+			values[end], values[j] = values[j], values[end]
+		}
+	}
+}

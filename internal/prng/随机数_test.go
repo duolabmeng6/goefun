@@ -140,3 +140,39 @@ func TestFill(t *testing.T) {
 		}
 	}
 }
+
+// ExampleShuffle 排列内容可由同一种子重放。
+func ExampleShuffle() {
+	defer prng.Seed(0)
+	a, b := []int{1, 2, 3, 4}, []int{1, 2, 3, 4}
+	prng.Seed(317)
+	prng.Shuffle(a)
+	prng.Seed(317)
+	prng.Shuffle(b)
+	fmt.Println(slices.Equal(a, b))
+	// Output: true
+}
+
+// TestShuffle 对照从末尾向前逐次取数的排列，确认空切片和单元素都不消耗随机数。
+func TestShuffle(t *testing.T) {
+	defer prng.Seed(0)
+	for n := 0; n <= 257; n++ {
+		want := make([]int, n)
+		for i := range want {
+			want[i] = i
+		}
+		got := slices.Clone(want)
+		seed := int64(2103 + n)
+		prng.Seed(seed)
+		for i := n - 1; i > 0; i-- {
+			j := prng.Int(0, i)
+			want[i], want[j] = want[j], want[i]
+		}
+		next := prng.Int(math.MinInt, math.MaxInt)
+		prng.Seed(seed)
+		prng.Shuffle(got)
+		if !slices.Equal(got, want) || prng.Int(math.MinInt, math.MaxInt) != next {
+			t.Fatalf("长度 %d 排列或剩余序列不一致", n)
+		}
+	}
+}
