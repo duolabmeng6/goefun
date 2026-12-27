@@ -3,6 +3,7 @@ package text_test
 import (
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/duolabmeng6/goefun/v2/text"
 )
@@ -32,6 +33,29 @@ func Benchmark特殊子串查找(b *testing.B) {
 			b.StopTimer()
 			if got != want {
 				b.Fatalf("得到 %d，期望 %d", got, want)
+			}
+		})
+	}
+}
+
+// Benchmark查找串 核对同一片段的正向和反向位置，覆盖汉字、拉丁字母、替代字符及损坏输入。
+func Benchmark查找串(b *testing.B) {
+	for _, tc := range []struct{ name, sub string }{
+		{"单字节", ":"}, {"短英文", "ID-7"}, {"长英文", "transaction_id="}, {"汉字", "药"},
+		{"两字", "标号"}, {"三字", "快递单"}, {"中文键", "商品名="}, {"混合键", "总计Δ=β"}, {"四字节", "🌱🌿🌷"},
+		{"替代字符", "�"}, {"损坏", "\xff\xf0"}, {"大段英文", strings.Repeat("Code", 1024)}, {"大段混排", strings.Repeat("档案-甲/", 512)},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			const before = "收据 7701 | 四号仓库 | "
+			s := before + tc.sub + " | 2026"
+			i := utf8.RuneCountInString(before)
+			var f, r int
+			for b.Loop() {
+				f = text.E寻找文本(s, tc.sub, 1, false)
+				r = text.E倒找文本(s, tc.sub, 0, false)
+			}
+			if f != i+1 || r != i {
+				b.Fatalf("位置改变 %d/%d", f, r)
 			}
 		})
 	}

@@ -356,7 +356,7 @@ func 搜索文本(s, sub string, fold bool) (string, string) {
 	} else if 短单字节串(sub) {
 		return s, sub
 	}
-	if strings.ContainsRune(sub, utf8.RuneError) {
+	if 查找串需解码(sub) {
 		return 码点片段(s, len(s)), 码点片段(sub, len(sub))
 	}
 	return s, sub
@@ -373,4 +373,28 @@ func 短单字节串(s string) bool {
 		}
 	}
 	return true
+}
+
+// 查找串需解码 报告查找串是否含有损坏字节或合法的替代字符，两者均可匹配原文中任一类字符。
+func 查找串需解码(s string) bool {
+	if len(s) >= 64 {
+		return !utf8scan.ValidString(s) || strings.Contains(s, "\ufffd")
+	}
+	for len(s) > 0 {
+		if s[0] < utf8.RuneSelf {
+			s = s[1:]
+			continue
+		}
+		if len(s) >= 8 && utf8scan.CommonPair(binary.LittleEndian.Uint64([]byte(s[:8]))) {
+			s = s[6:]
+			continue
+		}
+		// E1 至 EC 后接两个续字节一定合法，且 U+FFFD 的首字节 EF 不在其中。
+		if len(s) >= 3 && s[0] >= 0xe1 && s[0] <= 0xec && s[1]&0xc0 == 0x80 && s[2]&0xc0 == 0x80 {
+			s = s[3:]
+			continue
+		}
+		return strings.ContainsRune(s, utf8.RuneError)
+	}
+	return false
 }
