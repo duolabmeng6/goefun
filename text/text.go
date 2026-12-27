@@ -4,6 +4,7 @@ package text
 
 import (
 	"encoding/binary"
+	"math"
 	"math/bits"
 	"strings"
 	"unicode/utf8"
@@ -273,8 +274,15 @@ func 修复码点(bad int, parts ...string) string {
 		size += len(s)
 	}
 	out.Grow(size)
-	for _, s := range parts {
+	for index, s := range parts {
 		for len(s) > 0 && bad > 0 {
+			// 最后一段剩余的字节全部损坏时，用已写入的替代字符补齐。
+			if index == len(parts)-1 && bad == len(s) && bad <= math.MaxInt/3 {
+				start := out.Len()
+				out.WriteString(连续替代字符[:3*min(64, bad)])
+				重复末段(&out, start, 3*bad)
+				return out.String()
+			}
 			// 向量检查 4 KiB 需要三个后继字节。切口再向后移至多三字节，避免截断合法码点。
 			const block = 4096 + 3
 			n := len(s)
@@ -316,11 +324,18 @@ func 修复码点(bad int, parts ...string) string {
 				start, i = end, end
 			}
 			out.WriteString(chunk[start:])
-
 		}
 		out.WriteString(s)
 	}
 	return out.String()
+}
+
+// 重复末段 将从 start 起已写入的非空片段扩充到 total 字节。仅从已写区域复制，允许最后一次只复制前缀。
+func 重复末段(out *strings.Builder, start, total int) {
+	for out.Len()-start < total {
+		n := out.Len() - start
+		out.WriteString(out.String()[start : start+min(n, total-n)])
+	}
 }
 
 // 写出损坏区间 根据短块掩码批量修复。返回未复制片段的开头、下一个待解码位置和剩余损坏数。
@@ -330,6 +345,14 @@ func 写出损坏区间(out *strings.Builder, s string, left int) (int, int, int
 		width, mask := utf8scan.InvalidPrefix(s[i:])
 		if width == 0 {
 			break
+		}
+		// 多个损坏区间交错时，每四个输入字节查表一次，合并后再写入。
+		if mask != 0 && len(s)-i >= 64 && bits.OnesCount64(mask&^(mask<<1)) >= 4 {
+			out.WriteString(s[start:i])
+			left -= 转写损坏块(out, s[i:i+64], width, mask)
+			i += width
+			start = i
+			continue
 		}
 		for mask != 0 {
 			at := bits.TrailingZeros64(mask)

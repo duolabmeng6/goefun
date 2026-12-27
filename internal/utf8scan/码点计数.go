@@ -267,14 +267,21 @@ func 达到(x uint64, target byte) uint64 {
 type 只计数 struct{}
 
 // 混排码点数 每次评估八个起点，再看三个字节判定末尾的非 ASCII 序列是否完整。
-// 传入非空整数指针时，同时写入损坏字节数。两种调用共用同一套码点规则。
-func 混排码点数[T 只计数 | *int](s string, mode T) int {
+// 传入非空整数指针时，同时写入损坏字节数。传入损坏输出时，s 必须恰好为 67 字节，
+// 只输出前 64 个位置的损坏掩码，返回零。三种调用共用同一套合法性检查。
+func 混排码点数[T 只计数 | *int | 损坏输出](s string, mode T) int {
 	out, check := any(mode).(*int)
+	mask, mark := any(mode).(损坏输出)
+	var good uint64
 	const high = uint64(0x8080808080808080)
 	n, valid := len(s), 0
 	for len(s) >= 11 {
 		b := []byte(s[:11])
 		x := binary.LittleEndian.Uint64(b)
+		if mark {
+			// 标出本组 ASCII，前面各组已标记的合法续字节继续保留。
+			good |= 取高位(^x) << (67 - len(s))
+		}
 		// lead、t 和 f 分别标记前缀 11、111 和 1111。续字节与 ASCII 都不会开始多字节序列。
 		lead := x & (x << 1) & high
 		if lead == 0 {
@@ -289,7 +296,9 @@ func 混排码点数[T 只计数 | *int](s string, mode T) int {
 		c1, c2 := a&^(a<<1), c&^(c<<1)
 		// 所有首字节都在 E1..EC 内时，检查两个续字节就足够。
 		var total uint64
-		if lead&^(达到(x, 0xe1)^达到(x, 0xed)) != 0 {
+		if lead&^(达到(x, 0xe1)^达到(x, 0xed)) == 0 {
+			total = (lead & c1 & c2) >> 6
+		} else {
 			d := binary.LittleEndian.Uint64(b[3:])
 			c3 := d &^ (d << 1)
 			t := lead & (x << 2)
@@ -303,9 +312,17 @@ func 混排码点数[T 只计数 | *int](s string, mode T) int {
 			four &^= 达到(x, 0xf4) & large
 			// 续字节数 1、2、3 的低位来自双字节和四字节起点，高位来自三字节和四字节起点。
 			total = ((two | four) >> 7) | ((three | four) >> 6)
-		} else {
-			total = (lead & c1 & c2) >> 6
 		}
+		if mark {
+			// 续字节数的低位和高位分别压成八位。多字节码点至少占两个位置，
+			// 高位代表至少三个位置，两位兼有则占四个位置。见 P136。
+			lo, hi := 取高位(total<<7), 取高位(total<<6)
+			all := lo | hi
+			good |= (all | all<<1 | hi<<2 | (lo&hi)<<3) << (67 - len(s))
+			s = s[8:]
+			continue
+		}
+
 		if check {
 			// ASCII 和带续字节的合法起点各计一次，孤立续字节不计。见 P114。
 			starts := ^x&high | (total<<7|total<<6)&high
@@ -316,6 +333,10 @@ func 混排码点数[T 只计数 | *int](s string, mode T) int {
 		s = s[8:]
 	}
 
+	if mark {
+		*mask.bits = ^good
+		return 0
+	}
 	if !check {
 		return n - len(s) + utf8.RuneCountInString(s)
 	}

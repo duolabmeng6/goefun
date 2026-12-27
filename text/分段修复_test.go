@@ -50,3 +50,44 @@ func Fuzz分段修复(f *testing.F) {
 		}
 	})
 }
+
+// Test转写损坏块 遍历每个四字节组的所有布局，核对切口以后的输入未混入结果。
+func Test转写损坏块(t *testing.T) {
+	for n := 61; n <= 64; n++ {
+		limit := uint64(1)<<n - 1
+		for shift := 0; shift < 64; shift += 4 {
+			for mark := range uint64(16) {
+				for _, other := range []uint64{0, 0x55aa55aa55aa55aa, ^uint64(0)} {
+					mask := ((other &^ (15 << shift)) | mark<<shift) & limit
+					var buf [64]byte
+					bad := 0
+					for i := range buf {
+						buf[i] = byte(32 + i)
+						if mask>>i&1 != 0 {
+							buf[i] = 0xff
+							bad++
+						}
+					}
+					var out strings.Builder
+					out.WriteString("前段")
+					got := 转写损坏块(&out, string(buf[:]), n, mask)
+					if got != bad || out.String() != "前段"+string([]rune(string(buf[:n]))) {
+						t.Fatalf("宽度 %d，掩码 %016x，损坏数 %d/%d，输出 %q", n, mask, got, bad, out.String())
+					}
+				}
+			}
+		}
+	}
+}
+
+// Test连续损坏尾段 检查仅剩损坏字节、跨片段接续以及末尾零星正常字符的处理。
+func Test连续损坏尾段(t *testing.T) {
+	for _, n := range []int{1, 63, 64, 65, 127, 128, 129, 4099, 4100, 8191, 16387} {
+		s := strings.Repeat("\xff", n)
+		核对分段修复(t, "", s)
+		核对分段修复(t, "甲\xe2", "\x82\xac"+s)
+		核对分段修复(t, "a", "前缀"+s)
+		核对分段修复(t, s, "\x80尾")
+		核对分段修复(t, "\x80", s+"\ufffd")
+	}
+}

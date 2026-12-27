@@ -101,6 +101,21 @@ func traceText() {
 	}
 }
 
+// traceRepairs 覆盖短块、跨块和整段损坏，逐字节保留公开操作的输出。
+func traceRepairs() {
+	src := rand.New(rand.NewSource(68))
+	for _, n := range []int{31, 32, 61, 62, 63, 64, 65, 66, 67, 4099, 4102, 8194} {
+		for _, span := range []int{1, 2, 4, 8, 32, 256} {
+			data := []byte(strings.Repeat("a中文💡�", n/14+1)[:n])
+			for i := 0; i < n; i += span {
+				data[i+src.Intn(min(span, n-i))] = 0xff
+			}
+			s := "首" + string(data)
+			record("分段修复", core.E文本首字母改大写(s), core.E文本删左边(s, 1), core.E文本替换(s, 2, 1, ""))
+		}
+	}
+}
+
 // traceReplacements 在重复片段前后插入不同内容，观察未命中、限次和大小写混排的完整输出。
 func traceReplacements() {
 	for _, tc := range []struct{ unit, old, next string }{
@@ -309,6 +324,7 @@ func traceMemory() {
 // main 执行所有固定输入并检查输出错误。
 func main() {
 	traceText()
+	traceRepairs()
 	traceReplacements()
 	traceScalars()
 	traceRandomText()
