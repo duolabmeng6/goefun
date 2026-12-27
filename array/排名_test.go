@@ -39,8 +39,8 @@ func Test移除排名属性(t *testing.T) {
 			var actual rankIndex
 			var reference rankTree
 			blocks := (n + 63) / 64
-			actual.build(blocks)
-			reference.reset(blocks, 0)
+			actual.build(blocks, n)
+			reference.reset(blocks, 0, false)
 			removed := make([]uint64, blocks)
 			model := make([]uint64, blocks)
 			seen := make([]bool, n)
@@ -80,7 +80,7 @@ func Test移除工作区复用(t *testing.T) {
 	var w removalState
 	rng := rand.New(rand.NewSource(3783))
 	for _, blocks := range []int{2, 3, 8, 9, 65, 128, 129, 512, 513, 1024, 1025, 2048, 2049, 4097, 2, 64, 7, 513, 4096, 4097, maxRemovalBlocks, 3, 8, 65, maxRemovalBlocks - 1} {
-		w.reset(blocks)
+		w.reset(blocks, blocks*64-7)
 		if len(w.removed) != blocks {
 			t.Fatalf("期望 %d 个掩码，实际 %d", blocks, len(w.removed))
 		}
@@ -90,7 +90,7 @@ func Test移除工作区复用(t *testing.T) {
 			}
 		}
 		var ref rankTree
-		ref.reset(blocks, 0)
+		ref.reset(blocks, 0, false)
 		model := make([]uint64, blocks)
 		var ranks, other, got, want [64]int
 		remain := 64*blocks - 7
@@ -128,7 +128,7 @@ func Test分层排名与逐项删除(t *testing.T) {
 				alive[i] = i
 			}
 			var index rankTree
-			index.build(blocks)
+			index.build(blocks, n)
 			removed := make([]uint64, blocks)
 			var batch, got, want [64]int
 			for len(alive) > 0 {
@@ -201,8 +201,8 @@ func Test四分排名边界(t *testing.T) {
 	rng := rand.New(rand.NewSource(61))
 	var tree, reference rankTree
 	for _, blocks := range []int{2, 3, 4, 5, 15, 16, 17, 64, 65, 255, 256, 257, 1024, 1025, 4095, 4096, 4097, 8193, 3, 512, 2049} {
-		tree.build(blocks)
-		reference.reset(blocks, 0)
+		tree.build(blocks, blocks*64-29)
+		reference.reset(blocks, 0, false)
 		removed, model := make([]uint64, blocks), make([]uint64, blocks)
 		checkRankCounts(t, &tree, removed)
 		var ranks, other, got, want [64]int
@@ -241,7 +241,7 @@ func Test四分排名边界(t *testing.T) {
 
 // Fuzz平台排名 对照纯二分索引。覆盖更换底层节点布局的数组长度，批内混合首项、末项和任意排名。
 func Fuzz平台排名(f *testing.F) {
-	for _, n := range []uint32{65, 4096, 4097, 8192, 8193, 32768, 32769, 65536, 65537, 131072, 131073, 262145, 524289} {
+	for _, n := range []uint32{65, 64 * 382, 64 * 383, 64*512 - 17, 64*513 - 17, 4096, 4097, 8192, 8193, 32768, 32769, 65536, 65537, 131072, 131073, 262145, 524289} {
 		f.Add(n, int64(5713))
 	}
 	f.Fuzz(func(t *testing.T, size uint32, seed int64) {
@@ -249,8 +249,8 @@ func Fuzz平台排名(f *testing.F) {
 		blocks := (n + 63) / 64
 		var index rankIndex
 		var ref rankTree
-		index.build(blocks)
-		ref.reset(blocks, 0)
+		index.build(blocks, n)
+		ref.reset(blocks, 0, false)
 		actual, model := make([]uint64, blocks), make([]uint64, blocks)
 		rng := rand.New(rand.NewSource(seed))
 		var ranks, other, got, want [64]int
@@ -276,4 +276,71 @@ func Fuzz平台排名(f *testing.F) {
 			}
 		}
 	})
+}
+
+// checkBytePrefixes 独立按掩码逐字节计数，最后不足 64 项时也包含与原算法相同的补位。
+func checkBytePrefixes(t *testing.T, tree *rankTree, removed []uint64) {
+	t.Helper()
+	if !tree.cached {
+		return
+	}
+	prefix := tree.lost[len(tree.lost) : len(tree.lost)+len(removed)]
+	for i, p := range prefix {
+		var want uint64
+		for j := range 8 {
+			mask := uint64(1)<<(8*j+8) - 1
+			n := bits.OnesCount64(^removed[i] & mask)
+			want |= uint64(n) << (8 * j)
+		}
+		if uint64(p) != want {
+			t.Fatalf("第 %d 块，掩码 %016x，前缀 %016x，期望 %016x", i, removed[i], p, want)
+		}
+	}
+}
+
+// Test块内前缀复用 在同一工作区来回切换直接计算和缓存。新建索引及复用索引都应清空旧数据。
+func Test块内前缀复用(t *testing.T) {
+	var pooled, large rankTree
+	for _, blocks := range []int{2, 5, 64, 127, 128, 129, 370, 380, 381, 382, 383, 384, 385, 511, 512, 513, 1024, 4097, 19, 512, 70, 513, 3} {
+		tree := &pooled
+		if blocks > maxRemovalBlocks {
+			tree = &large
+		}
+		for _, draws := range []int{blocks*64 - 17, blocks*16 - 1, blocks * 16, 65} {
+			n := blocks*64 - 17
+			rng := rand.New(rand.NewSource(int64(blocks + draws)))
+			tree.build(blocks, draws)
+			cached := bits.UintSize == 64 && draws >= 16*blocks && (blocks > maxRemovalBlocks || blocks+len(tree.lost) < maxRemovalBlocks)
+			if tree.cached != cached || cached && cap(tree.lost) < len(tree.lost)+blocks {
+				t.Fatalf("%d 块、%d 次，预期缓存 %t，实际 %t", blocks, draws, cached, tree.cached)
+			}
+			if blocks <= maxRemovalBlocks && cap(tree.lost) >= maxRemovalBlocks {
+				t.Fatalf("%d 块的可复用索引容量过大 %d", blocks, cap(tree.lost))
+			}
+			ref := rankTree{}
+			ref.reset(blocks, 0, false)
+			a, b := make([]uint64, blocks), make([]uint64, blocks)
+			checkBytePrefixes(t, tree, a)
+			var ranks, other, got, want [64]int
+			for i := 0; i < min(draws, 1024); {
+				step := min(draws-i, 1+rng.Intn(len(ranks)))
+				for j := range step {
+					ranks[j] = rng.Intn(n - i)
+					if i < 64 {
+						ranks[j] = 0
+					} else if i < 128 {
+						ranks[j] = n - i - 1
+					}
+					i++
+				}
+				other = ranks
+				tree.take(a, ranks[:step], got[:step])
+				ref.take(b, other[:step], want[:step])
+				if !slices.Equal(got[:step], want[:step]) || !slices.Equal(a, b) {
+					t.Fatalf("%d 块、抽取 %d 项后与二分对照不符", blocks, i)
+				}
+				checkBytePrefixes(t, tree, a)
+			}
+		}
+	}
 }

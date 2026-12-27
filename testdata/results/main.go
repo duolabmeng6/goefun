@@ -234,6 +234,24 @@ func traceRankBoundary() {
 	}
 }
 
+// traceBlockCounts 逐项记录块内前缀表的容量和抽取数量切换点两侧的可见结果。
+func traceBlockCounts() {
+	data := make([]string, 513*64)
+	for i := range data {
+		data[i] = fmt.Sprintf("%04x", i)
+	}
+	for _, blocks := range []int{5, 64, 382, 383, 512, 513} {
+		n := blocks*64 - 17
+		for _, k := range []int{16*blocks - 1, 16 * blocks, 16*blocks + 1} {
+			src := slices.Clone(data[:n])
+			a := core.NewStrArrayFrom(src[:n:n], k%2 == 0)
+			core.E置随机数种子(65201 + int64(n+k))
+			picked := a.PopRands(k)
+			record("块内前缀", n, k, len(picked), cap(picked), strings.Join(picked, ""), len(a.Array), cap(a.Array), strings.Join(src, ""), slices.Equal(a.Array, src[:n-k]), core.E取随机数(math.MinInt, math.MaxInt))
+		}
+	}
+}
+
 // traceSparse 在两种下标表切换的两侧记录完整读取结果，并核对原数组及下一次随机值。
 func traceSparse() {
 	input := make([]string, 1<<19)
@@ -529,6 +547,7 @@ func main() {
 	traceRandomText()
 	traceArrays()
 	traceRankBoundary()
+	traceBlockCounts()
 	traceSparse()
 	traceFiles()
 	traceMemory()

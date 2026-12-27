@@ -18,14 +18,14 @@ func Benchmark平台排名(b *testing.B) {
 			}
 			removed := make([]uint64, (n+63)/64)
 			var ref rankTree
-			ref.reset(len(removed), 0)
+			ref.reset(len(removed), 0, false)
 			want := make([]int, n)
 			ref.take(removed, slices.Clone(ranks), want)
 			got := make([]int, n)
 			var batch [64]int
 			var index rankIndex
 			for b.Loop() {
-				index.build(len(removed))
+				index.build(len(removed), n)
 				clear(removed)
 				for i := 0; i < n; i += len(batch) {
 					k := copy(batch[:], ranks[i:])

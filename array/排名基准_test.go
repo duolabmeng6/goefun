@@ -20,7 +20,7 @@ func Benchmark树状数组排名(b *testing.B) {
 			var tree rankTree
 			var batch, positions [64]int
 			for b.Loop() {
-				tree.build(len(removed))
+				tree.build(len(removed), n)
 				clear(removed)
 				for i := 0; i < n; i += len(batch) {
 					k := copy(batch[:], values[i:])

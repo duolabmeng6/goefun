@@ -289,15 +289,15 @@ const maxRemovalBlocks = 512
 
 var removalStates sync.Pool
 
-// reset 为至少两个块重建排名索引。复用旧容量时也要清除重新变长的区间。
-func (w *removalState) reset(blocks int) {
+// reset 按块数和本次移除量重建排名索引。至少要有两个块。复用旧容量时也要清除重新变长的区间。
+func (w *removalState) reset(blocks, draws int) {
 	if cap(w.removed) < blocks {
 		w.removed = make([]uint64, blocks)
 	} else {
 		w.removed = w.removed[:blocks]
 		clear(w.removed)
 	}
-	w.tree.build(blocks)
+	w.tree.build(blocks, draws)
 }
 
 // removeSample 按剩余位置抽取，每次抽中末项时记录抽取序号，最后统一整理原数组。
@@ -337,7 +337,7 @@ func removeSample(src, out []string) {
 			}
 			work = pooled
 		}
-		work.reset(blocks)
+		work.reset(blocks, len(out))
 		removed := work.removed
 		for i := 0; i < len(out); i += len(ranks) {
 			batch := ranks.Batch(len(src)-i, len(out)-i)

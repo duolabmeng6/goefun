@@ -30,14 +30,14 @@ func narrowLevels(blocks int) int {
 }
 
 // build 为至少两个块建立索引。最多覆盖 64 × 2²⁴ 项，全部起点和排名均在 int32 范围内。
-func (t *rankIndex) build(blocks int) {
+func (t *rankIndex) build(blocks, draws int) {
 	// 第一层从整块存储的开头开始。先保存容量，再丢弃旧层，避免较浅的树引用过期节点。
 	nodes := t.layers[0]
 	t.layers = [8][]rankStarts{}
 	t.depth = 0
 	t.narrow = 0
 	if !useVectorRanks || blocks > 1<<24 {
-		t.rankTree.build(blocks)
+		t.rankTree.build(blocks, draws)
 		return
 	}
 	// 每层向右补齐。虚拟位置只出现在所有真实位置之后，合法排名永远选不到它。
