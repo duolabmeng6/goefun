@@ -6,6 +6,8 @@ import (
 	"io"
 )
 
+const 数值块字节 = 64 << 10
+
 // 编码定宽数值 直接在缓冲区尾部按小端序编码定宽数值或切片。
 func 编码定宽数值(b *bytes.Buffer, data any) bool {
 	b.Grow(binary.Size(data))

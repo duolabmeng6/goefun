@@ -30,6 +30,11 @@ func E写出数据(文件号 int, 数据 ...any) bool {
 	if len(数据) == 0 {
 		return false
 	}
+	if len(数据) == 1 {
+		if src, ok := 数值写入源(数据[0]); ok {
+			return 编辑(文件号, src, false, 0)
+		}
+	}
 	var b bytes.Buffer
 	for _, v := range 数据 {
 		if !编码字段(&b, reflect.ValueOf(v)) {
@@ -66,11 +71,12 @@ func 编码字段(b *bytes.Buffer, v reflect.Value) bool {
 		b.WriteByte(0)
 		return true
 	case []byte:
-		if len(x) > math.MaxInt32 {
+		if len(x) > math.MaxInt32 || len(x) > math.MaxInt-4 {
 			return false
 		}
-		binary.Write(b, binary.LittleEndian, int32(len(x)))
-		b.Write(x)
+		b.Grow(4 + len(x))
+		block := binary.LittleEndian.AppendUint32(b.AvailableBuffer(), uint32(len(x)))
+		b.Write(append(block, x...))
 		return true
 	case bool:
 		data = int32(0)
@@ -121,6 +127,16 @@ func E读入数据(文件号 int, 目标 ...any) bool {
 	}
 	if len(h.组.成员) > 1 {
 		n = h.本地可访问末尾(h.位置, n)
+	}
+	if len(目标) == 1 {
+		if handled, ok := 尝试读数值(h, n-h.位置, 目标[0]); handled {
+			return ok
+		}
+		if dst, ok := 目标[0].(*[]byte); ok && h.磁盘 == nil && len(h.组.成员) == 1 {
+			if handled, ok := h.尝试读字节记录(n, dst); handled {
+				return ok
+			}
+		}
 	}
 	section := io.NewSectionReader(h, int64(h.位置), int64(n-h.位置))
 	r := bufio.NewReader(section)
@@ -209,7 +225,7 @@ func 解码字段(r *bufio.Reader, section *io.SectionReader, original, dst refl
 		s := reflect.MakeSlice(dst.Type(), original.Len(), original.Len())
 		dst.Set(s)
 		var buf []byte
-		chunk := (64 << 10) / width
+		chunk := 数值块字节 / width
 		for s.Len() > chunk {
 			if !解码定宽数值块(r, &buf, s.Slice(0, chunk).Interface()) {
 				return false
@@ -231,4 +247,33 @@ func 解码字段(r *bufio.Reader, section *io.SectionReader, original, dst refl
 		}
 	}
 	return true
+}
+
+// 尝试读字节记录 仅从独立内存文件读取一个有长度前缀的字节集，返回是否处理和是否成功。
+// 短记录沿用 io.ReadAll 的小缓冲区。大记录在检查完整长度后直接复制到独立结果。
+func (h *打开项) 尝试读字节记录(n int, dst *[]byte) (handled, ok bool) {
+	if dst == nil || n-h.位置 < 4 {
+		return true, false
+	}
+	start := h.位置 + 4
+	var size int
+	if h.原文 != "" {
+		size = int(binary.LittleEndian.Uint32([]byte(h.原文[h.位置:start])))
+	} else {
+		size = int(binary.LittleEndian.Uint32(h.内存[h.位置:start]))
+	}
+	if size < 0 || size > n-start {
+		return true, false
+	}
+	if size < 512 {
+		return false, false
+	}
+	end := start + size
+	if h.原文 != "" {
+		*dst = append([]byte(nil), h.原文[start:end]...)
+	} else {
+		*dst = append([]byte(nil), h.内存[start:end]...)
+	}
+	h.位置 = end
+	return true, true
 }
