@@ -19,29 +19,34 @@ func (t *binaryIndex) build(blocks int) {
 	t.step = 1 << (bits.Len(uint(blocks-1)) - 1)
 }
 
-// take 逐层按抽取顺序更新排名，最后在每个块内取出原下标。
+// take 按层更新排名。x 是当前区间的原始起点加上区间内的剩余排名，两者共用一个整数。
+// 进入宽度为 64 的块后，高位是块号，低六位是块内排名。
 func (t *binaryIndex) take(removed []uint64, ranks, positions []int) {
 	positions = positions[:len(ranks)]
-	clear(positions)
-	for width := t.step; width > 0; width >>= 1 {
-		for i, rank := range ranks {
-			b := positions[i]
-			next := b + width
-			if next > len(t.lost) {
+	lost := t.lost
+	for width := t.step * 64; width >= 64; width >>= 1 {
+		// 半宽 width 以元素计，是二次幂。清除低位后得到对齐的区间起点。
+		mask := width + (width - 1)
+		for i, x := range ranks {
+			split := (x &^ mask) + width
+			node := (split >> 6) - 1
+			if uint(node) >= uint(len(lost)) {
 				continue
 			}
-			live := width*64 - t.lost[next-1]
-			skip := 0
-			if rank >= live {
-				skip = 1
+			// 把左半段已删数加回，越过分界时就得到右半段的起点加剩余排名。
+			// 落在左半段则维持 x，只增加本节点的删除数。见 P118 和 P119。
+			count := lost[node]
+			next := x + count
+			if next < split {
+				next = x
+				count++
 			}
-			t.lost[next-1] += 1 - skip
-			positions[i] = b + skip*width
-			ranks[i] = rank - skip*live
+			lost[node] = count
+			ranks[i] = next
 		}
 	}
-	for i, rank := range ranks {
-		b := positions[i]
+	for i, x := range ranks {
+		b, rank := x>>6, x&63
 		pos := selectBit(^removed[b], rank)
 		removed[b] |= 1 << pos
 		positions[i] = b*64 + pos

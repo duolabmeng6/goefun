@@ -116,3 +116,52 @@ func Test移除工作区复用(t *testing.T) {
 		}
 	}
 }
+
+// Test分层排名与逐项删除 对照逐个删除后的剩余下标，同时核对每个树节点累计的删除数。
+func Test分层排名与逐项删除(t *testing.T) {
+	rng := rand.New(rand.NewSource(78123))
+	for _, n := range []int{65, 66, 127, 128, 129, 191, 192, 193, 255, 256, 257, 511, 512, 513, 1023, 1024, 1025, 4095, 4096, 4097, 6001} {
+		blocks := (n + 63) / 64
+		for mode := range 4 {
+			alive := make([]int, n)
+			for i := range alive {
+				alive[i] = i
+			}
+			var index binaryIndex
+			index.build(blocks)
+			removed := make([]uint64, blocks)
+			var batch, got, want [64]int
+			for len(alive) > 0 {
+				size := min(len(alive), 1+rng.Intn(len(batch)))
+				for i := range size {
+					k := rng.Intn(len(alive))
+					switch mode {
+					case 0:
+						k = 0
+					case 1:
+						k = len(alive) - 1
+					case 2:
+						k = len(alive) / 2
+					}
+					batch[i] = k
+					want[i] = alive[k]
+					alive = slices.Delete(alive, k, k+1)
+				}
+				index.take(removed, batch[:size], got[:size])
+				if !slices.Equal(got[:size], want[:size]) {
+					t.Fatalf("长度 %d，模式 %d，剩余 %d，得到 %v，期望 %v", n, mode, len(alive), got[:size], want[:size])
+				}
+				for i, lost := range index.lost {
+					end := i + 1
+					count := 0
+					for _, word := range removed[end&(end-1) : end] {
+						count += bits.OnesCount64(word)
+					}
+					if count != lost {
+						t.Fatalf("长度 %d，节点 %d 的删除数 %d，期望 %d", n, end, lost, count)
+					}
+				}
+			}
+		}
+	}
+}
