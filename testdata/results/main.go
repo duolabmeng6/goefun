@@ -215,6 +215,25 @@ func traceArrays() {
 	}
 }
 
+// traceRankBoundary 在块号位数变化的两侧记录每个原下标、共享切片尾部和下一次随机数。
+// 每个下标都编码成等长的五位十六进制字符串，串联后仍能无歧义还原原顺序。
+func traceRankBoundary() {
+	input := make([]string, 131073)
+	for i := range input {
+		input[i] = fmt.Sprintf("%05x", i)
+	}
+	for _, n := range []int{4096, 4097, 8192, 8193, 32768, 32769, 65535, 65536, 65537, 131071, 131072, 131073} {
+		for _, k := range []int{65, n - 1, n} {
+			src := slices.Clone(input[:n])
+			a := core.NewStrArrayFrom(src[:n:n], k%2 == 0)
+			core.E置随机数种子(12345 + int64(n)*23 + int64(k))
+			chosen := a.PopRands(k)
+			record("移除分界", n, k, len(chosen), cap(chosen), len(a.Array), cap(a.Array),
+				strings.Join(chosen, ""), strings.Join(src, ""), slices.Equal(a.Array, src[:n-k]), core.E取随机数(math.MinInt, math.MaxInt))
+		}
+	}
+}
+
 // traceSparse 在两种下标表切换的两侧记录完整读取结果，并核对原数组及下一次随机值。
 func traceSparse() {
 	input := make([]string, 1<<19)
@@ -509,6 +528,7 @@ func main() {
 	traceScalars()
 	traceRandomText()
 	traceArrays()
+	traceRankBoundary()
 	traceSparse()
 	traceFiles()
 	traceMemory()

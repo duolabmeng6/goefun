@@ -109,3 +109,37 @@ loop:
 	CMPQ BX, CX
 	JB loop
 	RET
+
+// 每个大于排名的起点贡献两个置位。首个起点恒为零，置位数是 0 至 30 的偶数。
+// 与 30 异或等于用 30 减去置位数，得到最后一个不大于排名的起点的字节偏移。
+TEXT ·chooseNarrow(SB), NOSPLIT, $0-72
+	MOVQ nodes_base+0(FP), DI
+	MOVQ ranks_base+24(FP), SI
+	MOVQ ranks_len+32(FP), CX
+	MOVQ positions_base+48(FP), DX
+	XORL BX, BX
+narrowLoop:
+	MOVQ (DX)(BX*8), R8
+	MOVL (SI)(BX*8), AX
+	VPBROADCASTW (SI)(BX*8), Y0
+	SHLQ $5, R8
+	LEAQ (DI)(R8*1), R9
+	VMOVDQU (R9), Y1
+	VPCMPGTW Y0, Y1, Y2
+	VPMOVMSKB Y2, R10
+	POPCNTL R10, R10
+	XORL $30, R10
+	MOVWLZX (R9)(R10*1), R11
+	SUBL R11, AX
+	VPADDW Y2, Y1, Y1
+	VMOVDQU Y1, (R9)
+	// 节点的字节偏移加上节点内的偏移，除以二即得下一层的节点编号。
+	ADDQ R10, R8
+	SHRQ $1, R8
+	MOVQ AX, (SI)(BX*8)
+	MOVQ R8, (DX)(BX*8)
+	INCQ BX
+	CMPQ BX, CX
+	JB narrowLoop
+	VZEROUPPER
+	RET

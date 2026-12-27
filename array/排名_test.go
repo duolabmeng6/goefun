@@ -34,7 +34,7 @@ func Test块内排名属性(t *testing.T) {
 // 连续选择首项和末项使若干子区间完全变空，可以检查相等的起点与不足整块的边界。
 func Test移除排名属性(t *testing.T) {
 	rng := rand.New(rand.NewSource(2530))
-	for _, n := range []int{65, 127, 128, 129, 511, 512, 513, 4095, 4096, 4097, 32767, 32768, 32769, 131072, 262145} {
+	for _, n := range []int{65, 127, 128, 129, 511, 512, 513, 4095, 4096, 4097, 8191, 8192, 8193, 32767, 32768, 32769, 65535, 65536, 65537, 131071, 131072, 131073, 262145} {
 		for mode := 0; mode < 3; mode++ {
 			var actual rankIndex
 			var reference rankTree
@@ -79,7 +79,7 @@ func Test移除排名属性(t *testing.T) {
 func Test移除工作区复用(t *testing.T) {
 	var w removalState
 	rng := rand.New(rand.NewSource(3783))
-	for _, blocks := range []int{2, 3, 8, 9, 65, 513, 4097, 2, 64, 7, 513, 4096, 4097, maxRemovalBlocks, 3, 8, 65, maxRemovalBlocks - 1} {
+	for _, blocks := range []int{2, 3, 8, 9, 65, 128, 129, 512, 513, 1024, 1025, 2048, 2049, 4097, 2, 64, 7, 513, 4096, 4097, maxRemovalBlocks, 3, 8, 65, maxRemovalBlocks - 1} {
 		w.reset(blocks)
 		if len(w.removed) != blocks {
 			t.Fatalf("期望 %d 个掩码，实际 %d", blocks, len(w.removed))
@@ -237,4 +237,43 @@ func Test四分排名边界(t *testing.T) {
 			t.Fatalf("%d 块的删除掩码不同", blocks)
 		}
 	}
+}
+
+// Fuzz平台排名 对照纯二分索引。覆盖更换底层节点布局的数组长度，批内混合首项、末项和任意排名。
+func Fuzz平台排名(f *testing.F) {
+	for _, n := range []uint32{65, 4096, 4097, 8192, 8193, 32768, 32769, 65536, 65537, 131072, 131073, 262145, 524289} {
+		f.Add(n, int64(5713))
+	}
+	f.Fuzz(func(t *testing.T, size uint32, seed int64) {
+		n := max(65, int(size%((1<<19)+2)))
+		blocks := (n + 63) / 64
+		var index rankIndex
+		var ref rankTree
+		index.build(blocks)
+		ref.reset(blocks, 0)
+		actual, model := make([]uint64, blocks), make([]uint64, blocks)
+		rng := rand.New(rand.NewSource(seed))
+		var ranks, other, got, want [64]int
+		remain := n
+		for step := 0; step < 6 && remain > 0; step++ {
+			count := min(remain, 1+rng.Intn(len(ranks)))
+			for i := range count {
+				switch rng.Intn(6) {
+				case 0:
+					ranks[i] = 0
+				case 1:
+					ranks[i] = remain - 1
+				default:
+					ranks[i] = rng.Intn(remain)
+				}
+				remain--
+			}
+			other = ranks
+			index.take(actual, ranks[:count], got[:count])
+			ref.take(model, other[:count], want[:count])
+			if !slices.Equal(got[:count], want[:count]) || !slices.Equal(actual, model) {
+				t.Fatalf("长度 %d，第 %d 批的原下标或移除掩码与二分索引不符", n, step)
+			}
+		}
+	})
 }
