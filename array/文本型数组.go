@@ -624,7 +624,8 @@ func (a *StrArray) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// UnmarshalValue 将字符串和字节切片当作 JSON 解析，其他输入转换为字符串切片。解析失败时返回错误。
+// UnmarshalValue 将字符串和字节切片当作 JSON 解析，其他输入转换为字符串切片。
+// 导入切片不会与调用方共享底层数组。JSON 解析失败时返回错误并保留原内容。
 func (a *StrArray) UnmarshalValue(value interface{}) error {
 	switch value.(type) {
 	case string, []byte:
@@ -635,8 +636,26 @@ func (a *StrArray) UnmarshalValue(value interface{}) error {
 	switch v.Kind() {
 	case reflect.Array, reflect.Slice:
 		values = make([]string, v.Len())
+		// 具名切片或数组的元素也可能是普通 string。具名元素仍需遵守自定义的格式。
+		if v.Type().Elem() == reflect.TypeFor[string]() {
+			reflect.Copy(reflect.ValueOf(values), v)
+			break
+		}
 		for i := range values {
-			values[i] = convert.E到文本(v.Index(i).Interface())
+			switch src := value.(type) {
+			case []any:
+				values[i] = convert.E到文本(src[i])
+			case []int:
+				values[i] = strconv.Itoa(src[i])
+			case []int64:
+				values[i] = strconv.FormatInt(src[i], 10)
+			case []float64:
+				values[i] = strconv.FormatFloat(src[i], 'f', -1, 64)
+			case [][]byte:
+				values[i] = string(src[i])
+			default:
+				values[i] = convert.E到文本(v.Index(i).Interface())
+			}
 		}
 	case reflect.Invalid:
 	default:

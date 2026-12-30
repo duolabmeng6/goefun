@@ -458,3 +458,48 @@ func TestStrArray_UnmarshalValue(t *testing.T) {
 	testcheck.Equal(t, a.Join(""), "甲")
 	testcheck.Requiref(t, a.UnmarshalValue([]byte("[")) != nil, "无效 JSON 未返回错误")
 }
+
+type parcelCode string
+
+// String 给具名元素加上标签，验证导入时保留格式化规则。
+func (c parcelCode) String() string { return "编号" + string(c) }
+
+// Test清单导入 核对空值、别名、具名类型与订单号前导零，转换后的清单应独立存储。
+func Test清单导入(t *testing.T) {
+	type list []string
+	var a array.StrArray
+	named := list{"003", "甲", "尾"}
+	b := [][]byte{{'0', '7'}, nil, {0, 255}}
+	for _, tc := range []struct {
+		input any
+		want  []string
+	}{
+		{nil, nil},
+		{[]string(nil), []string{}},
+		{[]any(nil), []string{}},
+		{[]int(nil), []string{}},
+		{[]string(named[:2]), []string{"003", "甲"}},
+		{named[:2], []string{"003", "甲"}},
+		{[2]string{"003", "甲"}, []string{"003", "甲"}},
+		{[]parcelCode{"003"}, []string{"编号003"}},
+		{[]any{nil, "003", parcelCode("07"), true}, []string{"", "003", "编号07", "true"}},
+		{[]int{3, -4}, []string{"3", "-4"}},
+		{[]int64{-1 << 63}, []string{"-9223372036854775808"}},
+		{[]float64{0.015, -0.125}, []string{"0.015", "-0.125"}},
+		{b, []string{"07", "", "\x00\xff"}},
+	} {
+		testcheck.NoError(t, a.UnmarshalValue(tc.input))
+		if !reflect.DeepEqual(a.Array, tc.want) || cap(a.Array) != len(tc.want) {
+			t.Fatalf("%T 得到 %#v，容量 %d，期待 %#v", tc.input, a.Array, cap(a.Array), tc.want)
+		}
+		if len(a.Array) > 0 {
+			a.Set(0, "覆盖")
+		}
+	}
+	testcheck.DeepEqual(t, named, list{"003", "甲", "尾"})
+	testcheck.Equal(t, string(b[0]), "07")
+	testcheck.NoError(t, a.UnmarshalValue(b))
+	b[0][0] = '9'
+	testcheck.Equal(t, a.Get(0), "07")
+	testcheck.Requiref(t, a.UnmarshalValue(`["新",3]`) != nil && a.Get(0) == "07", "失败时改写清单")
+}
