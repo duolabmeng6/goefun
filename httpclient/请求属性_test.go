@@ -196,3 +196,47 @@ func Test多段表单属性(t *testing.T) {
 		}
 	}
 }
+
+// Test多段表单数字属性 对照 JSON 字符串和原生数值，验证普通表单仍保留完整的大整数。
+func Test多段表单数字属性(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/") {
+			if err := r.ParseMultipartForm(1 << 16); err != nil {
+				t.Error(err)
+				return
+			}
+		} else {
+			if err := r.ParseForm(); err != nil {
+				t.Error(err)
+				return
+			}
+			testcheck.Equal(t, r.Header.Get("20"), "2305843009213693953")
+		}
+		fmt.Fprint(w, r.PostForm.Encode())
+	}))
+	defer srv.Close()
+	client := httpclient.NewHttp()
+	type record struct {
+		ID  int64 `json:"9,string"`
+		Qty any   `json:"20"`
+	}
+	for _, quantity := range []any{0, int64(1<<61 + 1), -2.5, json.Number("1e999"), true, nil} {
+		for _, v := range []any{map[int]any{9: "00386", 20: quantity}, record{386, quantity}} {
+			want := "9=00386"
+			if _, ok := v.(record); ok {
+				want = "9=386"
+			}
+			got, err := client.PostFile(srv.URL, v)
+			if err != nil || string(got) != want {
+				t.Fatalf("%T 数量 %v，收到 %q，期望 %q，错误 %v", v, quantity, got, want, err)
+			}
+		}
+	}
+	direct, err := client.PostFile(srv.URL, map[string]any{"9": json.Number("386"), "20": 42})
+	testcheck.NoError(t, err)
+	testcheck.Equal(t, string(direct), "9=386")
+	big := int64(1<<61 + 1)
+	raw, err := client.Post(srv.URL, map[int]any{9: "00386", 20: big}, map[int]any{20: big})
+	testcheck.NoError(t, err)
+	testcheck.Equal(t, raw, "20=2305843009213693953&9=00386")
+}

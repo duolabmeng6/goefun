@@ -115,7 +115,7 @@ func (c *Ehttp) PostByte(address string, s interface{}, headers ...interface{}) 
 			}
 			return c.send(address, http.MethodPost, bytes.NewReader(data), h, true)
 		}
-		fields, err := formFields(s)
+		fields, err := formFields(s, false)
 		if err != nil {
 			return nil, err
 		}
@@ -134,11 +134,12 @@ func (c *Ehttp) Post(address string, s interface{}, headers ...interface{}) (str
 	return string(data), err
 }
 
-// PostFile 用 multipart/form-data 提交映射中的字符串字段，返回原始正文和错误。
-// 非文本字段会被忽略。文件路径作为普通文本发送，上传文件内容见 [Ehttp.E访问]。
+// PostFile 用 multipart/form-data 提交文本字段，返回原始正文和错误。
+// 字符串键映射仅提交字符串及具名字符串。结构体和其他映射按 JSON 字段名提交其中的 JSON 字符串，忽略数字等非文本值。
+// 文件路径作为普通文本发送，上传文件内容见 [Ehttp.E访问]。
 func (c *Ehttp) PostFile(address string, s interface{}, headers ...interface{}) ([]byte, error) {
 	defer c.reset()
-	fields, err := formFields(s)
+	fields, err := formFields(s, true)
 	if err != nil {
 		return nil, err
 	}
@@ -159,8 +160,8 @@ func (c *Ehttp) PostFile(address string, s interface{}, headers ...interface{}) 
 	return c.send(address, http.MethodPost, &buffer, h, false)
 }
 
-// formFields 将具名映射转换为表单字段，保留字符串的原始字节和整数精度。结构体按 JSON 标签取键名。
-func formFields(v any) (map[string]any, error) {
+// formFields 将具名映射转换为表单字段，保留字符串的原始字节和整数精度。结构体按 JSON 标签取键名，jsonTextOnly 只从 JSON 中保留文本字段。
+func formFields(v any, jsonTextOnly bool) (map[string]any, error) {
 	value := reflect.ValueOf(v)
 	if value.Kind() == reflect.Map && value.Type().Key().Kind() == reflect.String {
 		fields := make(map[string]any, value.Len())
@@ -183,6 +184,14 @@ func formFields(v any) (map[string]any, error) {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.UseNumber()
 	err = dec.Decode(&fields)
+	// UseNumber 保留大整数精度，但 json.Number 的底层类型是字符串，不能据此把数字当作文本发出。
+	if jsonTextOnly {
+		for k, v := range fields {
+			if _, ok := v.(string); !ok {
+				delete(fields, k)
+			}
+		}
+	}
 	return fields, err
 }
 
@@ -194,7 +203,7 @@ func headerText(items ...any) string {
 		case reflect.String:
 			return v.String()
 		case reflect.Map:
-			fields, err := formFields(items[i])
+			fields, err := formFields(items[i], false)
 			if err != nil {
 				return ""
 			}
