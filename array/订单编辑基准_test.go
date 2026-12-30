@@ -23,6 +23,7 @@ func Benchmark整理订单(b *testing.B) {
 		slices.Reverse(rev)
 		inserted := slices.Concat(src[:n/3], []string{"新"}, src[n/3:])
 		fill := slices.Repeat([]string{"新"}, n)
+		empty := make([]string, n)
 		left, right := slices.Concat(fill, src), slices.Concat(src, fill)
 		for _, tc := range []struct {
 			name  string
@@ -35,6 +36,9 @@ func Benchmark整理订单(b *testing.B) {
 			{"翻转", 0, rev, (*array.StrArray).Reverse},
 			{"插入", 0, inserted, func(a *array.StrArray) *array.StrArray { return a.InsertBefore(n/3, "新") }},
 			{"原地插入", 1, inserted, func(a *array.StrArray) *array.StrArray { return a.InsertBefore(n/3, "新") }},
+			{"清空", 0, empty, func(a *array.StrArray) *array.StrArray { return a.Fill(0, n, "") }},
+			{"预留补空", n, slices.Concat(src, empty), func(a *array.StrArray) *array.StrArray { return a.Pad(2*n, "") }},
+			{"左补空", 0, slices.Concat(empty, src), func(a *array.StrArray) *array.StrArray { return a.Pad(-2*n, "") }},
 			{"替换", 0, fill, func(a *array.StrArray) *array.StrArray { return a.Fill(0, n, "新") }},
 			{"扩容", 0, right, func(a *array.StrArray) *array.StrArray { return a.Fill(n, n, "新") }},
 			{"预留", n, right, func(a *array.StrArray) *array.StrArray { return a.Fill(n, n, "新") }},

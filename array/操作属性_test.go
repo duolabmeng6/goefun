@@ -194,23 +194,26 @@ func Test分组追加隔离(t *testing.T) {
 
 // Test填充跨容量 按逐项追加的结果核对原数组、预留空间和新切片容量。
 func Test填充跨容量(t *testing.T) {
-	for _, start := range []int{math.MinInt, -1, 0, 1, 5, math.MaxInt} {
-		for _, count := range []int{-1, 0, 1, 4, 9, 128} {
-			src := make([]string, 7)
-			initial := make([]string, len(src))
-			a := array.NewStrArrayFrom(src[:3])
-			a.Fill(start, count, "替")
-			want := initial[:3]
-			first := min(max(0, start), len(want))
-			for i := first; i < first+count; i++ {
-				if i < len(want) {
-					want[i] = "替"
-				} else {
-					want = append(want, "替")
+	for _, pair := range [][2]string{{"", "替"}, {"原", ""}} {
+		old, value := pair[0], pair[1]
+		for _, start := range []int{math.MinInt, -1, 0, 1, 5, math.MaxInt} {
+			for _, count := range []int{-1, 0, 1, 4, 6, 7, 8, 9, 14, 15, 128} {
+				src := slices.Repeat([]string{old}, 7)
+				initial := slices.Clip(slices.Clone(src))
+				a := array.NewStrArrayFrom(src[:3])
+				a.Fill(start, count, value)
+				want := initial[:3]
+				first := min(max(0, start), len(want))
+				for i := first; i < first+count; i++ {
+					if i < len(want) {
+						want[i] = value
+					} else {
+						want = append(want, value)
+					}
 				}
-			}
-			if cap(a.Array) != cap(want) || !slices.Equal(a.Array, want) || !slices.Equal(src, initial) {
-				t.Fatalf("起点 %d 数量 %d 得到 %q，预留区 %q", start, count, a.Array, src)
+				if cap(a.Array) != cap(want) || !slices.Equal(a.Array, want) || !slices.Equal(src, initial) {
+					t.Fatalf("起点 %d 数量 %d 得到 %q，预留区 %q", start, count, a.Array, src)
+				}
 			}
 		}
 	}
@@ -235,4 +238,12 @@ func Test左补独立(t *testing.T) {
 			}
 		}
 	}
+}
+
+// Test补空覆盖预留区 检查已有内容的预留区只有本次扩展的部分被清空。
+func Test补空覆盖预留区(t *testing.T) {
+	src := slices.Repeat([]string{"存"}, 18)
+	a := array.NewStrArrayFrom(src[:1]).Pad(17, "")
+	testcheck.DeepEqual(t, a.Array, append([]string{"存"}, make([]string, 16)...))
+	testcheck.Equal(t, src[17], "存")
 }

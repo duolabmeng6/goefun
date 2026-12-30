@@ -378,6 +378,21 @@ func (a *StrArray) RLockFunc(f func(Array []string)) *StrArray {
 	return a
 }
 
+// fillStrings 批量填入同一文本。七个旧指针和一个新指针可共用一次写屏障，末尾不足七项时逐个写入。
+func fillStrings(dst []string, v string) {
+	if v == "" {
+		clear(dst)
+		return
+	}
+	for len(dst) >= 7 {
+		dst[0], dst[1], dst[2], dst[3], dst[4], dst[5], dst[6] = v, v, v, v, v, v, v
+		dst = dst[7:]
+	}
+	for i := range dst {
+		dst[i] = v
+	}
+}
+
 // Fill 从指定下标起用 value 填充 num 项。负起点按 0 处理，超出已有长度时逐项追加。
 func (a *StrArray) Fill(startIndex int, num int, value string) *StrArray {
 	a.mu.Lock()
@@ -390,9 +405,7 @@ func (a *StrArray) Fill(startIndex int, num int, value string) *StrArray {
 		}
 		end := start + min(num, cap(a.Array)-start)
 		a.Array = a.Array[:max(len(a.Array), end)]
-		for i := start; i < end; i++ {
-			a.Array[i] = value
-		}
+		fillStrings(a.Array[start:end], value)
 		num -= end - start
 		start = end
 	}
@@ -458,8 +471,9 @@ func (a *StrArray) Pad(size int, value string) *StrArray {
 		}
 		pad = a.Array[:k]
 	}
-	for i := range pad {
-		pad[i] = value
+	// 扩展出来的位置已有零值。
+	if value != "" {
+		fillStrings(pad, value)
 	}
 	return a
 }

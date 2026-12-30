@@ -385,18 +385,12 @@ func restoreTail(src, out []string, ends []int) {
 	stop := len(src)
 	for _, i := range ends {
 		start := len(src) - i - 1
-		v := out[i]
-		for j := start; j < stop; j++ {
-			src[j] = v
-		}
+		fillStrings(src[start:stop], out[i])
 		stop = start
 	}
 	// 最后一段取剩余数组末项。若全部抽空，最后一步必命中末项，此时 stop 为零。
 	start := len(src) - len(out)
 	if start < stop {
-		v := src[start-1]
-		for j := start; j < stop; j++ {
-			src[j] = v
-		}
+		fillStrings(src[start:stop], src[start-1])
 	}
 }
