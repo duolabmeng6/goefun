@@ -143,60 +143,37 @@ func TestE存取队列_E取数量(t *testing.T) {
 	}
 }
 
-// TestE存取队列_E压入队列 验证混用队列入口时的先后顺序。
+// checkOrder 写入两项，检查从不同方向读取时的次序和剩余数量。
+func checkOrder(t *testing.T, push func(*queue.E存取队列, any), pop func(*queue.E存取队列) any, wantFirst, wantLast string) {
+	t.Helper()
+	q := queue.New存取队列()
+	defer q.E清空()
+	q.E压入队列("甲")
+	push(q, "乙")
+	first, last := pop(q), q.E弹出尾部()
+	if first != wantFirst || last != wantLast || q.E取数量() != 0 {
+		t.Errorf("依次得到 %v、%v，剩余 %d 项", first, last, q.E取数量())
+	}
+}
+
+// TestE存取队列_E压入队列 验证顺序写入后可从两端依次取出甲和乙。
 func TestE存取队列_E压入队列(t *testing.T) {
-	q := queue.New存取队列()
-	defer q.E清空()
-	q.E压入队列("甲")
-	q.E压入队列("乙")
-	if got := q.E弹出队列(); got != "甲" {
-		t.Errorf("得到 %v，期望 %v", got, "甲")
-	}
-	if got := q.E弹出尾部(); got != "乙" {
-		t.Errorf("得到 %v，期望 %v", got, "乙")
-	}
+	checkOrder(t, (*queue.E存取队列).E压入队列, (*queue.E存取队列).E弹出队列, "甲", "乙")
 }
 
-// TestE存取队列_E弹出队列 验证混用队列入口时的先后顺序。
+// TestE存取队列_E弹出队列 验证从队首先取到加急件。
 func TestE存取队列_E弹出队列(t *testing.T) {
-	q := queue.New存取队列()
-	defer q.E清空()
-	q.E压入队列("甲")
-	q.E压入队列("乙")
-	if got := q.E弹出队列(); got != "甲" {
-		t.Errorf("得到 %v，期望 %v", got, "甲")
-	}
-	if got := q.E弹出尾部(); got != "乙" {
-		t.Errorf("得到 %v，期望 %v", got, "乙")
-	}
+	checkOrder(t, (*queue.E存取队列).E压入顶部, (*queue.E存取队列).E弹出队列, "乙", "甲")
 }
 
-// TestE存取队列_E压入顶部 验证混用队列入口时的先后顺序。
+// TestE存取队列_E压入顶部 验证写入加急件后队尾仍为甲。
 func TestE存取队列_E压入顶部(t *testing.T) {
-	q := queue.New存取队列()
-	defer q.E清空()
-	q.E压入队列("甲")
-	q.E压入顶部("乙")
-	if got := q.E弹出尾部(); got != "甲" {
-		t.Errorf("得到 %v，期望 %v", got, "甲")
-	}
-	if got := q.E弹出尾部(); got != "乙" {
-		t.Errorf("得到 %v，期望 %v", got, "乙")
-	}
+	checkOrder(t, (*queue.E存取队列).E压入顶部, (*queue.E存取队列).E弹出尾部, "甲", "乙")
 }
 
-// TestE存取队列_E弹出尾部 验证混用队列入口时的先后顺序。
+// TestE存取队列_E弹出尾部 验证连续从队尾取件得到逆序。
 func TestE存取队列_E弹出尾部(t *testing.T) {
-	q := queue.New存取队列()
-	defer q.E清空()
-	q.E压入队列("甲")
-	q.E压入顶部("乙")
-	if got := q.E弹出尾部(); got != "甲" {
-		t.Errorf("得到 %v，期望 %v", got, "甲")
-	}
-	if got := q.E弹出尾部(); got != "乙" {
-		t.Errorf("得到 %v，期望 %v", got, "乙")
-	}
+	checkOrder(t, (*queue.E存取队列).E压入队列, (*queue.E存取队列).E弹出尾部, "乙", "甲")
 }
 
 // Test双端次序 检查头部优先、尾部弹出、清空和关闭后写入。
