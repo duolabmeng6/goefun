@@ -1,6 +1,7 @@
 package array_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"reflect"
@@ -246,4 +247,36 @@ func Test补空覆盖预留区(t *testing.T) {
 	a := array.NewStrArrayFrom(src[:1]).Pad(17, "")
 	testcheck.DeepEqual(t, a.Array, append([]string{"存"}, make([]string, 16)...))
 	testcheck.Equal(t, src[17], "存")
+}
+
+// Fuzz重开清单 对照 encoding/json，检查错误、切片容量、输入独立性和失败时的原值。
+func Fuzz重开清单(f *testing.F) {
+	for _, s := range []string{
+		"", "[]", "null", `[""]`, `["订单","000386","😀",""]`, `["\u4e00","b"]`, `["a","b\n"]`,
+		`["","",",","","a,b",""]`, `["a",null,""]`, `["a",","b"]`, `["中","a","b","后"]`,
+		`["\",""]`, `["a","b",0]`, `["a" "b"]`, `["a", "b"]`, `["甲","乙"`,
+		"[\"\xff\"]", "[\"1234567\x1f\"]", "[\"甲\r乙\"]", `["A` + strings.Repeat(`","12345678`, 1024) + `"]`,
+		`["1234","` + strings.Repeat("x", 4097) + `","","001"]`,
+	} {
+		f.Add([]byte(s))
+	}
+	f.Fuzz(func(t *testing.T, raw []byte) {
+		data := slices.Clone(raw)
+		var want []string
+		expected := json.Unmarshal(raw, &want)
+		src := []string{"原值", "未读"}
+		a := array.NewStrArrayFrom(src[:1], true)
+		got := a.UnmarshalJSON(data)
+		if !reflect.DeepEqual(got, expected) || !slices.Equal(data, raw) || !slices.Equal(src, []string{"原值", "未读"}) {
+			t.Fatalf("输入 %q，错误 %#v，期望 %#v，原切片 %q", raw, got, expected, src)
+		}
+		clear(data)
+		if got != nil {
+			testcheck.Requiref(t, len(a.Array) == 1 && cap(a.Array) == 2 && &a.Array[0] == &src[0], "失败时原切片被替换")
+			return
+		}
+		if !reflect.DeepEqual(a.Array, want) || cap(a.Array) != cap(want) {
+			t.Fatalf("输入 %q，得到 %#v 容量 %d，期望 %#v 容量 %d", raw, a.Array, cap(a.Array), want, cap(want))
+		}
+	})
 }

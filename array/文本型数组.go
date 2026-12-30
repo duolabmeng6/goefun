@@ -9,6 +9,7 @@
 package array
 
 import (
+	"bytes"
 	"encoding/binary"
 	"encoding/json"
 	"math"
@@ -21,6 +22,7 @@ import (
 	"github.com/duolabmeng6/goefun/v2/convert"
 	"github.com/duolabmeng6/goefun/v2/internal/intconv"
 	"github.com/duolabmeng6/goefun/v2/internal/rwmutex"
+	"github.com/duolabmeng6/goefun/v2/internal/utf8scan"
 )
 
 // StrArray 保存有序字符串。零值为空且不启用锁。需要内部加锁时使用 [NewStrArray] 并传入 true 或使用 [New文本型数组]。
@@ -614,11 +616,80 @@ func (a *StrArray) MarshalJSON() ([]byte, error) {
 	return json.Marshal(a.Array)
 }
 
+// hasControl 判断是否含有 JSON 字符串中必须转义的控制字符。
+func hasControl(data []byte) bool {
+	// 从低字节起，第一个小于 32 的字节减去 32 后最高位置一。见 P169。
+	const low uint64 = 0x2020202020202020
+	var i int
+	for i <= len(data)-8 {
+		w := binary.LittleEndian.Uint64(data[i:])
+		if (w-low)&^w&0x8080808080808080 != 0 {
+			return true
+		}
+		i += 8
+	}
+	for _, v := range data[i:] {
+		if v < 0x20 {
+			return true
+		}
+	}
+	return false
+}
+
+// plainList 只解码无转义的紧凑字符串数组。其他输入返回 nil，让标准库处理全部原始字节。
+func plainList(b []byte) []string {
+	if len(b) < 4 || string(b[:2]) != `["` || string(b[len(b)-2:]) != `"]` {
+		return nil
+	}
+	data := b[2 : len(b)-2]
+	if bytes.IndexByte(data, '\\') >= 0 || !utf8scan.Valid(data) || hasControl(data) {
+		return nil
+	}
+	// 除首尾外，双引号只能成对出现在分隔符中。
+	for rest := data; ; {
+		n := bytes.IndexByte(rest, '"')
+		if n < 0 {
+			break
+		}
+		if len(rest)-n < 3 || string(rest[n:n+3]) != `","` {
+			return nil
+		}
+		rest = rest[n+3:]
+	}
+
+	// 短项最多共用 4 KiB，长项单独复制。块耗尽后清除引用，空串也不会留住长项。见 P170。
+	var out []string
+	var block string
+	for data := b[2:]; ; {
+		n := bytes.IndexByte(data, '"')
+		if len(block) < n {
+			block = string(data[:min(len(data), max(4096, n))])
+		}
+		out = append(out, block[:n])
+		if n == len(data)-2 {
+			return out
+		}
+		skip := n + 3
+		data = data[skip:]
+		if skip >= len(block) {
+			block = ""
+		} else {
+			block = block[skip:]
+		}
+	}
+}
+
 // UnmarshalJSON 从 JSON 读取字符串数组并更新接收者，解码失败时不修改原内容。可用于零值接收者。
+// 无转义的紧凑数组中，短项可共享最多 4 KiB 的副本，不引用输入字节。
 func (a *StrArray) UnmarshalJSON(b []byte) error {
-	var values []string
-	if err := json.Unmarshal(b, &values); err != nil {
-		return err
+	values := plainList(b)
+	if values == nil {
+		// 单独保存后备结果，只在确有需要时才把切片地址交给解码器。
+		var decoded []string
+		if err := json.Unmarshal(b, &decoded); err != nil {
+			return err
+		}
+		values = decoded
 	}
 	a.SetArray(values)
 	return nil
