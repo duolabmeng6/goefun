@@ -29,9 +29,7 @@ func Test打包失败属性(t *testing.T) {
 			if exists {
 				testcheck.NoError(t, os.WriteFile(target, []byte("保留"), 0600))
 			}
-			if err := zipfile.Zip压缩到文件(input, target); err == nil {
-				t.Error("缺失输入未报错")
-			}
+			testcheck.Checkf(t, zipfile.Zip压缩到文件(input, target) != nil, "缺失输入未报错")
 			got, err := os.ReadFile(target)
 			if exists && (err != nil || string(got) != "保留") {
 				t.Errorf("旧目标被替换，现长 %d 字节，错误 %v", len(got), err)
@@ -45,9 +43,7 @@ func Test打包失败属性(t *testing.T) {
 		}
 	}
 	for _, dst := range []string{root, filepath.Join(missing, "结果.zip")} {
-		if err := zipfile.Zip压缩到文件(source, dst); err == nil {
-			t.Error("移动失败未报错")
-		}
+		testcheck.Checkf(t, zipfile.Zip压缩到文件(source, dst) != nil, "移动失败未报错")
 	}
 	for _, dir := range []string{root, temp} {
 		if entries, err := os.ReadDir(dir); err != nil || len(entries) != 0 {

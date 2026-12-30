@@ -20,13 +20,9 @@ import (
 // TestNew 核对环境变量、地区和默认的配置校验。
 func TestNew(t *testing.T) {
 	t.Setenv("DASHSCOPE_API_KEY", "")
-	if _, err := cosyvoice.New(voice.Config{}); !errors.Is(err, voice.ErrConfig) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(cosyvoice.New(voice.Config{})), voice.ErrConfig)
 	t.Setenv("DASHSCOPE_API_KEY", "local")
-	if _, err := cosyvoice.New(voice.Config{BaseURL: cosyvoice.IntlBaseURL}); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, testcheck.ErrOf(cosyvoice.New(voice.Config{BaseURL: cosyvoice.IntlBaseURL})))
 	for _, o := range []voice.Options{
 		{"volume": 101}, {"volume": -1}, {"sample_rate": 11025}, {"sample_rate": 22050, "format": "opus"}, {"format": "aac"},
 		{"speech_rate": 0.4}, {"pitch_rate": 2.01}, {"seed": -1}, {"seed": 65536}, {"additional_params": 42},

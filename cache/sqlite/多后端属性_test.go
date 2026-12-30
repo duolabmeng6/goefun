@@ -101,9 +101,7 @@ func TestE缓存管理器_命中属性(t *testing.T) {
 			if ok, err := c.Exists("k"); ok || err != nil {
 				t.Fatal(ok, err)
 			}
-			if _, err := c.Get("k"); !errors.Is(err, cache.ErrNotFound) {
-				t.Fatal(err)
-			}
+			testcheck.RequireErrorIs(t, testcheck.ErrOf(c.Get("k")), cache.ErrNotFound)
 			if v, err := c.Get("保留"); v != "原值" || err != nil {
 				t.Fatal(v, err)
 			}

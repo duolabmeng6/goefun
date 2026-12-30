@@ -47,9 +47,7 @@ func manager(t *testing.T, respond func(input map[string]any) string) *cosyvoice
 // TestNewCloner 验证环境变量、目标模型及不兼容的预设。
 func TestNewCloner(t *testing.T) {
 	t.Setenv("DASHSCOPE_API_KEY", "")
-	if _, err := cosyvoice.NewCloner(voice.Config{}); !errors.Is(err, voice.ErrConfig) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(cosyvoice.NewCloner(voice.Config{})), voice.ErrConfig)
 	t.Setenv("DASHSCOPE_API_KEY", "test")
 	for _, o := range []voice.Options{{"model": " "}, {"voice": "a"}, {"unknown": true}} {
 		if _, err := cosyvoice.NewCloner(voice.Config{Options: o}); !errors.Is(err, voice.ErrConfig) {

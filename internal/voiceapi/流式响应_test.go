@@ -3,13 +3,13 @@ package voiceapi
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"strings"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/voice"
 )
 
@@ -42,23 +42,17 @@ func TestStream(t *testing.T) {
 			t.Errorf("未拒绝 %q", input)
 		}
 	}
-	if err := Stream(events(data), nil, part); !errors.Is(err, voice.ErrConfig) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, Stream(events(data), nil, part), voice.ErrConfig)
 	for _, failure := range []error{nil, io.ErrClosedPipe} {
 		want := failure
 		if failure == nil {
 			want = io.ErrShortWrite
 		}
-		if err := Stream(events(data), outputFailure{failure}, part); !errors.Is(err, want) {
-			t.Fatal(err)
-		}
+		testcheck.RequireErrorIs(t, Stream(events(data), outputFailure{failure}, part), want)
 	}
 	pr, pw := io.Pipe()
 	_ = pw.CloseWithError(io.ErrUnexpectedEOF)
-	if err := Stream(&http.Response{Body: pr}, io.Discard, part); !errors.Is(err, io.ErrUnexpectedEOF) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, Stream(&http.Response{Body: pr}, io.Discard, part), io.ErrUnexpectedEOF)
 }
 
 // 将服务事件依次解码到同一份输出。

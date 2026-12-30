@@ -28,9 +28,7 @@ func TestNewESqlite(t *testing.T) {
 	db := memoryDB(t)
 	testcheck.NoError(t, db.E执行SQL("CREATE TABLE items (name TEXT)"))
 	other := memoryDB(t)
-	if _, err := other.E执行查询SQL("SELECT name FROM items"); err == nil {
-		t.Fatal("内存数据库应相互独立")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(other.E执行查询SQL("SELECT name FROM items")) != nil, "内存数据库应相互独立")
 }
 
 // TestESqlite_E打开数据库 验证关闭后重新打开仍保留表中的数据。
@@ -63,18 +61,14 @@ func TestESqlite_E关闭数据库(t *testing.T) {
 	db := sqlite.NewESqlite()
 	testcheck.NoError(t, db.E打开内存数据库())
 	testcheck.NoError(t, db.E关闭数据库())
-	if _, err := db.E执行查询SQL("SELECT 1"); err == nil {
-		t.Error("关闭后仍可访问")
-	}
+	testcheck.Checkf(t, testcheck.ErrOf(db.E执行查询SQL("SELECT 1")) != nil, "关闭后仍可访问")
 }
 
 // TestESqlite_E执行SQL 建表成功，重复建表返回错误。
 func TestESqlite_E执行SQL(t *testing.T) {
 	db := memoryDB(t)
 	testcheck.NoError(t, db.E执行SQL("CREATE TABLE items (name TEXT)"))
-	if err := db.E执行SQL("CREATE TABLE items (name TEXT)"); err == nil {
-		t.Fatal("重复建表应返回错误")
-	}
+	testcheck.Requiref(t, db.E执行SQL("CREATE TABLE items (name TEXT)") != nil, "重复建表应返回错误")
 }
 
 // TestESqlite_E执行查询SQL 对照数字、二进制、NULL、空结果和失败查询。

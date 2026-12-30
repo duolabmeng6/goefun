@@ -166,9 +166,7 @@ func TestE缓存管理器_错误分类(t *testing.T) {
 			t.Fatalf("损坏记录 %q 得到 %v %v", s, ok, err)
 		}
 	}
-	if err := m.Delete("../拒绝"); err == nil {
-		t.Fatal("无效键被当成未命中")
-	}
+	testcheck.Requiref(t, m.Delete("../拒绝") != nil, "无效键被当成未命中")
 }
 
 // TestE缓存管理器_并发选择 轮换备用缓存时默认键不变，每次读取均对应一个完整后端。

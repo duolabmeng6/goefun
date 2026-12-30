@@ -152,9 +152,7 @@ func TestCloner_试听(t *testing.T) {
 // TestCloner_拒绝无效上传 所有本地参数验证必须在任何上传之前完成。
 func TestCloner_拒绝无效上传(t *testing.T) {
 	t.Setenv("MINIMAX_KEY2", "")
-	if _, err := minimax.NewCloner(voice.Config{}); !errors.Is(err, voice.ErrConfig) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(minimax.NewCloner(voice.Config{})), voice.ErrConfig)
 	var called atomic.Bool
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { called.Store(true) }))
 	defer s.Close()

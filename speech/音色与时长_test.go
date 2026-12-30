@@ -43,13 +43,9 @@ func TestETTS_E设置音色(t *testing.T) {
 // TestE取MP3时间 根据采样点计算时长，并验证无效和缺失文件。
 func TestE取MP3时间(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "sample.mp3")
-	if _, err := speech.E取MP3时间(file); err == nil {
-		t.Error("缺失文件应报错")
-	}
+	testcheck.Checkf(t, testcheck.ErrOf(speech.E取MP3时间(file)) != nil, "缺失文件应报错")
 	testcheck.NoError(t, os.WriteFile(file, []byte("invalid"), 0600))
-	if _, err := speech.E取MP3时间(file); err == nil {
-		t.Error("无效文件应报错")
-	}
+	testcheck.Checkf(t, testcheck.ErrOf(speech.E取MP3时间(file)) != nil, "无效文件应报错")
 	testcheck.NoError(t, os.WriteFile(file, silentFrames(), 0600))
 	if ms, err := speech.E取MP3时间(file); err != nil || ms != 4*1152*1000/44100 {
 		t.Errorf("时长 %d 毫秒，错误 %v", ms, err)

@@ -20,9 +20,7 @@ func captureOutput(t *testing.T, fn func()) string {
 	defer func() { os.Stdout = original }()
 	os.Stdout = out
 	fn()
-	if _, err := out.Seek(0, io.SeekStart); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, testcheck.ErrOf(out.Seek(0, io.SeekStart)))
 	b, err := io.ReadAll(out)
 	testcheck.NoError(t, err)
 	return string(b)
@@ -93,12 +91,8 @@ func TestE标准输入(t *testing.T) {
 	in, err := os.CreateTemp(t.TempDir(), "stdin")
 	testcheck.NoError(t, err)
 	defer in.Close()
-	if _, err := in.WriteString("首行\r\n"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := in.Seek(0, io.SeekStart); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, testcheck.ErrOf(in.WriteString("首行\r\n")))
+	testcheck.NoError(t, testcheck.ErrOf(in.Seek(0, io.SeekStart)))
 	old := os.Stdin
 	defer func() { os.Stdin = old }()
 	os.Stdin = in

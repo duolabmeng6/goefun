@@ -31,9 +31,7 @@ func TestE二维码工具类_E生成并保存(t *testing.T) {
 	info, err := png.DecodeConfig(bytes.NewReader(data))
 	testcheck.Requiref(t, err == nil && info.Width == 256 && info.Height == 256, "PNG 信息 %v，错误 %v", info, err)
 	file = filepath.Join(t.TempDir(), "missing", "qr.png")
-	if err := 工具.E生成并保存("GoEfun", 256, file, qrcode.E中级); err == nil {
-		t.Fatal("无效路径未报错")
-	}
+	testcheck.Requiref(t, 工具.E生成并保存("GoEfun", 256, file, qrcode.E中级) != nil, "无效路径未报错")
 }
 
 // TestE二维码工具类_E生成并保存2 检查文件尺寸和错误路径。
@@ -46,9 +44,7 @@ func TestE二维码工具类_E生成并保存2(t *testing.T) {
 	info, err := png.DecodeConfig(bytes.NewReader(data))
 	testcheck.Requiref(t, err == nil && info.Width == 256 && info.Height == 256, "PNG 信息 %v，错误 %v", info, err)
 	file = filepath.Join(t.TempDir(), "missing", "qr.png")
-	if err := 工具.E生成并保存2("GoEfun", 256, file, color.White, color.Black, qrcode.E中级); err == nil {
-		t.Fatal("无效路径未报错")
-	}
+	testcheck.Requiref(t, 工具.E生成并保存2("GoEfun", 256, file, color.White, color.Black, qrcode.E中级) != nil, "无效路径未报错")
 }
 
 // TestE二维码类_E写出文件 检查文件尺寸和错误路径。
@@ -62,9 +58,7 @@ func TestE二维码类_E写出文件(t *testing.T) {
 	info, err := png.DecodeConfig(bytes.NewReader(data))
 	testcheck.Requiref(t, err == nil && info.Width == 256 && info.Height == 256, "PNG 信息 %v，错误 %v", info, err)
 	file = filepath.Join(t.TempDir(), "missing", "qr.png")
-	if err := 码.E写出文件(256, file); err == nil {
-		t.Fatal("无效路径未报错")
-	}
+	testcheck.Requiref(t, 码.E写出文件(256, file) != nil, "无效路径未报错")
 }
 
 // TestE二维码工具类_E识别二维码 用临时 PNG 验证中文内容的编码和识别。
@@ -92,9 +86,7 @@ func TestE二维码类_E创建2(t *testing.T) {
 	码, err := qrcode.E二维码类{}.E创建2("GoEfun", 2, qrcode.E中级)
 	testcheck.NoError(t, err)
 	testcheck.Requiref(t, 码.E内容 == "GoEfun" && 码.E纠错级别 == qrcode.E中级, "二维码属性 %v", 码)
-	if _, err := (qrcode.E二维码类{}).E创建2("ok", 41, qrcode.E中级); err == nil {
-		t.Fatal("不支持的版本未报错")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf((qrcode.E二维码类{}).E创建2("ok", 41, qrcode.E中级)) != nil, "不支持的版本未报错")
 }
 
 // TestE二维码类_E取坐标数组 核对每一行长度并检查前景与背景都存在。
@@ -130,9 +122,7 @@ func TestE二维码类_E写到接口(t *testing.T) {
 	f, err := os.CreateTemp(t.TempDir(), "qr")
 	testcheck.NoError(t, err)
 	testcheck.NoError(t, f.Close())
-	if err := 码.E写到接口(256, f); err == nil {
-		t.Fatal("已关闭的文件不应写入成功")
-	}
+	testcheck.Requiref(t, 码.E写到接口(256, f) != nil, "已关闭的文件不应写入成功")
 }
 
 // TestE二维码类_E取图像文本 核对终端输出包含多行。
@@ -175,9 +165,7 @@ func Test取件码往返属性(t *testing.T) {
 	f, err := os.Open(path)
 	testcheck.NoError(t, err)
 	defer f.Close()
-	if _, err := 工具.E识别二维码(f); err == nil {
-		t.Error("无效图片未报错")
-	}
+	testcheck.Checkf(t, testcheck.ErrOf(工具.E识别二维码(f)) != nil, "无效图片未报错")
 }
 
 // Benchmark识别二维码 从文件开头读取已有中文二维码，包含 PNG 解码和文字比对。

@@ -65,14 +65,10 @@ func Test日志轮换(t *testing.T) {
 		} else if _, err := w.Write([]byte("abc")); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := w.Write([]byte("d")); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, testcheck.ErrOf(w.Write([]byte("d"))))
 		want, active := "abc", "d"
 		if !existing {
-			if _, err := w.Write([]byte("e")); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, testcheck.ErrOf(w.Write([]byte("e"))))
 			want, active = "abcd", "e"
 		}
 		finishLog(t, w)
@@ -97,9 +93,7 @@ func Test日志备份保留(t *testing.T) {
 			testcheck.NoError(t, os.WriteFile(name, []byte("历史"), 0600))
 		}
 		w := &rollingLog{path: filepath.Join(dir, "app.log"), limit: 4}
-		if _, err := w.Write([]byte("new")); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, testcheck.ErrOf(w.Write([]byte("new"))))
 		finishLog(t, w)
 		testcheck.Requiref(t, readLog(t, names[0]+".gz") == "历史", "历史备份压缩内容异常")
 		for i, path := range names {

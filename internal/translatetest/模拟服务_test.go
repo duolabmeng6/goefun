@@ -33,16 +33,10 @@ func Test模拟服务(t *testing.T) {
 	if !reflect.DeepEqual(s.Actions, []string{"GET", "POST", "POST", "POST"}) {
 		t.Fatal(s.Actions)
 	}
-	if _, e := s.Post("local", make(chan int)); e == nil {
-		t.Fatal("忽略非法请求正文")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(s.Post("local", make(chan int))) != nil, "忽略非法请求正文")
 	s.Fail = true
-	if _, e := s.Get("local"); e == nil {
-		t.Fatal("未模拟获取失败")
-	}
-	if _, e := s.Post("local", ""); e == nil {
-		t.Fatal("未模拟提交失败")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(s.Get("local")) != nil, "未模拟获取失败")
+	testcheck.Requiref(t, testcheck.ErrOf(s.Post("local", "")) != nil, "未模拟提交失败")
 }
 
 // 为测试提供本地应答，并在退出时恢复工厂。

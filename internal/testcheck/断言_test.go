@@ -3,6 +3,7 @@ package testcheck_test
 import (
 	"fmt"
 	"io"
+	"strings"
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
@@ -110,5 +111,38 @@ func Test条件失败(t *testing.T) {
 	testcheck.Requiref(r, false, "订单 %s 缺失", "0386")
 	if r.helper != 2 || r.fatal != "订单 0386 缺失" || len(r.messages) != 1 {
 		t.Fatal("停止方式不符")
+	}
+}
+
+// 忽略已知的写入长度，核对错误。
+func ExampleErrOf() {
+	var out strings.Builder
+	fmt.Println(testcheck.ErrOf(out.WriteString("订单")))
+	// Output:
+	// <nil>
+}
+
+// 核对读取空文件时的结束标记。
+func ExampleRequireErrorIs() {
+	var t testing.T
+	_, err := strings.NewReader("").Read(make([]byte, 1))
+	testcheck.RequireErrorIs(&t, err, io.EOF)
+	fmt.Println(t.Failed())
+	// Output:
+	// false
+}
+
+// Test保留错误 检查包装错误、空值以及失败时的调用位置。
+func Test保留错误(t *testing.T) {
+	r := new(report)
+	wrapped := fmt.Errorf("读取记录 %w", io.ErrUnexpectedEOF)
+	err := testcheck.ErrOf([]byte("部分"), wrapped)
+	testcheck.RequireErrorIs(r, err, io.ErrUnexpectedEOF)
+	if err != wrapped || r.helper != 0 || r.fatal != nil || testcheck.ErrOf(1, nil) != nil {
+		t.Fatal("错误未原样保留")
+	}
+	testcheck.RequireErrorIs(r, err, io.EOF)
+	if r.helper != 1 || r.fatal != wrapped {
+		t.Fatal("忽略了不匹配的错误")
 	}
 }

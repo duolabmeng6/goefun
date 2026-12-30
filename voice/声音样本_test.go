@@ -1,7 +1,6 @@
 package voice_test
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -25,17 +24,11 @@ func TestSample_DataURI(t *testing.T) {
 			t.Errorf("%v %v", got, err)
 		}
 	}
-	if _, err := (voice.Sample{Path: "x.flac"}).DataURI(); !errors.Is(err, voice.ErrConfig) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf((voice.Sample{Path: "x.flac"}).DataURI()), voice.ErrConfig)
 	bad := voice.Sample{Path: filepath.Join(dir, "empty.wav")}
-	if _, err := bad.DataURI(); !errors.Is(err, os.ErrNotExist) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(bad.DataURI()), os.ErrNotExist)
 	testcheck.NoError(t, os.WriteFile(bad.Path, nil, 0600))
-	if _, err := bad.DataURI(); !errors.Is(err, voice.ErrConfig) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(bad.DataURI()), voice.ErrConfig)
 }
 
 // 用临时字节验证 WAV 的标记和编码，不上传样本。

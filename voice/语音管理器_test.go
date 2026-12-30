@@ -64,12 +64,8 @@ func TestNew语音管理器(t *testing.T) {
 	if err := c.E设置默认角色(" 旁白 "); err != nil || c.DefaultName() != "旁白" {
 		t.Fatal(err, c.DefaultName())
 	}
-	if _, err := c.Speaker("").Speak(ctx, "空"); !errors.Is(err, voice.ErrSpeakerNotFound) {
-		t.Fatal(err)
-	}
-	if _, err := c.Speaker("无").Bytes(ctx, "空"); !errors.Is(err, voice.ErrSpeakerNotFound) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(c.Speaker("").Speak(ctx, "空")), voice.ErrSpeakerNotFound)
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(c.Speaker("无").Bytes(ctx, "空")), voice.ErrSpeakerNotFound)
 }
 
 // TestClient_AddSpeaker 覆盖非法注册、独立实例和已取消的调用。
@@ -93,9 +89,7 @@ func TestClient_AddSpeaker(t *testing.T) {
 	cancel()
 	testcheck.NoError(t, c.AddSpeaker("角色", marked("a")))
 	testcheck.NoError(t, c.AddSpeaker("复用", c.Speaker("角色")))
-	if _, err := c.Bytes(ctx, "取消"); !errors.Is(err, context.Canceled) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(c.Bytes(ctx, "取消")), context.Canceled)
 	testcheck.Requiref(t, voice.New语音管理器().DefaultName() == "", "不同管理器不应共享角色")
 }
 
@@ -120,27 +114,19 @@ func (shortWriter) Write(b []byte) (int, error) { return len(b) - 1, nil }
 func TestClient_Stream(t *testing.T) {
 	ctx, c := context.Background(), voice.New语音管理器()
 	var out bytes.Buffer
-	if err := c.Stream(ctx, "", &out); !errors.Is(err, voice.ErrNoDefaultSpeaker) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, c.Stream(ctx, "", &out), voice.ErrNoDefaultSpeaker)
 	testcheck.NoError(t, c.AddSpeaker("普通", marked("整")))
 	testcheck.NoError(t, c.AddSpeaker("分段", chunks{marked("不应调用")}))
 	testcheck.NoError(t, c.E流式合成(ctx, "一", &out))
 	if err := c.Speaker("分段").Stream(ctx, "二", &out); err != nil || out.String() != "整:一流:二" {
 		t.Fatal(out.String(), err)
 	}
-	if err := c.Stream(ctx, "x", shortWriter{}); !errors.Is(err, io.ErrShortWrite) {
-		t.Fatal(err)
-	}
-	if err := c.Stream(ctx, "x", nil); !errors.Is(err, voice.ErrConfig) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, c.Stream(ctx, "x", shortWriter{}), io.ErrShortWrite)
+	testcheck.RequireErrorIs(t, c.Stream(ctx, "x", nil), voice.ErrConfig)
 	testcheck.NoError(t, c.AddSpeaker("异常", voice.EngineFunc(func(context.Context, string, ...voice.Options) (*voice.Speech, error) {
 		return nil, io.ErrUnexpectedEOF
 	}), true))
-	if err := c.Stream(ctx, "x", &out); !errors.Is(err, io.ErrUnexpectedEOF) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, c.Stream(ctx, "x", &out), io.ErrUnexpectedEOF)
 }
 
 // TestSpeech_Save 确认覆盖前完成合成，失败保留原数据且不遗留临时文件。
@@ -152,12 +138,8 @@ func TestSpeech_Save(t *testing.T) {
 	testcheck.NoError(t, c.ToFile(ctx, "一", path))
 	testcheck.NoError(t, c.E合成到文件(ctx, "二", path))
 	testcheck.NoError(t, c.AddSpeaker("空", voice.EngineFunc(func(context.Context, string, ...voice.Options) (*voice.Speech, error) { return nil, nil }), true))
-	if err := c.ToFile(ctx, "出错", path); !errors.Is(err, voice.ErrProvider) {
-		t.Fatal(err)
-	}
-	if err := (&voice.Speech{}).Save(path); !errors.Is(err, voice.ErrConfig) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, c.ToFile(ctx, "出错", path), voice.ErrProvider)
+	testcheck.RequireErrorIs(t, (&voice.Speech{}).Save(path), voice.ErrConfig)
 	b, err := os.ReadFile(path)
 	if err != nil || string(b) != "新:二" {
 		t.Fatal(string(b), err)

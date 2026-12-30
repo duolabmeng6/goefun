@@ -79,9 +79,7 @@ func Test阿里云响应属性(t *testing.T) {
 		var called atomic.Bool
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			called.Store(true)
-			if got := r.FormValue("SourceText"); got != sampleText {
-				t.Error("提交的原文不一致")
-			}
+			testcheck.Checkf(t, r.FormValue("SourceText") == sampleText, "提交的原文不一致")
 			if from, to := r.FormValue("SourceLanguage"), r.FormValue("TargetLanguage"); from != "en" || to != "zh" {
 				t.Errorf("提交的源语言为 %q，目标语言为 %q，期望 en 和 zh", from, to)
 			}

@@ -95,9 +95,7 @@ func TestTTS_BuildPayload(t *testing.T) {
 // TestNew 逐项核对音频参数约束和缺失配置。
 func TestNew(t *testing.T) {
 	t.Setenv("MINIMAX_KEY", "")
-	if _, err := minimax.New(voice.Config{}); !errors.Is(err, voice.ErrConfig) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(minimax.New(voice.Config{})), voice.ErrConfig)
 	for _, cfg := range []voice.Options{{"temperature": 1}, {"speed": 0.49}, {"speed": 2.1}, {"vol": 0}, {"vol": 11}, {"pitch": -13}, {"pitch": 13}, {"format": "mp4"}, {"sample_rate": 10}, {"bitrate": 1}, {"channel": 0}, {"output_format": "url"}, {"voice": ""}, {"timbre_weights": []any{nil}}, {"timbre_weights": []any{1}}} {
 		if _, err := minimax.New(voice.Config{APIKey: "test", Options: cfg}); !errors.Is(err, voice.ErrConfig) {
 			t.Error(cfg, err)
@@ -105,12 +103,8 @@ func TestNew(t *testing.T) {
 	}
 	tts, err := minimax.New(voice.Config{APIKey: "test", Options: voice.Options{"format": "wav", "pitch": -12, "vol": 10, "speed": 0.5}})
 	testcheck.NoError(t, err)
-	if _, err := tts.BuildPayload("", false); !errors.Is(err, voice.ErrConfig) {
-		t.Fatal(err)
-	}
-	if err := tts.Stream(context.Background(), "文本", io.Discard); !errors.Is(err, voice.ErrConfig) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(tts.BuildPayload("", false)), voice.ErrConfig)
+	testcheck.RequireErrorIs(t, tts.Stream(context.Background(), "文本", io.Discard), voice.ErrConfig)
 }
 
 // TestTTS_Stream 同时支持独立末片、完整回传和仅有前缀重合的末片。禁用整段回传后重复片也应照常写入。

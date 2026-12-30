@@ -154,9 +154,7 @@ func Test翻译请求属性(t *testing.T) {
 
 			for _, text := range []string{"hello", "a+b & x=1 # 20%", "\"中文\"\n\\\t🌱", "x=@file:未指定", "\x00\x01\x7f"} {
 				c.addr = ""
-				if _, err := tc.svc.E翻译(text, lang, "zh_CN"); err != nil {
-					t.Fatal(err)
-				}
+				testcheck.NoError(t, testcheck.ErrOf(tc.svc.E翻译(text, lang, "zh_CN")))
 				u, err := url.Parse(c.addr)
 				testcheck.Requiref(t, err == nil && u.Scheme == "https" && u.Host != "" && u.Fragment == "", "地址不是完整的 HTTPS 请求")
 				got, from := 解码译文请求(t, tc.name, u, received)

@@ -52,19 +52,13 @@ func TestE打开PostgreSQL缓存器(t *testing.T) {
 			t.Fatal(name, v, err)
 		}
 	}
-	if _, err := db.Exec("CREATE TABLE other (k text)"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := postgres.E打开PostgreSQL缓存器(db, "other"); err == nil {
-		t.Fatal("没有拒绝缺列的表")
-	}
+	testcheck.NoError(t, testcheck.ErrOf(db.Exec("CREATE TABLE other (k text)")))
+	testcheck.Requiref(t, testcheck.ErrOf(postgres.E打开PostgreSQL缓存器(db, "other")) != nil, "没有拒绝缺列的表")
 	if err := db.Ping(); err != nil {
 		t.Fatalf("打开失败后原连接池不可用 %v", err)
 	}
 	testcheck.NoError(t, db.Close())
-	if _, err := postgres.E打开PostgreSQL缓存器(db, ""); err == nil {
-		t.Fatal("接受已关闭的连接池")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(postgres.E打开PostgreSQL缓存器(db, "")) != nil, "接受已关闭的连接池")
 }
 
 // TestPostgreSQL缓存器_读写 验证更新、过期清理和重复删除，特殊键中的标点保留原样。

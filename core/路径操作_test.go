@@ -167,7 +167,5 @@ func TestE路径是否匹配(t *testing.T) {
 	if matched, err := core.E路径是否匹配("*.txt", "a/b.txt"); matched || err != nil {
 		t.Fatalf("跨目录匹配 %t，错误 %v", matched, err)
 	}
-	if _, err := core.E路径是否匹配("[", "a"); err == nil {
-		t.Fatal("未检测到模式错误")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(core.E路径是否匹配("[", "a")) != nil, "未检测到模式错误")
 }

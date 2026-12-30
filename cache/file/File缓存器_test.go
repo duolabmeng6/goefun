@@ -28,9 +28,7 @@ func Test缓存后端(t *testing.T) {
 		t.Fatalf("独立键 %v %v", v, err)
 	}
 	testcheck.NoError(t, cache.Del("fruit"))
-	if _, err := cache.Get("fruit"); err == nil {
-		t.Error("删除后仍然命中")
-	}
+	testcheck.Checkf(t, testcheck.ErrOf(cache.Get("fruit")) != nil, "删除后仍然命中")
 	testcheck.NoError(t, cache.Set("expired", true, -10))
 	if value, err := cache.Get("expired"); err == nil || !strings.Contains(err.Error(), "过期") || value != nil {
 		t.Fatalf("过期返回 %v，错误 %v", value, err)
@@ -42,18 +40,14 @@ func TestFile缓存器_持久化(t *testing.T) {
 	dir := t.TempDir()
 	prefix := dir + string(os.PathSeparator)
 	first := NewFile缓存器(prefix)
-	if err := first.Set("bad", make(chan int), 30); err == nil {
-		t.Error("通道无法序列化")
-	}
+	testcheck.Checkf(t, first.Set("bad", make(chan int), 30) != nil, "通道无法序列化")
 	testcheck.NoError(t, first.Set("n", 42, 30))
 	second := NewFile缓存器(prefix)
 	if got, err := second.Get("n"); err != nil || got != float64(42) {
 		t.Fatalf("数字 %v，错误 %v", got, err)
 	}
 	testcheck.NoError(t, os.WriteFile(filepath.Join(dir, "n"), []byte("{"), 0600))
-	if _, err := second.Get("n"); err == nil {
-		t.Fatal("损坏文件应返回错误")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(second.Get("n")) != nil, "损坏文件应返回错误")
 }
 
 // Test缓存目录 验证不需要尾部分隔符，禁止跨目录键与非普通文件。
@@ -74,9 +68,7 @@ func Test缓存目录(t *testing.T) {
 		}
 	}
 	if err := os.Symlink(filepath.Join(root, "其他文件"), filepath.Join(root, "data", "link")); err == nil {
-		if err := c.Set("link", true, 60); err == nil {
-			t.Fatal("不应写入符号链接")
-		}
+		testcheck.Requiref(t, c.Set("link", true, 60) != nil, "不应写入符号链接")
 	}
 }
 

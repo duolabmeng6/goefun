@@ -69,9 +69,7 @@ func TestE钉钉机器人_E发送文本消息(t *testing.T) {
 		testcheck.NoError(t, err)
 	})
 	bot := webhook.New钉钉机器人("%", "example")
-	if err := bot.E发送文本消息("内容", 0); err == nil {
-		t.Error("无效地址应返回错误")
-	}
+	testcheck.Checkf(t, bot.E发送文本消息("内容", 0) != nil, "无效地址应返回错误")
 }
 
 // TestE钉钉机器人_E发送markdown消息 核对四种提醒方式、无效地址和只读响应体的行为。
@@ -97,7 +95,5 @@ func TestE钉钉机器人_E发送markdown消息(t *testing.T) {
 		testcheck.NoError(t, err)
 	})
 	bot := webhook.New钉钉机器人("%", "example")
-	if err := bot.E发送markdown消息("通知", "内容", 0); err == nil {
-		t.Error("无效地址应返回错误")
-	}
+	testcheck.Checkf(t, bot.E发送markdown消息("通知", "内容", 0) != nil, "无效地址应返回错误")
 }

@@ -90,27 +90,13 @@ func Test文件储存类_未注册(t *testing.T) {
 	c := New文件储存类("missing")
 	c.E设置储存器("missing", local.New本地文件储存器(t.TempDir())).E设置储存器("missing", nil)
 	testcheck.Requiref(t, c.Put("a", "x") != nil && c.Delete("a") != nil, "未设置后端时写入或删除成功")
-	if _, err := c.Get("a"); err == nil {
-		t.Fatal("读取未报错")
-	}
-	if _, err := c.Copy("a", "b"); err == nil {
-		t.Fatal("复制未报错")
-	}
-	if _, err := c.Move("a", "b"); err == nil {
-		t.Fatal("移动未报错")
-	}
-	if _, err := c.Exists("a"); err == nil {
-		t.Fatal("查询未报错")
-	}
-	if _, err := c.Size("a"); err == nil {
-		t.Fatal("大小未报错")
-	}
-	if _, err := c.List(""); err == nil {
-		t.Fatal("枚举未报错")
-	}
-	if _, err := c.MimeType("a"); err == nil {
-		t.Fatal("类型未报错")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(c.Get("a")) != nil, "读取未报错")
+	testcheck.Requiref(t, testcheck.ErrOf(c.Copy("a", "b")) != nil, "复制未报错")
+	testcheck.Requiref(t, testcheck.ErrOf(c.Move("a", "b")) != nil, "移动未报错")
+	testcheck.Requiref(t, testcheck.ErrOf(c.Exists("a")) != nil, "查询未报错")
+	testcheck.Requiref(t, testcheck.ErrOf(c.Size("a")) != nil, "大小未报错")
+	testcheck.Requiref(t, testcheck.ErrOf(c.List("")) != nil, "枚举未报错")
+	testcheck.Requiref(t, testcheck.ErrOf(c.MimeType("a")) != nil, "类型未报错")
 }
 
 // Test并发选择 验证后端切换不改变旧的选择器，访问时可并发替换注册。
@@ -130,7 +116,5 @@ func Test并发选择(t *testing.T) {
 		}()
 	}
 	wg.Wait()
-	if _, err := other.Exists("x"); err == nil {
-		t.Fatal("选择被改动")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(other.Exists("x")) != nil, "选择被改动")
 }

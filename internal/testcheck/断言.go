@@ -2,6 +2,7 @@
 package testcheck
 
 import (
+	"errors"
 	"reflect"
 	"testing"
 )
@@ -43,5 +44,16 @@ func Requiref(t testing.TB, ok bool, format string, args ...any) {
 	if !ok {
 		t.Helper()
 		t.Fatalf(format, args...)
+	}
+}
+
+// ErrOf 取出双返回值中的错误。只在测试无需核对另一个返回值时使用。
+func ErrOf[T any](_ T, err error) error { return err }
+
+// RequireErrorIs 用 [errors.Is] 核对错误。不匹配时报告原始错误并停止当前测试。
+func RequireErrorIs(t testing.TB, err, want error) {
+	if !errors.Is(err, want) {
+		t.Helper()
+		t.Fatal(err)
 	}
 }

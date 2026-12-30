@@ -27,9 +27,7 @@ func Test流式配置属性(t *testing.T) {
 	bot := NewEDingtalkBot()
 	handler := func(context.Context, *chatbot.BotCallbackDataModel) ([]byte, error) { return nil, nil }
 	for _, pair := range [][2]string{{"", ""}, {"", "secret-fixture"}, {"demo-fixture", ""}} {
-		if err := bot.E创建机器人(pair[0], pair[1], handler); err == nil {
-			t.Fatal("配置无效时仍启动")
-		}
+		testcheck.Requiref(t, bot.E创建机器人(pair[0], pair[1], handler) != nil, "配置无效时仍启动")
 		testcheck.Requiref(t, logger.GetLogger() == saved, "创建方法改写 SDK 全局日志器")
 		testcheck.Requiref(t, !strings.Contains(fmt.Sprintf("%+v", bot), "fixture"), "实例保留配置文本")
 	}
@@ -38,9 +36,7 @@ func Test流式配置属性(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if err := bot.E创建机器人("", "", handler); err == nil {
-				t.Error("未校验空凭据")
-			}
+			testcheck.Checkf(t, bot.E创建机器人("", "", handler) != nil, "未校验空凭据")
 		}()
 	}
 	wg.Wait()

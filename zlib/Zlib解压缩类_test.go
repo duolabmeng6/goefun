@@ -59,9 +59,7 @@ func TestZlib解压数据(t *testing.T) {
 	data := []byte{120, 156, 202, 72, 205, 201, 201, 215, 81, 40, 207, 47, 202, 73, 225, 2, 4, 0, 0, 255, 255, 33, 231, 4, 147}
 	got, err := zlib.Zlib解压数据(data)
 	testcheck.Requiref(t, err == nil && string(got) == "hello, world\n", "固定样本得到 %q，错误 %v", got, err)
-	if _, err := zlib.Zlib解压数据([]byte("invalid bytes for reader")); err == nil {
-		t.Fatal("损坏数据未报错")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(zlib.Zlib解压数据([]byte("invalid bytes for reader"))) != nil, "损坏数据未报错")
 	if got, err := zlib.Zlib解压数据([]byte("abc")); err != nil || string(got) != "abc" {
 		t.Fatalf("短内容 %q，错误 %v", got, err)
 	}

@@ -18,9 +18,7 @@ func Test连接生命周期属性(t *testing.T) {
 	db := sqlite.NewESqlite()
 	for i := 0; i < 8; i++ {
 		testcheck.Requiref(t, db.E执行SQL("SELECT 1") != nil && db.E执行事务(nil) != nil, "未打开却可以执行操作")
-		if _, err := db.E执行查询SQL("SELECT 1"); err == nil {
-			t.Fatal("未打开却可以查询")
-		}
+		testcheck.Requiref(t, testcheck.ErrOf(db.E执行查询SQL("SELECT 1")) != nil, "未打开却可以查询")
 		if err := db.E关闭数据库(); err != nil {
 			t.Fatalf("重复关闭 %v", err)
 		}
@@ -28,12 +26,8 @@ func Test连接生命周期属性(t *testing.T) {
 		testcheck.NoError(t, db.E打开内存数据库())
 		testcheck.Requiref(t, db.E执行事务(nil) != nil, "允许空回调")
 		testcheck.NoError(t, db.E执行SQL("CREATE TABLE items (k INTEGER)"))
-		if err := db.E打开内存数据库(); err == nil {
-			t.Fatal("重复打开覆盖当前连接")
-		}
-		if _, err := db.E执行查询SQL("SELECT * FROM items"); err != nil {
-			t.Fatal("原连接被替换")
-		}
+		testcheck.Requiref(t, db.E打开内存数据库() != nil, "重复打开覆盖当前连接")
+		testcheck.Requiref(t, testcheck.ErrOf(db.E执行查询SQL("SELECT * FROM items")) == nil, "原连接被替换")
 		testcheck.NoError(t, db.E关闭数据库())
 	}
 }

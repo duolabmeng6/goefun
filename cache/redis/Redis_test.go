@@ -42,9 +42,7 @@ func TestRedis缓存器_命令(t *testing.T) {
 func TestNewRedis缓存器(t *testing.T) {
 	cache := rediscache.NewRedis缓存器("127.0.0.1", "", 0)
 	defer cache.Close()
-	if err := cache.Del("missing"); err == nil {
-		t.Error("缺少端口应返回连接错误")
-	}
+	testcheck.Checkf(t, cache.Del("missing") != nil, "缺少端口应返回连接错误")
 }
 
 // Test编码与关闭 检查编码失败先于建连，关闭后不再请求新连接。
@@ -54,9 +52,7 @@ func Test编码与关闭(t *testing.T) {
 		t.Fatalf("编码错误 %v", err)
 	}
 	testcheck.NoError(t, c.Close())
-	if err := c.Del("bad"); err == nil {
-		t.Fatal("关闭后命令仍然成功")
-	}
+	testcheck.Requiref(t, c.Del("bad") != nil, "关闭后命令仍然成功")
 }
 
 // TestRedis缓存器_SetForever 验证永久写入与带秒数的写入可以互相覆盖。
@@ -83,9 +79,7 @@ func TestRedis缓存器_SetForever(t *testing.T) {
 	if ok, err := m.Exists("k"); ok || err != nil {
 		t.Fatal(ok, err)
 	}
-	if err := m.Set("k", make(chan int)); err == nil {
-		t.Fatal("未返回编码错误")
-	}
+	testcheck.Requiref(t, m.Set("k", make(chan int)) != nil, "未返回编码错误")
 }
 
 // TestRedis缓存器_IsMiss 服务端返回空回复表示未命中，连接失败应交给调用方。

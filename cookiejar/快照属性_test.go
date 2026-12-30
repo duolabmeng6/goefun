@@ -41,9 +41,7 @@ func Test会话期限属性(t *testing.T) {
 			if !e.Persistent || !e.Expires.Equal(want) {
 				t.Fatalf("时刻 %s，期限 %d 秒，得到 %s，期望 %s", now, n, e.Expires, want)
 			}
-			if _, err := j.JsonSerialize(); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, testcheck.ErrOf(j.JsonSerialize()))
 			if len(j.cookies(u, want.Add(-1))) != 1 || len(j.cookies(u, want)) != 0 || len(j.entries) != 0 {
 				t.Fatalf("到期边界 %d", n)
 			}

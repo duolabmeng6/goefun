@@ -22,9 +22,7 @@ import (
 // TestNew 核对不同地域、音色列表、默认参数和无效的指令组合。
 func TestNew(t *testing.T) {
 	t.Setenv("DASHSCOPE_API_KEY", "")
-	if _, err := qwen.New(voice.Config{}); !errors.Is(err, voice.ErrConfig) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(qwen.New(voice.Config{})), voice.ErrConfig)
 	ids := map[string]bool{}
 	for _, v := range qwen.Voices() {
 		ids[v.ID] = true

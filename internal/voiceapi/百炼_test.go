@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/voice"
 )
 
@@ -57,9 +58,7 @@ func TestClient_DashStream(t *testing.T) {
 	if err := c.DashStream(context.Background(), "/tts", map[string]any{}, &b); err != nil || b.String() != "abc" {
 		t.Fatal(b.String(), err)
 	}
-	if err := c.DashStream(context.Background(), "/tts", map[string]any{}, nil); !errors.Is(err, voice.ErrConfig) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, c.DashStream(context.Background(), "/tts", map[string]any{}, nil), voice.ErrConfig)
 }
 
 // TestCosyParameters 验证合成参数映射后不会污染原始参数。

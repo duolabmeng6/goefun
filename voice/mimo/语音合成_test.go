@@ -32,9 +32,7 @@ func TestNew(t *testing.T) {
 		}
 	}
 	t.Setenv("MIMO_API_KEY", "")
-	if _, err := mimo.New(voice.Config{}); !errors.Is(err, voice.ErrConfig) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(mimo.New(voice.Config{})), voice.ErrConfig)
 	cfg := voice.Config{APIKey: "test", Options: voice.Options{"voice": mimo.Bingtang}}
 	tts, err := mimo.New(cfg)
 	testcheck.NoError(t, err)
@@ -60,9 +58,7 @@ func TestNew(t *testing.T) {
 // TestNewDesigned 检查设计模式不带系统音色，语音描述排在风格之前。
 func TestNewDesigned(t *testing.T) {
 	cfg := voice.Config{APIKey: "demo", Options: voice.Options{"style": "自然"}}
-	if _, err := mimo.NewDesigned(cfg, "  "); !errors.Is(err, voice.ErrConfig) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(mimo.NewDesigned(cfg, "  ")), voice.ErrConfig)
 	tts, err := mimo.NewDesigned(cfg, " 清晰 ")
 	testcheck.NoError(t, err)
 	p, err := tts.BuildPayload("你好", false)

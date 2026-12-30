@@ -33,9 +33,7 @@ func Test压缩分界属性(t *testing.T) {
 			testcheck.NoError(t, err)
 			var reference bytes.Buffer
 			w := std.NewWriter(&reference)
-			if _, err := w.Write(input); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, testcheck.ErrOf(w.Write(input)))
 			testcheck.NoError(t, w.Close())
 			if reference.Len() >= 13 && !bytes.Equal(stream, reference.Bytes()) {
 				t.Fatalf("原文 %d 字节，标准库输出 %d 字节，流内容被改动", n, reference.Len())

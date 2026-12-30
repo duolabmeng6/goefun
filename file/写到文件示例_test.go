@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/file"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // 将一条中文留言写入临时文件，再读回并打印。
@@ -41,13 +42,9 @@ func TestE写到文件(t *testing.T) {
 				}
 				checkFile(t, name, want)
 			}
-			if err := file.E写到文件(filepath.Join(name, "子文件"), nil); err == nil {
-				t.Fatal("父路径是普通文件时未报错")
-			}
+			testcheck.Requiref(t, file.E写到文件(filepath.Join(name, "子文件"), nil) != nil, "父路径是普通文件时未报错")
 			checkFile(t, name, "")
-			if err := file.E写到文件(dir, []byte("留言")); err == nil {
-				t.Fatal("写入目录时没有返回错误")
-			}
+			testcheck.Requiref(t, file.E写到文件(dir, []byte("留言")) != nil, "写入目录时没有返回错误")
 		}
 	}
 }

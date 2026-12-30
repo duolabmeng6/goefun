@@ -176,16 +176,10 @@ func TestCloner_Upload(t *testing.T) {
 		}
 	}
 	c, _ := cosyvoice.NewCloner(voice.Config{APIKey: "test", BaseURL: "http://localhost:0"})
-	if _, err := c.Upload(context.Background(), path, " "); !errors.Is(err, voice.ErrConfig) {
-		t.Fatal(err)
-	}
-	if _, err := c.Upload(context.Background(), path+"x", ""); !errors.Is(err, os.ErrNotExist) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(c.Upload(context.Background(), path, " ")), voice.ErrConfig)
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(c.Upload(context.Background(), path+"x", "")), os.ErrNotExist)
 	testcheck.NoError(t, os.Truncate(path, (32<<20)+1))
-	if _, err := c.Upload(context.Background(), path, ""); !errors.Is(err, voice.ErrConfig) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(c.Upload(context.Background(), path, "")), voice.ErrConfig)
 }
 
 // TestCloner_GetOrCreate 先查匹配条件，跳过其他模型、其他音频和失败记录，命中不重复提交。
@@ -256,9 +250,7 @@ func TestReusePages(t *testing.T) {
 func TestCloner_TTS(t *testing.T) {
 	c, _ := cosyvoice.NewCloner(voice.Config{APIKey: "test", Options: voice.Options{"model": cosyvoice.Model}})
 	for _, bad := range []cosyvoice.CloneResult{{}, {VoiceID: "demo", TargetModel: "another"}} {
-		if _, err := c.TTS(bad); !errors.Is(err, voice.ErrConfig) {
-			t.Fatal(err)
-		}
+		testcheck.RequireErrorIs(t, testcheck.ErrOf(c.TTS(bad)), voice.ErrConfig)
 	}
 	engine, err := c.TTS(cosyvoice.CloneResult{VoiceID: "mine"})
 	testcheck.NoError(t, err)
@@ -342,18 +334,12 @@ func TestCloneFailures(t *testing.T) {
 		t.Fatal(err)
 	}
 	req.FilePath += "missing"
-	if _, err := c.GetOrCreate(ctx, req); !errors.Is(err, os.ErrNotExist) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(c.GetOrCreate(ctx, req)), os.ErrNotExist)
 	if _, result, err := cosyvoice.NewCloned(ctx, cfg, cosyvoice.CloneRequest{AudioURL: sampleURL}); !errors.Is(err, voice.ErrProvider) || result.VoiceID != "created" {
 		t.Fatal(result, err)
 	}
-	if _, err := c.Delete(ctx, "demo"); !errors.Is(err, voice.ErrProvider) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(c.Delete(ctx, "demo")), voice.ErrProvider)
 	canceled, cancel := context.WithCancel(ctx)
 	cancel()
-	if _, err := c.List(canceled, "", 0, 0); !errors.Is(err, context.Canceled) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(c.List(canceled, "", 0, 0)), context.Canceled)
 }

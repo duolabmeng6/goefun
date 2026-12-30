@@ -92,9 +92,7 @@ func Test会话重用属性(t *testing.T) {
 				t.Fatalf("会话 %d 目录 %v，错误 %v", i, list, err)
 			}
 			testcheck.NoError(t, c.E关闭())
-			if _, err := c.E取文件列表("/docs"); err == nil {
-				t.Fatal("关闭后仍能读取")
-			}
+			testcheck.Requiref(t, testcheck.ErrOf(c.E取文件列表("/docs")) != nil, "关闭后仍能读取")
 			testcheck.NoError(t, c.E关闭())
 		}()
 	}
@@ -125,9 +123,7 @@ func TestESSH_E连接已知主机(t *testing.T) {
 			if scene == "匹配" {
 				testcheck.NoError(t, err)
 				defer c.E关闭()
-				if err := c.E连接已知主机("127.0.0.1", port, "demo", "local", name); err == nil {
-					t.Fatal("覆盖已有连接")
-				}
+				testcheck.Requiref(t, c.E连接已知主机("127.0.0.1", port, "demo", "local", name) != nil, "覆盖已有连接")
 				if got, err := c.E执行命令("status"); err != nil || got != "ready" {
 					t.Fatalf("原连接 %q %v", got, err)
 				}
@@ -140,9 +136,7 @@ func TestESSH_E连接已知主机(t *testing.T) {
 					t.Fatalf("错误原因 %v", err)
 				}
 			}
-			if _, err := c.E执行命令("status"); err == nil {
-				t.Fatal("失败后保留了连接")
-			}
+			testcheck.Requiref(t, testcheck.ErrOf(c.E执行命令("status")) != nil, "失败后保留了连接")
 		})
 	}
 }

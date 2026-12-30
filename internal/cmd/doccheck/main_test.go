@@ -97,16 +97,12 @@ func TestEvidence(t *testing.T) {
 			t.Errorf("不应接受 %s", event)
 		}
 	}
-	if _, err := readPass(strings.NewReader("{")); err == nil {
-		t.Fatal("应拒绝损坏的 JSON")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(readPass(strings.NewReader("{"))) != nil, "应拒绝损坏的 JSON")
 	hits, err := readHits(strings.NewReader("mode: set\np/a.go:2.8,2.18 1 1\np/a.go:3.8,3.18 1 0\n"))
 	if err != nil || len(hits["p/a.go"]) != 1 || hits["p/a.go"][0] != (block{2, 8}) {
 		t.Fatalf("覆盖率 %v，错误 %v", hits, err)
 	}
-	if _, err := readHits(strings.NewReader("bad")); err == nil {
-		t.Fatal("应拒绝损坏的覆盖率数据")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(readHits(strings.NewReader("bad"))) != nil, "应拒绝损坏的覆盖率数据")
 }
 
 // TestRun 用仓库的文本包验证命令行选包和严格模式。

@@ -87,9 +87,7 @@ func TestEID到文本(t *testing.T) {
 
 // TestE文本到ID 检查非法二进制与默认十进制。
 func TestE文本到ID(t *testing.T) {
-	if _, err := snowflake.E文本到ID("2", snowflake.Base2); err == nil {
-		t.Fatal("未报告二进制错误")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(snowflake.E文本到ID("2", snowflake.Base2)) != nil, "未报告二进制错误")
 	if id, err := snowflake.E文本到ID("42", 99); err != nil || id != 42 {
 		t.Fatalf("默认格式得到 %d，错误 %v", id, err)
 	}

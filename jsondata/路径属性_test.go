@@ -88,17 +88,13 @@ func Test下标边界属性(t *testing.T) {
 				t.Fatalf("越界写入 %d/%d 修改了 %s", i, n, doc)
 			}
 		}
-		if _, err := doc.ArrayOfSizeP(-1, "a"); err == nil {
-			t.Fatal("接受负长度")
-		}
+		testcheck.Requiref(t, testcheck.ErrOf(doc.ArrayOfSizeP(-1, "a")) != nil, "接受负长度")
 		if _, err := array.ArrayOfSizeI(-1, 0); err == nil || doc.String() != before {
 			t.Fatal("负长度没有拒绝")
 		}
 	}
 	var empty map[string]any
-	if _, err := jsondata.Wrap(empty).SetP(1, "x"); err == nil {
-		t.Fatal("向 nil 映射写入")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(jsondata.Wrap(empty).SetP(1, "x")) != nil, "向 nil 映射写入")
 }
 
 // Test数组操作序列属性 以独立切片模拟交替的追加、展开、替换和删除。
@@ -107,9 +103,7 @@ func Test数组操作序列属性(t *testing.T) {
 	for round := 0; round < 32; round++ {
 		want := []any{}
 		doc := jsondata.New()
-		if _, err := doc.ArrayP("a"); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, testcheck.ErrOf(doc.ArrayP("a")))
 		for step := 0; step < 96; step++ {
 			i := r.Intn(len(want) + 1)
 			pair := []any{step, nil}
@@ -156,15 +150,11 @@ func Fuzz路径转义(f *testing.F) {
 		if parts, err := jsondata.JSONPointerToSlice(pointer); err != nil || len(parts) != 1 || parts[0] != key {
 			t.Fatalf("指针 %q 拆分为 %q，错误 %v", pointer, parts, err)
 		}
-		if _, err := doc.SetJSONPointer(10, pointer); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, testcheck.ErrOf(doc.SetJSONPointer(10, pointer)))
 		if doc.Search(key).Data() != 10 || doc.Path(dot).Data() != 10 {
 			t.Fatalf("无法读取键 %q", key)
 		}
-		if _, err := doc.SetP(nil, dot); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, testcheck.ErrOf(doc.SetP(nil, dot)))
 		value, err := doc.JSONPointer(pointer)
 		if err != nil || value == nil || value.Data() != nil || !doc.Exists(key) {
 			t.Fatalf("键 %q 的 null 与缺失混淆", key)

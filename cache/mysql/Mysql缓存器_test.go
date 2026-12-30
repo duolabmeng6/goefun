@@ -10,9 +10,7 @@ import (
 
 // TestNewMysql缓存器 无效连接串触发构造失败且不向外建立连接。
 func TestNewMysql缓存器(t *testing.T) {
-	if _, err := E打开Mysql缓存器("invalid-dsn"); err == nil {
-		t.Fatal("无效连接串未报错")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(E打开Mysql缓存器("invalid-dsn")) != nil, "无效连接串未报错")
 	defer func() {
 		testcheck.Requiref(t, recover() != nil, "无效连接串应使构造失败")
 	}()
@@ -39,9 +37,7 @@ func Test缓存后端(t *testing.T) {
 		t.Fatalf("独立键 %v %v", v, err)
 	}
 	testcheck.NoError(t, cache.Del("fruit"))
-	if _, err := cache.Get("fruit"); err == nil {
-		t.Error("删除后仍然命中")
-	}
+	testcheck.Checkf(t, testcheck.ErrOf(cache.Get("fruit")) != nil, "删除后仍然命中")
 	testcheck.NoError(t, cache.Set("expired", true, -10))
 	if value, err := cache.Get("expired"); err == nil || !strings.Contains(err.Error(), "过期") || value != nil {
 		t.Fatalf("过期返回 %v，错误 %v", value, err)

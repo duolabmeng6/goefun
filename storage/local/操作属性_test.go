@@ -53,12 +53,8 @@ func Test分量隔离属性(t *testing.T) {
 		}
 		key := link + "/内容"
 		testcheck.Requiref(t, store.Put(key, "覆盖") != nil && store.Delete(key) != nil, "允许修改目录外文件")
-		if _, err := store.Get(key); err == nil {
-			t.Fatal("允许读取目录外文件")
-		}
-		if _, err := store.List(link); err == nil {
-			t.Fatal("允许列出目录外文件")
-		}
+		testcheck.Requiref(t, testcheck.ErrOf(store.Get(key)) != nil, "允许读取目录外文件")
+		testcheck.Requiref(t, testcheck.ErrOf(store.List(link)) != nil, "允许列出目录外文件")
 		if ok, err := store.Copy("原始", key); ok || err == nil {
 			t.Fatal("允许复制到目录外")
 		}

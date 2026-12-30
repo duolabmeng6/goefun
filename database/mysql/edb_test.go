@@ -118,9 +118,7 @@ func TestMysql数据库操作类_命名写入(t *testing.T) {
 				t.Fatalf("返回 %d，期望 %d，错误 %v", got, tc.result, err)
 			}
 			checkItems(t, db, tc.want)
-			if _, err := tc.exec(db, "INVALID STATEMENT", nil); err == nil {
-				t.Error("无效语句应报错")
-			}
+			testcheck.Checkf(t, testcheck.ErrOf(tc.exec(db, "INVALID STATEMENT", nil)) != nil, "无效语句应报错")
 		})
 	}
 }
@@ -190,14 +188,10 @@ func TestMysql数据库操作类_事务(t *testing.T) {
 				db := testDB(t)
 				testcheck.NoError(t, start.begin(db))
 				testcheck.Requiref(t, db.tx != nil, "未建立事务")
-				if _, err := db.tx.Exec("INSERT INTO items(name) VALUES (?)", "苹果"); err != nil {
-					t.Fatal(err)
-				}
+				testcheck.NoError(t, testcheck.ErrOf(db.tx.Exec("INSERT INTO items(name) VALUES (?)", "苹果")))
 				testcheck.NoError(t, finish.end(db))
 				testcheck.Requiref(t, db.tx == nil, "事务结束后应清除句柄")
-				if err := finish.end(db); err == nil {
-					t.Error("重复结束事务应报错")
-				}
+				testcheck.Checkf(t, finish.end(db) != nil, "重复结束事务应报错")
 				checkItems(t, db, finish.want)
 			})
 		}
@@ -338,9 +332,7 @@ func TestQueryRawColumnTypes(t *testing.T) {
 	if _, err := db.QueryRaw("SELECT id FROM samples WHERE id = ?", nil); err == nil {
 		t.Error("缺少位置参数应返回错误")
 	}
-	if _, err := db.db.Exec("UPDATE samples SET price = NULL WHERE id = 1"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, testcheck.ErrOf(db.db.Exec("UPDATE samples SET price = NULL WHERE id = 1")))
 	if _, err := db.QueryRaw("SELECT price FROM samples WHERE id = 1", nil); err == nil {
 		t.Error("扫描到不接受 NULL 的浮点数应返回错误")
 	}

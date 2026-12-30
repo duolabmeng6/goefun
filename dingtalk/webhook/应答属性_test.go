@@ -56,9 +56,7 @@ func Test消息跳转属性(t *testing.T) {
 	}))
 	defer server.Close()
 	bot := webhook.New钉钉机器人(server.URL+"/hook", "test")
-	if err := bot.E发送文本消息("local", 0); err == nil {
-		t.Error("文本跳转应报告失败")
-	}
+	testcheck.Checkf(t, bot.E发送文本消息("local", 0) != nil, "文本跳转应报告失败")
 	testcheck.NoError(t, bot.E发送markdown消息("local", "message", 0))
 	testcheck.Requiref(t, forwarded.Load() == 0, "发生了第二次请求")
 }

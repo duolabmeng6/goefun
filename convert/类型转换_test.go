@@ -97,7 +97,5 @@ func TestE到结构体(t *testing.T) {
 	if err := convert.E到结构体(src, &dst); err != nil || dst.Count != 12 {
 		t.Fatalf("转换结果 %+v，错误 %v", dst, err)
 	}
-	if err := convert.E到结构体(src, dst); err == nil {
-		t.Fatal("非指针目标应报告错误")
-	}
+	testcheck.Requiref(t, convert.E到结构体(src, dst) != nil, "非指针目标应报告错误")
 }

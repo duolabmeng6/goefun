@@ -55,9 +55,7 @@ func Test执行错误属性(t *testing.T) {
 	qb := NewMySQL查询构建器(db).From("items")
 	for _, name := range []string{"茶", "梨", "甲乙"} {
 		if name != "茶" {
-			if _, err := qb.Insert(H{"name": name}); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, testcheck.ErrOf(qb.Insert(H{"name": name})))
 		}
 		if _, err := db.ExecRaw("INSERT INTO items (name) VALUES (?)", []any{name}); err == nil {
 			t.Fatal("应返回唯一性错误")
@@ -66,12 +64,8 @@ func Test执行错误属性(t *testing.T) {
 			t.Fatal(n, err)
 		}
 	}
-	if _, err := qb.Insert(nil); err == nil {
-		t.Fatal("接受空插入")
-	}
-	if _, err := db.E更新("UPDATE items SET qty=:unknown", nil); err == nil {
-		t.Fatal("接受缺失参数")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(qb.Insert(nil)) != nil, "接受空插入")
+	testcheck.Requiref(t, testcheck.ErrOf(db.E更新("UPDATE items SET qty=:unknown", nil)) != nil, "接受缺失参数")
 }
 
 // Test事务路径属性 连接池限制为一个连接。命名、位置、中文命令和构建器在事务内观察到同一状态，提交或回滚后与模型一致。
@@ -110,9 +104,7 @@ func Test事务路径属性(t *testing.T) {
 		if n, err := qb.From("items").Count(); err != nil || int(n) != len(expected)+1 {
 			t.Fatal(n, err)
 		}
-		if _, err := db.GetAllTableName(); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, testcheck.ErrOf(db.GetAllTableName()))
 		if info, err := db.GetTableInfo("items"); err != nil || info.Len() != 1 {
 			t.Fatal("元数据未通过事务查询", err)
 		}
@@ -237,9 +229,7 @@ func Test命名参数边界(t *testing.T) {
 func Test重连失败保留原连接(t *testing.T) {
 	db := testDB(t)
 	socket := filepath.Join(t.TempDir(), "missing.sock")
-	if err := db.Connect("unix(" + socket + ")/other"); err == nil {
-		t.Fatal("未探测数据库连通性")
-	}
+	testcheck.Requiref(t, db.Connect("unix("+socket+")/other") != nil, "未探测数据库连通性")
 	if tables, err := db.GetAllTableName(); err != nil || !reflect.DeepEqual(tables, []string{"items"}) {
 		t.Fatalf("重连失败后原连接或库名已改变，表 %v，错误 %v", tables, err)
 	}

@@ -729,9 +729,7 @@ func TestArraysTwo(t *testing.T) {
 
 	json1 := New()
 	test1, err := json1.ArrayOfSize(len(want), "test1")
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	for i, row := range want {
 		if _, err := test1.ArrayOfSizeI(len(row), i); err != nil {
 			t.Fatalf("创建第 %d 行失败 %v", i, err)
@@ -863,9 +861,7 @@ func TestInvalid(t *testing.T) {
 		}
 	}
 
-	if _, err := ParseJSON(nil); err == nil {
-		t.Errorf("parsing nil did not return error")
-	}
+	testcheck.Checkf(t, testcheck.ErrOf(ParseJSON(nil)) != nil, "parsing nil did not return error")
 
 	validObj := c.节点(ParseJSON([]byte(`{}`)))
 

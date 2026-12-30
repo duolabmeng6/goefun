@@ -10,6 +10,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestSha1加密 对照结构体和字符串的既有 SHA-1 摘要。
@@ -25,14 +27,10 @@ func TestSha1加密(t *testing.T) {
 // TestSha1加密从文件 核对临时文件的 SHA-1 摘要和不存在路径的错误。
 func TestSha1加密从文件(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "sample.txt")
-	if err := os.WriteFile(file, []byte("Hello Go Frame"), 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(file, []byte("Hello Go Frame"), 0600))
 	sum, err := Sha1加密从文件(file)
 	if err != nil || sum != "8b05d3ba24b8d2374b8f5149d9f3fbada14ea984" {
 		t.Errorf("摘要 %s，错误 %v", sum, err)
 	}
-	if _, err := Sha1加密从文件(file + ".absent"); err == nil {
-		t.Errorf("文件缺失时应报错")
-	}
+	testcheck.Checkf(t, testcheck.ErrOf(Sha1加密从文件(file+".absent")) != nil, "文件缺失时应报错")
 }

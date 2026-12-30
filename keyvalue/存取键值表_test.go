@@ -49,9 +49,7 @@ func TestEJson_Del(t *testing.T) {
 	table := keyvalue.NewJson()
 	table.Set("x", 1)
 	testcheck.NoError(t, table.Del("x"))
-	if err := table.Del("x"); err == nil {
-		t.Fatal("缺失键未报错")
-	}
+	testcheck.Requiref(t, table.Del("x") != nil, "缺失键未报错")
 }
 
 // TestEJson_E删除 检查重复删除的错误。
@@ -59,9 +57,7 @@ func TestEJson_E删除(t *testing.T) {
 	table := keyvalue.NewJson()
 	table.Set("x", 1)
 	testcheck.NoError(t, table.E删除("x"))
-	if err := table.E删除("x"); err == nil {
-		t.Fatal("缺失键未报错")
-	}
+	testcheck.Requiref(t, table.E删除("x") != nil, "缺失键未报错")
 }
 
 // TestEJson_按键读取 检查中英文入口读取同一组文本、数字和逻辑值，缺键时各自返回零值。

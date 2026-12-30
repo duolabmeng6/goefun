@@ -18,9 +18,7 @@ func TestE生成二维条码(t *testing.T) {
 	if 条码.Bounds().Empty() || 条码.Metadata().Dimensions != 2 {
 		t.Fatalf("图像 %v，元数据 %v", 条码.Bounds(), 条码.Metadata())
 	}
-	if _, err := barcode.E生成二维条码([]byte("Go"), 23, 33); err == nil {
-		t.Fatal("没有拒绝不合法的输入")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(barcode.E生成二维条码([]byte("Go"), 23, 33)) != nil, "没有拒绝不合法的输入")
 }
 
 // TestE生成Codabar 验证图像维度和输入约束。
@@ -30,9 +28,7 @@ func TestE生成Codabar(t *testing.T) {
 	if 条码.Bounds().Empty() || 条码.Metadata().Dimensions != 1 {
 		t.Fatalf("图像 %v，元数据 %v", 条码.Bounds(), 条码.Metadata())
 	}
-	if _, err := barcode.E生成Codabar("123"); err == nil {
-		t.Fatal("没有拒绝不合法的输入")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(barcode.E生成Codabar("123")) != nil, "没有拒绝不合法的输入")
 }
 
 // TestE生成Code39 验证图像维度和输入约束。
@@ -42,9 +38,7 @@ func TestE生成Code39(t *testing.T) {
 	if 条码.Bounds().Empty() || 条码.Metadata().Dimensions != 1 {
 		t.Fatalf("图像 %v，元数据 %v", 条码.Bounds(), 条码.Metadata())
 	}
-	if _, err := barcode.E生成Code39("你好", false, false); err == nil {
-		t.Fatal("没有拒绝不合法的输入")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(barcode.E生成Code39("你好", false, false)) != nil, "没有拒绝不合法的输入")
 }
 
 // TestE生成Code93 验证图像维度和输入约束。
@@ -54,9 +48,7 @@ func TestE生成Code93(t *testing.T) {
 	if 条码.Bounds().Empty() || 条码.Metadata().Dimensions != 1 {
 		t.Fatalf("图像 %v，元数据 %v", 条码.Bounds(), 条码.Metadata())
 	}
-	if _, err := barcode.E生成Code93("你好", false, false); err == nil {
-		t.Fatal("没有拒绝不合法的输入")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(barcode.E生成Code93("你好", false, false)) != nil, "没有拒绝不合法的输入")
 }
 
 // TestE生成Code128 验证图像维度和输入约束。
@@ -66,9 +58,7 @@ func TestE生成Code128(t *testing.T) {
 	if 条码.Bounds().Empty() || 条码.Metadata().Dimensions != 1 {
 		t.Fatalf("图像 %v，元数据 %v", 条码.Bounds(), 条码.Metadata())
 	}
-	if _, err := barcode.E生成Code128(""); err == nil {
-		t.Fatal("没有拒绝不合法的输入")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(barcode.E生成Code128("")) != nil, "没有拒绝不合法的输入")
 }
 
 // TestE生成Code128无校验 验证图像维度和输入约束。
@@ -78,9 +68,7 @@ func TestE生成Code128无校验(t *testing.T) {
 	if 条码.Bounds().Empty() || 条码.Metadata().Dimensions != 1 {
 		t.Fatalf("图像 %v，元数据 %v", 条码.Bounds(), 条码.Metadata())
 	}
-	if _, err := barcode.E生成Code128无校验(""); err == nil {
-		t.Fatal("没有拒绝不合法的输入")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(barcode.E生成Code128无校验("")) != nil, "没有拒绝不合法的输入")
 }
 
 // TestE生成矩阵条码 验证图像维度和编码内容。
@@ -100,9 +88,7 @@ func TestE生成EAN(t *testing.T) {
 	if 条码.Bounds().Empty() || 条码.Metadata().Dimensions != 1 {
 		t.Fatalf("图像 %v，元数据 %v", 条码.Bounds(), 条码.Metadata())
 	}
-	if _, err := barcode.E生成EAN("123"); err == nil {
-		t.Fatal("没有拒绝不合法的输入")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(barcode.E生成EAN("123")) != nil, "没有拒绝不合法的输入")
 	testcheck.Equal(t, 条码.Content(), "4006381333931")
 }
 
@@ -113,9 +99,7 @@ func TestE生成PDF417(t *testing.T) {
 	if 条码.Bounds().Empty() || 条码.Metadata().Dimensions != 2 {
 		t.Fatalf("图像 %v，元数据 %v", 条码.Bounds(), 条码.Metadata())
 	}
-	if _, err := barcode.E生成PDF417("abc", 9); err == nil {
-		t.Fatal("没有拒绝不合法的输入")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(barcode.E生成PDF417("abc", 9)) != nil, "没有拒绝不合法的输入")
 }
 
 // TestE生成二五条码 验证图像维度和输入约束。
@@ -125,9 +109,7 @@ func TestE生成二五条码(t *testing.T) {
 	if 条码.Bounds().Empty() || 条码.Metadata().Dimensions != 1 {
 		t.Fatalf("图像 %v，元数据 %v", 条码.Bounds(), 条码.Metadata())
 	}
-	if _, err := barcode.E生成二五条码("123", true); err == nil {
-		t.Fatal("没有拒绝不合法的输入")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(barcode.E生成二五条码("123", true)) != nil, "没有拒绝不合法的输入")
 	if _, err := barcode.E生成二五条码("123", false); err != nil {
 		t.Fatalf("非交错编码失败 %v", err)
 	}
@@ -141,13 +123,9 @@ func TestE保存条码到文件(t *testing.T) {
 	testcheck.NoError(t, barcode.E保存条码到文件(code, file))
 	data, err := os.ReadFile(file)
 	testcheck.NoError(t, err)
-	if _, err := png.Decode(bytes.NewReader(data)); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, testcheck.ErrOf(png.Decode(bytes.NewReader(data))))
 	file = filepath.Join(t.TempDir(), "missing", "code.png")
-	if err := barcode.E保存条码到文件(code, file); err == nil {
-		t.Fatal("目录不存在应返回错误")
-	}
+	testcheck.Requiref(t, barcode.E保存条码到文件(code, file) != nil, "目录不存在应返回错误")
 }
 
 // TestE条码_E保存文件 检查成功写入和目录不存在的错误。
@@ -159,13 +137,9 @@ func TestE条码_E保存文件(t *testing.T) {
 	testcheck.NoError(t, 条码.E保存文件(file))
 	data, err := os.ReadFile(file)
 	testcheck.NoError(t, err)
-	if _, err := png.Decode(bytes.NewReader(data)); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, testcheck.ErrOf(png.Decode(bytes.NewReader(data))))
 	file = filepath.Join(t.TempDir(), "missing", "code.png")
-	if err := 条码.E保存文件(file); err == nil {
-		t.Fatal("目录不存在应返回错误")
-	}
+	testcheck.Requiref(t, 条码.E保存文件(file) != nil, "目录不存在应返回错误")
 }
 
 // TestE条码_E置尺寸 检查尺寸过小时对象仍可用。
@@ -205,8 +179,6 @@ func TestE条码_E取内容(t *testing.T) {
 	code, err := barcode.E生成Code128("Go2026")
 	testcheck.NoError(t, err)
 	条码 := barcode.E条码{E条码: code}
-	if _, err := 条码.E置尺寸(300, 80); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, testcheck.ErrOf(条码.E置尺寸(300, 80)))
 	testcheck.Equal(t, 条码.E取内容(), "Go2026")
 }

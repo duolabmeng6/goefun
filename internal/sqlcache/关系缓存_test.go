@@ -14,9 +14,7 @@ func Test读写更新(t *testing.T) {
 	db, err := Open("sqlite3", ":memory:")
 	testcheck.NoError(t, err)
 	defer db.Close()
-	if _, err := db.Get("miss"); err == nil {
-		t.Fatal("未命中时应返回错误")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(db.Get("miss")) != nil, "未命中时应返回错误")
 	testcheck.NoError(t, db.Set("a", "旧", -10))
 	testcheck.NoError(t, db.Set("b", "乙", 60))
 	testcheck.NoError(t, db.Set("a", "新", 60))
@@ -34,19 +32,11 @@ func Test读写更新(t *testing.T) {
 		t.Fatalf("清理 %v", err)
 	}
 	testcheck.NoError(t, db.Del("b"))
-	if err := db.Set("x", make(chan int), 10); err == nil {
-		t.Fatal("无法编码的值应返回错误")
-	}
-	if _, err := db.db.Exec("INSERT INTO ecache(k,v) VALUES(?,?)", "x", "{"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := db.Get("x"); err == nil {
-		t.Fatal("损坏记录应返回错误")
-	}
+	testcheck.Requiref(t, db.Set("x", make(chan int), 10) != nil, "无法编码的值应返回错误")
+	testcheck.NoError(t, testcheck.ErrOf(db.db.Exec("INSERT INTO ecache(k,v) VALUES(?,?)", "x", "{")))
+	testcheck.Requiref(t, testcheck.ErrOf(db.Get("x")) != nil, "损坏记录应返回错误")
 	testcheck.NoError(t, db.Close())
-	if err := db.Del("x"); err == nil {
-		t.Fatal("连接关闭后应报告错误")
-	}
+	testcheck.Requiref(t, db.Del("x") != nil, "连接关闭后应报告错误")
 }
 
 // 示例使用独立的内存数据库，退出时释放资源。

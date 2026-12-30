@@ -33,9 +33,7 @@ func Test加载事务属性(t *testing.T) {
 			}
 		}
 		testcheck.NoError(t, doc.E加载("null"))
-		if _, err := doc.E取值("新值"); err == nil {
-			t.Fatal("null 后仍有旧键")
-		}
+		testcheck.Requiref(t, testcheck.ErrOf(doc.E取值("新值")) != nil, "null 后仍有旧键")
 	}
 }
 

@@ -16,12 +16,8 @@ func TestUsePostgres(t *testing.T) {
 	testcheck.NoError(t, err)
 	defer db.Close()
 	db.SetMaxOpenConns(1)
-	if _, err := UsePostgres(nil, ""); err == nil {
-		t.Fatal("接受 nil 连接池")
-	}
-	if _, err := UsePostgres(db, "a.b"); err == nil {
-		t.Fatal("接受了包含模式的表名")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(UsePostgres(nil, "")) != nil, "接受 nil 连接池")
+	testcheck.Requiref(t, testcheck.ErrOf(UsePostgres(db, "a.b")) != nil, "接受了包含模式的表名")
 	c, err := UsePostgres(db, "商品")
 	testcheck.NoError(t, err)
 	testcheck.NoError(t, c.Set("键", "值", 60))

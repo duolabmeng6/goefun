@@ -20,9 +20,7 @@ func TestNewESSH(t *testing.T) {
 	c := ssh.NewESSH()
 	testcheck.NoError(t, c.E连接服务器("127.0.0.1", port, "demo", "local"))
 	testcheck.NoError(t, c.E关闭())
-	if _, err := c.E执行命令("status"); err == nil {
-		t.Error("已关闭的连接不能创建会话")
-	}
+	testcheck.Checkf(t, testcheck.ErrOf(c.E执行命令("status")) != nil, "已关闭的连接不能创建会话")
 }
 
 // TestESSH_E连接服务器 缺少有效端口时返回本地地址错误。
@@ -96,10 +94,6 @@ func TestESSH_SFTP(t *testing.T) {
 	if got, err := os.ReadFile(target); err != nil || !bytes.Equal(got, payload) {
 		t.Fatalf("下载 %d 字节，错误 %v", len(got), err)
 	}
-	if err := c.E下载文件("/docs/absent", target, record); err == nil {
-		t.Fatal("缺失源文件应报错")
-	}
-	if err := c.E上传文件(source+".missing", "/docs/absent", record); err == nil {
-		t.Fatal("缺失本地文件应报错")
-	}
+	testcheck.Requiref(t, c.E下载文件("/docs/absent", target, record) != nil, "缺失源文件应报错")
+	testcheck.Requiref(t, c.E上传文件(source+".missing", "/docs/absent", record) != nil, "缺失本地文件应报错")
 }

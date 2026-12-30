@@ -27,9 +27,7 @@ func Test缓存后端(t *testing.T) {
 		t.Fatalf("独立键 %v %v", v, err)
 	}
 	testcheck.NoError(t, cache.Del("fruit"))
-	if _, err := cache.Get("fruit"); err == nil {
-		t.Error("删除后仍然命中")
-	}
+	testcheck.Checkf(t, testcheck.ErrOf(cache.Get("fruit")) != nil, "删除后仍然命中")
 	testcheck.NoError(t, cache.Set("expired", true, -10))
 	if value, err := cache.Get("expired"); err == nil || !strings.Contains(err.Error(), "过期") || value != nil {
 		t.Fatalf("过期返回 %v，错误 %v", value, err)
@@ -40,12 +38,8 @@ func Test缓存后端(t *testing.T) {
 func Test关闭后操作(t *testing.T) {
 	c, err := E打开Sqlite缓存器(":memory:")
 	testcheck.NoError(t, err)
-	if err := c.Set("bad", make(chan int), 60); err == nil {
-		t.Fatal("忽略编码错误")
-	}
+	testcheck.Requiref(t, c.Set("bad", make(chan int), 60) != nil, "忽略编码错误")
 	testcheck.NoError(t, c.Close())
 	testcheck.Requiref(t, c.Set("key", true, 60) != nil && c.Del("key") != nil, "关闭后仍可写")
-	if _, err := c.Get("key"); err == nil {
-		t.Fatal("关闭后仍可读")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(c.Get("key")) != nil, "关闭后仍可读")
 }

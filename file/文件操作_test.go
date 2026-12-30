@@ -63,9 +63,7 @@ func TestE取当前目录(t *testing.T) {
 func TestE置当前目录(t *testing.T) {
 	before, err := os.Getwd()
 	testcheck.NoError(t, err)
-	if err := file.E置当前目录(filepath.Join(t.TempDir(), "missing")); err == nil {
-		t.Fatal("切换到不存在的目录成功")
-	}
+	testcheck.Requiref(t, file.E置当前目录(filepath.Join(t.TempDir(), "missing")) != nil, "切换到不存在的目录成功")
 	if after, err := os.Getwd(); err != nil || before != after {
 		t.Fatalf("当前目录 %q，错误 %v", after, err)
 	}
@@ -83,9 +81,7 @@ func TestE创建目录(t *testing.T) {
 // TestE创建目录多级 检查已存在的目录及被普通文件阻挡的路径。
 func TestE创建目录多级(t *testing.T) {
 	testcheck.NoError(t, file.E创建目录多级(t.TempDir()))
-	if err := file.E创建目录多级(filepath.Join(fixtureFile(t, "数据"), "a")); err == nil {
-		t.Fatal("意外在文件下建立目录")
-	}
+	testcheck.Requiref(t, file.E创建目录多级(filepath.Join(fixtureFile(t, "数据"), "a")) != nil, "意外在文件下建立目录")
 }
 
 // TestE删除目录 检查递归删除和重复删除。
@@ -106,9 +102,7 @@ func TestE复制文件(t *testing.T) {
 	testcheck.NoError(t, file.E复制文件(src, dst))
 	checkFile(t, src, "新")
 	checkFile(t, dst, "新")
-	if err := file.E复制文件(src+".missing", dst); err == nil {
-		t.Fatal("源文件不存在时应失败")
-	}
+	testcheck.Requiref(t, file.E复制文件(src+".missing", dst) != nil, "源文件不存在时应失败")
 }
 
 // TestE文件更名 核对源和目标的内容，以及缺失源文件的错误。
@@ -120,9 +114,7 @@ func TestE文件更名(t *testing.T) {
 	if _, err := os.Stat(src); !os.IsNotExist(err) {
 		t.Fatalf("原路径仍存在，错误 %v", err)
 	}
-	if err := file.E文件更名(src+".missing", dst); err == nil {
-		t.Fatal("源文件不存在时应失败")
-	}
+	testcheck.Requiref(t, file.E文件更名(src+".missing", dst) != nil, "源文件不存在时应失败")
 }
 
 // TestE移动文件 核对源和目标的内容，以及缺失源文件的错误。
@@ -134,9 +126,7 @@ func TestE移动文件(t *testing.T) {
 	if _, err := os.Stat(src); !os.IsNotExist(err) {
 		t.Fatalf("原路径仍存在，错误 %v", err)
 	}
-	if err := file.E移动文件(src+".missing", dst); err == nil {
-		t.Fatal("源文件不存在时应失败")
-	}
+	testcheck.Requiref(t, file.E移动文件(src+".missing", dst) != nil, "源文件不存在时应失败")
 }
 
 // TestE复制目录 验证子目录结构、内容及源目录缺失的错误。
@@ -146,9 +136,7 @@ func TestE复制目录(t *testing.T) {
 	testcheck.NoError(t, os.WriteFile(filepath.Join(src, "a", "b"), []byte("数据"), 0600))
 	testcheck.NoError(t, file.E复制目录(src, dst))
 	checkFile(t, filepath.Join(dst, "a", "b"), "数据")
-	if err := file.E复制目录(filepath.Join(src, "missing"), dst); err == nil {
-		t.Fatal("缺失源目录应返回错误")
-	}
+	testcheck.Requiref(t, file.E复制目录(filepath.Join(src, "missing"), dst) != nil, "缺失源目录应返回错误")
 }
 
 // TestE删除文件 验证再次删除时返回不存在错误。
@@ -207,9 +195,7 @@ func TestE文件枚举(t *testing.T) {
 	names := []string{"已有"}
 	testcheck.NoError(t, file.E文件枚举(dir, ".txt|.jpg", &names, true, true))
 	testcheck.DeepEqual(t, names, []string{"已有", dir + "/a/b/c.txt", dir + "/d.jpg"})
-	if err := file.E文件枚举(dir+"/missing", ".txt|.jpg", &names, true, false); err == nil {
-		t.Fatal("应报告目录不存在")
-	}
+	testcheck.Requiref(t, file.E文件枚举(dir+"/missing", ".txt|.jpg", &names, true, false) != nil, "应报告目录不存在")
 	var all []string
 	testcheck.NoError(t, file.E文件枚举(dir, "", &all, false, false))
 	testcheck.Requiref(t, reflect.DeepEqual(all, []string{"d.jpg", "z.TXT"}), "根目录文件 %q", all)
@@ -225,9 +211,7 @@ func TestE目录枚举子目录(t *testing.T) {
 	names := []string{"已有"}
 	testcheck.NoError(t, file.E目录枚举子目录(dir, &names, true, true))
 	testcheck.DeepEqual(t, names, []string{"已有", dir + "/a", dir + "/a/b"})
-	if err := file.E目录枚举子目录(dir+"/missing", &names, true, false); err == nil {
-		t.Fatal("应报告目录不存在")
-	}
+	testcheck.Requiref(t, file.E目录枚举子目录(dir+"/missing", &names, true, false) != nil, "应报告目录不存在")
 }
 
 // TestE文件写出 验证字节切片覆盖及父目录自动创建。
@@ -287,9 +271,7 @@ func TestSafePaths(t *testing.T) {
 	if f, path, err := file.E取临时文件名(path); f != nil || path != "" || err == nil {
 		t.Fatal("失败时应返回空文件、空路径和错误")
 	}
-	if err := file.E文件追加文本(filepath.Join(path, "不存在"), "内容"); err == nil {
-		t.Fatal("父目录是文件应报告错误")
-	}
+	testcheck.Requiref(t, file.E文件追加文本(filepath.Join(path, "不存在"), "内容") != nil, "父目录是文件应报告错误")
 	testcheck.NoError(t, file.E写到文件(path, []byte("原文")))
 	testcheck.Requiref(t, file.E复制文件(path, path) != nil && file.E读入文本(path) == "原文", "复制到自身不应截断文件")
 }

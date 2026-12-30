@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/convert"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestScalarConversions 检查整数精度、无效输入和字节序列的边界。
@@ -32,7 +33,5 @@ func TestFieldMapping(t *testing.T) {
 	if err := convert.E到结构体(map[string]any{"n": "3", "enabled": "true"}, &item); err != nil || item.Count != 3 || !item.Enabled {
 		t.Fatalf("得到 %+v，错误 %v", item, err)
 	}
-	if err := convert.E到结构体(map[string]string{"n": "非法"}, &item); err == nil {
-		t.Fatal("非法整数被接受")
-	}
+	testcheck.Requiref(t, convert.E到结构体(map[string]string{"n": "非法"}, &item) != nil, "非法整数被接受")
 }

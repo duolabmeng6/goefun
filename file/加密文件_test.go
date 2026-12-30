@@ -42,9 +42,7 @@ func ExampleE打开加密文件() {
 func TestEncryptedFiles(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "留言.bin")
 	var key [32]byte
-	if _, err := rand.Read(key[:]); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, testcheck.ErrOf(rand.Read(key[:])))
 	h := file.E打开加密文件(path, file.E改读, file.E无限制, key, 4)
 	testcheck.Requiref(t, h != 0 && file.E取文件长度(h) == 0 && file.E写出文本(h, "HEAD", "一段不应出现在磁盘中的原文"), "无法创建受保护文件")
 	testcheck.Requiref(t, file.E打开文件(path, file.E读写) == 0, "写入期间应独占文件")

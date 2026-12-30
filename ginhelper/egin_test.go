@@ -102,9 +102,7 @@ func TestVerify(t *testing.T) {
 	if req.Name != "Go" || req.Page != 3 || req.N != 5 || !req.Active || req.Ignored != "" {
 		t.Fatalf("绑定结果 %+v", req)
 	}
-	if err := ginhelper.Verify(c, req); err == nil {
-		t.Error("非指针参数应返回错误")
-	}
+	testcheck.Checkf(t, ginhelper.Verify(c, req) != nil, "非指针参数应返回错误")
 }
 
 // TestAutoVerifyHandler 验证成功、自定义错误、普通错误及参数缺失均按响应契约处理。

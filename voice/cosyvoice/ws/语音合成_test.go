@@ -59,9 +59,7 @@ func server(fn func(*websocket.Conn, command)) (voice.Config, func()) {
 // TestNew 覆盖鉴权、环境变量、无效参数和连接失败。
 func TestNew(t *testing.T) {
 	t.Setenv("DASHSCOPE_API_KEY", "")
-	if _, err := New(voice.Config{}); !errors.Is(err, voice.ErrConfig) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(New(voice.Config{})), voice.ErrConfig)
 	t.Setenv("DASHSCOPE_API_KEY", "local")
 	s, err := New(voice.Config{})
 	if err != nil || s.config.Location.String() != Endpoint || s.config.Header.Get("Authorization") != "Bearer local" || s.timeout != time.Minute {
@@ -273,8 +271,6 @@ func TestCancel(t *testing.T) {
 		_, err = s.Speak(ctx, "你好")
 		cancel()
 		closeDemo()
-		if !errors.Is(err, want) {
-			t.Fatal(err)
-		}
+		testcheck.RequireErrorIs(t, err, want)
 	}
 }

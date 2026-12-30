@@ -35,9 +35,7 @@ func TestE钉钉取Token(t *testing.T) {
 	})
 	defer restore()
 	for i := 0; i < 2; i++ {
-		if v := E钉钉取Token("demo", "sample"); v != "fixture" {
-			t.Fatal("令牌值未正确读取")
-		}
+		testcheck.Requiref(t, E钉钉取Token("demo", "sample") == "fixture", "令牌值未正确读取")
 	}
 	if n := calls.Load(); n != 1 {
 		t.Fatalf("命中缓存后累计请求 %d 次", n)
@@ -78,9 +76,7 @@ func TestE钉钉上传文件(t *testing.T) {
 	if _, err := E钉钉上传文件("bad", file); err == nil || err.Error() != "rejected" {
 		t.Fatalf("服务端错误 %v", err)
 	}
-	if _, err := E钉钉上传文件("sample", file+".absent"); err == nil {
-		t.Error("文件缺失应返回错误")
-	}
+	testcheck.Checkf(t, testcheck.ErrOf(E钉钉上传文件("sample", file+".absent")) != nil, "文件缺失应返回错误")
 }
 
 // Test令牌键与编码属性 参数边界、保留字符和不同凭据应分别缓存。失败结果不覆盖成功结果或阻止重试。
@@ -114,9 +110,7 @@ func Test令牌键与编码属性(t *testing.T) {
 				t.Fatal("凭据边界或 URL 编码丢失")
 			}
 		}
-		if got := E钉钉取Token("fail", "test"); got != "" {
-			t.Fatal("错误响应产生了令牌")
-		}
+		testcheck.Requiref(t, E钉钉取Token("fail", "test") == "", "错误响应产生了令牌")
 	}
 	files, e := os.ReadDir("cache")
 	if e != nil || len(files) != 3 || calls.Load() != 6 {

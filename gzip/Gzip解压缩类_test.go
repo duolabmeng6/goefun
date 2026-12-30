@@ -50,9 +50,7 @@ func TestGzip压缩数据(t *testing.T) {
 	defer reader.Close()
 	got, err := io.ReadAll(reader)
 	testcheck.Requiref(t, err == nil && bytes.Equal(got, input), "解压后得到 %q，错误 %v", got, err)
-	if _, err := gzip.Gzip压缩数据(nil, 20); err == nil {
-		t.Fatal("无效压缩级别应报错")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(gzip.Gzip压缩数据(nil, 20)) != nil, "无效压缩级别应报错")
 }
 
 // TestGzip解压数据 核对已有格式样本和非法数据。
@@ -60,9 +58,7 @@ func TestGzip解压数据(t *testing.T) {
 	data := []byte{0x1f, 0x8b, 0x08, 0, 0, 0, 0, 0, 0, 0xff, 0xf2, 0x48, 0xcd, 0xc9, 0xc9, 0x57, 0x08, 0xcf, 0x2f, 0xca, 0x49, 0x51, 0x54, 0x04, 0x04, 0, 0, 0xff, 0xff, 0x9d, 0x24, 0xa8, 0xd1, 0x0d, 0, 0, 0}
 	got, err := gzip.Gzip解压数据(data)
 	testcheck.Requiref(t, err == nil && string(got) == "Hello World!!", "固定样本得到 %q，错误 %v", got, err)
-	if _, err := gzip.Gzip解压数据([]byte("invalid bytes for reader")); err == nil {
-		t.Fatal("损坏数据未报错")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(gzip.Gzip解压数据([]byte("invalid bytes for reader"))) != nil, "损坏数据未报错")
 }
 
 // Test压缩隔离属性 对照同版本标准库，检查级别、并发复用和历史返回切片。

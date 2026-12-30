@@ -448,9 +448,7 @@ func TestStrArray_UnmarshalJSON(t *testing.T) {
 	var a array.StrArray
 	testcheck.NoError(t, a.UnmarshalJSON([]byte(`["甲"]`)))
 	testcheck.Equal(t, a.Join(""), "甲")
-	if err := a.UnmarshalJSON([]byte("[")); err == nil {
-		t.Fatal("无效 JSON 未返回错误")
-	}
+	testcheck.Requiref(t, a.UnmarshalJSON([]byte("[")) != nil, "无效 JSON 未返回错误")
 }
 
 // TestStrArray_UnmarshalValue 验证零值接收者及无效 JSON 的错误反馈。
@@ -458,7 +456,5 @@ func TestStrArray_UnmarshalValue(t *testing.T) {
 	var a array.StrArray
 	testcheck.NoError(t, a.UnmarshalValue([]byte(`["甲"]`)))
 	testcheck.Equal(t, a.Join(""), "甲")
-	if err := a.UnmarshalValue([]byte("[")); err == nil {
-		t.Fatal("无效 JSON 未返回错误")
-	}
+	testcheck.Requiref(t, a.UnmarshalValue([]byte("[")) != nil, "无效 JSON 未返回错误")
 }

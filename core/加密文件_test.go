@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/core"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // 用随机密钥创建新文件，关闭后用同一密钥再打开。
@@ -39,9 +40,7 @@ func ExampleE打开加密文件() {
 // TestEncryptedEntry 在统一入口创建文件后检查明文长度和读写位置。
 func TestEncryptedEntry(t *testing.T) {
 	var key [32]byte
-	if _, err := rand.Read(key[:]); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, testcheck.ErrOf(rand.Read(key[:])))
 	path := filepath.Join(t.TempDir(), "留言.bin")
 	h := core.E打开加密文件(path, core.E改读, core.E禁止读写, key)
 	defer core.E关闭文件(h)

@@ -92,19 +92,13 @@ func TestClient_Request(t *testing.T) {
 		}
 	}
 	testcheck.Requiref(t, reached.Load() == 0, "不应跳转")
-	if _, err := c.Request(ctx, "", make(chan struct{}), nil); !errors.Is(err, voice.ErrConfig) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(c.Request(ctx, "", make(chan struct{}), nil)), voice.ErrConfig)
 	timeout, cancel := context.WithDeadline(ctx, time.Now().Add(-time.Second))
 	defer cancel()
-	if _, err := c.Request(timeout, "/ok", nil, nil); !errors.Is(err, context.DeadlineExceeded) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(c.Request(timeout, "/ok", nil, nil)), context.DeadlineExceeded)
 	aborted, stop := context.WithCancel(ctx)
 	stop()
-	if _, err := c.Request(aborted, "/ok", nil, nil); !errors.Is(err, context.Canceled) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(c.Request(aborted, "/ok", nil, nil)), context.Canceled)
 }
 
 // TestAudio 拒绝空内容、伪装成音频的错误和损坏的响应体。
@@ -123,9 +117,7 @@ func TestAudio(t *testing.T) {
 	}
 	pr, pw := io.Pipe()
 	_ = pw.CloseWithError(io.ErrUnexpectedEOF)
-	if _, err := Read(&http.Response{Body: pr}); !errors.Is(err, io.ErrUnexpectedEOF) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(Read(&http.Response{Body: pr})), io.ErrUnexpectedEOF)
 }
 
 // 本地准备一个只用于说明配置解析的客户端。

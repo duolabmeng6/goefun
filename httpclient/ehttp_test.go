@@ -150,9 +150,7 @@ func TestEhttp_SetAutoSaveCookie(t *testing.T) {
 	address := echoURL(t)
 	file := filepath.Join(t.TempDir(), "jar.json")
 	c := httpclient.NewHttp().SetAutoSaveCookie(file)
-	if _, err := c.Get(address); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, testcheck.ErrOf(c.Get(address)))
 	u, err := url.Parse(address)
 	testcheck.NoError(t, err)
 	next := httpclient.NewHttp().SetAutoSaveCookie(file)
@@ -160,9 +158,7 @@ func TestEhttp_SetAutoSaveCookie(t *testing.T) {
 	testcheck.Requiref(t, len(got) == 1 && got[0].Name == "session" && got[0].Value == "local", "读取 Cookie %v", got)
 	next.SetAutoSaveCookie("")
 	testcheck.NoError(t, os.Remove(file))
-	if _, err := next.Get(address); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, testcheck.ErrOf(next.Get(address)))
 	if _, err := os.Stat(file); !os.IsNotExist(err) {
 		t.Errorf("停用后文件状态 %v", err)
 	}
@@ -173,9 +169,7 @@ func TestEhttp_E设置自动管理cookie(t *testing.T) {
 	address := echoURL(t)
 	file := filepath.Join(t.TempDir(), "jar.json")
 	c := httpclient.NewHttp().E设置自动管理cookie(file)
-	if _, err := c.Get(address); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, testcheck.ErrOf(c.Get(address)))
 	u, err := url.Parse(address)
 	testcheck.NoError(t, err)
 	next := httpclient.NewHttp().E设置自动管理cookie(file)
@@ -183,9 +177,7 @@ func TestEhttp_E设置自动管理cookie(t *testing.T) {
 	testcheck.Requiref(t, len(got) == 1 && got[0].Name == "session" && got[0].Value == "local", "读取 Cookie %v", got)
 	next.E设置自动管理cookie("")
 	testcheck.NoError(t, os.Remove(file))
-	if _, err := next.Get(address); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, testcheck.ErrOf(next.Get(address)))
 	if _, err := os.Stat(file); !os.IsNotExist(err) {
 		t.Errorf("停用后文件状态 %v", err)
 	}
@@ -230,9 +222,7 @@ func TestEhttp_E取状态码(t *testing.T) {
 			}))
 			defer server.Close()
 			c.E重定向方式 = 1
-			if _, err := c.Get(server.URL); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, testcheck.ErrOf(c.Get(server.URL)))
 			testcheck.Equal(t, c.E取状态码(), code)
 		})
 	}
@@ -250,9 +240,7 @@ func TestEhttp_E访问失败(t *testing.T) {
 			}))
 			defer server.Close()
 			c.E重定向方式 = 1
-			if _, err := c.Get(server.URL); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, testcheck.ErrOf(c.Get(server.URL)))
 			if got := c.E访问失败(); got != (code != 200 && code != 302) {
 				t.Errorf("得到 %v，期望 %v", got, (code != 200 && code != 302))
 			}
@@ -268,9 +256,7 @@ func TestEhttp_Get(t *testing.T) {
 	body, err := c.Get(address, "X-Topic: docs", "")
 	testcheck.Requiref(t, err == nil && string(body) == `GET:docs`, "回显 %q，错误 %v", body, err)
 	testcheck.Requiref(t, c.TimeOut == 15 && c.E重定向方式 == 2 && c.Response != nil, "成功后未重置请求设置或未记录响应")
-	if _, err := c.Get("%", "X-Topic: docs", ""); err == nil {
-		t.Error("无效 URL 应报错")
-	}
+	testcheck.Checkf(t, testcheck.ErrOf(c.Get("%", "X-Topic: docs", "")) != nil, "无效 URL 应报错")
 }
 
 // TestEhttp_GetByte 核对本地服务实际收到的请求、重置后的状态和无效 URL 错误。
@@ -281,9 +267,7 @@ func TestEhttp_GetByte(t *testing.T) {
 	body, err := c.GetByte(address, "X-Topic: ignored")
 	testcheck.Requiref(t, err == nil && string(body) == `GET:`, "回显 %q，错误 %v", body, err)
 	testcheck.Requiref(t, c.TimeOut == 15 && c.E重定向方式 == 2 && c.Response != nil, "成功后未重置请求设置或未记录响应")
-	if _, err := c.GetByte("%", "X-Topic: ignored"); err == nil {
-		t.Error("无效 URL 应报错")
-	}
+	testcheck.Checkf(t, testcheck.ErrOf(c.GetByte("%", "X-Topic: ignored")) != nil, "无效 URL 应报错")
 }
 
 // TestEhttp_Post 核对本地服务实际收到的请求、重置后的状态和无效 URL 错误。
@@ -294,9 +278,7 @@ func TestEhttp_Post(t *testing.T) {
 	body, err := c.Post(address, map[string]string{"name": "go"})
 	testcheck.Requiref(t, err == nil && string(body) == `POST:name=go`, "回显 %q，错误 %v", body, err)
 	testcheck.Requiref(t, c.TimeOut == 15 && c.E重定向方式 == 2 && c.Response != nil, "成功后未重置请求设置或未记录响应")
-	if _, err := c.Post("%", map[string]string{"name": "go"}); err == nil {
-		t.Error("无效 URL 应报错")
-	}
+	testcheck.Checkf(t, testcheck.ErrOf(c.Post("%", map[string]string{"name": "go"})) != nil, "无效 URL 应报错")
 }
 
 // TestEhttp_PostByte 核对本地服务实际收到的请求、重置后的状态和无效 URL 错误。
@@ -333,9 +315,7 @@ func TestEhttp_E访问(t *testing.T) {
 	body, err := c.E访问(address, "POST", "name=go", "")
 	testcheck.Requiref(t, err == nil && string(body) == `POST:name=go`, "回显 %q，错误 %v", body, err)
 	testcheck.Requiref(t, c.TimeOut == 15 && c.E重定向方式 == 2 && c.Response != nil, "成功后未重置请求设置或未记录响应")
-	if _, err := c.E访问("%", "POST", "name=go", ""); err == nil {
-		t.Error("无效 URL 应报错")
-	}
+	testcheck.Checkf(t, testcheck.ErrOf(c.E访问("%", "POST", "name=go", "")) != nil, "无效 URL 应报错")
 }
 
 // TestEhttp_E访问_upload 在回环地址核对临时文件名、内容以及本地文件不存在时的错误。

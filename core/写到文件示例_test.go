@@ -55,8 +55,6 @@ func TestE写到文件(t *testing.T) {
 		}
 	})
 	t.Run("目标是目录时返回错误", func(t *testing.T) {
-		if err := core.E写到文件(t.TempDir(), []byte("留言")); err == nil {
-			t.Fatal("写入目录时没有返回错误")
-		}
+		testcheck.Requiref(t, core.E写到文件(t.TempDir(), []byte("留言")) != nil, "写入目录时没有返回错误")
 	})
 }

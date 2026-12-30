@@ -24,9 +24,7 @@ func makeArchive(t *testing.T, names ...string) []byte {
 		out, err := w.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Store})
 		testcheck.NoError(t, err)
 		if !strings.HasSuffix(name, "/") {
-			if _, err := io.WriteString(out, "zip"); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, testcheck.ErrOf(io.WriteString(out, "zip")))
 		}
 	}
 	testcheck.NoError(t, w.Close())
@@ -156,9 +154,7 @@ func Test压缩符号链接(t *testing.T) {
 	if err := os.Symlink(root, filepath.Join(root, "循环")); err != nil {
 		t.Skipf("无法创建目录符号链接 %v", err)
 	}
-	if err := zipfile.Zip压缩到io(root, io.Discard); err == nil {
-		t.Fatal("未拒绝循环目录")
-	}
+	testcheck.Requiref(t, zipfile.Zip压缩到io(root, io.Discard) != nil, "未拒绝循环目录")
 }
 
 // Test解压硬链接与只读文件 更新普通文件时不改变硬链接另一端，也不绕过只读模式。
@@ -197,10 +193,6 @@ func Test输出位于输入目录(t *testing.T) {
 	if len(r.File) != 1 || r.File[0].Name != filepath.Base(dir)+"/data.txt" {
 		t.Fatalf("归档成员 %v", r.File)
 	}
-	if err := zipfile.Zip压缩到io("missing-relative-input.zip", io.Discard); err == nil {
-		t.Fatal("相对路径不存在应报错")
-	}
-	if err := zipfile.Zip压缩到io(dir, nil); err == nil {
-		t.Fatal("空输出流应报错")
-	}
+	testcheck.Requiref(t, zipfile.Zip压缩到io("missing-relative-input.zip", io.Discard) != nil, "相对路径不存在应报错")
+	testcheck.Requiref(t, zipfile.Zip压缩到io(dir, nil) != nil, "空输出流应报错")
 }

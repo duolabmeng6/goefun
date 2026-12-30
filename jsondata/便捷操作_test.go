@@ -19,9 +19,7 @@ func TestParseJSONFile(t *testing.T) {
 		t.Fatalf("路径不存在，得到 %v", err)
 	}
 	testcheck.NoError(t, os.WriteFile(file, []byte("{"), 0600))
-	if _, err := jsondata.ParseJSONFile(file); err == nil {
-		t.Fatal("残缺 JSON 应返回错误")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(jsondata.ParseJSONFile(file)) != nil, "残缺 JSON 应返回错误")
 	testcheck.NoError(t, os.WriteFile(file, []byte(`{"tag":"ok"}`), 0600))
 	doc, err := jsondata.ParseJSONFile(file)
 	testcheck.Requiref(t, err == nil && doc.GetString("tag") == "ok", "解析为 %v，错误 %v", doc, err)
@@ -150,9 +148,7 @@ func TestContainer_ArrayAppendP(t *testing.T) {
 // TestContainer_MarshalJSON_error 不可序列化的值由 MarshalJSON 报错，便捷方法返回 null。
 func TestContainer_MarshalJSON_error(t *testing.T) {
 	doc := jsondata.Wrap(make(chan int))
-	if _, err := doc.MarshalJSON(); err == nil {
-		t.Error("通道不应被编码")
-	}
+	testcheck.Checkf(t, testcheck.ErrOf(doc.MarshalJSON()) != nil, "通道不应被编码")
 	for _, v := range []string{doc.String(), doc.StringIndent("", "  "), string(doc.EncodeJSON())} {
 		if v != "null" {
 			t.Errorf("得到 %q，期望 null", v)

@@ -19,9 +19,7 @@ func Test本地文件储存器(t *testing.T) {
 	if v, err := disk.Size("missing"); err == nil || v != -1 {
 		t.Errorf("缺失大小 %d，错误 %v", v, err)
 	}
-	if _, err := disk.List("missing"); err == nil {
-		t.Error("目录不存在应报错")
-	}
+	testcheck.Checkf(t, testcheck.ErrOf(disk.List("missing")) != nil, "目录不存在应报错")
 	if ok, err := disk.Move("missing", "dest"); ok || err == nil {
 		t.Error("缺失源文件应返回移动错误")
 	}
@@ -60,11 +58,7 @@ func Test相对路径(t *testing.T) {
 		}
 	}
 	if err := os.Symlink(root, filepath.Join(dir, "link")); err == nil {
-		if err := d.Put("link/out", "x"); err == nil {
-			t.Fatal("允许写入链接目录")
-		}
+		testcheck.Requiref(t, d.Put("link/out", "x") != nil, "允许写入链接目录")
 	}
-	if _, err := d.MimeType("missing"); err == nil {
-		t.Fatal("文件不存在应报错")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(d.MimeType("missing")) != nil, "文件不存在应报错")
 }

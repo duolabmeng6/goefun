@@ -57,9 +57,7 @@ func TestTTS_Speak(t *testing.T) {
 // TestNew 用无效配置与临时服务确认调用失败会传回错误。
 func TestNew(t *testing.T) {
 	t.Setenv("ZHIPUAI_API_KEY", "")
-	if _, err := glm.New(voice.Config{}); !errors.Is(err, voice.ErrConfig) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(glm.New(voice.Config{})), voice.ErrConfig)
 	if _, err := glm.New(voice.Config{APIKey: "test", Options: voice.Options{"volume": 0}}); !errors.Is(err, voice.ErrConfig) {
 		t.Fatal(err)
 	}
@@ -79,9 +77,7 @@ func TestNew(t *testing.T) {
 			t.Error(err)
 		}
 	}
-	if _, err := tts.Speak(context.Background(), "文本"); !errors.Is(err, voice.ErrProvider) {
-		t.Fatal(err)
-	}
+	testcheck.RequireErrorIs(t, testcheck.ErrOf(tts.Speak(context.Background(), "文本")), voice.ErrProvider)
 }
 
 // TestVoices 检查系统音色 ID、中文名称与列表的独立性。

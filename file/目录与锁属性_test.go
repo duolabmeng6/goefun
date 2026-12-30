@@ -35,9 +35,7 @@ func Test复制长度属性(t *testing.T) {
 			t.Fatal("源文件已更改")
 		}
 	}
-	if err := file.E复制文件(dir, filepath.Join(dir, "无效")); err == nil {
-		t.Fatal("将目录作为普通文件复制")
-	}
+	testcheck.Requiref(t, file.E复制文件(dir, filepath.Join(dir, "无效")) != nil, "将目录作为普通文件复制")
 	if _, err := os.Stat(filepath.Join(dir, "无效")); !os.IsNotExist(err) {
 		t.Fatal("无效源文件导致创建了目标文件")
 	}

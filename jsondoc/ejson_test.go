@@ -24,26 +24,20 @@ func TestEJson_E加载(t *testing.T) {
 	if got, err := obj.E取值("x"); err != nil || got != "原值" {
 		t.Fatalf("路径 x 得到 %v，错误 %v", got, err)
 	}
-	if err := obj.E加载("{"); err == nil {
-		t.Fatal("未报告 JSON 语法错误")
-	}
+	testcheck.Requiref(t, obj.E加载("{") != nil, "未报告 JSON 语法错误")
 }
 
 // TestEJson_E导出为JSON 检查通道等无法编码的类型。
 func TestEJson_E导出为JSON(t *testing.T) {
 	obj := jsondoc.NewEJson()
 	testcheck.NoError(t, obj.E置值("c", make(chan int)))
-	if _, err := obj.E导出为JSON(); err == nil {
-		t.Fatal("通道不应可编码")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(obj.E导出为JSON()) != nil, "通道不应可编码")
 }
 
 // TestEJson_E置值 检查空路径和同级字段写入。
 func TestEJson_E置值(t *testing.T) {
 	obj := jsondoc.NewEJson()
-	if err := obj.E置值("", 1); err == nil {
-		t.Fatal("空路径未报错")
-	}
+	testcheck.Requiref(t, obj.E置值("", 1) != nil, "空路径未报错")
 	testcheck.NoError(t, obj.E置值("user.name", "林"))
 	testcheck.NoError(t, obj.E置值("user.age", 28))
 	if got, err := obj.E取值("user.name"); err != nil || got != "林" {
@@ -76,9 +70,7 @@ func TestEJson_E加载从env配置内容(t *testing.T) {
 		t.Fatalf("路径 NAME 得到 %v，错误 %v", got, err)
 	}
 
-	if err := obj.E加载从env配置内容("错误配置"); err == nil {
-		t.Fatal("无效配置未报错")
-	}
+	testcheck.Requiref(t, obj.E加载从env配置内容("错误配置") != nil, "无效配置未报错")
 }
 
 // TestEJson_E加载从ini配置内容 验证字段取值和异常配置。
@@ -88,12 +80,8 @@ func TestEJson_E加载从ini配置内容(t *testing.T) {
 	if got, err := obj.E取值("app.name"); err != nil || got != "示例" {
 		t.Fatalf("路径 app.name 得到 %v，错误 %v", got, err)
 	}
-	if _, err := obj.E取值("title"); err == nil {
-		t.Fatal("默认节不应被导入")
-	}
-	if err := obj.E加载从ini配置内容("[broken"); err == nil {
-		t.Fatal("无效配置未报错")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(obj.E取值("title")) != nil, "默认节不应被导入")
+	testcheck.Requiref(t, obj.E加载从ini配置内容("[broken") != nil, "无效配置未报错")
 }
 
 // TestEJson_E加载从yaml配置内容 验证字段取值和异常配置。
@@ -106,12 +94,8 @@ func TestEJson_E加载从yaml配置内容(t *testing.T) {
 	if got, err := obj.E取值("child.value"); err != nil || got != 1 {
 		t.Fatalf("嵌套路径得到 %v，错误 %v", got, err)
 	}
-	if _, err := obj.E取值("child.unknown"); err == nil {
-		t.Fatal("不存在的子键未报错")
-	}
-	if err := obj.E加载从yaml配置内容("[1,2]"); err == nil {
-		t.Fatal("无效配置未报错")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(obj.E取值("child.unknown")) != nil, "不存在的子键未报错")
+	testcheck.Requiref(t, obj.E加载从yaml配置内容("[1,2]") != nil, "无效配置未报错")
 }
 
 // TestEJson_E加载从toml配置内容 验证字段取值和异常配置。
@@ -122,7 +106,5 @@ func TestEJson_E加载从toml配置内容(t *testing.T) {
 		t.Fatalf("路径 app.name 得到 %v，错误 %v", got, err)
 	}
 
-	if err := obj.E加载从toml配置内容("[broken"); err == nil {
-		t.Fatal("无效配置未报错")
-	}
+	testcheck.Requiref(t, obj.E加载从toml配置内容("[broken") != nil, "无效配置未报错")
 }
