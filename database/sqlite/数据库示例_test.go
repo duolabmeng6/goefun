@@ -24,19 +24,13 @@ func ExampleNewESqlite() {
 // 在临时目录创建数据库文件。
 func ExampleESqlite_E打开数据库() {
 	dir, err := os.MkdirTemp("", "sqlite-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	file := filepath.Join(dir, "demo.db")
 	db := sqlite.NewESqlite()
-	if err := db.E打开数据库(file); err != nil {
-		panic(err)
-	}
+	检查示例错误(db.E打开数据库(file))
 	defer db.E关闭数据库()
-	if err := db.E执行SQL("CREATE TABLE items (name TEXT)"); err != nil {
-		panic(err)
-	}
+	检查示例错误(db.E执行SQL("CREATE TABLE items (name TEXT)"))
 	_, err = os.Stat(file)
 	fmt.Println(err == nil)
 	// Output:
@@ -73,20 +67,12 @@ func ExampleESqlite_E关闭数据库() {
 // 建表并写入一条固定记录。
 func ExampleESqlite_E执行SQL() {
 	db := sqlite.NewESqlite()
-	if err := db.E打开内存数据库(); err != nil {
-		panic(err)
-	}
+	检查示例错误(db.E打开内存数据库())
 	defer db.E关闭数据库()
-	if err := db.E执行SQL("CREATE TABLE items (name TEXT)"); err != nil {
-		panic(err)
-	}
-	if err := db.E执行SQL("INSERT INTO items VALUES ('梨')"); err != nil {
-		panic(err)
-	}
+	检查示例错误(db.E执行SQL("CREATE TABLE items (name TEXT)"))
+	检查示例错误(db.E执行SQL("INSERT INTO items VALUES ('梨')"))
 	rows, err := db.E执行查询SQL("SELECT name FROM items")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(rows[0]["name"])
 	// Output:
 	// 梨
@@ -111,24 +97,23 @@ func ExampleESqlite_E执行查询SQL() {
 // 在事务中用参数绑定写入数据，再从数据库读回。
 func ExampleESqlite_E执行事务() {
 	db := sqlite.NewESqlite()
-	if err := db.E打开内存数据库(); err != nil {
-		panic(err)
-	}
+	检查示例错误(db.E打开内存数据库())
 	defer db.E关闭数据库()
-	if err := db.E执行SQL("CREATE TABLE items (name TEXT)"); err != nil {
-		panic(err)
-	}
+	检查示例错误(db.E执行SQL("CREATE TABLE items (name TEXT)"))
 	err := db.E执行事务(func(tx *gorm.DB) error {
 		return tx.Exec("INSERT INTO items VALUES (?)", "苹果").Error
 	})
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	rows, err := db.E执行查询SQL("SELECT name FROM items")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(rows[0]["name"])
 	// Output:
 	// 苹果
+}
+
+// 检查示例错误 让示例在操作失败时报告原始错误并停止。
+func 检查示例错误(err error) {
+	if err != nil {
+		panic(err)
+	}
 }

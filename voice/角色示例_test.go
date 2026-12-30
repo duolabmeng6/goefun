@@ -202,18 +202,12 @@ func ExampleClient_E流式合成() {
 // 合成并创建不存在的子目录。
 func ExampleClient_ToFile() {
 	dir, err := os.MkdirTemp("", "voice-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	path := filepath.Join(dir, "音频", "旁白.pcm")
-	if err := exampleClient().ToFile(context.Background(), "你好", path); err != nil {
-		panic(err)
-	}
+	检查示例错误(exampleClient().ToFile(context.Background(), "你好", path))
 	b, err := os.ReadFile(path)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(b)
 	// Output: [1 0]
 }
@@ -221,18 +215,12 @@ func ExampleClient_ToFile() {
 // 将主角的合成结果保存为 PCM。
 func ExampleClient_E合成到文件() {
 	dir, err := os.MkdirTemp("", "voice-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	path := filepath.Join(dir, "音频", "旁白.pcm")
-	if err := exampleClient().E取角色("主角").E合成到文件(context.Background(), "你好", path); err != nil {
-		panic(err)
-	}
+	检查示例错误(exampleClient().E取角色("主角").E合成到文件(context.Background(), "你好", path))
 	b, err := os.ReadFile(path)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(b)
 	// Output: [2 0]
 }
@@ -240,18 +228,12 @@ func ExampleClient_E合成到文件() {
 // 已有音频可以直接写到本地。
 func ExampleSpeech_Save() {
 	dir, err := os.MkdirTemp("", "voice-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	path := filepath.Join(dir, "音频", "旁白.pcm")
-	if err := (&voice.Speech{Audio: []byte{0, 1}}).Save(path); err != nil {
-		panic(err)
-	}
+	检查示例错误((&voice.Speech{Audio: []byte{0, 1}}).Save(path))
 	b, err := os.ReadFile(path)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(b)
 	// Output: [0 1]
 }
@@ -259,18 +241,19 @@ func ExampleSpeech_Save() {
 // 直接保存原始字节。
 func ExampleSpeech_E保存() {
 	dir, err := os.MkdirTemp("", "voice-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	path := filepath.Join(dir, "音频", "旁白.pcm")
-	if err := (&voice.Speech{Audio: []byte{1, 2}}).E保存(path); err != nil {
-		panic(err)
-	}
+	检查示例错误((&voice.Speech{Audio: []byte{1, 2}}).E保存(path))
 	b, err := os.ReadFile(path)
+	检查示例错误(err)
+	fmt.Println(b)
+	// Output: [1 2]
+}
+
+// 检查示例错误 让示例在操作失败时报告原始错误并停止。
+func 检查示例错误(err error) {
 	if err != nil {
 		panic(err)
 	}
-	fmt.Println(b)
-	// Output: [1 2]
 }

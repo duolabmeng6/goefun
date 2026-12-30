@@ -33,15 +33,11 @@ func ExampleGinLogger() {
 	defer gin.SetMode(gin.Mode())
 	gin.SetMode(gin.TestMode)
 	dir, err := os.MkdirTemp("", "gin-log-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	defer zap.ReplaceGlobals(zap.L())
 	sink, err := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer sink.Close()
 	output := os.Stdout
 	defer func() { os.Stdout = output }()
@@ -54,9 +50,7 @@ func ExampleGinLogger() {
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, httptest.NewRequest("GET", "/demo?q=go", nil))
 	b, err := os.ReadFile(file)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Fprintln(output, rec.Code, bytes.Contains(b, []byte("/demo")))
 	// Output:
 	// 200 true
@@ -67,15 +61,11 @@ func ExampleGinRecovery() {
 	defer gin.SetMode(gin.Mode())
 	gin.SetMode(gin.TestMode)
 	dir, err := os.MkdirTemp("", "gin-log-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	defer zap.ReplaceGlobals(zap.L())
 	sink, err := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer sink.Close()
 	output := os.Stdout
 	defer func() { os.Stdout = output }()
@@ -88,10 +78,15 @@ func ExampleGinRecovery() {
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, httptest.NewRequest("GET", "/demo?q=go", nil))
 	b, err := os.ReadFile(file)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Fprintln(output, rec.Code, bytes.Contains(b, []byte("[Recovery from panic]")))
 	// Output:
 	// 500 true
+}
+
+// 检查示例错误 让示例在操作失败时报告原始错误并停止。
+func 检查示例错误(err error) {
+	if err != nil {
+		panic(err)
+	}
 }

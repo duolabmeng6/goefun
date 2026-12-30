@@ -31,23 +31,15 @@ func ExampleE二维码工具类_E生成二维码() {
 func ExampleE二维码工具类_E生成并保存() {
 	工具 := qrcode.E二维码工具类{}
 	dir, err := os.MkdirTemp("", "goefun-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	file := filepath.Join(dir, "qr.png")
-	if err := 工具.E生成并保存("GoEfun", 256, file, qrcode.E中级); err != nil {
-		panic(err)
-	}
+	检查示例错误(工具.E生成并保存("GoEfun", 256, file, qrcode.E中级))
 	in, err := os.Open(file)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer in.Close()
 	info, err := png.DecodeConfig(in)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(info.Width, info.Height)
 	// Output:
 	// 256 256
@@ -57,23 +49,15 @@ func ExampleE二维码工具类_E生成并保存() {
 func ExampleE二维码工具类_E生成并保存2() {
 	工具 := qrcode.E二维码工具类{}
 	dir, err := os.MkdirTemp("", "goefun-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	file := filepath.Join(dir, "qr.png")
-	if err := 工具.E生成并保存2("GoEfun", 256, file, color.White, color.Black, qrcode.E中级); err != nil {
-		panic(err)
-	}
+	检查示例错误(工具.E生成并保存2("GoEfun", 256, file, color.White, color.Black, qrcode.E中级))
 	in, err := os.Open(file)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer in.Close()
 	info, err := png.DecodeConfig(in)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(info.Width, info.Height)
 	// Output:
 	// 256 256
@@ -82,27 +66,17 @@ func ExampleE二维码工具类_E生成并保存2() {
 // 输出二维码并检查文件中的 PNG 尺寸。
 func ExampleE二维码类_E写出文件() {
 	码, err := qrcode.E二维码类{}.E创建("GoEfun", qrcode.E中级)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	dir, err := os.MkdirTemp("", "goefun-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	file := filepath.Join(dir, "qr.png")
-	if err := 码.E写出文件(256, file); err != nil {
-		panic(err)
-	}
+	检查示例错误(码.E写出文件(256, file))
 	in, err := os.Open(file)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer in.Close()
 	info, err := png.DecodeConfig(in)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(info.Width, info.Height)
 	// Output:
 	// 256 256
@@ -112,23 +86,15 @@ func ExampleE二维码类_E写出文件() {
 func ExampleE二维码工具类_E识别二维码() {
 	工具 := qrcode.E二维码工具类{}
 	dir, err := os.MkdirTemp("", "goefun-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	file := filepath.Join(dir, "qr.png")
-	if err := 工具.E生成并保存("GoEfun", 256, file, qrcode.E中级); err != nil {
-		panic(err)
-	}
+	检查示例错误(工具.E生成并保存("GoEfun", 256, file, qrcode.E中级))
 	in, err := os.Open(file)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer in.Close()
 	内容, err := 工具.E识别二维码(in)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(内容)
 	// Output:
 	// GoEfun
@@ -182,27 +148,17 @@ func ExampleE二维码类_E生成二维码() {
 // 将图像写入打开的文件。
 func ExampleE二维码类_E写到接口() {
 	码, err := qrcode.E二维码类{}.E创建("GoEfun", qrcode.E中级)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	dir, err := os.MkdirTemp("", "goefun-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	file := filepath.Join(dir, "qr.png")
 	out, err := os.Create(file)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer out.Close()
-	if err := 码.E写到接口(256, out); err != nil {
-		panic(err)
-	}
+	检查示例错误(码.E写到接口(256, out))
 	info, err := out.Stat()
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(info.Size() > 0)
 	// Output:
 	// true
@@ -228,4 +184,11 @@ func ExampleE二维码类_E取小图像文本() {
 	fmt.Println(码.E取小图像文本(true) != 码.E取小图像文本(false))
 	// Output:
 	// true
+}
+
+// 检查示例错误 让示例在操作失败时报告原始错误并停止。
+func 检查示例错误(err error) {
+	if err != nil {
+		panic(err)
+	}
 }

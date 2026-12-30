@@ -50,26 +50,16 @@ func ExampleE取当前目录() {
 // 临时切换工作目录，结束时切回原目录。
 func ExampleE置当前目录() {
 	目录, err := os.MkdirTemp("", "goefun-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(目录)
 	原目录, err := os.Getwd()
-	if err != nil {
-		panic(err)
-	}
-	if err := core.E置当前目录(目录); err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
+	检查示例错误(core.E置当前目录(目录))
 	defer os.Chdir(原目录)
 	当前, err := os.Stat(".")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	目标, err := os.Stat(目录)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(os.SameFile(当前, 目标))
 	// Output:
 	// true
@@ -110,17 +100,11 @@ func ExampleE创建目录多级() {
 // 删除刚创建的临时目录和其中的留言。
 func ExampleE删除目录() {
 	目录, err := os.MkdirTemp("", "goefun-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(目录)
 	文件名 := filepath.Join(目录, "留言.txt")
-	if err := os.WriteFile(文件名, []byte("你好"), 0600); err != nil {
-		panic(err)
-	}
-	if err := core.E删除目录(目录); err != nil {
-		panic(err)
-	}
+	检查示例错误(os.WriteFile(文件名, []byte("你好"), 0600))
+	检查示例错误(core.E删除目录(目录))
 	fmt.Println(core.E文件是否存在(目录))
 	// Output:
 	// false
@@ -129,18 +113,12 @@ func ExampleE删除目录() {
 // 复制留言到同一目录下的新文件。
 func ExampleE复制文件() {
 	目录, err := os.MkdirTemp("", "goefun-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(目录)
 	文件名 := filepath.Join(目录, "留言.txt")
-	if err := os.WriteFile(文件名, []byte("你好"), 0600); err != nil {
-		panic(err)
-	}
+	检查示例错误(os.WriteFile(文件名, []byte("你好"), 0600))
 	目标 := filepath.Join(目录, "定稿.txt")
-	if err := core.E复制文件(文件名, 目标); err != nil {
-		panic(err)
-	}
+	检查示例错误(core.E复制文件(文件名, 目标))
 	fmt.Println(core.E文件是否存在(文件名), core.E读入文本(目标))
 	// Output:
 	// true 你好
@@ -149,18 +127,12 @@ func ExampleE复制文件() {
 // 把草稿改名为定稿。
 func ExampleE文件更名() {
 	目录, err := os.MkdirTemp("", "goefun-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(目录)
 	文件名 := filepath.Join(目录, "留言.txt")
-	if err := os.WriteFile(文件名, []byte("你好"), 0600); err != nil {
-		panic(err)
-	}
+	检查示例错误(os.WriteFile(文件名, []byte("你好"), 0600))
 	目标 := filepath.Join(目录, "定稿.txt")
-	if err := core.E文件更名(文件名, 目标); err != nil {
-		panic(err)
-	}
+	检查示例错误(core.E文件更名(文件名, 目标))
 	fmt.Println(core.E文件是否存在(文件名), core.E读入文本(目标))
 	// Output:
 	// false 你好
@@ -169,18 +141,12 @@ func ExampleE文件更名() {
 // 把文件移到新的位置。
 func ExampleE移动文件() {
 	目录, err := os.MkdirTemp("", "goefun-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(目录)
 	文件名 := filepath.Join(目录, "留言.txt")
-	if err := os.WriteFile(文件名, []byte("你好"), 0600); err != nil {
-		panic(err)
-	}
+	检查示例错误(os.WriteFile(文件名, []byte("你好"), 0600))
 	目标 := filepath.Join(目录, "定稿.txt")
-	if err := core.E移动文件(文件名, 目标); err != nil {
-		panic(err)
-	}
+	检查示例错误(core.E移动文件(文件名, 目标))
 	fmt.Println(core.E文件是否存在(文件名), core.E读入文本(目标))
 	// Output:
 	// false 你好
@@ -189,21 +155,13 @@ func ExampleE移动文件() {
 // 复制一个留言目录到同级目录。
 func ExampleE复制目录() {
 	目录, err := os.MkdirTemp("", "goefun-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(目录)
 	源 := filepath.Join(目录, "原稿")
 	目标 := filepath.Join(目录, "备份")
-	if err := os.Mkdir(源, 0700); err != nil {
-		panic(err)
-	}
-	if err := os.WriteFile(filepath.Join(源, "留言.txt"), []byte("备份内容"), 0600); err != nil {
-		panic(err)
-	}
-	if err := core.E复制目录(源, 目标); err != nil {
-		panic(err)
-	}
+	检查示例错误(os.Mkdir(源, 0700))
+	检查示例错误(os.WriteFile(filepath.Join(源, "留言.txt"), []byte("备份内容"), 0600))
+	检查示例错误(core.E复制目录(源, 目标))
 	fmt.Println(core.E读入文本(filepath.Join(目标, "留言.txt")))
 	// Output:
 	// 备份内容
@@ -212,17 +170,11 @@ func ExampleE复制目录() {
 // 删除刚写入的留言文件。
 func ExampleE删除文件() {
 	目录, err := os.MkdirTemp("", "goefun-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(目录)
 	文件名 := filepath.Join(目录, "留言.txt")
-	if err := os.WriteFile(文件名, []byte("你好"), 0600); err != nil {
-		panic(err)
-	}
-	if err := core.E删除文件(文件名); err != nil {
-		panic(err)
-	}
+	检查示例错误(os.WriteFile(文件名, []byte("你好"), 0600))
+	检查示例错误(core.E删除文件(文件名))
 	fmt.Println(core.E文件是否存在(文件名))
 	// Output:
 	// false
@@ -294,21 +246,13 @@ func ExampleE取临时文件名() {
 // 列出符合后缀条件的文件名。
 func ExampleE文件枚举() {
 	目录, err := os.MkdirTemp("", "goefun-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(目录)
 	文件名 := filepath.Join(目录, "留言.txt")
-	if err := os.WriteFile(文件名, []byte("你好"), 0600); err != nil {
-		panic(err)
-	}
-	if err := os.Mkdir(filepath.Join(目录, "相册"), 0700); err != nil {
-		panic(err)
-	}
+	检查示例错误(os.WriteFile(文件名, []byte("你好"), 0600))
+	检查示例错误(os.Mkdir(filepath.Join(目录, "相册"), 0700))
 	var 列表 []string
-	if err := core.E文件枚举(目录, ".txt|.jpg", &列表, false, false); err != nil {
-		panic(err)
-	}
+	检查示例错误(core.E文件枚举(目录, ".txt|.jpg", &列表, false, false))
 	fmt.Println(列表)
 	// Output:
 	// [留言.txt]
@@ -317,21 +261,13 @@ func ExampleE文件枚举() {
 // 只列出当前目录中的子目录。
 func ExampleE目录枚举子目录() {
 	目录, err := os.MkdirTemp("", "goefun-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(目录)
 	文件名 := filepath.Join(目录, "留言.txt")
-	if err := os.WriteFile(文件名, []byte("你好"), 0600); err != nil {
-		panic(err)
-	}
-	if err := os.Mkdir(filepath.Join(目录, "相册"), 0700); err != nil {
-		panic(err)
-	}
+	检查示例错误(os.WriteFile(文件名, []byte("你好"), 0600))
+	检查示例错误(os.Mkdir(filepath.Join(目录, "相册"), 0700))
 	var 列表 []string
-	if err := core.E目录枚举子目录(目录, &列表, false, false); err != nil {
-		panic(err)
-	}
+	检查示例错误(core.E目录枚举子目录(目录, &列表, false, false))
 	fmt.Println(列表)
 	// Output:
 	// [相册]
@@ -356,17 +292,11 @@ func ExampleE文件写出() {
 // 查看追加后的换行符。
 func ExampleE文件追加文本() {
 	目录, err := os.MkdirTemp("", "goefun-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(目录)
 	文件名 := filepath.Join(目录, "留言.txt")
-	if err := os.WriteFile(文件名, []byte("你好"), 0600); err != nil {
-		panic(err)
-	}
-	if err := core.E文件追加文本(文件名, "！"); err != nil {
-		panic(err)
-	}
+	检查示例错误(os.WriteFile(文件名, []byte("你好"), 0600))
+	检查示例错误(core.E文件追加文本(文件名, "！"))
 	fmt.Printf("%q\n", core.E读入文本(文件名))
 	// Output:
 	// "你好！\r\n"
@@ -375,17 +305,11 @@ func ExampleE文件追加文本() {
 // 保存修改后的内容。
 func ExampleE文件保存() {
 	目录, err := os.MkdirTemp("", "goefun-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(目录)
 	文件名 := filepath.Join(目录, "留言.txt")
-	if err := os.WriteFile(文件名, []byte("你好"), 0600); err != nil {
-		panic(err)
-	}
-	if err := core.E文件保存(文件名, "新版"); err != nil {
-		panic(err)
-	}
+	检查示例错误(os.WriteFile(文件名, []byte("你好"), 0600))
+	检查示例错误(core.E文件保存(文件名, "新版"))
 	fmt.Println(core.E读入文本(文件名))
 	// Output:
 	// 新版
@@ -405,4 +329,11 @@ func ExampleE取文件Mime() {
 	fmt.Println(core.E取文件Mime(文件名))
 	// Output:
 	// image/png
+}
+
+// 检查示例错误 让示例在操作失败时报告原始错误并停止。
+func 检查示例错误(err error) {
+	if err != nil {
+		panic(err)
+	}
 }

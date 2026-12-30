@@ -23,18 +23,12 @@ func ExampleE本地文件储存器_Put() {
 // 读取指定键下的文本内容。
 func ExampleE本地文件储存器_Get() {
 	dir, err := os.MkdirTemp("", "storage-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	disk := local.New本地文件储存器(dir)
-	if err := disk.Put("a.txt", "你好"); err != nil {
-		panic(err)
-	}
+	检查示例错误(disk.Put("a.txt", "你好"))
 	data, err := disk.Get("a.txt")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(string(data))
 	// Output:
 	// 你好
@@ -43,18 +37,12 @@ func ExampleE本地文件储存器_Get() {
 // 把文件移动到新键。
 func ExampleE本地文件储存器_Move() {
 	dir, err := os.MkdirTemp("", "storage-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	disk := local.New本地文件储存器(dir)
-	if err := disk.Put("a.txt", "你好"); err != nil {
-		panic(err)
-	}
+	检查示例错误(disk.Put("a.txt", "你好"))
 	ok, err := disk.Move("a.txt", "b.txt")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(ok)
 	// Output:
 	// true
@@ -63,18 +51,12 @@ func ExampleE本地文件储存器_Move() {
 // 检查已保存文件是否存在。
 func ExampleE本地文件储存器_Exists() {
 	dir, err := os.MkdirTemp("", "storage-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	disk := local.New本地文件储存器(dir)
-	if err := disk.Put("a.txt", "你好"); err != nil {
-		panic(err)
-	}
+	检查示例错误(disk.Put("a.txt", "你好"))
 	ok, err := disk.Exists("a.txt")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(ok)
 	// Output:
 	// true
@@ -83,19 +65,20 @@ func ExampleE本地文件储存器_Exists() {
 // 列举刚写入的文件名。
 func ExampleE本地文件储存器_List() {
 	dir, err := os.MkdirTemp("", "storage-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	disk := local.New本地文件储存器(dir)
-	if err := disk.Put("a.txt", "你好"); err != nil {
-		panic(err)
-	}
+	检查示例错误(disk.Put("a.txt", "你好"))
 	keys, err := disk.List("")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(keys)
 	// Output:
 	// [a.txt]
+}
+
+// 检查示例错误 让示例在操作失败时报告原始错误并停止。
+func 检查示例错误(err error) {
+	if err != nil {
+		panic(err)
+	}
 }

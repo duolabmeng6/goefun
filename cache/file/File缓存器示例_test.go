@@ -24,18 +24,12 @@ func ExampleNewFile缓存器() {
 // 使用独立临时目录。写入有效期为 60 秒的值并回读。
 func ExampleFile缓存器_Set() {
 	dir, err := os.MkdirTemp("", "ecache-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	cache := file.NewFile缓存器(dir)
-	if err := cache.Set("name", "梨", 60); err != nil {
-		panic(err)
-	}
+	检查示例错误(cache.Set("name", "梨", 60))
 	value, err := cache.Get("name")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(value)
 	// Output:
 	// 梨
@@ -44,18 +38,12 @@ func ExampleFile缓存器_Set() {
 // 使用独立临时目录。检查错误后读取语言偏好。
 func ExampleFile缓存器_Get() {
 	dir, err := os.MkdirTemp("", "ecache-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	cache := file.NewFile缓存器(dir)
-	if err := cache.Set("lang", "zh", 60); err != nil {
-		panic(err)
-	}
+	检查示例错误(cache.Set("lang", "zh", 60))
 	value, err := cache.Get("lang")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(value)
 	// Output:
 	// zh
@@ -64,17 +52,11 @@ func ExampleFile缓存器_Get() {
 // 使用独立临时目录。删除后再次读取，确认键已不存在。
 func ExampleFile缓存器_Del() {
 	dir, err := os.MkdirTemp("", "ecache-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	cache := file.NewFile缓存器(dir)
-	if err := cache.Set("name", "梨", 60); err != nil {
-		panic(err)
-	}
-	if err := cache.Del("name"); err != nil {
-		panic(err)
-	}
+	检查示例错误(cache.Set("name", "梨", 60))
+	检查示例错误(cache.Del("name"))
 	_, err = cache.Get("name")
 	fmt.Println(err != nil)
 	// Output:
@@ -93,4 +75,11 @@ func ExampleFile缓存器_IsMiss() {
 	fmt.Println(c.IsMiss(err))
 	// Output:
 	// true
+}
+
+// 检查示例错误 让示例在操作失败时报告原始错误并停止。
+func 检查示例错误(err error) {
+	if err != nil {
+		panic(err)
+	}
 }

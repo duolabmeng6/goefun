@@ -247,18 +247,12 @@ func ExampleESSH_E上传文件() {
 	c, closeClient := localSSH()
 	defer closeClient()
 	dir, err := os.MkdirTemp("", "sftp-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	source := filepath.Join(dir, "note.txt")
-	if err := os.WriteFile(source, []byte("测试"), 0600); err != nil {
-		panic(err)
-	}
+	检查示例错误(os.WriteFile(source, []byte("测试"), 0600))
 	progress := 0
-	if err := c.E上传文件(source, "/docs/note.txt", func(percent int) { progress = percent }); err != nil {
-		panic(err)
-	}
+	检查示例错误(c.E上传文件(source, "/docs/note.txt", func(percent int) { progress = percent }))
 	fmt.Println(progress)
 	// Output:
 	// 100
@@ -269,25 +263,15 @@ func ExampleESSH_E下载文件() {
 	c, closeClient := localSSH()
 	defer closeClient()
 	dir, err := os.MkdirTemp("", "sftp-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	source := filepath.Join(dir, "note.txt")
-	if err := os.WriteFile(source, []byte("测试"), 0600); err != nil {
-		panic(err)
-	}
-	if err := c.E上传文件(source, "/docs/note.txt", func(int) {}); err != nil {
-		panic(err)
-	}
+	检查示例错误(os.WriteFile(source, []byte("测试"), 0600))
+	检查示例错误(c.E上传文件(source, "/docs/note.txt", func(int) {}))
 	target := filepath.Join(dir, "copy.txt")
-	if err := c.E下载文件("/docs/note.txt", target, func(int) {}); err != nil {
-		panic(err)
-	}
+	检查示例错误(c.E下载文件("/docs/note.txt", target, func(int) {}))
 	content, err := os.ReadFile(target)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(string(content))
 	// Output:
 	// 测试
@@ -298,22 +282,21 @@ func ExampleESSH_E取文件列表() {
 	c, closeClient := localSSH()
 	defer closeClient()
 	dir, err := os.MkdirTemp("", "sftp-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	source := filepath.Join(dir, "note.txt")
-	if err := os.WriteFile(source, []byte("测试"), 0600); err != nil {
-		panic(err)
-	}
-	if err := c.E上传文件(source, "/docs/note.txt", func(int) {}); err != nil {
-		panic(err)
-	}
+	检查示例错误(os.WriteFile(source, []byte("测试"), 0600))
+	检查示例错误(c.E上传文件(source, "/docs/note.txt", func(int) {}))
 	names, err := c.E取文件列表("/docs")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(names)
 	// Output:
 	// [note.txt]
+}
+
+// 检查示例错误 让示例在操作失败时报告原始错误并停止。
+func 检查示例错误(err error) {
+	if err != nil {
+		panic(err)
+	}
 }

@@ -31,18 +31,12 @@ func demoDisk() (*fsdisk.E文件系统储存器, func()) {
 // 将现有的只读适配器注册到 GoEfun 中。
 func ExampleNew() {
 	root, err := os.MkdirTemp("", "read-only-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(root)
 	a, err := local.New(local.Config{Root: root})
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	d, err := fsdisk.New(filesystem.NewDisk(filesystem.ReadOnly(a)))
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	reg := storage.New文件储存类("资料").E设置储存器("资料", d)
 	err = reg.E保存文件("a.txt", "不可写")
 	fmt.Println(errors.Is(err, filesystem.ErrReadOnly))
@@ -52,22 +46,14 @@ func ExampleNew() {
 // 用中文命令保存文件并读回内容。
 func ExampleNew本地磁盘() {
 	root, err := os.MkdirTemp("", "goefun-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(root)
 	disk, err := fsdisk.New本地磁盘(root)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	文件 := storage.New文件储存类("资料").E设置储存器("资料", disk)
-	if err := 文件.E保存文件("笔记/标题.txt", "海边日记"); err != nil {
-		panic(err)
-	}
+	检查示例错误(文件.E保存文件("笔记/标题.txt", "海边日记"))
 	内容, err := 文件.E获取文件("笔记/标题.txt")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(string(内容))
 	// Output: 海边日记
 }
@@ -209,21 +195,13 @@ func ExampleE文件系统储存器_Size() {
 func ExampleE文件系统储存器_List() {
 	d, stop := demoDisk()
 	defer stop()
-	if err := d.Put("notes/a", "一"); err != nil {
-		panic(err)
-	}
-	if err := d.Put("notes/sub/b", "二"); err != nil {
-		panic(err)
-	}
+	检查示例错误(d.Put("notes/a", "一"))
+	检查示例错误(d.Put("notes/sub/b", "二"))
 	names, err := d.List("notes")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	for _, k := range names {
 		b, err := d.Get(k)
-		if err != nil {
-			panic(err)
-		}
+		检查示例错误(err)
 		fmt.Println(k, string(b))
 	}
 	// Output: notes/a 一
@@ -242,4 +220,11 @@ func ExampleE文件系统储存器_MimeType() {
 	}
 	fmt.Println(strings.HasPrefix(mime, "text/plain"))
 	// Output: true
+}
+
+// 检查示例错误 让示例在操作失败时报告原始错误并停止。
+func 检查示例错误(err error) {
+	if err != nil {
+		panic(err)
+	}
 }

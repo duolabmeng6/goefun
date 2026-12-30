@@ -134,32 +134,24 @@ func ExampleE获取文件() {
 	defer gin.SetMode(gin.Mode())
 	gin.SetMode(gin.TestMode)
 	dir, err := os.MkdirTemp("", "gin-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	var body bytes.Buffer
 	form := multipart.NewWriter(&body)
 	for _, name := range []string{"a.txt"} {
 		part, err := form.CreateFormFile("data", name)
-		if err != nil {
-			panic(err)
-		}
+		检查示例错误(err)
 		if _, err = io.WriteString(part, "内容"); err != nil {
 			panic(err)
 		}
 	}
-	if err := form.Close(); err != nil {
-		panic(err)
-	}
+	检查示例错误(form.Close())
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
 	c.Request = httptest.NewRequest("POST", "/", &body)
 	c.Request.Header.Set("Content-Type", form.FormDataContentType())
 	path, err := ginhelper.E获取文件(c, "data", dir+string(os.PathSeparator))
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(filepath.Base(path))
 	// Output:
 	// a.txt
@@ -170,24 +162,18 @@ func ExampleE获取多个文件() {
 	defer gin.SetMode(gin.Mode())
 	gin.SetMode(gin.TestMode)
 	dir, err := os.MkdirTemp("", "gin-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	var body bytes.Buffer
 	form := multipart.NewWriter(&body)
 	for _, name := range []string{"a.txt", "b.txt"} {
 		part, err := form.CreateFormFile("data[]", name)
-		if err != nil {
-			panic(err)
-		}
+		检查示例错误(err)
 		if _, err = io.WriteString(part, "内容"); err != nil {
 			panic(err)
 		}
 	}
-	if err := form.Close(); err != nil {
-		panic(err)
-	}
+	检查示例错误(form.Close())
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
 	c.Request = httptest.NewRequest("POST", "/", &body)
@@ -245,4 +231,11 @@ func ExampleE绑定静态文件目录() {
 	fmt.Println(w.Body.String())
 	// Output:
 	// 文档
+}
+
+// 检查示例错误 让示例在操作失败时报告原始错误并停止。
+func 检查示例错误(err error) {
+	if err != nil {
+		panic(err)
+	}
 }

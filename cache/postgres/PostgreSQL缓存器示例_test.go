@@ -12,22 +12,16 @@ import (
 // 用内存 SQLite 演示两种数据库共用的 SQL，实际应用传入 PostgreSQL 连接池。
 func ExampleE打开PostgreSQL缓存器() {
 	db, err := sql.Open("sqlite3", ":memory:")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer db.Close()
 	db.SetMaxOpenConns(1)
 	c, err := postgres.E打开PostgreSQL缓存器(db, "商品")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	if err = c.Set("茶", "有货", 60); err != nil {
 		panic(err)
 	}
 	value, err := c.Get("茶")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(value)
 	// Output:
 	// 有货
@@ -52,16 +46,10 @@ func localCache() (*postgres.PostgreSQL缓存器, func()) {
 func ExamplePostgreSQL缓存器_Set() {
 	c, closeDB := localCache()
 	defer closeDB()
-	if err := c.Set("城市", "杭州", 60); err != nil {
-		panic(err)
-	}
-	if err := c.Set("城市", "成都", 120); err != nil {
-		panic(err)
-	}
+	检查示例错误(c.Set("城市", "杭州", 60))
+	检查示例错误(c.Set("城市", "成都", 120))
 	value, err := c.Get("城市")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(value)
 	// Output:
 	// 成都
@@ -88,21 +76,22 @@ func ExamplePostgreSQL缓存器_Del() {
 	c, closeDB := localCache()
 	defer closeDB()
 	for _, key := range []string{"甲", "乙"} {
-		if err := c.Set(key, key, 60); err != nil {
-			panic(err)
-		}
+		检查示例错误(c.Set(key, key, 60))
 	}
-	if err := c.Del("甲"); err != nil {
-		panic(err)
-	}
+	检查示例错误(c.Del("甲"))
 	_, err := c.Get("甲")
 	fmt.Println(err != nil)
 	value, err := c.Get("乙")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(value)
 	// Output:
 	// true
 	// 乙
+}
+
+// 检查示例错误 让示例在操作失败时报告原始错误并停止。
+func 检查示例错误(err error) {
+	if err != nil {
+		panic(err)
+	}
 }

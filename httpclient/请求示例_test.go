@@ -113,22 +113,16 @@ func ExampleEhttp_E设置全局头信息() {
 // 在临时目录中保存服务端发来的会话，再用新实例读取。
 func ExampleEhttp_SetAutoSaveCookie() {
 	dir, err := os.MkdirTemp("", "cookies-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	file := filepath.Join(dir, "cookies.json")
 	address, closeServer := exampleServer()
 	defer closeServer()
 	c := httpclient.NewHttp().SetAutoSaveCookie(file)
 	_, err = c.Get(address)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	u, err := url.Parse(address)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	next := httpclient.NewHttp().SetAutoSaveCookie(file)
 	fmt.Println(next.Cookies.Cookies(u)[0].Value)
 	// Output:
@@ -138,22 +132,16 @@ func ExampleEhttp_SetAutoSaveCookie() {
 // 在临时目录中保存服务端发来的会话，再用新实例读取。
 func ExampleEhttp_E设置自动管理cookie() {
 	dir, err := os.MkdirTemp("", "cookies-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	file := filepath.Join(dir, "cookies.json")
 	address, closeServer := exampleServer()
 	defer closeServer()
 	c := httpclient.NewHttp().E设置自动管理cookie(file)
 	_, err = c.Get(address)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	u, err := url.Parse(address)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	next := httpclient.NewHttp().E设置自动管理cookie(file)
 	fmt.Println(next.Cookies.Cookies(u)[0].Value)
 	// Output:
@@ -295,4 +283,11 @@ func ExampleEhttp_E访问() {
 	fmt.Println(string(body))
 	// Output:
 	// GET:go
+}
+
+// 检查示例错误 让示例在操作失败时报告原始错误并停止。
+func 检查示例错误(err error) {
+	if err != nil {
+		panic(err)
+	}
 }

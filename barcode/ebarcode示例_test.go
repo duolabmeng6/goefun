@@ -122,27 +122,17 @@ func ExampleE生成二五条码() {
 // 保存条码并读取 PNG 的尺寸。
 func ExampleE保存条码到文件() {
 	code, err := barcode.E生成Code128("Go2026")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	dir, err := os.MkdirTemp("", "goefun-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	file := filepath.Join(dir, "label.png")
-	if err := barcode.E保存条码到文件(code, file); err != nil {
-		panic(err)
-	}
+	检查示例错误(barcode.E保存条码到文件(code, file))
 	f, err := os.Open(file)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer f.Close()
 	info, err := png.DecodeConfig(f)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(info.Width > 0)
 	// Output:
 	// true
@@ -151,28 +141,18 @@ func ExampleE保存条码到文件() {
 // 保存条码并读取 PNG 的尺寸。
 func ExampleE条码_E保存文件() {
 	code, err := barcode.E生成Code128("Go2026")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	条码 := barcode.E条码{E条码: code}
 	dir, err := os.MkdirTemp("", "goefun-")
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer os.RemoveAll(dir)
 	file := filepath.Join(dir, "label.png")
-	if err := 条码.E保存文件(file); err != nil {
-		panic(err)
-	}
+	检查示例错误(条码.E保存文件(file))
 	f, err := os.Open(file)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	defer f.Close()
 	info, err := png.DecodeConfig(f)
-	if err != nil {
-		panic(err)
-	}
+	检查示例错误(err)
 	fmt.Println(info.Width > 0)
 	// Output:
 	// true
@@ -232,4 +212,11 @@ func ExampleE条码_E取内容() {
 	fmt.Println(条码.E取内容())
 	// Output:
 	// Go2026
+}
+
+// 检查示例错误 让示例在操作失败时报告原始错误并停止。
+func 检查示例错误(err error) {
+	if err != nil {
+		panic(err)
+	}
 }
