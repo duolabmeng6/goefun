@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/zipfile"
 )
 
@@ -15,9 +16,7 @@ import (
 func sourceFile(t *testing.T) string {
 	t.Helper()
 	name := filepath.Join(t.TempDir(), "data.txt")
-	if err := os.WriteFile(name, []byte("zip"), 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(name, []byte("zip"), 0600))
 	return name
 }
 
@@ -33,13 +32,9 @@ func readNote(t *testing.T, dir string) {
 // TestZip压缩到文件 用标准库验证写出的归档路径。
 func TestZip压缩到文件(t *testing.T) {
 	archive := filepath.Join(t.TempDir(), "test.zip")
-	if err := zipfile.Zip压缩到文件(sourceFile(t), archive, "docs"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, zipfile.Zip压缩到文件(sourceFile(t), archive, "docs"))
 	r, err := zip.OpenReader(archive)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	defer r.Close()
 	if len(r.File) != 1 || r.File[0].Name != "docs/data.txt" {
 		t.Fatalf("归档成员 %v", r.File)
@@ -49,9 +44,7 @@ func TestZip压缩到文件(t *testing.T) {
 // TestZip压缩到io 验证文件和缺失路径的返回状态。
 func TestZip压缩到io(t *testing.T) {
 	var b bytes.Buffer
-	if err := zipfile.Zip压缩到io(sourceFile(t), &b); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, zipfile.Zip压缩到io(sourceFile(t), &b))
 	if _, err := zip.NewReader(bytes.NewReader(b.Bytes()), int64(b.Len())); err != nil {
 		t.Fatal(err)
 	}
@@ -66,22 +59,14 @@ func TestZip解压从文件(t *testing.T) {
 	var b bytes.Buffer
 	w := zip.NewWriter(&b)
 	f, err := w.Create("data.txt")
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	if _, err := io.WriteString(f, "zip"); err != nil {
 		t.Fatal(err)
 	}
-	if err := w.Close(); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, w.Close())
 	name := filepath.Join(t.TempDir(), "test.zip")
-	if err := os.WriteFile(name, b.Bytes(), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if err := zipfile.Zip解压从文件(name, dir); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(name, b.Bytes(), 0600))
+	testcheck.NoError(t, zipfile.Zip解压从文件(name, dir))
 	readNote(t, dir)
 	if err := zipfile.Zip解压从文件(name+".missing", dir); err == nil {
 		t.Fatal("无效输入应报错")
@@ -94,18 +79,12 @@ func TestZip解压从数据(t *testing.T) {
 	var b bytes.Buffer
 	w := zip.NewWriter(&b)
 	f, err := w.Create("data.txt")
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	if _, err := io.WriteString(f, "zip"); err != nil {
 		t.Fatal(err)
 	}
-	if err := w.Close(); err != nil {
-		t.Fatal(err)
-	}
-	if err := zipfile.Zip解压从数据(b.Bytes(), dir); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, w.Close())
+	testcheck.NoError(t, zipfile.Zip解压从数据(b.Bytes(), dir))
 	readNote(t, dir)
 	if err := zipfile.Zip解压从数据([]byte("broken"), dir); err == nil {
 		t.Fatal("无效输入应报错")

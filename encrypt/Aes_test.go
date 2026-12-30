@@ -11,6 +11,8 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"testing"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestAes加密 核对三种密钥长度、默认向量和自定义向量下的旧版 CBC 密文，并直接解密既有样本。
@@ -30,9 +32,7 @@ func TestAes加密(t *testing.T) {
 	} {
 		k := []byte(key[:tc.size])
 		want, err := base64.StdEncoding.DecodeString(tc.want)
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		data, err := Aes加密([]byte("pibigstar"), k, tc.iv...)
 		if err != nil || !bytes.Equal(data, want) {
 			t.Errorf("CBC 密文 %x，期望 %x，错误 %v", data, want, err)
@@ -49,9 +49,7 @@ func TestAesCFB加密(t *testing.T) {
 	key := []byte("1234567891234567")
 	iv := []byte("Hello My GoFrame")
 	want, err := base64.StdEncoding.DecodeString("oSmget3aBDT1nJnBp8u6kA==")
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	var padding int
 	data, err := AesCFB加密([]byte("pibigstar"), key, &padding, iv)
 	if err != nil || padding != 7 || !bytes.Equal(data, want) {
@@ -102,9 +100,7 @@ func TestAesCFB解密(t *testing.T) {
 	var pad int
 	text := []byte("12345678901234567")
 	data, err := AesCFB加密(text, key, &pad)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	plain, err := AesCFB解密(data[:len(text)], key, 0)
 	if err != nil || !bytes.Equal(plain, text) {
 		t.Errorf("未对齐密文还原为 %q，错误 %v", plain, err)
@@ -136,8 +132,6 @@ func TestAes解密(t *testing.T) {
 	check(AesCFB解密(key, key, -1))
 	check(AesCFB解密(key, key, 17))
 	data, err := base64.StdEncoding.DecodeString("ZuLgAOii+lrD5KJoQ7yQ8Q==")
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	check(Aes解密(data, []byte("12345678912345678912345678912346"), []byte("Hello My GoFrame")))
 }

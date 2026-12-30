@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	ssh "github.com/duolabmeng6/goefun/v2/ssh"
 )
 
@@ -17,12 +18,8 @@ func TestNewESSH(t *testing.T) {
 	port, stop := loopbackSSH()
 	defer stop()
 	c := ssh.NewESSH()
-	if err := c.E连接服务器("127.0.0.1", port, "demo", "local"); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.E关闭(); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, c.E连接服务器("127.0.0.1", port, "demo", "local"))
+	testcheck.NoError(t, c.E关闭())
 	if _, err := c.E执行命令("status"); err == nil {
 		t.Error("已关闭的连接不能创建会话")
 	}
@@ -58,9 +55,7 @@ func TestESSH_E执行命令2(t *testing.T) {
 		lines <- line
 		return true
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	for _, want := range []string{"first", "second"} {
 		select {
 		case got := <-lines:
@@ -81,9 +76,7 @@ func TestESSH_SFTP(t *testing.T) {
 	source := filepath.Join(dir, "source")
 	target := filepath.Join(dir, "target")
 	payload := bytes.Repeat([]byte("abcd"), 800)
-	if err := os.WriteFile(source, payload, 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(source, payload, 0600))
 	var progress []int
 	record := func(n int) { progress = append(progress, n) }
 	verify := func() {
@@ -93,16 +86,12 @@ func TestESSH_SFTP(t *testing.T) {
 		}
 		progress = nil
 	}
-	if err := c.E上传文件(source, "/docs/item", record); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, c.E上传文件(source, "/docs/item", record))
 	verify()
 	if list, err := c.E取文件列表("/docs"); err != nil || !reflect.DeepEqual(list, []string{"item"}) {
 		t.Fatalf("目录内容 %v，错误 %v", list, err)
 	}
-	if err := c.E下载文件("/docs/item", target, record); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, c.E下载文件("/docs/item", target, record))
 	verify()
 	if got, err := os.ReadFile(target); err != nil || !bytes.Equal(got, payload) {
 		t.Fatalf("下载 %d 字节，错误 %v", len(got), err)

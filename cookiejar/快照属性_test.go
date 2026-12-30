@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test会话期限属性 以不溢出的秒数运算为参照。正 MaxAge 优先于过期的 Expires，负数立即删除。
@@ -64,13 +66,9 @@ func Test会话顺序属性(t *testing.T) {
 		j.setCookies(u, input, now)
 		for round := 0; round < 5; round++ {
 			data, err := j.JsonSerialize()
-			if err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, err)
 			j, _ = New(nil)
-			if err := j.JsonDeserialize(data); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, j.JsonDeserialize(data))
 			add := &http.Cookie{Name: fmt.Sprintf("new%d", round), Path: "/"}
 			j.setCookies(u, []*http.Cookie{add, input[0]}, now)
 			input = append(input, add)
@@ -149,9 +147,7 @@ func Test空主机会话属性(t *testing.T) {
 		u := &url.URL{Scheme: "http", Host: host, Path: "/"}
 		j.SetCookies(u, []*http.Cookie{{Name: "legacy", Value: "ok"}})
 		data, err := j.JsonSerialize()
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		next, _ := New(nil)
 		if err = next.JsonDeserialize(data); err != nil {
 			t.Fatal(err)

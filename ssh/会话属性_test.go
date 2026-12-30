@@ -14,6 +14,7 @@ import (
 	protocol "golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/knownhosts"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/ssh"
 )
 
@@ -25,9 +26,7 @@ func Test传输进度属性(t *testing.T) {
 	source, target := filepath.Join(dir, "source"), filepath.Join(dir, "target")
 	for _, size := range []int{1, 0, 1023, 1024, 1025, 4097, 32768, 65537, (128 << 10) - 1, 128 << 10, (128 << 10) + 1} {
 		data := bytes.Repeat([]byte{byte(size), 0, 255, 42}, size/4+1)[:size]
-		if err := os.WriteFile(source, data, 0600); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.WriteFile(source, data, 0600))
 		for _, upload := range []bool{true, false} {
 			var progress []int
 			report := func(n int) { progress = append(progress, n) }
@@ -37,9 +36,7 @@ func Test传输进度属性(t *testing.T) {
 			} else {
 				err = c.E下载文件("/docs/item", target, report)
 			}
-			if err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, err)
 			if upload && size == 0 {
 				if len(progress) != 0 {
 					t.Fatalf("空文件上传不应有进度 %v", progress)
@@ -81,36 +78,24 @@ func Test长行回调属性(t *testing.T) {
 // Test会话重用属性 同一客户端关闭再连接时，应重新创建 SFTP 会话，不能看见旧内存目录。
 func Test会话重用属性(t *testing.T) {
 	c := ssh.NewESSH()
-	if err := c.E关闭(); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, c.E关闭())
 	name := filepath.Join(t.TempDir(), "empty")
-	if err := os.WriteFile(name, nil, 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(name, nil, 0600))
 	for i := 0; i < 3; i++ {
 		func() {
 			port, stop := loopbackSSH()
 			defer stop()
-			if err := c.E连接服务器("127.0.0.1", port, "demo", "local"); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, c.E连接服务器("127.0.0.1", port, "demo", "local"))
 			path := fmt.Sprintf("entry%d", i)
-			if err := c.E上传文件(name, "/docs/"+path, nil); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, c.E上传文件(name, "/docs/"+path, nil))
 			if list, err := c.E取文件列表("/docs"); err != nil || !reflect.DeepEqual(list, []string{path}) {
 				t.Fatalf("会话 %d 目录 %v，错误 %v", i, list, err)
 			}
-			if err := c.E关闭(); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, c.E关闭())
 			if _, err := c.E取文件列表("/docs"); err == nil {
 				t.Fatal("关闭后仍能读取")
 			}
-			if err := c.E关闭(); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, c.E关闭())
 		}()
 	}
 }
@@ -138,9 +123,7 @@ func TestESSH_E连接已知主机(t *testing.T) {
 			previous = key
 			err := c.E连接已知主机("127.0.0.1", port, "demo", "local", name)
 			if scene == "匹配" {
-				if err != nil {
-					t.Fatal(err)
-				}
+				testcheck.NoError(t, err)
 				defer c.E关闭()
 				if err := c.E连接已知主机("127.0.0.1", port, "demo", "local", name); err == nil {
 					t.Fatal("覆盖已有连接")

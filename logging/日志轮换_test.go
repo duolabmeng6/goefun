@@ -11,6 +11,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // finishLog 在所有写入结束后等待压缩完成，释放测试日志文件。
@@ -27,9 +29,7 @@ func finishLog(t *testing.T, w *rollingLog) {
 		}
 	}
 	if w.file != nil {
-		if err := w.file.Close(); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, w.file.Close())
 	}
 }
 
@@ -37,19 +37,13 @@ func finishLog(t *testing.T, w *rollingLog) {
 func readLog(t *testing.T, path string) string {
 	t.Helper()
 	b, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	if strings.HasSuffix(path, ".gz") {
 		r, err := gzip.NewReader(bytes.NewReader(b))
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		defer r.Close()
 		b, err = io.ReadAll(r)
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 	}
 	return string(b)
 }
@@ -67,9 +61,7 @@ func Test日志轮换(t *testing.T) {
 			t.Fatal("拒绝写入时创建了文件")
 		}
 		if existing {
-			if err := os.WriteFile(path, []byte("abc"), 0600); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, os.WriteFile(path, []byte("abc"), 0600))
 		} else if _, err := w.Write([]byte("abc")); err != nil {
 			t.Fatal(err)
 		}
@@ -102,9 +94,7 @@ func Test日志备份保留(t *testing.T) {
 			if i > 0 {
 				name += ".gz"
 			}
-			if err := os.WriteFile(name, []byte("历史"), 0600); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, os.WriteFile(name, []byte("历史"), 0600))
 		}
 		w := &rollingLog{path: filepath.Join(dir, "app.log"), limit: 4}
 		if _, err := w.Write([]byte("new")); err != nil {
@@ -171,12 +161,8 @@ func Test日志路径错误(t *testing.T) {
 		t.Fatal("目录被当作文件写入")
 	}
 	path := filepath.Join(dir, "old.log")
-	if err := os.WriteFile(path, []byte("original"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Mkdir(path+".gz", 0700); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(path, []byte("original"), 0600))
+	testcheck.NoError(t, os.Mkdir(path+".gz", 0700))
 	compressLog(path)
 	if readLog(t, path) != "original" {
 		t.Fatal("压缩失败后丢失原件")

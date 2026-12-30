@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/file"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test读行外部变化 每次读取前用独立的文件句柄改写尚未消费的输入，检查位置、尾部截短和再次追加。
@@ -19,9 +20,7 @@ func Test读行外部变化(t *testing.T) {
 	defer file.E关闭文件(h)
 	rewrite := func(s string) {
 		t.Helper()
-		if err := os.WriteFile(path, []byte(s), 0600); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.WriteFile(path, []byte(s), 0600))
 	}
 	read := func(line string, pos int) {
 		t.Helper()
@@ -72,9 +71,7 @@ func Test读行追加跨界(t *testing.T) {
 				t.Fatal("首行读取失败")
 			}
 			full := start + tail.after
-			if err := os.WriteFile(path, []byte(full+"附录"), 0600); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, os.WriteFile(path, []byte(full+"附录"), 0600))
 			if got := file.E读入一行(h); got != tail.line || file.E取读写位置(h) != len(full) || file.E读入一行(h) != "附录" {
 				t.Fatalf("原有余量 %d，追加 %q 后正文或位置错误", n, tail.after)
 			}

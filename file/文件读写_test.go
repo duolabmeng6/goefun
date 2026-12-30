@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/duolabmeng6/goefun/v2/file"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // 对照文件 对内存文件和临时磁盘文件执行相同断言。
@@ -44,9 +45,7 @@ func TestOpenModes(t *testing.T) {
 			t.Fatalf("文件不存在，方式 %d 返回 %d", mode, h)
 		}
 		file.E关闭文件(h)
-		if err := os.WriteFile(path, []byte("abc"), 0600); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.WriteFile(path, []byte("abc"), 0600))
 		h = file.E打开文件(path, mode)
 		if h <= 0 {
 			t.Fatalf("文件存在，方式 %d 打开失败", mode)
@@ -65,9 +64,7 @@ func TestOpenModes(t *testing.T) {
 			t.Errorf("方式 %d 插入权限错误", mode)
 		}
 		file.E关闭文件(h)
-		if err := os.Remove(path); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.Remove(path))
 	}
 	if file.E打开文件(path) != 0 || file.E打开文件(filepath.Dir(path), file.E改读) != 0 {
 		t.Fatal("缺失路径或目录不应打开成功")

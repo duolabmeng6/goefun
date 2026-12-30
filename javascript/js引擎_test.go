@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/javascript"
 )
 
@@ -16,9 +17,7 @@ func ExampleRunJs() {
 
 // TestRunJs 验证中文参数传递及函数不存在时的错误。
 func TestRunJs(t *testing.T) {
-	if got := javascript.RunJs(`function echo(x){return x}`, "echo", "你好"); got != "你好" {
-		t.Errorf("得到 %v，期望 %v", got, "你好")
-	}
+	testcheck.Equal(t, javascript.RunJs(`function echo(x){return x}`, "echo", "你好"), "你好")
 	defer func() {
 		if recover() == nil {
 			t.Error("函数缺失时应 panic")

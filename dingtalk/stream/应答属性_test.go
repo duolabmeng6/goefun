@@ -15,6 +15,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/open-dingtalk/dingtalk-stream-sdk-go/chatbot"
 	"github.com/open-dingtalk/dingtalk-stream-sdk-go/logger"
 )
@@ -52,9 +53,7 @@ func Test流式配置属性(t *testing.T) {
 // Test令牌应答属性 仅成功的完整 JSON 产生令牌。接口返回短期限时不得沿用 7100 秒，失败不覆盖其他键。
 func Test令牌应答属性(t *testing.T) {
 	old, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	if err = os.Chdir(t.TempDir()); err != nil {
 		t.Fatal(err)
 	}
@@ -100,9 +99,7 @@ func Test上传边界属性(t *testing.T) {
 		data := bytes.Repeat([]byte{255, 0, 13, 10}, n/4+1)[:n]
 		name := fmt.Sprintf("示例&项=%d.bin", n)
 		path := filepath.Join(dir, name)
-		if err := os.WriteFile(path, data, 0600); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.WriteFile(path, data, 0600))
 		for _, code := range []int{0, 40001} {
 			done := localAPI(func(w http.ResponseWriter, r *http.Request) {
 				if r.URL.Query().Get("access_token") != token || r.ContentLength <= int64(n) || r.FormValue("type") != "file" {
@@ -148,9 +145,7 @@ func Test接口重定向属性(t *testing.T) {
 	})
 	defer done()
 	path := filepath.Join(t.TempDir(), "upload.bin")
-	if err := os.WriteFile(path, nil, 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(path, nil, 0600))
 	if id, err := E钉钉上传文件("demo", path); err == nil || id != "" || extra.Load() != 0 {
 		t.Fatal("上传不应跟随重定向")
 	}

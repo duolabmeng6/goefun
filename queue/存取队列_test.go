@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/queue"
 )
 
@@ -96,9 +97,7 @@ func ExampleE存取队列_E弹出尾部() {
 func TestNew存取队列(t *testing.T) {
 	q := queue.New存取队列()
 	defer q.E清空()
-	if got := q.E取数量(); got != 0 {
-		t.Errorf("得到 %v，期望 %v", got, 0)
-	}
+	testcheck.Equal(t, q.E取数量(), 0)
 }
 
 // TestE存取队列_E初始化 检查关闭后重新初始化的队列。
@@ -108,9 +107,7 @@ func TestE存取队列_E初始化(t *testing.T) {
 	q.E初始化()
 	defer q.E清空()
 	q.E压入队列("新任务")
-	if got := q.E弹出队列(); got != "新任务" {
-		t.Errorf("得到 %v，期望 %v", got, "新任务")
-	}
+	testcheck.Equal(t, q.E弹出队列(), "新任务")
 }
 
 // TestE存取队列_E清空 验证关闭后空队列不再等待新元素。

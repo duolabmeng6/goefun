@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/voice"
 	"github.com/duolabmeng6/goefun/v2/voice/cosyvoice"
 )
@@ -39,9 +40,7 @@ func manager(t *testing.T, respond func(input map[string]any) string) *cosyvoice
 	}))
 	t.Cleanup(s.Close)
 	c, err := cosyvoice.NewCloner(voice.Config{BaseURL: s.URL + "/api/v1/services/audio/tts/customization", APIKey: "test"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	return c
 }
 
@@ -58,9 +57,7 @@ func TestNewCloner(t *testing.T) {
 		}
 	}
 	c, err := cosyvoice.NewCloner(voice.Config{Options: voice.Options{"model": cosyvoice.Model}})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	p, err := c.BuildPayload(sampleURL, cosyvoice.CloneOptions{})
 	if err != nil || p["input"].(map[string]any)["target_model"] != cosyvoice.Model {
 		t.Fatal(p, err)

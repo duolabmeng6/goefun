@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/cookiejar"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test会话作用域属性 核对不同地址、路径与传输条件，持久化前后选择结果一致。
@@ -18,9 +19,7 @@ func Test会话作用域属性(t *testing.T) {
 		jar, _ := cookiejar.New(nil)
 		jar.SetCookies(base, []*http.Cookie{{Name: "a", Value: "1", Secure: secure, Path: "/docs"}})
 		data, e := jar.JsonSerialize()
-		if e != nil {
-			t.Fatal(e)
-		}
+		testcheck.NoError(t, e)
 		restored, _ := cookiejar.New(nil)
 		if e = restored.JsonDeserialize(data); e != nil {
 			t.Fatal(e)

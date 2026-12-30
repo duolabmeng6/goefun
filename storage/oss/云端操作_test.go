@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/internal/storagetest"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/storage"
 )
 
@@ -11,9 +12,7 @@ import (
 func Test阿里云OSS储存器(t *testing.T) {
 	disk, closeServer := newLocalOSS()
 	defer closeServer()
-	if err := storagetest.Check(disk); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, storagetest.Check(disk))
 	if disk.配置.PathPrefix != "docs/" {
 		t.Error("未补全路径前缀")
 	}

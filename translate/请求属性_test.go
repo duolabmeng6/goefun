@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/httpclient"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/internal/translatehttp"
 	"github.com/duolabmeng6/goefun/v2/translate"
 	"github.com/duolabmeng6/goefun/v2/translate/aliyunweb"
@@ -88,9 +89,7 @@ func 解码译文请求(t *testing.T, name string, u *url.URL, received <-chan �
 			Source string `json:"source"`
 			Pair   string `json:"trans_type"`
 		}
-		if err := json.Unmarshal(r.body, &doc); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, json.Unmarshal(r.body, &doc))
 		return doc.Source, strings.TrimSuffix(doc.Pair, "2zh")
 	case "DeepL网页":
 		var doc struct {

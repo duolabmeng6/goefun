@@ -9,6 +9,7 @@ import (
 	"github.com/duolabmeng6/goefun/v2/cache"
 	filecache "github.com/duolabmeng6/goefun/v2/cache/file"
 	"github.com/duolabmeng6/goefun/v2/cache/memory"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test文件缓存边界属性 非法键不能访问目录外，损坏的记录不能冒充一次成功读取。
@@ -17,13 +18,9 @@ func Test文件缓存边界属性(t *testing.T) {
 	root := filepath.Join(dir, "缓存")
 	guard := filepath.Join(dir, "保留")
 	want := []byte("原内容")
-	if err := os.WriteFile(guard, want, 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(guard, want, 0600))
 	store := filecache.NewFile缓存器(root)
-	if err := store.Set("a", "有效", 60); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, store.Set("a", "有效", 60))
 	for _, bad := range []string{"", ".", "..", "../保留", `..\保留`, "a/b", "C:保留", guard} {
 		if store.Set(bad, "覆盖", 60) == nil || store.Del(bad) == nil {
 			t.Fatalf("允许非法键 %q", bad)
@@ -38,13 +35,9 @@ func Test文件缓存边界属性(t *testing.T) {
 	}
 	path := filepath.Join(root, "a")
 	record, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	for i := 0; i < len(record); i++ {
-		if err := os.WriteFile(path, record[:i], 0600); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.WriteFile(path, record[:i], 0600))
 		if v, err := store.Get("a"); err == nil || v != nil {
 			t.Fatalf("记录前 %d 字节被接受", i)
 		}
@@ -57,9 +50,7 @@ func Test类型读取属性(t *testing.T) {
 		c := cache.New缓存类(b)
 		for n := 1; n <= 80; n++ {
 			value := bytes.Repeat([]byte{byte(n)}, n)
-			if err := c.E设置值("值", value, 60); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, c.E设置值("值", value, 60))
 			got := c.GetBytes("值")
 			if !bytes.Equal(got, value) {
 				t.Fatalf("长度 %d 往返失败", n)

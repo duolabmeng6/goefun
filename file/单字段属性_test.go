@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/file"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test单字段数值属性 在内存和磁盘分别验证所有允许直接读写的类型，含非对齐起点与跨块记录。
@@ -36,9 +37,7 @@ func 核对单字段[T comparable](t *testing.T, h int, src []T) {
 	t.Helper()
 	var expected bytes.Buffer
 	for _, v := range src {
-		if err := binary.Write(&expected, binary.LittleEndian, v); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, binary.Write(&expected, binary.LittleEndian, v))
 	}
 	if !file.E写出字节集(h, []byte{0xab}) {
 		t.Fatal("写入前导字节失败")
@@ -93,9 +92,7 @@ func Test单字段字节集属性(t *testing.T) {
 			defer file.E关闭文件(h)
 			b := bytes.Repeat([]byte{0xa5}, n)
 			ref, err := io.ReadAll(io.LimitReader(bytes.NewReader(b), int64(n)))
-			if err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, err)
 			for pass := 0; pass < 2; pass++ {
 				if !file.E移到文件首(h) || !file.E写出数据(h, b) || !file.E移到文件首(h) {
 					t.Fatal("准备文件失败")

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/core"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // 保留两位小数。
@@ -90,48 +91,28 @@ func ExampleE取随机数() {
 
 // TestE四舍五入 核对临界值和正负数对称舍入。
 func TestE四舍五入(t *testing.T) {
-	if got := core.E四舍五入(123.144, 2); got != 123.14 {
-		t.Errorf("得到 %v，期望 %v", got, 123.14)
-	}
-	if got := core.E四舍五入(123.145, 2); got != 123.15 {
-		t.Errorf("得到 %v，期望 %v", got, 123.15)
-	}
-	if got := core.E四舍五入(-1.6, 0); got != -2 {
-		t.Errorf("得到 %v，期望 %v", got, -2)
-	}
+	testcheck.Equal(t, core.E四舍五入(123.144, 2), 123.14)
+	testcheck.Equal(t, core.E四舍五入(123.145, 2), 123.15)
+	testcheck.Equal(t, core.E四舍五入(-1.6, 0), -2)
 }
 
 // TestE取绝对值 验证正数、负数和零。
 func TestE取绝对值(t *testing.T) {
-	if got := core.E取绝对值(-100); got != 100 {
-		t.Errorf("得到 %v，期望 %v", got, 100)
-	}
-	if got := core.E取绝对值(0.1); got != 0.1 {
-		t.Errorf("得到 %v，期望 %v", got, 0.1)
-	}
-	if got := core.E取绝对值(0); got != 0 {
-		t.Errorf("得到 %v，期望 %v", got, 0)
-	}
+	testcheck.Equal(t, core.E取绝对值(-100), 100)
+	testcheck.Equal(t, core.E取绝对值(0.1), 0.1)
+	testcheck.Equal(t, core.E取绝对值(0), 0)
 }
 
 // TestE取整 核对向零截断及文本转换。
 func TestE取整(t *testing.T) {
-	if got := core.E取整(-2.9); got != -2 {
-		t.Errorf("得到 %v，期望 %v", got, -2)
-	}
-	if got := core.E取整("100"); got != 100 {
-		t.Errorf("得到 %v，期望 %v", got, 100)
-	}
+	testcheck.Equal(t, core.E取整(-2.9), -2)
+	testcheck.Equal(t, core.E取整("100"), 100)
 }
 
 // TestE求次方 检查负指数与零指数。
 func TestE求次方(t *testing.T) {
-	if got := core.E求次方(2, -1); got != 0.5 {
-		t.Errorf("得到 %v，期望 %v", got, 0.5)
-	}
-	if got := core.E求次方(3, 0); got != 1 {
-		t.Errorf("得到 %v，期望 %v", got, 1)
-	}
+	testcheck.Equal(t, core.E求次方(2, -1), 0.5)
+	testcheck.Equal(t, core.E求次方(3, 0), 1)
 }
 
 // TestE求正弦 在浮点误差范围内核对结果。
@@ -167,9 +148,7 @@ func TestE求平方根(t *testing.T) {
 	if !math.IsNaN(core.E求平方根(-1)) {
 		t.Fatal("负数的平方根应为 NaN")
 	}
-	if got := core.E求平方根(16); got != 4 {
-		t.Errorf("得到 %v，期望 %v", got, 4)
-	}
+	testcheck.Equal(t, core.E求平方根(16), 4)
 }
 
 // TestE置随机数种子 验证相同种子在不同 Go 版本下可重放本包的随机序列。
@@ -190,12 +169,8 @@ func TestE置随机数种子(t *testing.T) {
 
 // TestE取随机数 验证相同边界、反向边界与负数区间。
 func TestE取随机数(t *testing.T) {
-	if got := core.E取随机数(7, 7); got != 7 {
-		t.Errorf("得到 %v，期望 %v", got, 7)
-	}
-	if got := core.E取随机数(4, 1); got != 4 {
-		t.Errorf("得到 %v，期望 %v", got, 4)
-	}
+	testcheck.Equal(t, core.E取随机数(7, 7), 7)
+	testcheck.Equal(t, core.E取随机数(4, 1), 4)
 	if n := core.E取随机数(-4, -2); n < -4 || n > -2 {
 		t.Fatalf("区间外的数 %d", n)
 	}

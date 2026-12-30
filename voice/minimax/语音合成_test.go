@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/voice"
 	"github.com/duolabmeng6/goefun/v2/voice/minimax"
 )
@@ -62,9 +63,7 @@ func TestTTS_Speak(t *testing.T) {
 	}))
 	defer server.Close()
 	tts, err := minimax.New(voice.Config{BaseURL: server.URL + "/v1", Options: voice.Options{"emotion": "happy"}})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	s, err := tts.Speak(context.Background(), "你好")
 	if err != nil || !bytes.Equal(s.Audio, []byte{0, 65, 255}) || s.Metadata["provider"] != "MinimaxTTS" || s.Metadata["trace_id"] != "trace-1" || s.Metadata["extra_info"].(map[string]any)["audio_length"] != float64(100) {
 		t.Fatal(s, err)
@@ -75,17 +74,13 @@ func TestTTS_Speak(t *testing.T) {
 func TestTTS_BuildPayload(t *testing.T) {
 	cfg := voice.Config{APIKey: "test", Options: voice.Options{"pitch": 2, "latex_read": true, "voice_modify": map[string]any{"pitch": 1}}}
 	tts, err := minimax.New(cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	p, err := tts.BuildPayload("hello", true, voice.Options{
 		"voice": minimax.EnglishGracefulLady, "language_boost": "English", "speed": 1.2, "pitch": 0, "latex_read": false,
 		"sample_rate": 16000, "format": "flac", "stream_options": map[string]any{"exclude_aggregated_audio": true},
 		"pronunciation_dict": map[string]any{"tone": []string{"a"}}, "timbre_weights": []map[string]any{{"voice_id": "id", "weight": 1}},
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	vs := p["voice_setting"].(map[string]any)
 	if vs["pitch"] != 0 || vs["speed"] != 1.2 || vs["latex_read"] != false || vs["voice_id"] != "English_Graceful_Lady" || p["output_format"] != nil || p["aigc_watermark"] != nil || p["language_boost"] != "English" || p["timbre_weights"] == nil || p["pronunciation_dict"] == nil || p["stream_options"] == nil {
 		t.Fatal(p)
@@ -109,9 +104,7 @@ func TestNew(t *testing.T) {
 		}
 	}
 	tts, err := minimax.New(voice.Config{APIKey: "test", Options: voice.Options{"format": "wav", "pitch": -12, "vol": 10, "speed": 0.5}})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	if _, err := tts.BuildPayload("", false); !errors.Is(err, voice.ErrConfig) {
 		t.Fatal(err)
 	}
@@ -136,9 +129,7 @@ func TestTTS_Stream(t *testing.T) {
 			_, _ = fmt.Fprintf(w, "data: {\"data\":{\"status\":1,\"audio\":\"61\"}}\n\ndata: {\"data\":{\"status\":1,\"audio\":\"62\"}}\n\ndata: {\"data\":{\"status\":2,\"audio\":%q}}\n\n", tc.last)
 		}))
 		tts, err := minimax.New(voice.Config{APIKey: "test", BaseURL: server.URL})
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		var out bytes.Buffer
 		err = tts.Stream(context.Background(), "你好", &out, voice.Options{"stream_options": map[string]any{"exclude_aggregated_audio": tc.exclude}})
 		server.Close()
@@ -158,9 +149,7 @@ func TestTTS_服务错误(t *testing.T) {
 			_, _ = io.WriteString(w, body)
 		}))
 		tts, err := minimax.New(voice.Config{APIKey: "test", BaseURL: s.URL})
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		_, speakErr := tts.Speak(context.Background(), "文本")
 		streamErr := tts.Stream(context.Background(), "文本", io.Discard)
 		s.Close()

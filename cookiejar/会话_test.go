@@ -7,15 +7,14 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/cookiejar"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"golang.org/x/net/publicsuffix"
 )
 
 // TestJar_JsonDeserialize 保留会话和 Secure 属性，非法 JSON 不覆盖原记录。
 func TestJar_JsonDeserialize(t *testing.T) {
 	jar, err := cookiejar.New(&cookiejar.Options{PublicSuffixList: publicsuffix.List})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	u := &url.URL{Scheme: "https", Host: "example.com", Path: "/"}
 	jar.SetCookies(u, []*http.Cookie{{Name: "lang", Value: "zh", Secure: true}})
 	data, err := jar.JsonSerialize()
@@ -23,9 +22,7 @@ func TestJar_JsonDeserialize(t *testing.T) {
 		t.Fatalf("未生成有效数据 %v", err)
 	}
 	next, err := cookiejar.New(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	if err = next.JsonDeserialize(data); err != nil {
 		t.Fatal(err)
 	}

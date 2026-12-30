@@ -10,6 +10,7 @@ import (
 
 	"github.com/duolabmeng6/goefun/v2/file"
 	"github.com/duolabmeng6/goefun/v2/file/secure"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // 使用临时口令，保留前四个字节供文件识别。
@@ -64,13 +65,9 @@ func TestPasswordFile(t *testing.T) {
 func Test旧版口令文件(t *testing.T) {
 	const sample = "v4DSGjdgewXvnJOjmaplfqeU7kJVS0li8bVWwqpIq4aR/abI86LMZrDoBBZq++jknV+KGTojljllxLufBjXL32br4J0AAAAAR29FZnVuAQA="
 	raw, err := base64.StdEncoding.DecodeString(sample)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	path := filepath.Join(t.TempDir(), "旧版数据")
-	if err := os.WriteFile(path, raw, 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(path, raw, 0600))
 	h := secure.E打开加密文件(path, file.E读入, file.E禁止读写, "测试用口令-甲\000")
 	if h == 0 {
 		t.Fatal("旧文件无法打开")

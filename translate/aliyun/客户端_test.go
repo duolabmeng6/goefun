@@ -10,6 +10,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 const sampleText = "甲 + %20 & \"乙\"\n🌱"
@@ -18,9 +20,7 @@ const sampleText = "甲 + %20 & \"乙\"\n🌱"
 func Test阿里云签名(t *testing.T) {
 	svc := New阿里云翻译("local", "example&secret+")
 	req, err := svc.request(sampleText, "en_US", "zh_CN", "2026-01-02T03:04:05Z", "0123456789abcdef0123456789abcdef")
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	defer req.Body.Close()
 	query := req.URL.Query()
 	if req.Method != "POST" || req.URL.Scheme != "https" || req.URL.Host != "mt.cn-hangzhou.aliyuncs.com" || req.URL.Path != "/" || query.Get("Signature") != "ZwU9H70nHixB8DV64WdguinarO4=" {
@@ -121,9 +121,7 @@ func Test阿里云请求限制(t *testing.T) {
 	defer server.Close()
 	for _, path := range []string{"/move", "/bad", "/deny"} {
 		req, err := http.NewRequest("POST", server.URL+path+"?Signature=sample", nil)
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		got, err := svc.translateGeneral(req, "原始内容")
 		if got != "" || err == nil || strings.Contains(err.Error(), "Signature") || strings.Contains(err.Error(), "不应回显") {
 			t.Fatalf("未拒绝或泄露参数 %s", path)
@@ -142,9 +140,7 @@ func Test阿里云请求限制(t *testing.T) {
 		}
 	}
 	req, err := http.NewRequest("POST", "invalid://example.invalid/?Signature=sample", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	_, err = svc.translateGeneral(req, "")
 	var urlErr *url.Error
 	if err == nil || errors.As(err, &urlErr) || strings.Contains(err.Error(), "Signature") {

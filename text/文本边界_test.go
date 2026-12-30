@@ -1,29 +1,23 @@
 package text_test
 
 import (
-	"reflect"
 	"regexp"
 	"sort"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/text"
 )
 
 // TestE格式化文本 检查数字零按十进制格式输出。
 func TestE格式化文本(t *testing.T) {
-	if got := text.E格式化文本("%d", 0); got != "0" {
-		t.Errorf("得到 %v，期望 %v", got, "0")
-	}
+	testcheck.Equal(t, text.E格式化文本("%d", 0), "0")
 }
 
 // TestStrCut 核对省略右标记和使用过多分隔符的结果。
 func TestStrCut(t *testing.T) {
-	if got := text.StrCut("x=8", "="); got != "8" {
-		t.Errorf("得到 %v，期望 %v", got, "8")
-	}
-	if got := text.StrCut("x", "a$b$c"); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
+	testcheck.Equal(t, text.StrCut("x=8", "="), "8")
+	testcheck.Equal(t, text.StrCut("x", "a$b$c"), "")
 }
 
 // TestE文本取标记两侧 核对首个标记两侧的内容，区分标记缺失和标记为空。
@@ -48,12 +42,8 @@ func TestE文本取标记两侧(t *testing.T) {
 
 // TestE文本取出中间文本 区分省略右标记和找不到右标记。
 func TestE文本取出中间文本(t *testing.T) {
-	if got := text.E文本取出中间文本("前[正文", "[", "]"); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-	if got := text.E文本取出中间文本("前[正文", "[", ""); got != "正文" {
-		t.Errorf("得到 %v，期望 %v", got, "正文")
-	}
+	testcheck.Equal(t, text.E文本取出中间文本("前[正文", "[", "]"), "")
+	testcheck.Equal(t, text.E文本取出中间文本("前[正文", "[", ""), "正文")
 }
 
 // TestE文本从两端删除 验证从左端或右端按码点删除，覆盖零长度、恰好删完和超限。
@@ -80,42 +70,26 @@ func TestE文本从两端删除(t *testing.T) {
 
 // TestE文本删中间 检查删除长度为零和超过剩余长度的情况。
 func TestE文本删中间(t *testing.T) {
-	if got := text.E文本删中间("甲Go", 1, 8); got != "甲" {
-		t.Errorf("得到 %v，期望 %v", got, "甲")
-	}
-	if got := text.E文本删中间("甲乙", 1, 0); got != "甲乙" {
-		t.Errorf("得到 %v，期望 %v", got, "甲乙")
-	}
+	testcheck.Equal(t, text.E文本删中间("甲Go", 1, 8), "甲")
+	testcheck.Equal(t, text.E文本删中间("甲乙", 1, 0), "甲乙")
 }
 
 // TestE文本逐字分割 检查空切片和中英文混排的拆分。
 func TestE文本逐字分割(t *testing.T) {
-	if got, want := text.E文本逐字分割(""), []string{}; !reflect.DeepEqual(got, want) {
-		t.Errorf("得到 %#v，期望 %#v", got, want)
-	}
-	if got, want := text.E文本逐字分割("a甲"), []string{"a", "甲"}; !reflect.DeepEqual(got, want) {
-		t.Errorf("得到 %#v，期望 %#v", got, want)
-	}
+	testcheck.DeepEqual(t, text.E文本逐字分割(""), []string{})
+	testcheck.DeepEqual(t, text.E文本逐字分割("a甲"), []string{"a", "甲"})
 }
 
 // TestE文本颠倒 确认反转时表情保留完整。
 func TestE文本颠倒(t *testing.T) {
-	if got := text.E文本颠倒(""); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-	if got := text.E文本颠倒("甲🙂"); got != "🙂甲" {
-		t.Errorf("得到 %v，期望 %v", got, "🙂甲")
-	}
+	testcheck.Equal(t, text.E文本颠倒(""), "")
+	testcheck.Equal(t, text.E文本颠倒("甲🙂"), "🙂甲")
 }
 
 // TestE文本自动补零 验证不会截断长数字，负号占用一位宽度。
 func TestE文本自动补零(t *testing.T) {
-	if got := text.E文本自动补零("123", 2); got != "123" {
-		t.Errorf("得到 %v，期望 %v", got, "123")
-	}
-	if got := text.E文本自动补零("-3", 3); got != "-03" {
-		t.Errorf("得到 %v，期望 %v", got, "-03")
-	}
+	testcheck.Equal(t, text.E文本自动补零("123", 2), "123")
+	testcheck.Equal(t, text.E文本自动补零("-3", 3), "-03")
 }
 
 // TestE文本字符分类与提取 核对同一段文本包含的字符类别和按原顺序保留的字符。
@@ -182,12 +156,8 @@ func TestE文本字符分类与提取(t *testing.T) {
 
 // TestE取文本字数 验证组合字符按多个码点计算。
 func TestE取文本字数(t *testing.T) {
-	if got := text.E取文本字数(""); got != 0 {
-		t.Errorf("得到 %v，期望 %v", got, 0)
-	}
-	if got := text.E取文本字数("a\u0301"); got != 2 {
-		t.Errorf("得到 %v，期望 %v", got, 2)
-	}
+	testcheck.Equal(t, text.E取文本字数(""), 0)
+	testcheck.Equal(t, text.E取文本字数("a\u0301"), 2)
 }
 
 // TestE判断文本关键字 区分未传关键字和空关键字，按参数顺序返回首次命中项。
@@ -261,22 +231,14 @@ func TestE文本首字母大写(t *testing.T) {
 
 // TestE文本自动换行 核对默认换行符和超过目标宽度的长词。
 func TestE文本自动换行(t *testing.T) {
-	if got := text.E文本自动换行("one two", 4, ""); got != "one\ntwo" {
-		t.Errorf("得到 %v，期望 %v", got, "one\ntwo")
-	}
-	if got := text.E文本自动换行("verylong", 3, "-"); got != "verylong" {
-		t.Errorf("得到 %v，期望 %v", got, "verylong")
-	}
+	testcheck.Equal(t, text.E文本自动换行("one two", 4, ""), "one\ntwo")
+	testcheck.Equal(t, text.E文本自动换行("verylong", 3, "-"), "verylong")
 }
 
 // TestE文本搜索切片文本 确认找不到时返回负值，重复时取首项。
 func TestE文本搜索切片文本(t *testing.T) {
-	if got := text.E文本搜索切片文本(nil, "x"); got != -1 {
-		t.Errorf("得到 %v，期望 %v", got, -1)
-	}
-	if got := text.E文本搜索切片文本([]string{"x", "x"}, "x"); got != 0 {
-		t.Errorf("得到 %v，期望 %v", got, 0)
-	}
+	testcheck.Equal(t, text.E文本搜索切片文本(nil, "x"), -1)
+	testcheck.Equal(t, text.E文本搜索切片文本([]string{"x", "x"}, "x"), 0)
 }
 
 // TestE文本取随机字母 验证生成长度和字符范围。

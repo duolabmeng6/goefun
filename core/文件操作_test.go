@@ -9,15 +9,14 @@ import (
 	"time"
 
 	"github.com/duolabmeng6/goefun/v2/core"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // fixtureFile 在当前用例的临时目录创建一份可独立修改的文件。
 func fixtureFile(t *testing.T, data string) string {
 	t.Helper()
 	name := filepath.Join(t.TempDir(), "示例.txt")
-	if err := os.WriteFile(name, []byte(data), 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(name, []byte(data), 0600))
 	return name
 }
 
@@ -54,9 +53,7 @@ func TestE读入文本(t *testing.T) {
 // TestE取当前目录 与系统当前工作目录比较。
 func TestE取当前目录(t *testing.T) {
 	want, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	if got := core.E取当前目录(); got != want {
 		t.Fatalf("目录 %q，期望 %q", got, want)
 	}
@@ -65,9 +62,7 @@ func TestE取当前目录(t *testing.T) {
 // TestE置当前目录 验证目标不存在时不会改变工作目录。
 func TestE置当前目录(t *testing.T) {
 	before, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	if err := core.E置当前目录(filepath.Join(t.TempDir(), "missing")); err == nil {
 		t.Fatal("切换到不存在的目录成功")
 	}
@@ -79,9 +74,7 @@ func TestE置当前目录(t *testing.T) {
 // TestE创建目录 检查新建目录与重复创建的区别。
 func TestE创建目录(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "a")
-	if err := core.E创建目录(dir); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, core.E创建目录(dir))
 	if err := core.E创建目录(dir); !os.IsExist(err) {
 		t.Fatalf("重复创建得到 %v", err)
 	}
@@ -89,9 +82,7 @@ func TestE创建目录(t *testing.T) {
 
 // TestE创建目录多级 检查已存在的目录及被普通文件阻挡的路径。
 func TestE创建目录多级(t *testing.T) {
-	if err := core.E创建目录多级(t.TempDir()); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, core.E创建目录多级(t.TempDir()))
 	if err := core.E创建目录多级(filepath.Join(fixtureFile(t, "数据"), "a")); err == nil {
 		t.Fatal("意外在文件下建立目录")
 	}
@@ -101,24 +92,18 @@ func TestE创建目录多级(t *testing.T) {
 func TestE删除目录(t *testing.T) {
 	name := fixtureFile(t, "记录")
 	dir := filepath.Dir(name)
-	if err := core.E删除目录(dir); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, core.E删除目录(dir))
 	if _, err := os.Stat(name); !os.IsNotExist(err) {
 		t.Fatalf("删除后仍能访问文件，错误 %v", err)
 	}
-	if err := core.E删除目录(dir); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, core.E删除目录(dir))
 }
 
 // TestE复制文件 核对源和目标的内容，以及缺失源文件的错误。
 func TestE复制文件(t *testing.T) {
 	src := fixtureFile(t, "新")
 	dst := fixtureFile(t, "旧内容")
-	if err := core.E复制文件(src, dst); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, core.E复制文件(src, dst))
 	checkFile(t, src, "新")
 	checkFile(t, dst, "新")
 	if err := core.E复制文件(src+".missing", dst); err == nil {
@@ -130,9 +115,7 @@ func TestE复制文件(t *testing.T) {
 func TestE文件更名(t *testing.T) {
 	src := fixtureFile(t, "新")
 	dst := filepath.Join(t.TempDir(), "target")
-	if err := core.E文件更名(src, dst); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, core.E文件更名(src, dst))
 	checkFile(t, dst, "新")
 	if _, err := os.Stat(src); !os.IsNotExist(err) {
 		t.Fatalf("原路径仍存在，错误 %v", err)
@@ -146,9 +129,7 @@ func TestE文件更名(t *testing.T) {
 func TestE移动文件(t *testing.T) {
 	src := fixtureFile(t, "新")
 	dst := filepath.Join(t.TempDir(), "target")
-	if err := core.E移动文件(src, dst); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, core.E移动文件(src, dst))
 	checkFile(t, dst, "新")
 	if _, err := os.Stat(src); !os.IsNotExist(err) {
 		t.Fatalf("原路径仍存在，错误 %v", err)
@@ -161,15 +142,9 @@ func TestE移动文件(t *testing.T) {
 // TestE复制目录 验证子目录结构、内容及源目录缺失的错误。
 func TestE复制目录(t *testing.T) {
 	src, dst := t.TempDir(), t.TempDir()
-	if err := os.Mkdir(filepath.Join(src, "a"), 0700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(src, "a", "b"), []byte("数据"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if err := core.E复制目录(src, dst); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.Mkdir(filepath.Join(src, "a"), 0700))
+	testcheck.NoError(t, os.WriteFile(filepath.Join(src, "a", "b"), []byte("数据"), 0600))
+	testcheck.NoError(t, core.E复制目录(src, dst))
 	checkFile(t, filepath.Join(dst, "a", "b"), "数据")
 	if err := core.E复制目录(filepath.Join(src, "missing"), dst); err == nil {
 		t.Fatal("缺失源目录应返回错误")
@@ -179,9 +154,7 @@ func TestE复制目录(t *testing.T) {
 // TestE删除文件 验证再次删除时返回不存在错误。
 func TestE删除文件(t *testing.T) {
 	name := fixtureFile(t, "")
-	if err := core.E删除文件(name); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, core.E删除文件(name))
 	if err := core.E删除文件(name); !os.IsNotExist(err) {
 		t.Fatalf("再次删除得到 %v", err)
 	}
@@ -218,9 +191,7 @@ func TestE取文件尺寸(t *testing.T) {
 func TestE取临时文件名(t *testing.T) {
 	dir := t.TempDir()
 	f, _, err := core.E取临时文件名(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	defer f.Close()
 	if filepath.Dir(f.Name()) != dir {
 		t.Fatalf("路径 %q 不在 %q 下", f.Name(), dir)
@@ -233,28 +204,18 @@ func TestE取临时文件名(t *testing.T) {
 // TestE文件枚举 验证追加、递归、路径和非法目录的处理。
 func TestE文件枚举(t *testing.T) {
 	dir := filepath.ToSlash(t.TempDir())
-	if err := os.MkdirAll(dir+"/a/b", 0700); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.MkdirAll(dir+"/a/b", 0700))
 	for _, f := range []string{"/a/b/c.txt", "/d.jpg", "/z.TXT"} {
-		if err := os.WriteFile(dir+f, nil, 0600); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.WriteFile(dir+f, nil, 0600))
 	}
 	names := []string{"已有"}
-	if err := core.E文件枚举(dir, ".txt|.jpg", &names, true, true); err != nil {
-		t.Fatal(err)
-	}
-	if got, want := names, []string{"已有", dir + "/a/b/c.txt", dir + "/d.jpg"}; !reflect.DeepEqual(got, want) {
-		t.Errorf("得到 %#v，期望 %#v", got, want)
-	}
+	testcheck.NoError(t, core.E文件枚举(dir, ".txt|.jpg", &names, true, true))
+	testcheck.DeepEqual(t, names, []string{"已有", dir + "/a/b/c.txt", dir + "/d.jpg"})
 	if err := core.E文件枚举(dir+"/missing", ".txt|.jpg", &names, true, false); err == nil {
 		t.Fatal("应报告目录不存在")
 	}
 	var all []string
-	if err := core.E文件枚举(dir, "", &all, false, false); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, core.E文件枚举(dir, "", &all, false, false))
 	if !reflect.DeepEqual(all, []string{"d.jpg", "z.TXT"}) {
 		t.Fatalf("根目录文件 %q", all)
 	}
@@ -263,21 +224,13 @@ func TestE文件枚举(t *testing.T) {
 // TestE目录枚举子目录 验证追加、递归、路径和非法目录的处理。
 func TestE目录枚举子目录(t *testing.T) {
 	dir := filepath.ToSlash(t.TempDir())
-	if err := os.MkdirAll(dir+"/a/b", 0700); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.MkdirAll(dir+"/a/b", 0700))
 	for _, f := range []string{"/a/b/c.txt", "/d.jpg", "/z.TXT"} {
-		if err := os.WriteFile(dir+f, nil, 0600); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.WriteFile(dir+f, nil, 0600))
 	}
 	names := []string{"已有"}
-	if err := core.E目录枚举子目录(dir, &names, true, true); err != nil {
-		t.Fatal(err)
-	}
-	if got, want := names, []string{"已有", dir + "/a", dir + "/a/b"}; !reflect.DeepEqual(got, want) {
-		t.Errorf("得到 %#v，期望 %#v", got, want)
-	}
+	testcheck.NoError(t, core.E目录枚举子目录(dir, &names, true, true))
+	testcheck.DeepEqual(t, names, []string{"已有", dir + "/a", dir + "/a/b"})
 	if err := core.E目录枚举子目录(dir+"/missing", &names, true, false); err == nil {
 		t.Fatal("应报告目录不存在")
 	}
@@ -286,12 +239,8 @@ func TestE目录枚举子目录(t *testing.T) {
 // TestE文件写出 验证字节切片覆盖及父目录自动创建。
 func TestE文件写出(t *testing.T) {
 	name := filepath.ToSlash(filepath.Join(t.TempDir(), "a", "b"))
-	if err := core.E文件写出(name, []byte{0, 1, 2}); err != nil {
-		t.Fatal(err)
-	}
-	if err := core.E文件写出(name, []byte{1}); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, core.E文件写出(name, []byte{0, 1, 2}))
+	testcheck.NoError(t, core.E文件写出(name, []byte{1}))
 	checkFile(t, name, string([]byte{1}))
 }
 
@@ -299,9 +248,7 @@ func TestE文件写出(t *testing.T) {
 func TestE文件追加文本(t *testing.T) {
 	name := filepath.Join(t.TempDir(), "日志.txt")
 	for _, text := range []string{"一", "二"} {
-		if err := core.E文件追加文本(name, text); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, core.E文件追加文本(name, text))
 	}
 	checkFile(t, name, "一\r\n二\r\n")
 }
@@ -310,19 +257,13 @@ func TestE文件追加文本(t *testing.T) {
 func TestE文件保存(t *testing.T) {
 	name := fixtureFile(t, "初稿")
 	stamp := time.Unix(1600000000, 0)
-	if err := os.Chtimes(name, stamp, stamp); err != nil {
-		t.Fatal(err)
-	}
-	if err := core.E文件保存(name, "初稿"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.Chtimes(name, stamp, stamp))
+	testcheck.NoError(t, core.E文件保存(name, "初稿"))
 	info, err := os.Stat(name)
 	if err != nil || !info.ModTime().Equal(stamp) {
 		t.Fatalf("重复保存后状态 %v，错误 %v", info, err)
 	}
-	if err := core.E文件保存(name, "定稿"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, core.E文件保存(name, "定稿"))
 	checkFile(t, name, "定稿")
 }
 

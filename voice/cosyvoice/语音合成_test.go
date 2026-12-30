@@ -12,6 +12,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/voice"
 	"github.com/duolabmeng6/goefun/v2/voice/cosyvoice"
 )
@@ -76,9 +77,7 @@ func TestLookupVoice(t *testing.T) {
 func TestTTS_BuildPayload(t *testing.T) {
 	h := []string{"zh", "en"}
 	tts, err := cosyvoice.New(voice.Config{APIKey: "local", Options: voice.Options{"language_hints": h}})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	h[0] = "invalid"
 	p, err := tts.BuildPayload("你好", voice.Options{"speech_rate": 1.2, "language_hints": "en", "format": "WAV", "sample_rate": 44100, "volume": 0, "seed": 65535})
 	if err != nil || p["format"] != "wav" || p["volume"] != 0 || p["speech_rate"] != 1.2 || !reflect.DeepEqual(p["language_hints"], []string{"en"}) {
@@ -122,9 +121,7 @@ func TestTTS_Speak(t *testing.T) {
 	}))
 	defer s.Close()
 	tts, err := cosyvoice.New(voice.Config{BaseURL: s.URL + "/api/v1/", APIKey: "local"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	ctx := context.Background()
 	speech, err := tts.Speak(ctx, "你好", voice.Options{"speech_rate": 1.2, "instruction": "自然", "language_hints": "zh", "additional_params": map[string]any{"enable_ssml": true}})
 	if err != nil || string(speech.Audio) != "audio" || speech.Text != "你好" || speech.Metadata["provider"] != "AliyunCosyVoiceTTS" || speech.Metadata["voice"] != "longanyang" || speech.Metadata["request_id"] != "a1" {
@@ -149,9 +146,7 @@ data: {"output":{"audio":{"url":"https://example.invalid/test"}}}`)
 	}))
 	defer s.Close()
 	tts, err := cosyvoice.New(voice.Config{BaseURL: s.URL, APIKey: "local"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	var buf bytes.Buffer
 	ctx := context.Background()
 	if err = tts.Stream(ctx, "字节", &buf); err != nil || buf.String() != "abc" {

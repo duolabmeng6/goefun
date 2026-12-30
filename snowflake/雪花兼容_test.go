@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/snowflake"
 )
 
@@ -85,9 +86,7 @@ func Test雪花节点副本(t *testing.T) {
 	const number = 341
 	start := time.Now().UnixMilli()
 	node, err := snowflake.E创建(number)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	ids := make([]int64, 4*4096)
 	var wg sync.WaitGroup
 	for i := 0; i < len(ids); i += 4096 {

@@ -12,6 +12,7 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/logging"
 )
 
@@ -35,9 +36,7 @@ func Test日志调用位置属性(t *testing.T) {
 		log.E错误日志("失败", "编号", 4)
 		lines["失败"] = line + 1
 		file, err := os.Open(path)
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		scan := bufio.NewScanner(file)
 		count := 0
 		for scan.Scan() {
@@ -48,9 +47,7 @@ func Test日志调用位置属性(t *testing.T) {
 				Stacktrace string
 				N          int `json:"编号"`
 			}
-			if err := json.Unmarshal(scan.Bytes(), &record); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, json.Unmarshal(scan.Bytes(), &record))
 			count++
 			want := count
 			if level == "error" {

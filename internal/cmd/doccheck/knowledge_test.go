@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestKnowledge 交叉核对函数、类型别名、同名扩展、源码行和示例归属，包顺序不影响文件内容。
@@ -18,13 +20,9 @@ func TestKnowledge(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "函数.json")
 	build := func() []byte {
 		t.Helper()
-		if err := run(io.Discard, append([]string{"-strict", "-knowledge", path}, packages...)); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, run(io.Discard, append([]string{"-strict", "-knowledge", path}, packages...)))
 		data, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		return data
 	}
 	data := build()
@@ -35,9 +33,7 @@ func TestKnowledge(t *testing.T) {
 		t.Fatal("扫描顺序改变了索引")
 	}
 	var list []entry
-	if err := json.Unmarshal(data, &list); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, json.Unmarshal(data, &list))
 	sources := map[string][]string{}
 	check := func(loc, name string) {
 		t.Helper()
@@ -47,9 +43,7 @@ func TestKnowledge(t *testing.T) {
 		}
 		if sources[path] == nil {
 			src, err := os.ReadFile(filepath.Join("../../..", path))
-			if err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, err)
 			sources[path] = strings.Split(string(src), "\n")
 		}
 		n, err := strconv.Atoi(line)

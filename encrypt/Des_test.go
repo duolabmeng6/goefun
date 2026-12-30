@@ -10,6 +10,8 @@ import (
 	"bytes"
 	"encoding/hex"
 	"testing"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestDesECB加密 核对无填充与 PKCS#5 两种旧格式的密文和还原结果，覆盖空数据和整块输入。
@@ -27,9 +29,7 @@ func TestDesECB加密(t *testing.T) {
 		{"12345678", 1, "858b176da8b12503ad6a88b4fa37833d"},
 	} {
 		want, err := hex.DecodeString(tc.want)
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		data, err := DesECB加密([]byte(tc.plain), key, tc.pad)
 		if err != nil || data == nil || !bytes.Equal(data, want) {
 			t.Errorf("DES 密文 %x，期望 %x，错误 %v", data, want, err)
@@ -60,9 +60,7 @@ func TestDesECB解密(t *testing.T) {
 	check(DesECB解密(nil, key, 1))
 	for _, raw := range []string{"1234567\x00", "1234567\xff", "1234567\x02"} {
 		data, err := DesECB加密([]byte(raw), key, 0)
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		check(DesECB解密(data, key, 1))
 	}
 }

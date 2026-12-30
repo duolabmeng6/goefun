@@ -16,6 +16,7 @@ import (
 
 	"github.com/duolabmeng6/goefun/v2/ginhelper"
 	"github.com/duolabmeng6/goefun/v2/ginhelper/errorx"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/gin-gonic/gin"
 )
 
@@ -77,21 +78,13 @@ func TestIAll(t *testing.T) {
 	c, _ := gin.CreateTestContext(w)
 	c.Request = httptest.NewRequest("POST", "/?lang=query", strings.NewReader(`{"lang":"body","page":2}`))
 	c.Request.Header.Set("Content-Type", "application/json")
-	if got, want := ginhelper.IAll(c), map[string]interface{}{"lang": "query", "page": float64(2)}; !reflect.DeepEqual(got, want) {
-		t.Errorf("得到 %#v，期望 %#v", got, want)
-	}
-	if got := ginhelper.I(c, "json.lang", ""); got != "body" {
-		t.Errorf("得到 %v，期望 %v", got, "body")
-	}
-	if got := ginhelper.I(c, "page", ""); got != "2" {
-		t.Errorf("得到 %v，期望 %v", got, "2")
-	}
+	testcheck.DeepEqual(t, ginhelper.IAll(c), map[string]interface{}{"lang": "query", "page": float64(2)})
+	testcheck.Equal(t, ginhelper.I(c, "json.lang", ""), "body")
+	testcheck.Equal(t, ginhelper.I(c, "page", ""), "2")
 	form, _ := gin.CreateTestContext(httptest.NewRecorder())
 	form.Request = httptest.NewRequest("POST", "/?name=A&name=B", strings.NewReader("name=C&n=1&n=2"))
 	form.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	if got, want := ginhelper.IAll(form), map[string]interface{}{"name": "A", "n": "1"}; !reflect.DeepEqual(got, want) {
-		t.Errorf("得到 %#v，期望 %#v", got, want)
-	}
+	testcheck.DeepEqual(t, ginhelper.IAll(form), map[string]interface{}{"name": "A", "n": "1"})
 }
 
 // TestVerify 验证字段标签、数值、布尔值和结构体指针限制。
@@ -108,9 +101,7 @@ func TestVerify(t *testing.T) {
 		Active  bool   `i:"active"`
 		Ignored string
 	}
-	if err := ginhelper.Verify(c, &req); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, ginhelper.Verify(c, &req))
 	if req.Name != "Go" || req.Page != 3 || req.N != 5 || !req.Active || req.Ignored != "" {
 		t.Fatalf("绑定结果 %+v", req)
 	}
@@ -175,9 +166,7 @@ func TestNewError(t *testing.T) {
 func TestCopyStruct(t *testing.T) {
 	src := struct{ Values []int }{[]int{1}}
 	var dst struct{ Values []int }
-	if err := ginhelper.CopyStruct(&src, &dst); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, ginhelper.CopyStruct(&src, &dst))
 	src.Values[0] = 4
 	if dst.Values[0] != 4 {
 		t.Fatal("切片应为浅复制")
@@ -198,24 +187,18 @@ func TestE获取文件(t *testing.T) {
 	form := multipart.NewWriter(&body)
 	for _, name := range []string{"a.txt"} {
 		part, err := form.CreateFormFile("data", name)
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		if _, err = io.WriteString(part, "内容"); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := form.Close(); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, form.Close())
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
 	c.Request = httptest.NewRequest("POST", "/", &body)
 	c.Request.Header.Set("Content-Type", form.FormDataContentType())
 	path, err := ginhelper.E获取文件(c, "data", dir+string(os.PathSeparator))
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	if _, err = ginhelper.E获取文件(c, "missing", dir); err == nil {
 		t.Error("缺少表单字段应报错")
 	}
@@ -237,16 +220,12 @@ func TestE获取多个文件(t *testing.T) {
 	form := multipart.NewWriter(&body)
 	for _, name := range []string{"a.txt", "b.txt"} {
 		part, err := form.CreateFormFile("data[]", name)
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		if _, err = io.WriteString(part, "内容"); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := form.Close(); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, form.Close())
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
 	c.Request = httptest.NewRequest("POST", "/", &body)
@@ -271,9 +250,7 @@ func TestE加载html模板路径(t *testing.T) {
 	defer gin.SetMode(gin.Mode())
 	gin.SetMode(gin.TestMode)
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "index.html"), []byte("你好，{{.}}"), 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(filepath.Join(dir, "index.html"), []byte("你好，{{.}}"), 0600))
 	r := gin.New()
 	ginhelper.E加载html模板路径(r, filepath.Join(dir, "*.html"))
 	r.GET("/", func(c *gin.Context) { c.HTML(200, "index.html", "Go") })
@@ -289,15 +266,9 @@ func TestE绑定静态文件目录(t *testing.T) {
 	defer gin.SetMode(gin.Mode())
 	gin.SetMode(gin.TestMode)
 	dir := t.TempDir()
-	if err := os.Mkdir(filepath.Join(dir, "images"), 0700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "images", "logo.txt"), []byte("icon"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "guide.txt"), []byte("文档"), 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.Mkdir(filepath.Join(dir, "images"), 0700))
+	testcheck.NoError(t, os.WriteFile(filepath.Join(dir, "images", "logo.txt"), []byte("icon"), 0600))
+	testcheck.NoError(t, os.WriteFile(filepath.Join(dir, "guide.txt"), []byte("文档"), 0600))
 	r := gin.New()
 	ginhelper.E绑定静态文件目录(r, dir)
 	w := httptest.NewRecorder()

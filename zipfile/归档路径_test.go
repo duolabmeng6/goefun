@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/zipfile"
 )
 
@@ -21,18 +22,14 @@ func makeArchive(t *testing.T, names ...string) []byte {
 	w := zip.NewWriter(&b)
 	for _, name := range names {
 		out, err := w.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Store})
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		if !strings.HasSuffix(name, "/") {
 			if _, err := io.WriteString(out, "zip"); err != nil {
 				t.Fatal(err)
 			}
 		}
 	}
-	if err := w.Close(); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, w.Close())
 	return b.Bytes()
 }
 
@@ -40,14 +37,10 @@ func makeArchive(t *testing.T, names ...string) []byte {
 func Test多路径归档(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "文档")
 	for _, dir := range []string{"a", "空"} {
-		if err := os.MkdirAll(filepath.Join(root, dir), 0755); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.MkdirAll(filepath.Join(root, dir), 0755))
 	}
 	for _, name := range []string{"a.txt", "a/data.txt"} {
-		if err := os.WriteFile(filepath.Join(root, name), []byte("zip"), 0600); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.WriteFile(filepath.Join(root, name), []byte("zip"), 0600))
 	}
 	input := " " + root + " , " + sourceFile(t) + " "
 	for _, tc := range []struct {
@@ -58,13 +51,9 @@ func Test多路径归档(t *testing.T) {
 		{"p\\q/", []string{"p/q/a/", "p/q/a.txt", "p/q//a/data.txt", "p/q/空/", "p/q/data.txt"}},
 	} {
 		var b bytes.Buffer
-		if err := zipfile.Zip压缩到io(input, &b, tc.prefix, "忽略"); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, zipfile.Zip压缩到io(input, &b, tc.prefix, "忽略"))
 		r, err := zip.NewReader(bytes.NewReader(b.Bytes()), int64(b.Len()))
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		var got []string
 		for _, f := range r.File {
 			got = append(got, f.Name)
@@ -73,9 +62,7 @@ func Test多路径归档(t *testing.T) {
 			t.Fatalf("归档成员 %v，期望 %v", got, tc.want)
 		}
 		dir := t.TempDir()
-		if err := zipfile.Zip解压从数据(b.Bytes(), dir, tc.prefix); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, zipfile.Zip解压从数据(b.Bytes(), dir, tc.prefix))
 		readNote(t, dir)
 	}
 }
@@ -87,9 +74,7 @@ func Test前缀筛选(t *testing.T) {
 		{"docs/", "a"}, {"docs\\", "a"}, {"do", "cs/a"}, {"docs", "tatic"}, {"比所有成员都长的前缀", ""},
 	} {
 		dst := filepath.Join(t.TempDir(), "解压")
-		if err := zipfile.Zip解压从数据(data, dst, tc.prefix, "忽略"); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, zipfile.Zip解压从数据(data, dst, tc.prefix, "忽略"))
 		if tc.dir != "" {
 			readNote(t, filepath.Join(dst, tc.dir))
 		} else if entries, err := os.ReadDir(dst); err != nil || len(entries) != 0 {
@@ -124,16 +109,12 @@ func Test解压拒绝已有符号链接(t *testing.T) {
 		root := t.TempDir()
 		dst := filepath.Join(root, "out")
 		if tc.link != "" {
-			if err := os.Mkdir(dst, 0700); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, os.Mkdir(dst, 0700))
 		}
 		if err := os.Symlink(tc.target, filepath.Join(dst, tc.link)); err != nil {
 			t.Skipf("无法创建符号链接 %v", err)
 		}
-		if err := os.WriteFile(outside, []byte("保留"), 0600); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.WriteFile(outside, []byte("保留"), 0600))
 		if err := zipfile.Zip解压从数据(makeArchive(t, tc.member), dst); !errors.Is(err, zip.ErrInsecurePath) {
 			t.Fatalf("链接 %q 未被拒绝 %v", tc.link, err)
 		}
@@ -166,13 +147,9 @@ func Test压缩符号链接(t *testing.T) {
 		t.Skipf("无法创建符号链接 %v", err)
 	}
 	var b bytes.Buffer
-	if err := zipfile.Zip压缩到io(root, &b); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, zipfile.Zip压缩到io(root, &b))
 	dir := t.TempDir()
-	if err := zipfile.Zip解压从数据(b.Bytes(), dir); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, zipfile.Zip解压从数据(b.Bytes(), dir))
 	if got, err := os.ReadFile(filepath.Join(dir, filepath.Base(root), "副本")); err != nil || string(got) != "zip" {
 		t.Fatalf("链接内容 %q，错误 %v", got, err)
 	}
@@ -187,25 +164,19 @@ func Test压缩符号链接(t *testing.T) {
 // Test解压硬链接与只读文件 更新普通文件时不改变硬链接另一端，也不绕过只读模式。
 func Test解压硬链接与只读文件(t *testing.T) {
 	outside := sourceFile(t)
-	if err := os.WriteFile(outside, []byte("保留"), 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(outside, []byte("保留"), 0600))
 	dst := t.TempDir()
 	target := filepath.Join(dst, "data.txt")
 	if err := os.Link(outside, target); err != nil {
 		t.Skipf("无法创建硬链接 %v", err)
 	}
 	data := makeArchive(t, "data.txt")
-	if err := zipfile.Zip解压从数据(data, dst); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, zipfile.Zip解压从数据(data, dst))
 	readNote(t, dst)
 	if b, err := os.ReadFile(outside); err != nil || string(b) != "保留" {
 		t.Fatalf("硬链接另一端被改变 %q，错误 %v", b, err)
 	}
-	if err := os.Chmod(target, 0400); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.Chmod(target, 0400))
 	defer os.Chmod(target, 0600)
 	if err := zipfile.Zip解压从数据(data, dst); !errors.Is(err, os.ErrPermission) {
 		t.Fatalf("只读文件未被保护 %v", err)
@@ -219,13 +190,9 @@ func Test输出位于输入目录(t *testing.T) {
 		t.Setenv(name, dir)
 	}
 	dst := filepath.Join(dir, "out.zip")
-	if err := zipfile.Zip压缩到文件(dir, dst); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, zipfile.Zip压缩到文件(dir, dst))
 	r, err := zip.OpenReader(dst)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	defer r.Close()
 	if len(r.File) != 1 || r.File[0].Name != filepath.Base(dir)+"/data.txt" {
 		t.Fatalf("归档成员 %v", r.File)

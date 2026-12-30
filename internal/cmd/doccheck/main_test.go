@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestValidDoc 检查名称边界、中文说明、换行和废弃元数据的过滤。
@@ -64,15 +66,11 @@ func ExampleAbsent(){
 }
 `}
 	for file, content := range data {
-		if err := os.WriteFile(filepath.Join(dir, file), []byte(content), 0600); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.WriteFile(filepath.Join(dir, file), []byte(content), 0600))
 	}
 	src := source{Dir: dir, ImportPath: "example.com/list", Name: "list", GoFiles: []string{"list.go"}, XTestGoFiles: []string{"list_test.go"}}
 	s, problems, err := inspect(src, evidence{}, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	if s.public != 2 || s.documented != 3 || s.examples != 2 || s.runnable != 2 || len(problems) != 2 {
 		t.Fatalf("统计 %+v，缺口 %v", s, problems)
 	}
@@ -114,9 +112,7 @@ func TestEvidence(t *testing.T) {
 // TestRun 用仓库的文本包验证命令行选包和严格模式。
 func TestRun(t *testing.T) {
 	var b bytes.Buffer
-	if err := run(&b, []string{"-strict", "../../../text"}); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, run(&b, []string{"-strict", "../../../text"}))
 	if !strings.Contains(b.String(), "| text |") {
 		t.Fatalf("未收到文本包结果 %s", b.String())
 	}
@@ -144,9 +140,7 @@ func TestHit(t *testing.T) {
 // TestDoccheckCommand 调用命令入口并读取实际输出，验证指定包及合计行。
 func TestDoccheckCommand(t *testing.T) {
 	out, err := os.CreateTemp(t.TempDir(), "report-")
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	args, stdout := os.Args, os.Stdout
 	defer func() { os.Args, os.Stdout = args, stdout }()
 	os.Args, os.Stdout = []string{"doccheck", "-strict", "../../../text"}, out
@@ -156,9 +150,7 @@ func TestDoccheckCommand(t *testing.T) {
 		t.Fatal(err)
 	}
 	b, err := os.ReadFile(out.Name())
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	if !bytes.Contains(b, []byte("| text |")) || !bytes.Contains(b, []byte("| 合计 |")) {
 		t.Fatalf("输出缺少包或合计 %s", b)
 	}
@@ -191,17 +183,13 @@ func Testhelper() {}
 func missing() {}
 `,
 	} {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0600); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(text), 0600))
 	}
 	src := source{Dir: dir, ImportPath: "demo", Name: "demo", GoFiles: []string{"demo.go"}, TestGoFiles: []string{"demo_test.go"}}
 	hit := coverage{"demo/demo.go": {{8, 17}}}
 	ev := evidence{passed: map[string]bool{"demo.ExampleOpen": true}, tests: map[string]bool{}, hits: hit, exampleHits: coverage{}}
 	got, problems, err := inspect(src, ev, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	if got.contracts != 2 || got.covered != 1 || got.tests != 0 || got.runnable != 1 {
 		t.Errorf("统计错误 %+v", got)
 	}
@@ -223,9 +211,7 @@ func TestRunMissingEvidence(t *testing.T) {
 	for _, tc := range []struct{ option, content, want string }{
 		{"-tests", "", "文档或验证缺口"}, {"-events", "{", path}, {"-cover", "invalid", "覆盖率行"}, {"-example-cover", "", "文档或验证缺口"},
 	} {
-		if err := os.WriteFile(path, []byte(tc.content), 0600); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.WriteFile(path, []byte(tc.content), 0600))
 		err := run(&bytes.Buffer{}, []string{"-strict", tc.option, path, "../../../text"})
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("选项 %s 得到 %v，期望包含 %s", tc.option, err, tc.want)
@@ -241,13 +227,9 @@ func TestCatalog(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "使用示例索引.md")
 	args := []string{"-strict", "-catalog", path, "../../..", "../../../core", "../../../ip"}
-	if err := run(&bytes.Buffer{}, args); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, run(&bytes.Buffer{}, args))
 	contents, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	text := string(contents)
 	for _, want := range []string{"[根包](#根包)", "[core](#core)", "[ip](#ip)", "[`ExampleE写到文件`]", "[`ExampleE获取本机ip`]"} {
 		if !strings.Contains(text, want) {
@@ -267,13 +249,9 @@ func TestCatalog(t *testing.T) {
 		}
 		number, _, _ := strings.Cut(rest, ")")
 		n, err := strconv.Atoi(number)
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		src, err := os.ReadFile(filepath.Join("../../..", file))
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		lines := strings.Split(string(src), "\n")
 		if n < 1 || n > len(lines) || !strings.HasPrefix(lines[n-1], "func "+name+"(") {
 			t.Errorf("链接未指向声明 %s", line)

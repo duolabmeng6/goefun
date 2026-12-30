@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/file"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // 用随机密钥创建新文件，关闭后用同一密钥再打开。
@@ -71,9 +72,7 @@ func TestEncryptedFiles(t *testing.T) {
 	}
 	file.E关闭文件(h)
 	original, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	bad := key
 	bad[0] ^= 1
 	if file.E打开加密文件(path, file.E重写, file.E无限制, bad, 4) != 0 || file.E打开加密文件(path, file.E读写, file.E无限制, key, 3) != 0 {
@@ -85,16 +84,12 @@ func TestEncryptedFiles(t *testing.T) {
 	for _, i := range []int{0, 4, 20, len(original) - 1} {
 		b := bytes.Clone(original)
 		b[i] ^= 1
-		if err := os.WriteFile(path, b, 0600); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.WriteFile(path, b, 0600))
 		if file.E打开加密文件(path, file.E改读, file.E无限制, key, 4) != 0 {
 			t.Fatalf("未拒绝第 %d 字节遭修改的文件", i)
 		}
 	}
-	if err := os.WriteFile(path, original, 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(path, original, 0600))
 	h = file.E打开加密文件(path, file.E读入, file.E无限制, key, 4)
 	if h == 0 || file.E读入文本(h) != "HEAD甲" || file.E写出文本(h, "x") {
 		t.Fatal("重新打开或只读权限错误")
@@ -120,9 +115,7 @@ func TestInvalidEncryptionOptions(t *testing.T) {
 	if file.E打开加密文件(path, file.E改读, file.E无限制, [32]byte{}) != 0 || file.E打开加密文件(path, file.E改读, file.E无限制, nilKey) != 0 || file.E打开加密文件(path, file.E改读, file.E无限制, key, -1) != 0 || file.E文件是否存在(path) {
 		t.Fatal("无效参数创建了文件")
 	}
-	if err := os.WriteFile(path, []byte("已有数据"), 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(path, []byte("已有数据"), 0600))
 	if file.E打开加密文件(path, file.E重写, file.E无限制, key) != 0 || file.E读入文本(path) != "已有数据" {
 		t.Fatal("不应将未知文件当作空文件")
 	}

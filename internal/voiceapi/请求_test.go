@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/voice"
 )
 
@@ -33,9 +34,7 @@ func TestNew(t *testing.T) {
 	h := &http.Client{Timeout: time.Second}
 	cfg := voice.Config{HTTPClient: h, BaseURL: "https://example.org/api/speak/", Options: voice.Options{"speed": 1.25}}
 	client, err := New(cfg, service)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	if client.Key != "local-test" || client.BaseURL != service.URL || client.HTTP.Timeout != time.Second || h.CheckRedirect != nil {
 		t.Fatal("错误的配置或修改了传入客户端")
 	}
@@ -77,14 +76,10 @@ func TestClient_Request(t *testing.T) {
 	}))
 	defer s.Close()
 	c, err := New(voice.Config{APIKey: "private", BaseURL: s.URL}, Service{KeyHeader: "api-key"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	ctx := context.Background()
 	resp, err := c.Request(ctx, "/ok", strings.NewReader("body"), http.Header{"Content-Type": {"application/octet-stream"}})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	audio, err := Audio(resp)
 	if err != nil || !bytes.Equal(audio, []byte{1, 2, 3}) {
 		t.Fatal(audio, err)

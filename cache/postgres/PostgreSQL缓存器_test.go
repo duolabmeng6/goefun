@@ -10,15 +10,14 @@ import (
 
 	"github.com/duolabmeng6/goefun/v2/cache"
 	"github.com/duolabmeng6/goefun/v2/cache/postgres"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // testDB 用单连接 SQLite 在内存中执行两种数据库共用的 SQL。真实驱动由 check-postgres.sh 验证。
 func testDB(t *testing.T) *sql.DB {
 	t.Helper()
 	db, err := sql.Open("sqlite3", ":memory:")
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	db.SetMaxOpenConns(1)
 	t.Cleanup(func() { db.Close() })
 	return db
@@ -62,9 +61,7 @@ func TestE打开PostgreSQL缓存器(t *testing.T) {
 	if err := db.Ping(); err != nil {
 		t.Fatalf("打开失败后原连接池不可用 %v", err)
 	}
-	if err := db.Close(); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, db.Close())
 	if _, err := postgres.E打开PostgreSQL缓存器(db, ""); err == nil {
 		t.Fatal("接受已关闭的连接池")
 	}
@@ -74,9 +71,7 @@ func TestE打开PostgreSQL缓存器(t *testing.T) {
 func TestPostgreSQL缓存器_读写(t *testing.T) {
 	db := testDB(t)
 	c, err := postgres.E打开PostgreSQL缓存器(db, "")
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	const key = "订单'$2?"
 	if err = c.Set(key, "待支付", 60); err != nil {
 		t.Fatal(err)

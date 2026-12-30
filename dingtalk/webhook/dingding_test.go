@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/dingtalk/webhook"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // localHook 用本地回调核对签名字段和消息内容，返回指定的服务端应答。
@@ -52,9 +53,7 @@ func TestE钉钉机器人_E发送文本消息(t *testing.T) {
 	t.Run("提醒方式0", func(t *testing.T) {
 		bot := localHook(t, `{"msgtype":"text","text":{"content":"就绪"}}`, `{"errcode":0}`)
 		err := bot.E发送文本消息("就绪", 0, "demo")
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 	})
 	t.Run("提醒方式1", func(t *testing.T) {
 		bot := localHook(t, `{"msgtype":"text","text":{"content":"就绪"},"at":{"atMobiles":["demo"],"isAtAll":false}}`, `{"errcode":1}`)
@@ -73,9 +72,7 @@ func TestE钉钉机器人_E发送文本消息(t *testing.T) {
 	t.Run("提醒方式3", func(t *testing.T) {
 		bot := localHook(t, `{"msgtype":"text","text":{"content":"就绪"},"at":{"isAtAll":true}}`, `{"errcode":0}`)
 		err := bot.E发送文本消息("就绪", 3, "demo")
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 	})
 	bot := webhook.New钉钉机器人("%", "example")
 	if err := bot.E发送文本消息("内容", 0); err == nil {
@@ -88,30 +85,22 @@ func TestE钉钉机器人_E发送markdown消息(t *testing.T) {
 	t.Run("提醒方式0", func(t *testing.T) {
 		bot := localHook(t, `{"msgtype":"markdown","markdown":{"title":"通知","text":"**就绪**"}}`, `{"errcode":0}`)
 		err := bot.E发送markdown消息("通知", "**就绪**", 0, "demo")
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 	})
 	t.Run("提醒方式1", func(t *testing.T) {
 		bot := localHook(t, `{"msgtype":"markdown","markdown":{"title":"通知","text":"**就绪**"},"at":{"atMobiles":["demo"],"isAtAll":false}}`, `{"errcode":1}`)
 		err := bot.E发送markdown消息("通知", "**就绪**", 1, "demo")
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 	})
 	t.Run("提醒方式2", func(t *testing.T) {
 		bot := localHook(t, `{"msgtype":"markdown","markdown":{"title":"通知","text":"**就绪**"},"at":{"atUserIds":["demo"],"isAtAll":false}}`, `invalid`)
 		err := bot.E发送markdown消息("通知", "**就绪**", 2, "demo")
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 	})
 	t.Run("提醒方式3", func(t *testing.T) {
 		bot := localHook(t, `{"msgtype":"markdown","markdown":{"title":"通知","text":"**就绪**"},"at":{"isAtAll":true}}`, `{"errcode":0}`)
 		err := bot.E发送markdown消息("通知", "**就绪**", 3, "demo")
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 	})
 	bot := webhook.New钉钉机器人("%", "example")
 	if err := bot.E发送markdown消息("通知", "内容", 0); err == nil {

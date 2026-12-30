@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/random"
 )
 
@@ -42,12 +43,8 @@ func TestE置随机数种子(t *testing.T) {
 
 // TestE取随机数 验证相同边界、反向边界与负数区间。
 func TestE取随机数(t *testing.T) {
-	if got := random.E取随机数(7, 7); got != 7 {
-		t.Errorf("得到 %v，期望 %v", got, 7)
-	}
-	if got := random.E取随机数(4, 1); got != 4 {
-		t.Errorf("得到 %v，期望 %v", got, 4)
-	}
+	testcheck.Equal(t, random.E取随机数(7, 7), 7)
+	testcheck.Equal(t, random.E取随机数(4, 1), 4)
 	if n := random.E取随机数(-4, -2); n < -4 || n > -2 {
 		t.Fatalf("区间外的数 %d", n)
 	}

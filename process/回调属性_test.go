@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/process"
 )
 
@@ -46,9 +47,7 @@ func Test原始输出属性(t *testing.T) {
 	}
 	dir := t.TempDir()
 	echo := filepath.Join(dir, "powershell")
-	if err := os.WriteFile(echo, []byte("#!/bin/sh\nexec /bin/cat\n"), 0700); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(echo, []byte("#!/bin/sh\nexec /bin/cat\n"), 0700))
 	t.Setenv("PATH", dir)
 	for _, n := range []int{0, 1, 4095, 4096, 65535, 65536, 65537} {
 		for _, suffix := range []string{"", "\r\n", "\xff\x00\x81", "中文🌱\n尾"} {

@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/voice"
 	"github.com/duolabmeng6/goefun/v2/voice/mimo"
 )
@@ -36,9 +37,7 @@ func TestNew(t *testing.T) {
 	}
 	cfg := voice.Config{APIKey: "test", Options: voice.Options{"voice": mimo.Bingtang}}
 	tts, err := mimo.New(cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	cfg.Options["voice"] = "变更"
 	p, err := tts.BuildPayload("夜深了", false)
 	want := map[string]any{"model": "mimo-v2.5-tts", "messages": []map[string]string{{"role": "assistant", "content": "夜深了"}}, "audio": map[string]string{"format": "wav", "voice": "冰糖"}}
@@ -65,9 +64,7 @@ func TestNewDesigned(t *testing.T) {
 		t.Fatal(err)
 	}
 	tts, err := mimo.NewDesigned(cfg, " 清晰 ")
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	p, err := tts.BuildPayload("你好", false)
 	if err != nil || p["model"] != mimo.DesignModel || len(p["audio"].(map[string]string)) != 1 || p["messages"].([]map[string]string)[0]["content"] != "清晰\n\n自然" {
 		t.Fatal(p, err)
@@ -96,16 +93,10 @@ func TestNewCloned(t *testing.T) {
 	}))
 	defer server.Close()
 	path := filepath.Join(t.TempDir(), "sample.mp3")
-	if err := os.WriteFile(path, []byte("sample"), 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(path, []byte("sample"), 0600))
 	tts, err := mimo.NewCloned(voice.Config{BaseURL: server.URL + "/v1"}, voice.Sample{Path: path})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Remove(path); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
+	testcheck.NoError(t, os.Remove(path))
 	s, err := tts.Speak(context.Background(), "你好")
 	if err != nil || !bytes.Equal(s.Audio, []byte{0, 1, 2}) || s.Metadata["provider"] != "MimoTTS" {
 		t.Fatal(err)
@@ -152,13 +143,9 @@ func TestTTS_Stream(t *testing.T) {
 	}))
 	defer server.Close()
 	tts, err := mimo.New(voice.Config{BaseURL: server.URL, APIKey: "test"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	c := voice.New语音管理器()
-	if err := c.E添加角色("语音", tts); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, c.E添加角色("语音", tts))
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := c.E流式合成(ctx, "你好", wr); err != nil || wr.String() != "ab" {
@@ -176,9 +163,7 @@ func TestTTS_错误(t *testing.T) {
 			_, _ = io.WriteString(w, body)
 		}))
 		tts, err := mimo.New(voice.Config{APIKey: "test", BaseURL: server.URL})
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		if _, err := tts.Speak(context.Background(), "文本"); !errors.Is(err, voice.ErrProvider) {
 			t.Error(err)
 		}

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/file"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test数值切片属性 以逐个写入的字节为准，检查整数边界、负零、无穷值和 NaN 的有效载荷。
@@ -37,9 +38,7 @@ func 核对数值切片[T any](t *testing.T, h int, src []T) {
 	encode := func(v []T) {
 		wire.Reset()
 		for _, x := range v {
-			if err := binary.Write(&wire, binary.LittleEndian, x); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, binary.Write(&wire, binary.LittleEndian, x))
 		}
 	}
 	encode(src)

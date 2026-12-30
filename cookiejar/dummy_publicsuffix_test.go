@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	local "github.com/duolabmeng6/goefun/v2/cookiejar"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 type dummypsl struct{}
@@ -29,9 +30,7 @@ func (dummypsl) String() string {
 func TestPublicSuffixList(t *testing.T) {
 	var table cookiejar.PublicSuffixList = dummypsl{}
 	jar, err := local.New(&local.Options{PublicSuffixList: table})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	u := &url.URL{Scheme: "https", Host: "sub.example.com", Path: "/"}
 	jar.SetCookies(u, []*http.Cookie{{Name: "wide", Value: "test", Domain: "example.com"}, {Name: "local", Value: "test"}})
 	if got := jar.Cookies(u); len(got) != 1 || got[0].Name != "local" {

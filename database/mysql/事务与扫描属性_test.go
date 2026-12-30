@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test扫描独立属性 同一类型的每行数据必须独立，命名与位置参数查询在解引用后等价。
@@ -21,9 +23,7 @@ func Test扫描独立属性(t *testing.T) {
 		}
 	}
 	raw, err := db.QueryRaw("SELECT * FROM cells WHERE n>=? ORDER BY n", []any{0})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	named, err := db.E查询("SELECT * FROM cells WHERE n>=:min ORDER BY n", H{"min": 0})
 	if err != nil || len(named) != 64 || len(raw) != 64 {
 		t.Fatalf("行数 %d/%d，错误 %v", len(named), len(raw), err)
@@ -85,9 +85,7 @@ func Test事务路径属性(t *testing.T) {
 	expected := map[string]int{"茶": 2}
 	for i := 0; i < 36; i++ {
 		name := fmt.Sprintf("项%d", i)
-		if err := db.E开始事务(); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, db.E开始事务())
 		if db.BeginTransaction() == nil || db.Connect("not-a-dsn") == nil {
 			t.Fatal("事务被新事务或连接覆盖")
 		}
@@ -129,14 +127,10 @@ func Test事务路径属性(t *testing.T) {
 			} else {
 				_, err = qb.From("items").Where("name", "=", name).Delete()
 			}
-			if err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, err)
 		}
 		if i%4 <= 1 {
-			if err := db.E提交事务(); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, db.E提交事务())
 			if i%3 != 0 {
 				expected[name] = i + 3
 			}
@@ -206,9 +200,7 @@ func Test命名绑定属性(t *testing.T) {
 	for _, word := range []string{"茶", "O'Brien", "a?b::c", "a=:v", " 空 白 "} {
 		args := H{"item.name": word, "v_2": "!", "empty": (*int)(nil)}
 		named, err := db.Query("SELECT :item.name || :v_2 || :item.name AS val, :empty IS NULL AS absent, '::' AS colon, ':=' AS assign", args)
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		raw, err := db.QueryRaw("SELECT ? || ? || ? AS val, ? IS NULL AS absent, ':' AS colon, ':=' AS assign", []any{word, "!", word, nil})
 		if err != nil || len(named) != 1 || !reflect.DeepEqual(named, raw) || named[0]["val"] != word+"!"+word {
 			t.Fatalf("输入 %q，命名 %v，位置 %v，错误 %v", word, named, raw, err)

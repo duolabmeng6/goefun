@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 type localTransport func(*http.Request) (*http.Response, error)
@@ -27,9 +29,7 @@ func Test腾讯请求签名(t *testing.T) {
 	const auth = "TC3-HMAC-SHA256 Credential=local/2026-12-20/tmt/tc3_request, SignedHeaders=content-type;host, Signature=373cd4028c8f3d2e3964abb7f965dbb81cb5f74b149897b5fdad13b0d395137e"
 	now := time.Unix(1797751380, 0).In(time.FixedZone("本地", -8*3600))
 	req, err := New腾讯翻译("local", "sample").request(input, "en_US", "zh_CN", now)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	defer req.Body.Close()
 	data, err := io.ReadAll(req.Body)
 	if err != nil || string(data) != body || req.Method != "POST" || req.URL.String() != "https://tmt.tencentcloudapi.com/" {
@@ -129,9 +129,7 @@ func Test腾讯响应压缩(t *testing.T) {
 			if _, err := io.WriteString(writer, text); err != nil {
 				t.Fatal(err)
 			}
-			if err := writer.Close(); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, writer.Close())
 		}
 		if encoding == "broken" {
 			encoding = "gzip"

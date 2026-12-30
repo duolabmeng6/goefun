@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/dingtalk/webhook"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test消息应答属性 文本的返回值还要核对 HTTP 状态和业务码。失败信息不回显服务端响应或签名请求地址。
@@ -58,9 +59,7 @@ func Test消息跳转属性(t *testing.T) {
 	if err := bot.E发送文本消息("local", 0); err == nil {
 		t.Error("文本跳转应报告失败")
 	}
-	if err := bot.E发送markdown消息("local", "message", 0); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, bot.E发送markdown消息("local", "message", 0))
 	if forwarded.Load() != 0 {
 		t.Fatal("发生了第二次请求")
 	}

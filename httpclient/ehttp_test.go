@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/httpclient"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // echoURL 在回环地址核对表单、请求头和字节正文，测试结束时关闭服务。
@@ -56,9 +57,7 @@ func TestEhttp_SetTimeOut(t *testing.T) {
 	if c.SetTimeOut(4) != c || c.TimeOut != 4 {
 		t.Fatal("未更新请求超时")
 	}
-	if got := c.SetTimeOut(0).TimeOut; got != 0 {
-		t.Errorf("得到 %v，期望 %v", got, 0)
-	}
+	testcheck.Equal(t, c.SetTimeOut(0).TimeOut, 0)
 }
 
 // TestEhttp_E设置超时时间 写入指定秒数，传零可取消超时。
@@ -67,9 +66,7 @@ func TestEhttp_E设置超时时间(t *testing.T) {
 	if c.E设置超时时间(4) != c || c.TimeOut != 4 {
 		t.Fatal("未更新请求超时")
 	}
-	if got := c.E设置超时时间(0).TimeOut; got != 0 {
-		t.Errorf("得到 %v，期望 %v", got, 0)
-	}
+	testcheck.Equal(t, c.E设置超时时间(0).TimeOut, 0)
 }
 
 // TestEhttp_SetProxy 为省略协议的地址补齐前缀，保留显式协议。
@@ -79,9 +76,7 @@ func TestEhttp_SetProxy(t *testing.T) {
 	if got := c.Proxy; got != "http://localhost:8080" {
 		t.Errorf("得到 %v，期望 %v", got, "http://localhost:8080")
 	}
-	if got := c.ProxyAuth; got != "demo:example" {
-		t.Errorf("得到 %v，期望 %v", got, "demo:example")
-	}
+	testcheck.Equal(t, c.ProxyAuth, "demo:example")
 	c.SetProxy("https://localhost", "")
 	if got := c.Proxy; got != "https://localhost" {
 		t.Errorf("得到 %v，期望 %v", got, "https://localhost")
@@ -95,9 +90,7 @@ func TestEhttp_E设置全局HTTP代理(t *testing.T) {
 	if got := c.Proxy; got != "http://localhost:8080" {
 		t.Errorf("得到 %v，期望 %v", got, "http://localhost:8080")
 	}
-	if got := c.ProxyAuth; got != "demo:example" {
-		t.Errorf("得到 %v，期望 %v", got, "demo:example")
-	}
+	testcheck.Equal(t, c.ProxyAuth, "demo:example")
 	c.E设置全局HTTP代理("https://localhost", "")
 	if got := c.Proxy; got != "https://localhost" {
 		t.Errorf("得到 %v，期望 %v", got, "https://localhost")
@@ -169,18 +162,14 @@ func TestEhttp_SetAutoSaveCookie(t *testing.T) {
 		t.Fatal(err)
 	}
 	u, err := url.Parse(address)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	next := httpclient.NewHttp().SetAutoSaveCookie(file)
 	got := next.Cookies.Cookies(u)
 	if len(got) != 1 || got[0].Name != "session" || got[0].Value != "local" {
 		t.Fatalf("读取 Cookie %v", got)
 	}
 	next.SetAutoSaveCookie("")
-	if err := os.Remove(file); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.Remove(file))
 	if _, err := next.Get(address); err != nil {
 		t.Fatal(err)
 	}
@@ -198,18 +187,14 @@ func TestEhttp_E设置自动管理cookie(t *testing.T) {
 		t.Fatal(err)
 	}
 	u, err := url.Parse(address)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	next := httpclient.NewHttp().E设置自动管理cookie(file)
 	got := next.Cookies.Cookies(u)
 	if len(got) != 1 || got[0].Name != "session" || got[0].Value != "local" {
 		t.Fatalf("读取 Cookie %v", got)
 	}
 	next.E设置自动管理cookie("")
-	if err := os.Remove(file); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.Remove(file))
 	if _, err := next.Get(address); err != nil {
 		t.Fatal(err)
 	}
@@ -222,47 +207,33 @@ func TestEhttp_E设置自动管理cookie(t *testing.T) {
 func TestEhttp_GetLcation(t *testing.T) {
 	c := httpclient.NewHttp()
 	c.Response = &http.Response{Header: http.Header{"Location": {"/next", "/last"}}}
-	if got := c.GetLcation(); got != "/next" {
-		t.Errorf("得到 %v，期望 %v", got, "/next")
-	}
+	testcheck.Equal(t, c.GetLcation(), "/next")
 	c.Response.Header = nil
-	if got := c.GetLcation(); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
+	testcheck.Equal(t, c.GetLcation(), "")
 }
 
 // TestEhttp_E取头信息 多值头取首项，空头返回空串。
 func TestEhttp_E取头信息(t *testing.T) {
 	c := httpclient.NewHttp()
 	c.Response = &http.Response{Header: http.Header{"Location": {"/next", "/last"}}}
-	if got := c.E取头信息("location"); got != "/next" {
-		t.Errorf("得到 %v，期望 %v", got, "/next")
-	}
+	testcheck.Equal(t, c.E取头信息("location"), "/next")
 	c.Response.Header = nil
-	if got := c.E取头信息("location"); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
+	testcheck.Equal(t, c.E取头信息("location"), "")
 }
 
 // TestEhttp_E取所有头信息 多值头取首项，空头返回空串。
 func TestEhttp_E取所有头信息(t *testing.T) {
 	c := httpclient.NewHttp()
 	c.Response = &http.Response{Header: http.Header{"Location": {"/next", "/last"}}}
-	if got := c.E取所有头信息(); got != "Location: /next\r\n" {
-		t.Errorf("得到 %v，期望 %v", got, "Location: /next\r\n")
-	}
+	testcheck.Equal(t, c.E取所有头信息(), "Location: /next\r\n")
 	c.Response.Header = nil
-	if got := c.E取所有头信息(); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
+	testcheck.Equal(t, c.E取所有头信息(), "")
 }
 
 // TestEhttp_E取状态码 对照初始状态和多种 HTTP 响应码。
 func TestEhttp_E取状态码(t *testing.T) {
 	c := httpclient.NewHttp()
-	if got := c.E取状态码(); got != 0 {
-		t.Errorf("得到 %v，期望 %v", got, 0)
-	}
+	testcheck.Equal(t, c.E取状态码(), 0)
 	for _, code := range []int{200, 201, 302, 404, 500} {
 		t.Run(strconv.Itoa(code), func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -274,9 +245,7 @@ func TestEhttp_E取状态码(t *testing.T) {
 			if _, err := c.Get(server.URL); err != nil {
 				t.Fatal(err)
 			}
-			if got := c.E取状态码(); got != code {
-				t.Errorf("得到 %v，期望 %v", got, code)
-			}
+			testcheck.Equal(t, c.E取状态码(), code)
 		})
 	}
 }
@@ -284,9 +253,7 @@ func TestEhttp_E取状态码(t *testing.T) {
 // TestEhttp_E访问失败 对照初始状态和多种 HTTP 响应码。
 func TestEhttp_E访问失败(t *testing.T) {
 	c := httpclient.NewHttp()
-	if got := c.E访问失败(); got != true {
-		t.Errorf("得到 %v，期望 %v", got, true)
-	}
+	testcheck.Equal(t, c.E访问失败(), true)
 	for _, code := range []int{200, 201, 302, 404, 500} {
 		t.Run(strconv.Itoa(code), func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -426,9 +393,7 @@ func TestEhttp_E访问_upload(t *testing.T) {
 	}))
 	defer server.Close()
 	filename := filepath.Join(t.TempDir(), "sample.txt")
-	if err := os.WriteFile(filename, []byte("测试"), 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(filename, []byte("测试"), 0600))
 	c := httpclient.NewHttp().SetTimeOut(3)
 	body, err := c.E访问(server.URL, "POST", "key=go&data=@file:"+filename, "")
 	if err != nil || string(body) != "go:sample.txt:测试" {

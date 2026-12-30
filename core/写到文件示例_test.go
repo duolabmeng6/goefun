@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/core"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // 将一条中文留言写入临时文件，再读回并打印。
@@ -29,9 +30,7 @@ func ExampleE写到文件() {
 func TestE写到文件(t *testing.T) {
 	t.Run("创建父目录并写入", func(t *testing.T) {
 		文件名 := filepath.ToSlash(filepath.Join(t.TempDir(), "子目录", "留言.txt"))
-		if err := core.E写到文件(文件名, []byte("中文留言")); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, core.E写到文件(文件名, []byte("中文留言")))
 		内容, err := os.ReadFile(文件名)
 		if err != nil || string(内容) != "中文留言" {
 			t.Fatalf("写入后读取 %q，错误 %v", 内容, err)
@@ -39,12 +38,8 @@ func TestE写到文件(t *testing.T) {
 	})
 	t.Run("覆盖时不保留旧内容", func(t *testing.T) {
 		文件名 := filepath.Join(t.TempDir(), "留言.txt")
-		if err := os.WriteFile(文件名, []byte("较长的原始内容"), 0600); err != nil {
-			t.Fatal(err)
-		}
-		if err := core.E写到文件(文件名, []byte("新")); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.WriteFile(文件名, []byte("较长的原始内容"), 0600))
+		testcheck.NoError(t, core.E写到文件(文件名, []byte("新")))
 		内容, err := os.ReadFile(文件名)
 		if err != nil || string(内容) != "新" {
 			t.Fatalf("覆盖后读取 %q，错误 %v", 内容, err)
@@ -52,13 +47,9 @@ func TestE写到文件(t *testing.T) {
 	})
 	t.Run("空数据创建空文件", func(t *testing.T) {
 		文件名 := filepath.Join(t.TempDir(), "空文件.txt")
-		if err := core.E写到文件(文件名, nil); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, core.E写到文件(文件名, nil))
 		信息, err := os.Stat(文件名)
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		if 信息.Size() != 0 {
 			t.Fatalf("空文件大小为 %d", 信息.Size())
 		}

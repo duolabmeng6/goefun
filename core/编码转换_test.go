@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/core"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // 编码短文本并观察填充。
@@ -45,42 +46,26 @@ func ExampleURL解析() {
 
 // TestBase64编码 核对空输入和单字节的填充。
 func TestBase64编码(t *testing.T) {
-	if got := core.Base64编码(nil); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-	if got := core.Base64编码([]byte{0}); got != "AA==" {
-		t.Errorf("得到 %v，期望 %v", got, "AA==")
-	}
+	testcheck.Equal(t, core.Base64编码(nil), "")
+	testcheck.Equal(t, core.Base64编码([]byte{0}), "AA==")
 }
 
 // TestBase64解码 检查非法输入与中文恢复。
 func TestBase64解码(t *testing.T) {
-	if got := core.Base64解码("%%%%"); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-	if got := core.Base64解码("5Lit"); got != "中" {
-		t.Errorf("得到 %v，期望 %v", got, "中")
-	}
+	testcheck.Equal(t, core.Base64解码("%%%%"), "")
+	testcheck.Equal(t, core.Base64解码("5Lit"), "中")
 }
 
 // TestURL编码 检查查询值的特殊字符。
 func TestURL编码(t *testing.T) {
-	if got := core.URL编码("a&b=c"); got != "a%26b%3Dc" {
-		t.Errorf("得到 %v，期望 %v", got, "a%26b%3Dc")
-	}
-	if got := core.URL编码(""); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
+	testcheck.Equal(t, core.URL编码("a&b=c"), "a%26b%3Dc")
+	testcheck.Equal(t, core.URL编码(""), "")
 }
 
 // TestURL解码 核对加号和不完整的百分号编码。
 func TestURL解码(t *testing.T) {
-	if got := core.URL解码("a+b"); got != "a b" {
-		t.Errorf("得到 %v，期望 %v", got, "a b")
-	}
-	if got := core.URL解码("%"); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
+	testcheck.Equal(t, core.URL解码("a+b"), "a b")
+	testcheck.Equal(t, core.URL解码("%"), "")
 }
 
 // TestURL解析 检查字段选择、错误 URL 和全字段查询。

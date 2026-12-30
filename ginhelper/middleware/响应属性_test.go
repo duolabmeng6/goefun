@@ -15,6 +15,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/duolabmeng6/goefun/v2/ginhelper/middleware"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test预检中止属性 各 HTTP 方法和不同来源均只对预检提前返回，通配来源不同时启用浏览器凭据模式。
@@ -70,9 +71,7 @@ func Test访问字段属性(t *testing.T) {
 	defer zap.ReplaceGlobals(zap.L())
 	gin.SetMode(gin.TestMode)
 	before, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	dir := t.TempDir()
 	if err = os.Chdir(dir); err != nil {
 		t.Fatal(err)

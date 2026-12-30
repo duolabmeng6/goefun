@@ -18,6 +18,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/httpclient"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test请求正文属性 用回环服务逐字节回读正文，覆盖具名映射、特殊字符、空值、JSON 和字节切片。
@@ -42,9 +43,7 @@ func Test请求正文属性(t *testing.T) {
 		}
 		for _, data := range []any{form{"text": s}, map[string]any{"text": s}} {
 			got, err := c.Post(server.URL, data, nil, form{"X-Topic": "go"})
-			if err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, err)
 			values, e := url.ParseQuery(got)
 			if e != nil || !reflect.DeepEqual(values, url.Values{"text": {s}}) {
 				t.Fatalf("表单 %q 解码得 %q，%v", s, values, e)
@@ -83,9 +82,7 @@ func Test上传字段属性(t *testing.T) {
 	}))
 	defer srv.Close()
 	path := filepath.Join(t.TempDir(), "a=b.txt")
-	if err := os.WriteFile(path, []byte("例子"), 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(path, []byte("例子"), 0600))
 	c := httpclient.NewHttp().SetTimeOut(2)
 	for _, field := range []string{"a", "a=b", ""} {
 		body, err := c.Post(srv.URL, "name="+field+"&file=@file:"+path, "X-Topic: a:b")
@@ -135,9 +132,7 @@ func Test跳转属性(t *testing.T) {
 		for _, mode := range []int{0, 1, 2} {
 			c.E重定向方式 = mode
 			body, err := c.Post(src.URL+"/"+strconv.Itoa(code), "x=1")
-			if err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, err)
 			if mode == 2 && code <= 302 {
 				if body != "GET yes" || c.E取状态码() != 200 || c.Location != "/done" {
 					t.Fatal(code, mode, body, c.Location)
@@ -162,9 +157,7 @@ func Test会话隐私属性(t *testing.T) {
 	server.StartTLS()
 	defer server.Close()
 	out, err := os.CreateTemp(t.TempDir(), "output")
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	defer out.Close()
 	old := os.Stdout
 	defer func() { os.Stdout = old }()

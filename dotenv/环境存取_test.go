@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/dotenv"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // E加载环境变量 使用同一组配置检查文件加载和纯文本解析的不同副作用。
@@ -18,9 +19,7 @@ var E加载环境变量 = struct {
 func TestE加载环境变量_从文件(t *testing.T) {
 	t.Setenv("GOEFUN_TEST_KEY", "原值")
 	file := filepath.Join(t.TempDir(), "app.env")
-	if err := os.WriteFile(file, []byte("GOEFUN_TEST_KEY=新值"), 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(file, []byte("GOEFUN_TEST_KEY=新值"), 0600))
 	if !E加载环境变量.从文件(file) || os.Getenv("GOEFUN_TEST_KEY") != "原值" {
 		t.Fatal("已存在的变量被覆盖")
 	}

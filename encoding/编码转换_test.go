@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/encoding"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // 按已知来源将 GBK 文字读为 UTF-8。
@@ -68,46 +69,30 @@ func TestEncodingSample(t *testing.T) {
 
 // TestE文本编码转换 检查已知源编码和相同编码。
 func TestE文本编码转换(t *testing.T) {
-	if got := encoding.E文本编码转换("\xd6\xd0", "gbk", "utf-8"); got != "中" {
-		t.Errorf("得到 %v，期望 %v", got, "中")
-	}
-	if got := encoding.E文本编码转换("中文", "", "utf-8"); got != "中文" {
-		t.Errorf("得到 %v，期望 %v", got, "中文")
-	}
+	testcheck.Equal(t, encoding.E文本编码转换("\xd6\xd0", "gbk", "utf-8"), "中")
+	testcheck.Equal(t, encoding.E文本编码转换("中文", "", "utf-8"), "中文")
 }
 
 // TestE编码_是否为gbk 确认 UTF-8 样本不会判为 GBK。
 func TestE编码_是否为gbk(t *testing.T) {
-	if got := encoding.E编码_是否为gbk([]byte("Go语言")); got != false {
-		t.Errorf("得到 %v，期望 %v", got, false)
-	}
+	testcheck.Equal(t, encoding.E编码_是否为gbk([]byte("Go语言")), false)
 }
 
 // TestE编码_是否为utf8 检查标准 UTF-8 字节。
 func TestE编码_是否为utf8(t *testing.T) {
-	if got := encoding.E编码_是否为utf8([]byte("中文")); got != true {
-		t.Errorf("得到 %v，期望 %v", got, true)
-	}
+	testcheck.Equal(t, encoding.E编码_是否为utf8([]byte("中文")), true)
 }
 
 // TestE编码_gbk到utf8 核对汉字与英文混排。
 func TestE编码_gbk到utf8(t *testing.T) {
-	if got := encoding.E编码_gbk到utf8("Go\xd6\xd0"); got != "Go中" {
-		t.Errorf("得到 %v，期望 %v", got, "Go中")
-	}
-	if got := encoding.E编码_gbk到utf8(""); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
+	testcheck.Equal(t, encoding.E编码_gbk到utf8("Go\xd6\xd0"), "Go中")
+	testcheck.Equal(t, encoding.E编码_gbk到utf8(""), "")
 }
 
 // TestE编码_检测 核对字节切片与字符串输入。
 func TestE编码_检测(t *testing.T) {
-	if got := encoding.E编码_检测([]byte("Go语言")); got != "utf-8" {
-		t.Errorf("得到 %v，期望 %v", got, "utf-8")
-	}
-	if got := encoding.E编码_检测("中文"); got != "utf-8" {
-		t.Errorf("得到 %v，期望 %v", got, "utf-8")
-	}
+	testcheck.Equal(t, encoding.E编码_检测([]byte("Go语言")), "utf-8")
+	testcheck.Equal(t, encoding.E编码_检测("中文"), "utf-8")
 }
 
 // TestE编码_utf8到gbk 核对已知编码并验证往返转换。

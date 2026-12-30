@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/snowflake"
 )
 
@@ -62,9 +63,7 @@ func TestE创建(t *testing.T) {
 // TestE雪花算法类_E取ID 验证同一节点连续生成的 ID 互不重复。
 func TestE雪花算法类_E取ID(t *testing.T) {
 	node, err := snowflake.E创建(1)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	seen := map[int64]bool{}
 	for i := 0; i < 100; i++ {
 		v := node.E取ID()

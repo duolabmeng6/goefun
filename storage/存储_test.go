@@ -8,6 +8,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/storage/local"
 )
 
@@ -15,9 +16,7 @@ import (
 func checkDisk(t *testing.T, disk E文件储存接口) {
 	t.Helper()
 	data := []byte(strings.Repeat("x", 512))
-	if err := disk.Put("a.txt", data); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, disk.Put("a.txt", data))
 	if got, err := disk.Get("a.txt"); err != nil || !bytes.Equal(got, data) {
 		t.Fatalf("回读长度 %d，错误 %v", len(got), err)
 	}
@@ -40,16 +39,12 @@ func checkDisk(t *testing.T, disk E文件储存接口) {
 		t.Fatalf("移动后回读长度 %d，错误 %v", len(got), err)
 	}
 	names, err := disk.List("")
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	sort.Strings(names)
 	if !reflect.DeepEqual(names, []string{"a.txt", "c.txt"}) {
 		t.Fatalf("文件列表 %v", names)
 	}
-	if err := disk.Delete("c.txt"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, disk.Delete("c.txt"))
 	if found, _ := disk.Exists("c.txt"); found {
 		t.Error("删除后仍能找到目标")
 	}
@@ -64,9 +59,7 @@ func Test文件储存类(t *testing.T) {
 	if ok, err := second.Exists("a.txt"); ok || err != nil {
 		t.Fatalf("另一个目录不应有文件 %t，错误 %v", ok, err)
 	}
-	if err := second.E保存文件("icon.png", []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a}); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, second.E保存文件("icon.png", []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a}))
 	other := disk.E储存器("second")
 	if value, err := other.E获取文件("icon.png"); err != nil || len(value) != 8 || value[0] != 0x89 {
 		t.Fatal("图标内容与保存前不符")
@@ -83,9 +76,7 @@ func Test文件储存类(t *testing.T) {
 	if ok, err := other.E移动文件("copy.png", "new.png"); !ok || err != nil {
 		t.Fatalf("移动失败 %v", err)
 	}
-	if err := other.E删除文件("new.png"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, other.E删除文件("new.png"))
 	if ok, err := other.E文件是否存在("new.png"); ok || err != nil {
 		t.Fatal("目标未删除")
 	}

@@ -8,15 +8,14 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/internal/storagetest"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test本地文件储存器 在临时目录验证本地文件和缺失路径的语义。
 func Test本地文件储存器(t *testing.T) {
 	dir := t.TempDir()
 	disk := New本地文件储存器(dir)
-	if err := storagetest.Check(disk); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, storagetest.Check(disk))
 	if v, err := disk.Size("missing"); err == nil || v != -1 {
 		t.Errorf("缺失大小 %d，错误 %v", v, err)
 	}
@@ -39,9 +38,7 @@ func Test相对路径(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "files")
 	d := New本地文件储存器(dir)
-	if err := d.Put("文档/说明.txt", "你好"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, d.Put("文档/说明.txt", "你好"))
 	if mime, err := d.MimeType("文档/说明.txt"); err != nil || !strings.HasPrefix(mime, "text/plain") {
 		t.Fatalf("媒体类型 %s %v", mime, err)
 	}

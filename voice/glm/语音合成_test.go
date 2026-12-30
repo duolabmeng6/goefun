@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/voice"
 	"github.com/duolabmeng6/goefun/v2/voice/glm"
 )
@@ -37,22 +38,16 @@ func TestTTS_Speak(t *testing.T) {
 	}))
 	defer server.Close()
 	tts, err := glm.New(voice.Config{BaseURL: server.URL + "/api/paas/v4/audio/speech/", Options: voice.Options{"volume": 0.8}})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	p, err := tts.BuildPayload("hello", voice.Options{"voice": "custom", "request_id": "req", "user_id": "user", "watermark_enabled": false, "sensitive_word_check": true, "encode_format": "pcm", "extra_body": map[string]any{"temperature": 0.1}})
 	want := map[string]any{"model": "glm-tts", "input": "hello", "voice": "custom", "response_format": "wav", "speed": 1.0, "volume": 0.8, "watermark_enabled": false, "request_id": "req", "user_id": "user", "sensitive_word_check": true, "encode_format": "pcm", "extra_body": map[string]any{"temperature": 0.1}}
 	if err != nil || !reflect.DeepEqual(p, want) || count.Load() != 0 {
 		t.Fatal(p, err)
 	}
 	c := voice.New语音管理器()
-	if err := c.E添加角色("旁白", tts); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, c.E添加角色("旁白", tts))
 	result, err := c.E合成(context.Background(), "夜深了。", voice.Options{"speed": 1.2})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	m := result.Metadata
 	if count.Load() != 1 || string(result.Audio) != "audio-bytes" || m["provider"] != "GLMTTS" || m["model"] != "glm-tts" || m["voice"] != "female" || m["response_format"] != "wav" || m["audio_bytes"] != 11 {
 		t.Fatal(result)
@@ -73,9 +68,7 @@ func TestNew(t *testing.T) {
 	}))
 	defer server.Close()
 	tts, err := glm.New(voice.Config{APIKey: "test", BaseURL: server.URL})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	for _, opts := range []voice.Options{{"pitch": 1}, {"speed": 0}, {"speed": 2.1}, {"volume": -1}, {"volume": 11}, {"response_format": "mp3"}, {"watermark_enabled": 1}, {"extra_body": "bad"}, {"voice": " "}} {
 		if _, err := tts.BuildPayload("文本", opts); !errors.Is(err, voice.ErrConfig) {
 			t.Errorf("参数 %v，错误 %v", opts, err)

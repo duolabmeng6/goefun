@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/dingtalk/webhook"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test提醒与查询属性 在回环地址逐个验证签名查询参数的往返、提醒选择和文本转义，不向真实平台发送请求。
@@ -49,9 +50,7 @@ func Test提醒与查询属性(t *testing.T) {
 					section = map[string]any{"title": "标题", "text": value}
 					err = bot.E发送markdown消息("标题", value, mode, targets...)
 				}
-				if err != nil {
-					t.Fatal(err)
-				}
+				testcheck.NoError(t, err)
 				got := <-requests
 				expected := map[string]any{"msgtype": kind, kind: section}
 				if mode == 1 || mode == 2 {

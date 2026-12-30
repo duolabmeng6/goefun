@@ -7,6 +7,7 @@ import (
 	"io"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/zlib"
 )
 
@@ -42,13 +43,9 @@ func ExampleZlib解压数据() {
 func TestZlib压缩数据(t *testing.T) {
 	input := []byte("这是用于压缩的样本")
 	data, err := zlib.Zlib压缩数据(input)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	reader, err := stdzlib.NewReader(bytes.NewReader(data))
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	defer reader.Close()
 	got, err := io.ReadAll(reader)
 	if err != nil || !bytes.Equal(got, input) {

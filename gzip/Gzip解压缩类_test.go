@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/gzip"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/zlib"
 )
 
@@ -43,13 +44,9 @@ func ExampleGzip解压数据() {
 func TestGzip压缩数据(t *testing.T) {
 	input := []byte("这是用于压缩的样本")
 	data, err := gzip.Gzip压缩数据(input)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	reader, err := stdgzip.NewReader(bytes.NewReader(data))
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	defer reader.Close()
 	got, err := io.ReadAll(reader)
 	if err != nil || !bytes.Equal(got, input) {
@@ -82,9 +79,7 @@ func Test压缩隔离属性(t *testing.T) {
 				input := bytes.Repeat([]byte{byte(i), byte(level)}, (i+1)*193)
 				var ref bytes.Buffer
 				w, err := stdgzip.NewWriterLevel(&ref, level)
-				if err != nil {
-					t.Fatal(err)
-				}
+				testcheck.NoError(t, err)
 				if _, err = w.Write(input); err != nil {
 					t.Fatal(err)
 				}
@@ -92,13 +87,9 @@ func Test压缩隔离属性(t *testing.T) {
 					t.Fatal(err)
 				}
 				got, err := gzip.Gzip压缩数据(input, level)
-				if err != nil {
-					t.Fatal(err)
-				}
+				testcheck.NoError(t, err)
 				old, err := zlib.Zlib压缩数据(input)
-				if err != nil {
-					t.Fatal(err)
-				}
+				testcheck.NoError(t, err)
 				if _, err = gzip.Gzip压缩数据(nil); err != nil {
 					t.Fatal(err)
 				}

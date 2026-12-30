@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/file"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/storage/local"
 )
 
@@ -25,9 +26,7 @@ func Test内容识别属性(t *testing.T) {
 			if n > 0 {
 				want = http.DetectContentType(buf)
 			}
-			if err := store.Put(key, buf); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, store.Put(key, buf))
 			got, err := store.MimeType(key)
 			plain := file.E取文件Mime(filepath.Join(root, key))
 			if err != nil || got != want || plain != want {
@@ -42,19 +41,13 @@ func Test分量隔离属性(t *testing.T) {
 	base := t.TempDir()
 	root, outside := filepath.Join(base, "目录"), filepath.Join(base, "保留")
 	guard := filepath.Join(outside, "内容")
-	if err := file.E写到文件(guard, []byte("目录外")); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, file.E写到文件(guard, []byte("目录外")))
 	store := local.New本地文件储存器(root)
-	if err := store.Put("原始", "目录内"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, store.Put("原始", "目录内"))
 	for depth := 0; depth <= 5; depth++ {
 		link := fmt.Sprintf("%s链接%d", strings.Repeat("子目录/", depth), depth)
 		path := filepath.Join(root, link)
-		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.MkdirAll(filepath.Dir(path), 0700))
 		if err := os.Symlink(outside, path); err != nil {
 			t.Skipf("文件系统不支持符号链接 %v", err)
 		}

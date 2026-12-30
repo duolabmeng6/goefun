@@ -2,9 +2,9 @@ package regex_test
 
 import (
 	"fmt"
-	"reflect"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/regex"
 )
 
@@ -118,9 +118,7 @@ func TestE正则表达式_E取匹配数量(t *testing.T) {
 	if !ok {
 		t.Fatal("应匹配到两组")
 	}
-	if got, want := r.E取匹配数量(), 2; !reflect.DeepEqual(got, want) {
-		t.Errorf("得到 %#v，期望 %#v", got, want)
-	}
+	testcheck.DeepEqual(t, r.E取匹配数量(), 2)
 }
 
 // TestE正则表达式_E取匹配文本 使用两条记录和两个捕获组检查首个匹配。
@@ -129,9 +127,7 @@ func TestE正则表达式_E取匹配文本(t *testing.T) {
 	if !ok {
 		t.Fatal("应匹配到两组")
 	}
-	if got, want := r.E取匹配文本(0), "a1"; !reflect.DeepEqual(got, want) {
-		t.Errorf("得到 %#v，期望 %#v", got, want)
-	}
+	testcheck.DeepEqual(t, r.E取匹配文本(0), "a1")
 }
 
 // TestE正则表达式_E取子匹配文本 使用两条记录和两个捕获组检查分组边界。
@@ -140,21 +136,11 @@ func TestE正则表达式_E取子匹配文本(t *testing.T) {
 	if !ok {
 		t.Fatal("应匹配到两组")
 	}
-	if got, want := r.E取子匹配文本(1, 2), "2"; !reflect.DeepEqual(got, want) {
-		t.Errorf("得到 %#v，期望 %#v", got, want)
-	}
-	if got := r.E取子匹配文本(-1, 0); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-	if got := r.E取子匹配文本(0, -1); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-	if got := r.E取子匹配文本(2, 0); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-	if got := r.E取子匹配文本(0, 3); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
+	testcheck.DeepEqual(t, r.E取子匹配文本(1, 2), "2")
+	testcheck.Equal(t, r.E取子匹配文本(-1, 0), "")
+	testcheck.Equal(t, r.E取子匹配文本(0, -1), "")
+	testcheck.Equal(t, r.E取子匹配文本(2, 0), "")
+	testcheck.Equal(t, r.E取子匹配文本(0, 3), "")
 }
 
 // TestE正则表达式_E取子匹配数量 使用两条记录和两个捕获组检查分组计数。
@@ -163,9 +149,7 @@ func TestE正则表达式_E取子匹配数量(t *testing.T) {
 	if !ok {
 		t.Fatal("应匹配到两组")
 	}
-	if got, want := r.E取子匹配数量(), 3; !reflect.DeepEqual(got, want) {
-		t.Errorf("得到 %#v，期望 %#v", got, want)
-	}
+	testcheck.DeepEqual(t, r.E取子匹配数量(), 3)
 }
 
 // TestE正则表达式_GetResult 使用两条记录和两个捕获组检查二维结果。
@@ -174,9 +158,7 @@ func TestE正则表达式_GetResult(t *testing.T) {
 	if !ok {
 		t.Fatal("应匹配到两组")
 	}
-	if got, want := r.GetResult(), [][]string{{"a1", "a", "1"}, {"b2", "b", "2"}}; !reflect.DeepEqual(got, want) {
-		t.Errorf("得到 %#v，期望 %#v", got, want)
-	}
+	testcheck.DeepEqual(t, r.GetResult(), [][]string{{"a1", "a", "1"}, {"b2", "b", "2"}})
 }
 
 // TestE正则表达式_E替换 使用两条记录和两个捕获组检查捕获组替换和原数据。
@@ -185,10 +167,6 @@ func TestE正则表达式_E替换(t *testing.T) {
 	if !ok {
 		t.Fatal("应匹配到两组")
 	}
-	if got, want := r.E替换("$2$1"), "1a 2b"; !reflect.DeepEqual(got, want) {
-		t.Errorf("得到 %#v，期望 %#v", got, want)
-	}
-	if got := r.E取匹配文本(0); got != "a1" {
-		t.Errorf("得到 %v，期望 %v", got, "a1")
-	}
+	testcheck.DeepEqual(t, r.E替换("$2$1"), "1a 2b")
+	testcheck.Equal(t, r.E取匹配文本(0), "a1")
 }

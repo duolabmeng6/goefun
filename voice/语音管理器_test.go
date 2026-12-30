@@ -11,6 +11,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/voice"
 )
 
@@ -33,12 +34,8 @@ func TestNew语音管理器(t *testing.T) {
 	if _, err := c.Speak(ctx, "空"); !errors.Is(err, voice.ErrNoDefaultSpeaker) || c.DefaultName() != "" {
 		t.Fatal(err)
 	}
-	if err := c.E添加角色("  旁白  ", marked("甲")); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.AddSpeaker("主角", marked("乙")); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, c.E添加角色("  旁白  ", marked("甲")))
+	testcheck.NoError(t, c.AddSpeaker("主角", marked("乙")))
 	if c.E取默认角色() != "旁白" {
 		t.Fatal(c.DefaultName())
 	}
@@ -47,9 +44,7 @@ func TestNew语音管理器(t *testing.T) {
 		t.Fatal(got, err)
 	}
 	old := c.E取角色(" 主角 ")
-	if err := c.AddSpeaker("主角", marked("丙"), true); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, c.AddSpeaker("主角", marked("丙"), true))
 	b, err := old.Bytes(ctx, "话")
 	if err != nil || string(b) != "乙:话" {
 		t.Fatal(string(b), err)
@@ -96,12 +91,8 @@ func TestClient_AddSpeaker(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if err := c.AddSpeaker("角色", marked("a")); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.AddSpeaker("复用", c.Speaker("角色")); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, c.AddSpeaker("角色", marked("a")))
+	testcheck.NoError(t, c.AddSpeaker("复用", c.Speaker("角色")))
 	if _, err := c.Bytes(ctx, "取消"); !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
 	}
@@ -134,15 +125,9 @@ func TestClient_Stream(t *testing.T) {
 	if err := c.Stream(ctx, "", &out); !errors.Is(err, voice.ErrNoDefaultSpeaker) {
 		t.Fatal(err)
 	}
-	if err := c.AddSpeaker("普通", marked("整")); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.AddSpeaker("分段", chunks{marked("不应调用")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.E流式合成(ctx, "一", &out); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, c.AddSpeaker("普通", marked("整")))
+	testcheck.NoError(t, c.AddSpeaker("分段", chunks{marked("不应调用")}))
+	testcheck.NoError(t, c.E流式合成(ctx, "一", &out))
 	if err := c.Speaker("分段").Stream(ctx, "二", &out); err != nil || out.String() != "整:一流:二" {
 		t.Fatal(out.String(), err)
 	}
@@ -152,11 +137,9 @@ func TestClient_Stream(t *testing.T) {
 	if err := c.Stream(ctx, "x", nil); !errors.Is(err, voice.ErrConfig) {
 		t.Fatal(err)
 	}
-	if err := c.AddSpeaker("异常", voice.EngineFunc(func(context.Context, string, ...voice.Options) (*voice.Speech, error) {
+	testcheck.NoError(t, c.AddSpeaker("异常", voice.EngineFunc(func(context.Context, string, ...voice.Options) (*voice.Speech, error) {
 		return nil, io.ErrUnexpectedEOF
-	}), true); err != nil {
-		t.Fatal(err)
-	}
+	}), true))
 	if err := c.Stream(ctx, "x", &out); !errors.Is(err, io.ErrUnexpectedEOF) {
 		t.Fatal(err)
 	}
@@ -167,18 +150,10 @@ func TestSpeech_Save(t *testing.T) {
 	ctx, c := context.Background(), voice.New语音管理器()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "音频", "结果.wav")
-	if err := c.AddSpeaker("新", marked("新")); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.ToFile(ctx, "一", path); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.E合成到文件(ctx, "二", path); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.AddSpeaker("空", voice.EngineFunc(func(context.Context, string, ...voice.Options) (*voice.Speech, error) { return nil, nil }), true); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, c.AddSpeaker("新", marked("新")))
+	testcheck.NoError(t, c.ToFile(ctx, "一", path))
+	testcheck.NoError(t, c.E合成到文件(ctx, "二", path))
+	testcheck.NoError(t, c.AddSpeaker("空", voice.EngineFunc(func(context.Context, string, ...voice.Options) (*voice.Speech, error) { return nil, nil }), true))
 	if err := c.ToFile(ctx, "出错", path); !errors.Is(err, voice.ErrProvider) {
 		t.Fatal(err)
 	}
@@ -190,9 +165,7 @@ func TestSpeech_Save(t *testing.T) {
 		t.Fatal(string(b), err)
 	}
 	s := &voice.Speech{Audio: []byte{0, 1, 255}}
-	if err := s.E保存(path); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, s.E保存(path))
 	if b, err = os.ReadFile(path); err != nil || !bytes.Equal(b, s.Audio) {
 		t.Fatal(b, err)
 	}
@@ -209,9 +182,7 @@ func TestSpeech_Save(t *testing.T) {
 // TestClient_并发角色 在持续替换的同时检查合成、角色列表和默认选择。
 func TestClient_并发角色(t *testing.T) {
 	c := voice.New语音管理器()
-	if err := c.AddSpeaker("a", marked("a")); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, c.AddSpeaker("a", marked("a")))
 	var wg sync.WaitGroup
 	for i := 0; i < 8; i++ {
 		wg.Add(1)

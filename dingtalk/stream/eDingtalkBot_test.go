@@ -9,22 +9,20 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestE钉钉取Token 核对请求字段与命中缓存后的实际请求次数。
 func TestE钉钉取Token(t *testing.T) {
 	dir := t.TempDir()
 	previous, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	if err = os.Chdir(dir); err != nil {
 		t.Fatal(err)
 	}
 	defer func() {
-		if err := os.Chdir(previous); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.Chdir(previous))
 	}()
 	var calls atomic.Int32
 	restore := localAPI(func(w http.ResponseWriter, r *http.Request) {
@@ -53,9 +51,7 @@ func TestE钉钉取Token(t *testing.T) {
 // TestE钉钉上传文件 核对媒体字节、服务错误和本地文件缺失错误。
 func TestE钉钉上传文件(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "note.txt")
-	if err := os.WriteFile(file, []byte("内容"), 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(file, []byte("内容"), 0600))
 	restore := localAPI(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json; charset=UTF-8")
 		if r.URL.Path != "/media/upload" || r.Method != "POST" || r.FormValue("type") != "file" {
@@ -92,9 +88,7 @@ func TestE钉钉上传文件(t *testing.T) {
 // Test令牌键与编码属性 参数边界、保留字符和不同凭据应分别缓存。失败结果不覆盖成功结果或阻止重试。
 func Test令牌键与编码属性(t *testing.T) {
 	old, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	if err = os.Chdir(t.TempDir()); err != nil {
 		t.Fatal(err)
 	}

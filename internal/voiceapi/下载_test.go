@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/voice"
 )
 
@@ -35,9 +36,7 @@ func TestClient_Download(t *testing.T) {
 	u, _ := url.Parse(s.URL)
 	jar.SetCookies(u, []*http.Cookie{{Name: "session", Value: "private"}})
 	c, err := New(voice.Config{BaseURL: s.URL, APIKey: "private", HTTPClient: &http.Client{Jar: jar}}, Service{})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	ctx := context.Background()
 	b, err := c.Download(ctx, s.URL+"/demo?sig=secret")
 	if err != nil || string(b) != "audio" || len(jar.Cookies(u)) != 1 {

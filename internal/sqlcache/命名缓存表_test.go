@@ -6,15 +6,14 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	_ "github.com/mattn/go-sqlite3"
 )
 
 // TestUsePostgres 用内存数据库验证调用方连接池和独立表。真实 PostgreSQL 验证见集成脚本。
 func TestUsePostgres(t *testing.T) {
 	db, err := sql.Open("sqlite3", ":memory:")
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	defer db.Close()
 	db.SetMaxOpenConns(1)
 	if _, err := UsePostgres(nil, ""); err == nil {
@@ -24,12 +23,8 @@ func TestUsePostgres(t *testing.T) {
 		t.Fatal("接受了包含模式的表名")
 	}
 	c, err := UsePostgres(db, "商品")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := c.Set("键", "值", 60); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
+	testcheck.NoError(t, c.Set("键", "值", 60))
 	var n int
 	if err = db.QueryRow("SELECT COUNT(*) FROM 商品").Scan(&n); err != nil || n != 1 {
 		t.Fatal(n, err)

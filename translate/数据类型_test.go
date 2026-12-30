@@ -5,6 +5,7 @@ import (
 	"sort"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/translate"
 	"github.com/duolabmeng6/goefun/v2/translate/deepl"
 	"github.com/duolabmeng6/goefun/v2/translate/system"
@@ -12,37 +13,19 @@ import (
 
 // TestE内容语言类型检测 按字符集顺序处理混合语言、韩文和空文本。
 func TestE内容语言类型检测(t *testing.T) {
-	if got := translate.E内容语言类型检测("東京です"); got != "ja_JP" {
-		t.Errorf("得到 %v，期望 %v", got, "ja_JP")
-	}
-	if got := translate.E内容语言类型检测("汉字한"); got != "zh_CN" {
-		t.Errorf("得到 %v，期望 %v", got, "zh_CN")
-	}
-	if got := translate.E内容语言类型检测("안녕"); got != "ko_KR" {
-		t.Errorf("得到 %v，期望 %v", got, "ko_KR")
-	}
-	if got := translate.E内容语言类型检测(""); got != "en_US" {
-		t.Errorf("得到 %v，期望 %v", got, "en_US")
-	}
+	testcheck.Equal(t, translate.E内容语言类型检测("東京です"), "ja_JP")
+	testcheck.Equal(t, translate.E内容语言类型检测("汉字한"), "zh_CN")
+	testcheck.Equal(t, translate.E内容语言类型检测("안녕"), "ko_KR")
+	testcheck.Equal(t, translate.E内容语言类型检测(""), "en_US")
 }
 
 // TestE简写转中文 检查四种支持的区域代号及未识别值。
 func TestE简写转中文(t *testing.T) {
-	if got := translate.E简写转中文("zh_CN"); got != "中文" {
-		t.Errorf("得到 %v，期望 %v", got, "中文")
-	}
-	if got := translate.E简写转中文("ja_JP"); got != "日文" {
-		t.Errorf("得到 %v，期望 %v", got, "日文")
-	}
-	if got := translate.E简写转中文("en_US"); got != "英文" {
-		t.Errorf("得到 %v，期望 %v", got, "英文")
-	}
-	if got := translate.E简写转中文("ko_KR"); got != "韩文" {
-		t.Errorf("得到 %v，期望 %v", got, "韩文")
-	}
-	if got := translate.E简写转中文("other"); got != "英文" {
-		t.Errorf("得到 %v，期望 %v", got, "英文")
-	}
+	testcheck.Equal(t, translate.E简写转中文("zh_CN"), "中文")
+	testcheck.Equal(t, translate.E简写转中文("ja_JP"), "日文")
+	testcheck.Equal(t, translate.E简写转中文("en_US"), "英文")
+	testcheck.Equal(t, translate.E简写转中文("ko_KR"), "韩文")
+	testcheck.Equal(t, translate.E简写转中文("other"), "英文")
 }
 
 // TestNew语言列表 重复查询共享已初始化的语言列表。
@@ -97,9 +80,7 @@ func TestG语言列表_E从区域标识取接口标识(t *testing.T) {
 			t.Errorf("%s 返回 %q，期望 %q", input, got, want)
 		}
 	}
-	if got := list.E从区域标识取接口标识("en_US", nil); got != "en_US" {
-		t.Errorf("得到 %v，期望 %v", got, "en_US")
-	}
+	testcheck.Equal(t, list.E从区域标识取接口标识("en_US", nil), "en_US")
 }
 
 // TestNew翻译 注册表之间相互独立。
@@ -136,12 +117,8 @@ func TestE翻译_E取翻译模块(t *testing.T) {
 func TestE翻译_E模块是否存在(t *testing.T) {
 	reg := translate.New翻译()
 	reg.E注册服务("demo", deepl.NewDeepL翻译(""))
-	if got := reg.E模块是否存在("demo"); got != true {
-		t.Errorf("得到 %v，期望 %v", got, true)
-	}
-	if got := reg.E模块是否存在("Demo"); got != false {
-		t.Errorf("得到 %v，期望 %v", got, false)
-	}
+	testcheck.Equal(t, reg.E模块是否存在("demo"), true)
+	testcheck.Equal(t, reg.E模块是否存在("Demo"), false)
 }
 
 // TestE翻译_E列出翻译模块 无关注册顺序地核对全部名称。
@@ -151,9 +128,7 @@ func TestE翻译_E列出翻译模块(t *testing.T) {
 	reg.E注册服务("local", system.New系统翻译())
 	items := reg.E列出翻译模块()
 	sort.Strings(items)
-	if got, want := items, []string{"demo", "local"}; !reflect.DeepEqual(got, want) {
-		t.Errorf("得到 %#v，期望 %#v", got, want)
-	}
+	testcheck.DeepEqual(t, items, []string{"demo", "local"})
 }
 
 // TestE翻译_E列出翻译模块和初始化参数 核对注册名和服务要求的参数名。

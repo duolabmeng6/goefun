@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	_ "github.com/go-sql-driver/mysql"
 )
 
@@ -23,9 +24,7 @@ func Test旧缓存表迁移(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			dsn := filepath.Join(t.TempDir(), "缓存.db")
 			db, err := sql.Open("sqlite3", dsn)
-			if err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, err)
 			defer db.Close()
 			if _, err = db.Exec("CREATE TABLE ecache (k text PRIMARY KEY, remark text" + tc.extra + "); CREATE UNIQUE INDEX idx_ecache_key ON ecache(k)"); err != nil {
 				t.Fatal(err)
@@ -39,26 +38,20 @@ func Test旧缓存表迁移(t *testing.T) {
 				}
 			}
 			c, err := Open("sqlite3", dsn)
-			if err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, err)
 			defer c.Close()
 			v, err := c.Get("共享")
 			if tc.hasValue != (err == nil) || (tc.hasValue && v != "中文") || (!tc.hasValue && v != nil) {
 				t.Fatalf("旧值 %v，错误 %v", v, err)
 			}
-			if err := c.Set("共享", "现在", math.MaxInt64); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, c.Set("共享", "现在", math.MaxInt64))
 			var remark string
 			var end int64
 			if err := db.QueryRow("SELECT remark,end_time FROM ecache INDEXED BY idx_ecache_key WHERE k='共享'").Scan(&remark, &end); err != nil || remark != "保留" || end != math.MaxInt64 {
 				t.Fatalf("扩展列 %q，到期时间 %d，错误 %v", remark, end, err)
 			}
 			readonly, err := Open("sqlite3", "file:"+dsn+"?mode=ro")
-			if err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, err)
 			defer readonly.Close()
 			if v, err := readonly.Get("共享"); err != nil || v != "现在" {
 				t.Fatalf("只读得到 %v，错误 %v", v, err)
@@ -74,22 +67,16 @@ func Test旧缓存表迁移(t *testing.T) {
 func Test缺键列迁移(t *testing.T) {
 	dsn := filepath.Join(t.TempDir(), "旧表.db")
 	db, err := sql.Open("sqlite3", dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	defer db.Close()
 	if _, err := db.Exec("CREATE TABLE ecache (remark text); INSERT INTO ecache VALUES ('甲'), ('乙')"); err != nil {
 		t.Fatal(err)
 	}
 	c, err := Open("sqlite3", dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	defer c.Close()
 	for _, value := range []string{"旧", "新"} {
-		if err := c.Set("订单", value, 60); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, c.Set("订单", value, 60))
 	}
 	if got, err := c.Get("订单"); err != nil || got != "新" {
 		t.Fatalf("覆盖 %v，错误 %v", got, err)
@@ -104,9 +91,7 @@ func Test缺键列迁移(t *testing.T) {
 func Test迁移失败回滚(t *testing.T) {
 	dsn := filepath.Join(t.TempDir(), "冲突.db")
 	db, err := sql.Open("sqlite3", dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	defer db.Close()
 	if _, err := db.Exec("CREATE TABLE ecache (remark text); CREATE INDEX ecache_key ON ecache(remark)"); err != nil {
 		t.Fatal(err)
@@ -132,9 +117,7 @@ func TestMySQL打开失败(t *testing.T) {
 func Test旧记录过期清理(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "旧缓存.db")
 	db, err := sql.Open("sqlite3", path)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	defer db.Close()
 	if _, err := db.Exec(`CREATE TABLE ecache(k text primary key,v text);
 		INSERT INTO ecache(k,v) VALUES
@@ -143,9 +126,7 @@ func Test旧记录过期清理(t *testing.T) {
 		t.Fatal(err)
 	}
 	c, err := Open("sqlite3", path)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	defer c.Close()
 	for _, want := range []string{"缓存已过期", "缓存不存在"} {
 		if got, err := c.Get("过期"); got != nil || err == nil || err.Error() != want {
@@ -155,9 +136,7 @@ func Test旧记录过期清理(t *testing.T) {
 			t.Fatalf("旧值 %v，错误 %v", got, err)
 		}
 	}
-	if err := c.Set("过期", "丙", 60); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, c.Set("过期", "丙", 60))
 	if got, err := c.Get("过期"); err != nil || got != "丙" {
 		t.Fatalf("续期后值 %v，错误 %v", got, err)
 	}

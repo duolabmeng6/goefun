@@ -11,6 +11,7 @@ import (
 
 	"github.com/duolabmeng6/goefun/v2/ginhelper/jwt"
 	"github.com/duolabmeng6/goefun/v2/ginhelper/middleware"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
@@ -147,16 +148,12 @@ func TestLoggerMiddleware(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	dir := t.TempDir()
 	before, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	if err = os.Chdir(dir); err != nil {
 		t.Fatal(err)
 	}
 	defer func() {
-		if err := os.Chdir(before); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.Chdir(before))
 	}()
 	defer zap.ReplaceGlobals(zap.L())
 	r := gin.New()

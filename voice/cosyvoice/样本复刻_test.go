@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/voice"
 	"github.com/duolabmeng6/goefun/v2/voice/cosyvoice"
 )
@@ -23,9 +24,7 @@ import (
 func fixture(t *testing.T) string {
 	t.Helper()
 	p := filepath.Join(t.TempDir(), "录音.wav")
-	if err := os.WriteFile(p, []byte("demo wave"), 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(p, []byte("demo wave"), 0600))
 	return p
 }
 
@@ -187,9 +186,7 @@ func TestCloner_Upload(t *testing.T) {
 	if _, err := c.Upload(context.Background(), path+"x", ""); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal(err)
 	}
-	if err := os.Truncate(path, (32<<20)+1); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.Truncate(path, (32<<20)+1))
 	if _, err := c.Upload(context.Background(), path, ""); !errors.Is(err, voice.ErrConfig) {
 		t.Fatal(err)
 	}
@@ -268,9 +265,7 @@ func TestCloner_TTS(t *testing.T) {
 		}
 	}
 	engine, err := c.TTS(cosyvoice.CloneResult{VoiceID: "mine"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	p, err := engine.BuildPayload("测试")
 	if err != nil || p["voice"] != "mine" || p["model"] != cosyvoice.Model {
 		t.Fatal(p, err)

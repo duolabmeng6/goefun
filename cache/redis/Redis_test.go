@@ -9,6 +9,7 @@ import (
 
 	"github.com/duolabmeng6/goefun/v2/cache"
 	rediscache "github.com/duolabmeng6/goefun/v2/cache/redis"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestRedis缓存器_命令 检查连接、SET EX 秒数、JSON 类型、缺失值、命令错误和删除效果。
@@ -20,24 +21,18 @@ func TestRedis缓存器_命令(t *testing.T) {
 	if _, err := cache.Get("item"); !errors.Is(err, redis.ErrNil) {
 		t.Fatalf("未命中得到 %v", err)
 	}
-	if err := cache.Set("item", "茶", 60); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, cache.Set("item", "茶", 60))
 	if v, err := cache.Get("item"); err != nil || v != "茶" {
 		t.Fatalf("回读 %v，错误 %v", v, err)
 	}
 	if err := cache.Set("item", "无效", 0); err == nil || !strings.Contains(err.Error(), "EX 60") {
 		t.Fatalf("命令错误未传出 %v", err)
 	}
-	if err := cache.Del("item"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, cache.Del("item"))
 	if _, err := cache.Get("item"); !errors.Is(err, redis.ErrNil) {
 		t.Errorf("删除后读取 %v", err)
 	}
-	if err := cache.Set("flag", true, 60); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, cache.Set("flag", true, 60))
 	if v, err := cache.Get("flag"); err != nil || v != true {
 		t.Errorf("布尔值 %v，错误 %v", v, err)
 	}
@@ -58,9 +53,7 @@ func Test编码与关闭(t *testing.T) {
 	if err := c.Set("bad", make(chan int), 60); err == nil || !strings.Contains(err.Error(), "json:") {
 		t.Fatalf("编码错误 %v", err)
 	}
-	if err := c.Close(); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, c.Close())
 	if err := c.Del("bad"); err == nil {
 		t.Fatal("关闭后命令仍然成功")
 	}
@@ -72,31 +65,21 @@ func TestRedis缓存器_SetForever(t *testing.T) {
 	defer stop()
 	r := rediscache.NewRedis缓存器(address, "", 0)
 	defer r.Close()
-	if err := r.SetForever("k", "不限时"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, r.SetForever("k", "不限时"))
 	if v, err := r.Get("k"); err != nil || v != "不限时" {
 		t.Fatal(v, err)
 	}
 	m := cache.New缓存管理器("redis")
-	if err := m.SetStorage("redis", r); err != nil {
-		t.Fatal(err)
-	}
-	if err := m.Set("k", "限时", 60); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, m.SetStorage("redis", r))
+	testcheck.NoError(t, m.Set("k", "限时", 60))
 	if v, err := m.Get("k"); err != nil || v != "限时" {
 		t.Fatal(v, err)
 	}
-	if err := m.Set("k", nil); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, m.Set("k", nil))
 	if ok, err := m.Exists("k"); !ok || err != nil {
 		t.Fatal(ok, err)
 	}
-	if err := m.Delete("k"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, m.Delete("k"))
 	if ok, err := m.Exists("k"); ok || err != nil {
 		t.Fatal(ok, err)
 	}
@@ -113,9 +96,7 @@ func TestRedis缓存器_IsMiss(t *testing.T) {
 		t.Fatal("未命中识别有误")
 	}
 	m := cache.New缓存管理器("redis")
-	if err := m.SetStorage("redis", r); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, m.SetStorage("redis", r))
 	if ok, err := m.Exists("缺少"); ok || err == nil || r.IsMiss(err) {
 		t.Fatal(ok, err)
 	}

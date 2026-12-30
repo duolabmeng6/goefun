@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/process"
 )
 
@@ -90,9 +91,7 @@ func TestE运行_win(t *testing.T) {
 	}
 	dir := t.TempDir()
 	file := filepath.Join(dir, "powershell")
-	if err := os.WriteFile(file, []byte("#!/bin/sh\nread -r line\nprintf '%s' \"$line\"\n"), 0700); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(file, []byte("#!/bin/sh\nread -r line\nprintf '%s' \"$line\"\n"), 0700))
 	t.Setenv("PATH", dir)
 	if got := E运行.win("goefun-ok\n", true); got != "goefun-ok" {
 		t.Fatalf("输入回显 %q", got)

@@ -5,6 +5,7 @@ import (
 	"math"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/number"
 )
 
@@ -73,48 +74,28 @@ func ExampleE求平方根() {
 
 // TestE四舍五入 核对临界值和正负数对称舍入。
 func TestE四舍五入(t *testing.T) {
-	if got := number.E四舍五入(123.144, 2); got != 123.14 {
-		t.Errorf("得到 %v，期望 %v", got, 123.14)
-	}
-	if got := number.E四舍五入(123.145, 2); got != 123.15 {
-		t.Errorf("得到 %v，期望 %v", got, 123.15)
-	}
-	if got := number.E四舍五入(-1.6, 0); got != -2 {
-		t.Errorf("得到 %v，期望 %v", got, -2)
-	}
+	testcheck.Equal(t, number.E四舍五入(123.144, 2), 123.14)
+	testcheck.Equal(t, number.E四舍五入(123.145, 2), 123.15)
+	testcheck.Equal(t, number.E四舍五入(-1.6, 0), -2)
 }
 
 // TestE取绝对值 验证正数、负数和零。
 func TestE取绝对值(t *testing.T) {
-	if got := number.E取绝对值(-100); got != 100 {
-		t.Errorf("得到 %v，期望 %v", got, 100)
-	}
-	if got := number.E取绝对值(0.1); got != 0.1 {
-		t.Errorf("得到 %v，期望 %v", got, 0.1)
-	}
-	if got := number.E取绝对值(0); got != 0 {
-		t.Errorf("得到 %v，期望 %v", got, 0)
-	}
+	testcheck.Equal(t, number.E取绝对值(-100), 100)
+	testcheck.Equal(t, number.E取绝对值(0.1), 0.1)
+	testcheck.Equal(t, number.E取绝对值(0), 0)
 }
 
 // TestE取整 核对向零截断及文本转换。
 func TestE取整(t *testing.T) {
-	if got := number.E取整(-2.9); got != -2 {
-		t.Errorf("得到 %v，期望 %v", got, -2)
-	}
-	if got := number.E取整("100"); got != 100 {
-		t.Errorf("得到 %v，期望 %v", got, 100)
-	}
+	testcheck.Equal(t, number.E取整(-2.9), -2)
+	testcheck.Equal(t, number.E取整("100"), 100)
 }
 
 // TestE求次方 检查负指数与零指数。
 func TestE求次方(t *testing.T) {
-	if got := number.E求次方(2, -1); got != 0.5 {
-		t.Errorf("得到 %v，期望 %v", got, 0.5)
-	}
-	if got := number.E求次方(3, 0); got != 1 {
-		t.Errorf("得到 %v，期望 %v", got, 1)
-	}
+	testcheck.Equal(t, number.E求次方(2, -1), 0.5)
+	testcheck.Equal(t, number.E求次方(3, 0), 1)
 }
 
 // TestE求正弦 在浮点误差范围内核对结果。
@@ -150,7 +131,5 @@ func TestE求平方根(t *testing.T) {
 	if !math.IsNaN(number.E求平方根(-1)) {
 		t.Fatal("负数的平方根应为 NaN")
 	}
-	if got := number.E求平方根(16); got != 4 {
-		t.Errorf("得到 %v，期望 %v", got, 4)
-	}
+	testcheck.Equal(t, number.E求平方根(16), 4)
 }

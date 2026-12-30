@@ -3,10 +3,10 @@ package sqlite_test
 import (
 	"errors"
 	"path/filepath"
-	"reflect"
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/database/sqlite"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"gorm.io/gorm"
 )
 
@@ -14,9 +14,7 @@ import (
 func memoryDB(t *testing.T) *sqlite.ESqlite {
 	t.Helper()
 	db := sqlite.NewESqlite()
-	if err := db.E打开内存数据库(); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, db.E打开内存数据库())
 	t.Cleanup(func() {
 		if err := db.E关闭数据库(); err != nil {
 			t.Error(err)
@@ -28,9 +26,7 @@ func memoryDB(t *testing.T) *sqlite.ESqlite {
 // TestNewESqlite 两个实例各自维护独立的连接。
 func TestNewESqlite(t *testing.T) {
 	db := memoryDB(t)
-	if err := db.E执行SQL("CREATE TABLE items (name TEXT)"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, db.E执行SQL("CREATE TABLE items (name TEXT)"))
 	other := memoryDB(t)
 	if _, err := other.E执行查询SQL("SELECT name FROM items"); err == nil {
 		t.Fatal("内存数据库应相互独立")
@@ -41,18 +37,10 @@ func TestNewESqlite(t *testing.T) {
 func TestESqlite_E打开数据库(t *testing.T) {
 	db := sqlite.NewESqlite()
 	file := filepath.Join(t.TempDir(), "demo.db")
-	if err := db.E打开数据库(file); err != nil {
-		t.Fatal(err)
-	}
-	if err := db.E执行SQL("CREATE TABLE items AS SELECT 42 AS n"); err != nil {
-		t.Fatal(err)
-	}
-	if err := db.E关闭数据库(); err != nil {
-		t.Fatal(err)
-	}
-	if err := db.E打开数据库(file); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, db.E打开数据库(file))
+	testcheck.NoError(t, db.E执行SQL("CREATE TABLE items AS SELECT 42 AS n"))
+	testcheck.NoError(t, db.E关闭数据库())
+	testcheck.NoError(t, db.E打开数据库(file))
 	defer db.E关闭数据库()
 	rows, err := db.E执行查询SQL("SELECT n FROM items")
 	if err != nil || len(rows) != 1 || rows[0]["n"] != "42" {
@@ -63,18 +51,10 @@ func TestESqlite_E打开数据库(t *testing.T) {
 // TestESqlite_E打开内存数据库 关闭后再打开会获得全新的内存数据库。
 func TestESqlite_E打开内存数据库(t *testing.T) {
 	db := sqlite.NewESqlite()
-	if err := db.E打开内存数据库(); err != nil {
-		t.Fatal(err)
-	}
-	if err := db.E执行SQL("CREATE TABLE items (name TEXT)"); err != nil {
-		t.Fatal(err)
-	}
-	if err := db.E关闭数据库(); err != nil {
-		t.Fatal(err)
-	}
-	if err := db.E打开内存数据库(); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, db.E打开内存数据库())
+	testcheck.NoError(t, db.E执行SQL("CREATE TABLE items (name TEXT)"))
+	testcheck.NoError(t, db.E关闭数据库())
+	testcheck.NoError(t, db.E打开内存数据库())
 	defer db.E关闭数据库()
 	rows, err := db.E执行查询SQL("SELECT name FROM sqlite_master WHERE name='items'")
 	if err != nil || len(rows) != 0 {
@@ -85,12 +65,8 @@ func TestESqlite_E打开内存数据库(t *testing.T) {
 // TestESqlite_E关闭数据库 关闭连接后查询返回错误。
 func TestESqlite_E关闭数据库(t *testing.T) {
 	db := sqlite.NewESqlite()
-	if err := db.E打开内存数据库(); err != nil {
-		t.Fatal(err)
-	}
-	if err := db.E关闭数据库(); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, db.E打开内存数据库())
+	testcheck.NoError(t, db.E关闭数据库())
 	if _, err := db.E执行查询SQL("SELECT 1"); err == nil {
 		t.Error("关闭后仍可访问")
 	}
@@ -99,9 +75,7 @@ func TestESqlite_E关闭数据库(t *testing.T) {
 // TestESqlite_E执行SQL 建表成功，重复建表返回错误。
 func TestESqlite_E执行SQL(t *testing.T) {
 	db := memoryDB(t)
-	if err := db.E执行SQL("CREATE TABLE items (name TEXT)"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, db.E执行SQL("CREATE TABLE items (name TEXT)"))
 	if err := db.E执行SQL("CREATE TABLE items (name TEXT)"); err == nil {
 		t.Fatal("重复建表应返回错误")
 	}
@@ -111,12 +85,8 @@ func TestESqlite_E执行SQL(t *testing.T) {
 func TestESqlite_E执行查询SQL(t *testing.T) {
 	db := memoryDB(t)
 	rows, err := db.E执行查询SQL("SELECT 4 AS n, x'4869' AS b, NULL AS x")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got, want := rows, []map[string]interface{}{{"n": "4", "b": "Hi", "x": "<nil>"}}; !reflect.DeepEqual(got, want) {
-		t.Errorf("得到 %#v，期望 %#v", got, want)
-	}
+	testcheck.NoError(t, err)
+	testcheck.DeepEqual(t, rows, []map[string]interface{}{{"n": "4", "b": "Hi", "x": "<nil>"}})
 	if rows, err = db.E执行查询SQL("SELECT 1 WHERE 0"); err != nil || len(rows) != 0 {
 		t.Errorf("空结果 %v，错误 %v", rows, err)
 	}
@@ -128,9 +98,7 @@ func TestESqlite_E执行查询SQL(t *testing.T) {
 // TestESqlite_E执行事务 回调错误会回滚，成功写入的记录可见。
 func TestESqlite_E执行事务(t *testing.T) {
 	db := memoryDB(t)
-	if err := db.E执行SQL("CREATE TABLE items (name TEXT)"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, db.E执行SQL("CREATE TABLE items (name TEXT)"))
 	cancel := errors.New("取消")
 	for _, v := range []string{"保留", "撤回"} {
 		err := db.E执行事务(func(tx *gorm.DB) error {

@@ -5,26 +5,19 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/database/mysql"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestLIMIT 页码从一开始，保留前导空格。
 func TestLIMIT(t *testing.T) {
-	if got := mysql.LIMIT(1, 5); got != " LIMIT 0,5" {
-		t.Errorf("得到 %v，期望 %v", got, " LIMIT 0,5")
-	}
-	if got := mysql.LIMIT(4, 6); got != " LIMIT 18,6" {
-		t.Errorf("得到 %v，期望 %v", got, " LIMIT 18,6")
-	}
+	testcheck.Equal(t, mysql.LIMIT(1, 5), " LIMIT 0,5")
+	testcheck.Equal(t, mysql.LIMIT(4, 6), " LIMIT 18,6")
 }
 
 // TestOrderBY 检查列名、方向、逗号和前导空格。
 func TestOrderBY(t *testing.T) {
-	if got := mysql.OrderBY("id", "DESC"); got != " ORDER BY id DESC" {
-		t.Errorf("得到 %v，期望 %v", got, " ORDER BY id DESC")
-	}
-	if got := mysql.OrderBY("name", "ASC", "id", "DESC"); got != " ORDER BY name ASC, id DESC" {
-		t.Errorf("得到 %v，期望 %v", got, " ORDER BY name ASC, id DESC")
-	}
+	testcheck.Equal(t, mysql.OrderBY("id", "DESC"), " ORDER BY id DESC")
+	testcheck.Equal(t, mysql.OrderBY("name", "ASC", "id", "DESC"), " ORDER BY name ASC, id DESC")
 }
 
 // TestNewMysql数据库操作类 新实例没有可提交或回滚的事务。
@@ -96,9 +89,7 @@ func TestMySQLQueryBuilder_From(t *testing.T) {
 		t.Errorf("得到 %q %v，期望 %q %v", sqlText, args, wantSQL, wantArgs)
 	}
 	next, _ := q.OrderBy("qty").Limit(1, 2).From("other").ToSQL()
-	if got := next; got != "SELECT name FROM other" {
-		t.Errorf("得到 %v，期望 %v", got, "SELECT name FROM other")
-	}
+	testcheck.Equal(t, next, "SELECT name FROM other")
 }
 
 // TestMySQLQueryBuilder_Where 核对生成的语句和占位符的参数顺序。
@@ -155,9 +146,7 @@ func TestMySQLQueryBuilder_Paginate(t *testing.T) {
 		t.Errorf("得到 %q %v，期望 %q %v", sqlText, args, wantSQL, wantArgs)
 	}
 	first, _ := q.Paginate(10, 0).ToSQL()
-	if got := first; got != "SELECT * FROM items LIMIT 0,10" {
-		t.Errorf("得到 %v，期望 %v", got, "SELECT * FROM items LIMIT 0,10")
-	}
+	testcheck.Equal(t, first, "SELECT * FROM items LIMIT 0,10")
 }
 
 // TestMySQLQueryBuilder_ToSQL 核对生成的语句和占位符的参数顺序。

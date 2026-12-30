@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/internal/deflate"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // 检查生成的 gzip 文件头。
@@ -41,9 +42,7 @@ func Test流隔离(t *testing.T) {
 		for _, n := range []int{17, 65536, 1<<20 + 1, 13, 8192, 32} {
 			input := bytes.Repeat([]byte{byte(n)}, n)
 			compressed, err := format.Encode(input)
-			if err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, err)
 			out, err := format.Decode(compressed)
 			if err != nil || !bytes.Equal(out, input) {
 				t.Fatalf("长度 %d 还原失败 %v", n, err)
@@ -67,9 +66,7 @@ func Test连续归档(t *testing.T) {
 	var all []byte
 	for _, s := range []string{"甲", "", "乙"} {
 		data, err := deflate.Gzip.Encode([]byte(s), 1)
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		all = append(all, data...)
 	}
 	if out, err := deflate.Gzip.Decode(all); err != nil || string(out) != "甲乙" {

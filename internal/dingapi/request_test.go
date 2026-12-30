@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/duolabmeng6/goefun/v2/internal/dingapi"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestDo 对照正文大小、读取模式和截止时间核对错误边界。
@@ -21,9 +22,7 @@ func TestDo(t *testing.T) {
 		}))
 		for _, out := range []*dingapi.Response{nil, {}} {
 			req, err := http.NewRequest(http.MethodGet, server.URL, nil)
-			if err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, err)
 			err = dingapi.Do(req, 5*time.Second, out)
 			if (err == nil) != (size <= 1<<20) {
 				t.Errorf("响应长度 %d 的结果有误 %v", size, err)
@@ -34,9 +33,7 @@ func TestDo(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { <-r.Context().Done() }))
 	defer server.Close()
 	req, err := http.NewRequest(http.MethodGet, server.URL+"?token=private-fixture", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	if err = dingapi.Do(req, 100*time.Millisecond, nil); err == nil || strings.Contains(err.Error(), "private-fixture") {
 		t.Fatal("超时处理错误")
 	}

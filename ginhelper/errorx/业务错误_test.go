@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/ginhelper/errorx"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestNewCodeError 验证错误类型、错误码与消息。
@@ -27,9 +28,7 @@ func TestNewDefaultError(t *testing.T) {
 
 // TestCodeError_Error 消息与业务码分离。
 func TestCodeError_Error(t *testing.T) {
-	if got := (&errorx.CodeError{Code: 404, Msg: "缺失"}).Error(); got != "缺失" {
-		t.Errorf("得到 %v，期望 %v", got, "缺失")
-	}
+	testcheck.Equal(t, (&errorx.CodeError{Code: 404, Msg: "缺失"}).Error(), "缺失")
 }
 
 // TestCodeError_Data 响应是独立副本，修改后不影响原错误。
@@ -40,7 +39,5 @@ func TestCodeError_Data(t *testing.T) {
 		t.Fatalf("响应 %v", data)
 	}
 	data.Code = 0
-	if got := e.Code; got != 7 {
-		t.Errorf("得到 %v，期望 %v", got, 7)
-	}
+	testcheck.Equal(t, e.Code, 7)
 }

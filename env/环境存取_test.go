@@ -4,11 +4,11 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
-	"reflect"
 	"runtime"
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/env"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestE取命令行 核对程序名和参数都按原顺序返回。
@@ -16,9 +16,7 @@ func TestE取命令行(t *testing.T) {
 	原参数 := os.Args
 	defer func() { os.Args = 原参数 }()
 	os.Args = []string{"demo", "-city", "杭州"}
-	if got, want := env.E取命令行(), []string{"demo", "-city", "杭州"}; !reflect.DeepEqual(got, want) {
-		t.Errorf("得到 %#v，期望 %#v", got, want)
-	}
+	testcheck.DeepEqual(t, env.E取命令行(), []string{"demo", "-city", "杭州"})
 }
 
 // TestE取运行目录 验证返回路径为绝对路径且使用斜线。
@@ -27,9 +25,7 @@ func TestE取运行目录(t *testing.T) {
 	defer func() { os.Args = 原参数 }()
 	os.Args = []string{"demo", "-city", "杭州"}
 	want, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	if got := env.E取运行目录(); got != filepath.ToSlash(want) {
 		t.Fatalf("目录 %q，期望 %q", got, want)
 	}
@@ -70,20 +66,14 @@ func TestE写环境变量(t *testing.T) {
 func TestE读环境变量(t *testing.T) {
 	const key = "GOEFUN_TEST_KEY"
 	t.Setenv(key, "")
-	if got := env.E读环境变量(key, "缺省"); got != "缺省" {
-		t.Errorf("得到 %v，期望 %v", got, "缺省")
-	}
-	if got := env.E读环境变量(key, "缺省", nil); got != "缺省" {
-		t.Errorf("得到 %v，期望 %v", got, "缺省")
-	}
+	testcheck.Equal(t, env.E读环境变量(key, "缺省"), "缺省")
+	testcheck.Equal(t, env.E读环境变量(key, "缺省", nil), "缺省")
 }
 
 // TestEnv 核对变量为空时采用默认值。
 func TestEnv(t *testing.T) {
 	t.Setenv("GOEFUN_TEST_KEY", "")
-	if got := env.Env("GOEFUN_TEST_KEY", "fallback"); got != "fallback" {
-		t.Errorf("得到 %v，期望 %v", got, "fallback")
-	}
+	testcheck.Equal(t, env.Env("GOEFUN_TEST_KEY", "fallback"), "fallback")
 }
 
 // TestE设置命令行 检查默认值以及选项注册。
@@ -109,7 +99,5 @@ func TestE命令行解析(t *testing.T) {
 	var city string
 	env.E设置命令行("city", "上海", "城市", &city)
 	env.E命令行解析()
-	if got := city; got != "杭州" {
-		t.Errorf("得到 %v，期望 %v", got, "杭州")
-	}
+	testcheck.Equal(t, city, "杭州")
 }

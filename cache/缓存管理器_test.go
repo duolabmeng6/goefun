@@ -13,17 +13,14 @@ import (
 	"github.com/duolabmeng6/goefun/v2/cache"
 	"github.com/duolabmeng6/goefun/v2/cache/file"
 	"github.com/duolabmeng6/goefun/v2/cache/memory"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestNew缓存管理器 验证默认名称、未注册错误和两个注册表的隔离。
 func TestNew缓存管理器(t *testing.T) {
 	m := cache.New缓存管理器("")
-	if err := m.SetStorage("file", memory.NewMem缓存器()); err != nil {
-		t.Fatal(err)
-	}
-	if err := m.Set("语言", "中文"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, m.SetStorage("file", memory.NewMem缓存器()))
+	testcheck.NoError(t, m.Set("语言", "中文"))
 	for _, other := range []*cache.E缓存管理器{cache.New缓存管理器("file"), m.GetStorage("未注册"), {}} {
 		if v, err := other.Get("语言"); v != nil || !errors.Is(err, cache.ErrStorageNotFound) {
 			t.Fatalf("读取未配置的缓存器 %v %v", v, err)
@@ -51,15 +48,11 @@ func TestE缓存管理器_SetStorage(t *testing.T) {
 	}
 	m := cache.New缓存管理器("a")
 	original := memory.NewMem缓存器()
-	if err := m.SetStorage("a", original); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, m.SetStorage("a", original))
 	if m.SetStorage("", original) == nil || m.SetStorage("a", nil) == nil || m.SetStorage("a", (*memory.Mem缓存器)(nil)) == nil {
 		t.Fatal("接受了空名称或空后端")
 	}
-	if err := m.Set("a", "保留"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, m.Set("a", "保留"))
 	if v, err := original.Get("a"); err != nil || v != "保留" {
 		t.Fatal(v, err)
 	}
@@ -69,28 +62,16 @@ func TestE缓存管理器_SetStorage(t *testing.T) {
 func TestE缓存管理器_GetStorage(t *testing.T) {
 	m := cache.New缓存管理器("默认")
 	other := m.GetStorage("备用")
-	if err := other.SetStorage("默认", memory.NewMem缓存器()); err != nil {
-		t.Fatal(err)
-	}
-	if err := m.Set("k", "默认值"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, other.SetStorage("默认", memory.NewMem缓存器()))
+	testcheck.NoError(t, m.Set("k", "默认值"))
 	old := memory.NewMem缓存器()
-	if err := m.SetStorage("备用", old); err != nil {
-		t.Fatal(err)
-	}
-	if err := other.Set("k", "旧值"); err != nil {
-		t.Fatal(err)
-	}
-	if err := m.SetStorage("备用", memory.NewMem缓存器()); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, m.SetStorage("备用", old))
+	testcheck.NoError(t, other.Set("k", "旧值"))
+	testcheck.NoError(t, m.SetStorage("备用", memory.NewMem缓存器()))
 	if _, err := other.Get("k"); !errors.Is(err, cache.ErrNotFound) {
 		t.Fatalf("仍在使用旧后端 %v", err)
 	}
-	if err := other.Set("k", "新值"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, other.Set("k", "新值"))
 	if v, err := m.GetStorage("备用").Get("k"); v != "新值" || err != nil {
 		t.Fatal(v, err)
 	}
@@ -106,17 +87,11 @@ func TestE缓存管理器_GetStorage(t *testing.T) {
 func TestE缓存管理器_Set(t *testing.T) {
 	dir := t.TempDir()
 	m := cache.New缓存管理器("本地")
-	if err := m.SetStorage("本地", file.NewFile缓存器(dir)); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, m.SetStorage("本地", file.NewFile缓存器(dir)))
 	for _, ttl := range [][]int64{nil, {60}, {0}} {
-		if err := m.Set("k", "保留", ttl...); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, m.Set("k", "保留", ttl...))
 		b, err := os.ReadFile(filepath.Join(dir, "k"))
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		var record struct{ EndTime int64 }
 		if err = json.Unmarshal(b, &record); err != nil {
 			t.Fatal(err)
@@ -136,28 +111,18 @@ func TestE缓存管理器_Set(t *testing.T) {
 // TestE缓存管理器_本地切换 在无数据库驱动的应用中，用中文方法写入两个后端，再用英文方法核对命中状态。
 func TestE缓存管理器_本地切换(t *testing.T) {
 	m := cache.New缓存管理器("文件")
-	if err := m.E设置缓存器("文件", file.NewFile缓存器(t.TempDir())); err != nil {
-		t.Fatal(err)
-	}
-	if err := m.E设置缓存器("内存", memory.NewMem缓存器()); err != nil {
-		t.Fatal(err)
-	}
-	if err := m.E设置值("主题", "浅色"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, m.E设置缓存器("文件", file.NewFile缓存器(t.TempDir())))
+	testcheck.NoError(t, m.E设置缓存器("内存", memory.NewMem缓存器()))
+	testcheck.NoError(t, m.E设置值("主题", "浅色"))
 	c := m.E取缓存器("内存")
-	if err := c.E设置值("主题", nil, 60); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, c.E设置值("主题", nil, 60))
 	if ok, err := c.E是否存在("主题"); !ok || err != nil {
 		t.Fatal(ok, err)
 	}
 	if v, err := c.Get("主题"); err != nil || v != nil {
 		t.Fatal(v, err)
 	}
-	if err := c.E删除("主题"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, c.E删除("主题"))
 	if ok, err := c.Exists("主题"); ok || err != nil {
 		t.Fatal(ok, err)
 	}
@@ -182,9 +147,7 @@ func (s faultStore) Del(string) error { return s.err }
 func TestE缓存管理器_错误分类(t *testing.T) {
 	m := cache.New缓存管理器("本地")
 	fault := errors.New(cache.ErrNotFound.Error())
-	if err := m.SetStorage("本地", faultStore{fault}); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, m.SetStorage("本地", faultStore{fault}))
 	if ok, err := m.Exists("k"); ok || err != fault {
 		t.Fatal(ok, err)
 	}
@@ -194,23 +157,15 @@ func TestE缓存管理器_错误分类(t *testing.T) {
 	if err := m.Delete("k"); err != fault {
 		t.Fatal(err)
 	}
-	if err := m.SetStorage("本地", faultStore{fmt.Errorf("后端 %w", cache.ErrNotFound)}); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, m.SetStorage("本地", faultStore{fmt.Errorf("后端 %w", cache.ErrNotFound)}))
 	if ok, err := m.Exists("k"); ok || err != nil {
 		t.Fatal(ok, err)
 	}
-	if err := m.Delete("k"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, m.Delete("k"))
 	dir := t.TempDir()
-	if err := m.SetStorage("本地", file.NewFile缓存器(dir)); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, m.SetStorage("本地", file.NewFile缓存器(dir)))
 	for _, s := range []string{"", "{"} {
-		if err := os.WriteFile(filepath.Join(dir, "bad"), []byte(s), 0600); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.WriteFile(filepath.Join(dir, "bad"), []byte(s), 0600))
 		if ok, err := m.Exists("bad"); ok || err == nil || errors.Is(err, cache.ErrNotFound) {
 			t.Fatalf("损坏记录 %q 得到 %v %v", s, ok, err)
 		}
@@ -225,16 +180,10 @@ func TestE缓存管理器_并发选择(t *testing.T) {
 	m := cache.New缓存管理器("a")
 	stores := []*memory.Mem缓存器{memory.NewMem缓存器(), memory.NewMem缓存器(), memory.NewMem缓存器()}
 	for i, store := range stores {
-		if err := store.Set("k", i, 3600); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, store.Set("k", i, 3600))
 	}
-	if err := m.SetStorage("a", stores[0]); err != nil {
-		t.Fatal(err)
-	}
-	if err := m.SetStorage("b", stores[1]); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, m.SetStorage("a", stores[0]))
+	testcheck.NoError(t, m.SetStorage("b", stores[1]))
 	var wg sync.WaitGroup
 	for i := 0; i < 8; i++ {
 		wg.Add(1)

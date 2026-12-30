@@ -2,10 +2,10 @@ package core_test
 
 import (
 	"fmt"
-	"reflect"
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/core"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // 查看字符串的原始字节。
@@ -62,52 +62,32 @@ func ExampleE到结构体() {
 
 // TestE到字节集 核对中文的 UTF-8 字节和空串。
 func TestE到字节集(t *testing.T) {
-	if got, want := core.E到字节集("中"), []byte{0xe4, 0xb8, 0xad}; !reflect.DeepEqual(got, want) {
-		t.Errorf("得到 %#v，期望 %#v", got, want)
-	}
-	if got, want := core.E到字节集(""), []byte{}; !reflect.DeepEqual(got, want) {
-		t.Errorf("得到 %#v，期望 %#v", got, want)
-	}
+	testcheck.DeepEqual(t, core.E到字节集("中"), []byte{0xe4, 0xb8, 0xad})
+	testcheck.DeepEqual(t, core.E到字节集(""), []byte{})
 }
 
 // TestE到字节 核对保留低八位的行为。
 func TestE到字节(t *testing.T) {
-	if got := core.E到字节(257); got != 1 {
-		t.Errorf("得到 %v，期望 %v", got, 1)
-	}
-	if got := core.E到字节(65); got != 65 {
-		t.Errorf("得到 %v，期望 %v", got, 65)
-	}
+	testcheck.Equal(t, core.E到字节(257), 1)
+	testcheck.Equal(t, core.E到字节(65), 65)
 }
 
 // TestE到整数 核对负值向零截断和无法识别的输入。
 func TestE到整数(t *testing.T) {
-	if got := core.E到整数(-12.8); got != -12 {
-		t.Errorf("得到 %v，期望 %v", got, -12)
-	}
-	if got := core.E到整数("bad"); got != 0 {
-		t.Errorf("得到 %v，期望 %v", got, 0)
-	}
+	testcheck.Equal(t, core.E到整数(-12.8), -12)
+	testcheck.Equal(t, core.E到整数("bad"), 0)
 }
 
 // TestE到数值 验证十进制小数和错误输入。
 func TestE到数值(t *testing.T) {
-	if got := core.E到数值("123.123"); got != 123.123 {
-		t.Errorf("得到 %v，期望 %v", got, 123.123)
-	}
-	if got := core.E到数值("bad"); got != 0 {
-		t.Errorf("得到 %v，期望 %v", got, 0)
-	}
+	testcheck.Equal(t, core.E到数值("123.123"), 123.123)
+	testcheck.Equal(t, core.E到数值("bad"), 0)
 }
 
 // TestE到文本 检查 nil 和字节切片。
 func TestE到文本(t *testing.T) {
-	if got := core.E到文本(nil); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-	if got := core.E到文本([]byte("甲")); got != "甲" {
-		t.Errorf("得到 %v，期望 %v", got, "甲")
-	}
+	testcheck.Equal(t, core.E到文本(nil), "")
+	testcheck.Equal(t, core.E到文本([]byte("甲")), "甲")
 }
 
 // TestE到结构体 验证映射赋值和非指针错误。

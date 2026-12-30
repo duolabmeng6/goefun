@@ -5,10 +5,10 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"reflect"
 	"strconv"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/keyvalue"
 )
 
@@ -16,18 +16,14 @@ import (
 func TestNewJson(t *testing.T) {
 	a, b := keyvalue.NewJson(), keyvalue.NewJson()
 	a.Set("x", 1)
-	if got := b.ToJson(false); got != "{}" {
-		t.Errorf("得到 %v，期望 %v", got, "{}")
-	}
+	testcheck.Equal(t, b.ToJson(false), "{}")
 }
 
 // TestNew存取键值表 确认两个实例的内容彼此独立。
 func TestNew存取键值表(t *testing.T) {
 	a, b := keyvalue.New存取键值表(), keyvalue.New存取键值表()
 	a.Set("x", 1)
-	if got := b.ToJson(false); got != "{}" {
-		t.Errorf("得到 %v，期望 %v", got, "{}")
-	}
+	testcheck.Equal(t, b.ToJson(false), "{}")
 }
 
 // TestEJson_Init 检查原数据被清空，接收者可以重用。
@@ -38,9 +34,7 @@ func TestEJson_Init(t *testing.T) {
 		t.Fatal("没有清除旧内容")
 	}
 	table.Set("a", 2)
-	if got := table.GetInt("a"); got != 2 {
-		t.Errorf("得到 %v，期望 %v", got, 2)
-	}
+	testcheck.Equal(t, table.GetInt("a"), 2)
 }
 
 // TestEJson_Clear 检查原数据被清空，接收者可以重用。
@@ -51,18 +45,14 @@ func TestEJson_Clear(t *testing.T) {
 		t.Fatal("没有清除旧内容")
 	}
 	table.Set("a", 2)
-	if got := table.GetInt("a"); got != 2 {
-		t.Errorf("得到 %v，期望 %v", got, 2)
-	}
+	testcheck.Equal(t, table.GetInt("a"), 2)
 }
 
 // TestEJson_Del 检查重复删除的错误。
 func TestEJson_Del(t *testing.T) {
 	table := keyvalue.NewJson()
 	table.Set("x", 1)
-	if err := table.Del("x"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, table.Del("x"))
 	if err := table.Del("x"); err == nil {
 		t.Fatal("缺失键未报错")
 	}
@@ -72,9 +62,7 @@ func TestEJson_Del(t *testing.T) {
 func TestEJson_E删除(t *testing.T) {
 	table := keyvalue.NewJson()
 	table.Set("x", 1)
-	if err := table.E删除("x"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, table.E删除("x"))
 	if err := table.E删除("x"); err == nil {
 		t.Fatal("缺失键未报错")
 	}
@@ -185,9 +173,7 @@ func TestEJson_Set(t *testing.T) {
 	table := keyvalue.NewJson()
 	table.Set("a", "旧")
 	table.Set("a", "新")
-	if got := table.GetString("a"); got != "新" {
-		t.Errorf("得到 %v，期望 %v", got, "新")
-	}
+	testcheck.Equal(t, table.GetString("a"), "新")
 }
 
 // TestEJson_SetArray 核对追加顺序。
@@ -195,18 +181,14 @@ func TestEJson_SetArray(t *testing.T) {
 	table := keyvalue.NewJson()
 	table.SetArray("items", "甲")
 	table.SetArray("items", "乙")
-	if got := table.ToJson(false); got != `{"items":["甲","乙"]}` {
-		t.Errorf("得到 %v，期望 %v", got, `{"items":["甲","乙"]}`)
-	}
+	testcheck.Equal(t, table.ToJson(false), `{"items":["甲","乙"]}`)
 }
 
 // TestEJson_Data 核对嵌套映射。
 func TestEJson_Data(t *testing.T) {
 	table := keyvalue.NewJson()
 	table.Set("x.y", "z")
-	if got, want := table.Data(), map[string]any{"x": map[string]any{"y": "z"}}; !reflect.DeepEqual(got, want) {
-		t.Errorf("得到 %#v，期望 %#v", got, want)
-	}
+	testcheck.DeepEqual(t, table.Data(), map[string]any{"x": map[string]any{"y": "z"}})
 }
 
 // TestEJson_LoadFromJsonString 核对有效和损坏 JSON 的返回方向。
@@ -224,9 +206,7 @@ func TestEJson_LoadFromJsonFile(t *testing.T) {
 	if !table.LoadFromJsonFile(file) {
 		t.Fatal("缺失文件应报告失败")
 	}
-	if err := os.WriteFile(file, []byte(`{"x":"y"}`), 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(file, []byte(`{"x":"y"}`), 0600))
 	if table.LoadFromJsonFile(file) || table.GetString("x") != "y" {
 		t.Fatal("没有正确载入字段")
 	}
@@ -236,30 +216,22 @@ func TestEJson_LoadFromJsonFile(t *testing.T) {
 func TestEJson_ToJson(t *testing.T) {
 	table := keyvalue.NewJson()
 	table.Set("x", 1)
-	if got := table.ToJson(true); got != "{\n  \"x\": 1\n}" {
-		t.Errorf("得到 %v，期望 %v", got, "{\n  \"x\": 1\n}")
-	}
+	testcheck.Equal(t, table.ToJson(true), "{\n  \"x\": 1\n}")
 }
 
 // TestEJson_E到JSON 检查格式化使用两个空格缩进。
 func TestEJson_E到JSON(t *testing.T) {
 	table := keyvalue.NewJson()
 	table.Set("x", 1)
-	if got := table.E到JSON(true); got != "{\n  \"x\": 1\n}" {
-		t.Errorf("得到 %v，期望 %v", got, "{\n  \"x\": 1\n}")
-	}
+	testcheck.Equal(t, table.E到JSON(true), "{\n  \"x\": 1\n}")
 }
 
 // TestEJson_GetArrayCount 检查缺失路径和非数组。
 func TestEJson_GetArrayCount(t *testing.T) {
 	table := keyvalue.NewJson()
 	table.Set("a", 1)
-	if got := table.GetArrayCount("a"); got != 0 {
-		t.Errorf("得到 %v，期望 %v", got, 0)
-	}
-	if got := table.GetArrayCount("missing"); got != 0 {
-		t.Errorf("得到 %v，期望 %v", got, 0)
-	}
+	testcheck.Equal(t, table.GetArrayCount("a"), 0)
+	testcheck.Equal(t, table.GetArrayCount("missing"), 0)
 }
 
 // TestEJson_GetArrayAllData 检查数组成员顺序和长度。

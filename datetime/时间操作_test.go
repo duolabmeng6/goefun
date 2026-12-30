@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/duolabmeng6/goefun/v2/datetime"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestNew日期时间型 用调用前后的时间界定结果。
@@ -56,89 +57,67 @@ func TestE到时间从时间戳(t *testing.T) {
 // TestE日期时间型_E取星期几 核对平年二月周日零点的星期几。
 func TestE日期时间型_E取星期几(t *testing.T) {
 	d := datetime.E到时间("2023-02-05 00:00:00")
-	if got := d.E取星期几(); got != 7 {
-		t.Errorf("得到 %v，期望 %v", got, 7)
-	}
+	testcheck.Equal(t, d.E取星期几(), 7)
 }
 
 // TestE日期时间型_E取月天数 核对平年二月周日零点的月天数。
 func TestE日期时间型_E取月天数(t *testing.T) {
 	d := datetime.E到时间("2023-02-05 00:00:00")
-	if got := d.E取月天数(); got != 28 {
-		t.Errorf("得到 %v，期望 %v", got, 28)
-	}
+	testcheck.Equal(t, d.E取月天数(), 28)
 }
 
 // TestE日期时间型_E取年份 核对平年二月周日零点的年份。
 func TestE日期时间型_E取年份(t *testing.T) {
 	d := datetime.E到时间("2023-02-05 00:00:00")
-	if got := d.E取年份(); got != 2023 {
-		t.Errorf("得到 %v，期望 %v", got, 2023)
-	}
+	testcheck.Equal(t, d.E取年份(), 2023)
 }
 
 // TestE日期时间型_E取月份 核对平年二月周日零点的月份。
 func TestE日期时间型_E取月份(t *testing.T) {
 	d := datetime.E到时间("2023-02-05 00:00:00")
-	if got := d.E取月份(); got != 2 {
-		t.Errorf("得到 %v，期望 %v", got, 2)
-	}
+	testcheck.Equal(t, d.E取月份(), 2)
 }
 
 // TestE日期时间型_E取日 核对平年二月周日零点的日。
 func TestE日期时间型_E取日(t *testing.T) {
 	d := datetime.E到时间("2023-02-05 00:00:00")
-	if got := d.E取日(); got != 5 {
-		t.Errorf("得到 %v，期望 %v", got, 5)
-	}
+	testcheck.Equal(t, d.E取日(), 5)
 }
 
 // TestE日期时间型_E取小时 核对平年二月周日零点的小时。
 func TestE日期时间型_E取小时(t *testing.T) {
 	d := datetime.E到时间("2023-02-05 00:00:00")
-	if got := d.E取小时(); got != 0 {
-		t.Errorf("得到 %v，期望 %v", got, 0)
-	}
+	testcheck.Equal(t, d.E取小时(), 0)
 }
 
 // TestE日期时间型_E取分钟 核对平年二月周日零点的分钟。
 func TestE日期时间型_E取分钟(t *testing.T) {
 	d := datetime.E到时间("2023-02-05 00:00:00")
-	if got := d.E取分钟(); got != 0 {
-		t.Errorf("得到 %v，期望 %v", got, 0)
-	}
+	testcheck.Equal(t, d.E取分钟(), 0)
 }
 
 // TestE日期时间型_E取秒 核对平年二月周日零点的秒。
 func TestE日期时间型_E取秒(t *testing.T) {
 	d := datetime.E到时间("2023-02-05 00:00:00")
-	if got := d.E取秒(); got != 0 {
-		t.Errorf("得到 %v，期望 %v", got, 0)
-	}
+	testcheck.Equal(t, d.E取秒(), 0)
 }
 
 // TestE日期时间型_E取毫秒 核对高精度时间戳中的毫秒分量。
 func TestE日期时间型_E取毫秒(t *testing.T) {
 	d := datetime.E到时间从时间戳(1600000000987654321)
-	if got := d.E取毫秒(); got != 987 {
-		t.Errorf("得到 %v，期望 %v", got, 987)
-	}
+	testcheck.Equal(t, d.E取毫秒(), 987)
 }
 
 // TestE日期时间型_E取微秒 核对高精度时间戳中的微秒分量。
 func TestE日期时间型_E取微秒(t *testing.T) {
 	d := datetime.E到时间从时间戳(1600000000987654321)
-	if got := d.E取微秒(); got != 987654 {
-		t.Errorf("得到 %v，期望 %v", got, 987654)
-	}
+	testcheck.Equal(t, d.E取微秒(), 987654)
 }
 
 // TestE日期时间型_E取纳秒 核对高精度时间戳中的纳秒分量。
 func TestE日期时间型_E取纳秒(t *testing.T) {
 	d := datetime.E到时间从时间戳(1600000000987654321)
-	if got := d.E取纳秒(); got != 987654321 {
-		t.Errorf("得到 %v，期望 %v", got, 987654321)
-	}
+	testcheck.Equal(t, d.E取纳秒(), 987654321)
 }
 
 // TestE日期时间型_E取时间戳 核对正负时间戳在单位切换处的往返结果和跨单位换算。
@@ -181,9 +160,7 @@ func TestE日期时间型_E取时间戳(t *testing.T) {
 // TestE日期时间型_E时间到文本 验证空格式包含时分秒。
 func TestE日期时间型_E时间到文本(t *testing.T) {
 	d := datetime.E到时间("2024-02-29 15:04:05")
-	if got := d.E时间到文本(""); got != "2024-02-29 15:04:05" {
-		t.Errorf("得到 %v，期望 %v", got, "2024-02-29 15:04:05")
-	}
+	testcheck.Equal(t, d.E时间到文本(""), "2024-02-29 15:04:05")
 }
 
 // TestE日期时间型_E增减日期 检查跨年减一天和接收者更新。
@@ -206,25 +183,19 @@ func TestE日期时间型_E增减时间(t *testing.T) {
 // TestE日期时间型_E大于 检查相同时刻的比较结果。
 func TestE日期时间型_E大于(t *testing.T) {
 	d := datetime.E到时间("2024-02-29 15:04:05")
-	if got := d.E大于(datetime.E到时间("2024-02-29 15:04:05")); got != false {
-		t.Errorf("得到 %v，期望 %v", got, false)
-	}
+	testcheck.Equal(t, d.E大于(datetime.E到时间("2024-02-29 15:04:05")), false)
 }
 
 // TestE日期时间型_E小于 检查相同时刻的比较结果。
 func TestE日期时间型_E小于(t *testing.T) {
 	d := datetime.E到时间("2024-02-29 15:04:05")
-	if got := d.E小于(datetime.E到时间("2024-02-29 15:04:05")); got != false {
-		t.Errorf("得到 %v，期望 %v", got, false)
-	}
+	testcheck.Equal(t, d.E小于(datetime.E到时间("2024-02-29 15:04:05")), false)
 }
 
 // TestE日期时间型_E等于 检查相同时刻的比较结果。
 func TestE日期时间型_E等于(t *testing.T) {
 	d := datetime.E到时间("2024-02-29 15:04:05")
-	if got := d.E等于(datetime.E到时间("2024-02-29 15:04:05")); got != true {
-		t.Errorf("得到 %v，期望 %v", got, true)
-	}
+	testcheck.Equal(t, d.E等于(datetime.E到时间("2024-02-29 15:04:05")), true)
 }
 
 // TestE日期时间型_E到友好时间 区分过去、未来及一年以上的时间。

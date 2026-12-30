@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"reflect"
 	"testing"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // testDB 将内存库的生命周期绑定到当前测试。
@@ -23,21 +25,15 @@ type testItem struct {
 func checkItems(t *testing.T, db *Mysql数据库操作类, want []testItem) {
 	t.Helper()
 	rows, err := db.db.Query("SELECT name, qty FROM items ORDER BY name")
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	defer rows.Close()
 	var got []testItem
 	for rows.Next() {
 		var item testItem
-		if err := rows.Scan(&item.Name, &item.Qty); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, rows.Scan(&item.Name, &item.Qty))
 		got = append(got, item)
 	}
-	if err := rows.Err(); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, rows.Err())
 	if len(got) != len(want) {
 		t.Fatalf("记录数 %d，期望 %d，商品 %v", len(got), len(want), got)
 	}
@@ -206,18 +202,14 @@ func TestMysql数据库操作类_事务(t *testing.T) {
 		for _, finish := range ends {
 			t.Run(start.name+"/"+finish.name, func(t *testing.T) {
 				db := testDB(t)
-				if err := start.begin(db); err != nil {
-					t.Fatal(err)
-				}
+				testcheck.NoError(t, start.begin(db))
 				if db.tx == nil {
 					t.Fatal("未建立事务")
 				}
 				if _, err := db.tx.Exec("INSERT INTO items(name) VALUES (?)", "苹果"); err != nil {
 					t.Fatal(err)
 				}
-				if err := finish.end(db); err != nil {
-					t.Fatal(err)
-				}
+				testcheck.NoError(t, finish.end(db))
 				if db.tx != nil {
 					t.Fatal("事务结束后应清除句柄")
 				}
@@ -234,9 +226,7 @@ func TestMysql数据库操作类_事务(t *testing.T) {
 func TestMysql数据库操作类_GetTableInfo(t *testing.T) {
 	db := testDB(t)
 	info, err := db.GetTableInfo("items")
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	v, ok := info.Get("name")
 	if !ok || v["dataType"] != "text" || v["comment"] != "商品名" {
 		t.Errorf("列信息 %v", v)
@@ -263,9 +253,7 @@ func TestMysql数据库操作类_GetAllTableName(t *testing.T) {
 func TestQueryAndReturnJSON(t *testing.T) {
 	db := testDB(t)
 	rows, err := db.Query("SELECT name,qty FROM items", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	data, err := json.Marshal(rows)
 	if err != nil || string(data) != `[{"name":"茶","qty":2}]` {
 		t.Errorf("编码 %s，错误 %v", data, err)
@@ -375,17 +363,11 @@ func TestMySQLQueryBuilder_Update(t *testing.T) {
 func TestQueryRawColumnTypes(t *testing.T) {
 	db := testDB(t)
 	_, err := db.db.Exec("CREATE TABLE samples (id INT,price DOUBLE,flag BIT,content BLOB,placed DATE,note VARCHAR)")
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	_, err = db.db.Exec("INSERT INTO samples VALUES (1, 2.75, 1, x'01fe', '2025-02-01', '茶'),(2, 0, 0, x'05', NULL, '梨')")
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	got, err := db.QueryRaw("SELECT * FROM samples WHERE id >= ? ORDER BY id", []interface{}{1})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	want := []map[string]interface{}{
 		{"id": 1, "price": 2.75, "flag": true, "content": []byte{1, 254}, "placed": "2025-02-01T00:00:00Z", "note": "茶"},
 		{"id": 2, "price": float64(0), "flag": false, "content": []byte{5}, "placed": nil, "note": "梨"},

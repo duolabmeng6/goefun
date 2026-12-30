@@ -7,6 +7,7 @@ import (
 
 	"github.com/duolabmeng6/goefun/v2/cookiejar"
 	"github.com/duolabmeng6/goefun/v2/httpclient"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test站点边界属性 不同站点不得通过公共后缀共享 Cookie。按旧规则保存的数据要重新分组，保留合法记录。
@@ -21,12 +22,8 @@ func Test站点边界属性(t *testing.T) {
 				old, _ := cookiejar.New(nil)
 				old.SetCookies(src, batch)
 				data, err := old.JsonSerialize()
-				if err != nil {
-					t.Fatal(err)
-				}
-				if err := jar.JsonDeserialize(data); err != nil {
-					t.Fatal(err)
-				}
+				testcheck.NoError(t, err)
+				testcheck.NoError(t, jar.JsonDeserialize(data))
 			} else {
 				jar.SetCookies(src, batch)
 			}

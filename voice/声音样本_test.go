@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/voice"
 )
 
@@ -18,9 +19,7 @@ func TestSample_DataURI(t *testing.T) {
 		{"文件.bin", "audio/x-wav", "audio/wav"}, {"样本", "audio/mp3", "audio/mp3"},
 	} {
 		p := filepath.Join(dir, tc.name)
-		if err := os.WriteFile(p, []byte("sample"), 0600); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.WriteFile(p, []byte("sample"), 0600))
 		got, err := (voice.Sample{Path: p, MIMEType: tc.mime}).DataURI()
 		if err != nil || got != "data:"+tc.want+";base64,c2FtcGxl" {
 			t.Errorf("%v %v", got, err)
@@ -33,9 +32,7 @@ func TestSample_DataURI(t *testing.T) {
 	if _, err := bad.DataURI(); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(bad.Path, nil, 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(bad.Path, nil, 0600))
 	if _, err := bad.DataURI(); !errors.Is(err, voice.ErrConfig) {
 		t.Fatal(err)
 	}

@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/file"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test复制长度属性 覆盖空文件、块边界和不同目标长度，要求复制后内容完全一致且源文件保留。
@@ -21,16 +22,10 @@ func Test复制长度属性(t *testing.T) {
 	sizes := []int{0, 1, 31, 512, 4095, 4096, 4097, 65537}
 	for _, n := range sizes {
 		content := bytes.Repeat([]byte{byte(n)}, n)
-		if err := os.WriteFile(src, content, 0600); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.WriteFile(src, content, 0600))
 		for _, m := range sizes {
-			if err := os.WriteFile(dst, bytes.Repeat([]byte{0xff}, m), 0600); err != nil {
-				t.Fatal(err)
-			}
-			if err := file.E复制文件(src, dst); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, os.WriteFile(dst, bytes.Repeat([]byte{0xff}, m), 0600))
+			testcheck.NoError(t, file.E复制文件(src, dst))
 			if got, err := os.ReadFile(dst); err != nil || !bytes.Equal(got, content) {
 				t.Fatalf("%d 覆盖 %d 得到 %d 字节，错误 %v", n, m, len(got), err)
 			}
@@ -54,9 +49,7 @@ func Test复制长度属性(t *testing.T) {
 			t.Skipf("当前文件系统不支持硬链接 %v", err)
 		}
 		before, err := os.ReadFile(src)
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		if file.E复制文件(src, alias) == nil {
 			t.Fatal("允许覆盖同一文件的硬链接")
 		}
@@ -72,17 +65,11 @@ func Test目录复制与枚举属性(t *testing.T) {
 	src := filepath.Join(dir, "数据")
 	dst := filepath.Join(dir, "数据副本")
 	for _, name := range []string{"a/a.txt", "a/b/b.jpg", "b/b.TXT", "c.txt", "d.jpg", "e"} {
-		if err := file.E写到文件(filepath.Join(src, name), []byte(name)); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, file.E写到文件(filepath.Join(src, name), []byte(name)))
 	}
-	if err := file.E写到文件(filepath.Join(dst, "a/a.txt"), bytes.Repeat([]byte{1}, 300)); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, file.E写到文件(filepath.Join(dst, "a/a.txt"), bytes.Repeat([]byte{1}, 300)))
 	for i := 0; i < 2; i++ {
-		if err := file.E复制目录(src, dst); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, file.E复制目录(src, dst))
 	}
 	if got, err := os.ReadFile(filepath.Join(dst, "a/a.txt")); err != nil || string(got) != "a/a.txt" {
 		t.Fatalf("嵌套副本 %q %v", got, err)
@@ -90,9 +77,7 @@ func Test目录复制与枚举属性(t *testing.T) {
 	for _, pattern := range []string{"", " | ", ".txt|.jpg", "|.txt| |.jpg|"} {
 		for _, recursive := range []bool{false, true} {
 			got := []string{"已有"}
-			if err := file.E文件枚举(dst, pattern, &got, false, recursive); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, file.E文件枚举(dst, pattern, &got, false, recursive))
 			all := pattern == "" || pattern == " | "
 			want := []string{"已有"}
 			if recursive {
@@ -188,9 +173,7 @@ func Test位置极值属性(t *testing.T) {
 // Test区域互斥属性 穷举八字节内所有非空区间对，用逐字节占用表判断是否允许第二个文件号加锁。
 func Test区域互斥属性(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "范围")
-	if err := os.WriteFile(path, make([]byte, 8), 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(path, make([]byte, 8), 0600))
 	a, b := file.E打开文件(path), file.E打开文件(path)
 	defer file.E关闭文件(a)
 	defer file.E关闭文件(b)

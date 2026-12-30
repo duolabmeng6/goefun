@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/jsondoc"
 )
 
@@ -15,12 +16,8 @@ import (
 func Test加载事务属性(t *testing.T) {
 	var doc jsondoc.EJson
 	for i := 0; i < 100; i++ {
-		if err := doc.E置值("保留.值", i); err != nil {
-			t.Fatal(err)
-		}
-		if err := doc.E加载(fmt.Sprintf(`{"新值":%d}`, i)); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, doc.E置值("保留.值", i))
+		testcheck.NoError(t, doc.E加载(fmt.Sprintf(`{"新值":%d}`, i)))
 		if got, err := doc.E取值("保留.值"); err != nil || got != i {
 			t.Fatal(got, err)
 		}
@@ -28,9 +25,7 @@ func Test加载事务属性(t *testing.T) {
 			t.Fatal(got, err)
 		}
 		before, err := doc.E导出为JSON()
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		for _, invalid := range []string{`{"新值":1,"失败":1e999}`, `{"新值":2`, `[3]`} {
 			if doc.E加载(invalid) == nil {
 				t.Fatal("成功加载错误输入")
@@ -39,9 +34,7 @@ func Test加载事务属性(t *testing.T) {
 				t.Fatalf("失败后数据变为 %s", after)
 			}
 		}
-		if err := doc.E加载("null"); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, doc.E加载("null"))
 		if _, err := doc.E取值("新值"); err == nil {
 			t.Fatal("null 后仍有旧键")
 		}
@@ -52,16 +45,12 @@ func Test加载事务属性(t *testing.T) {
 func Test下标等价属性(t *testing.T) {
 	obj := jsondoc.NewEJson()
 	var empty map[string]any
-	if err := obj.E置值("根", empty); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, obj.E置值("根", empty))
 	values := [64]int{}
 	for i := range values {
 		values[i] = 2*i + 1
 	}
-	if err := obj.E置值("根.数组", values); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, obj.E置值("根.数组", values))
 	for i := -1; i <= len(values); i++ {
 		key := strconv.Itoa(i)
 		for _, path := range []string{"根.数组." + key, "根.数组[" + key + "]"} {
@@ -80,17 +69,13 @@ func Test下标等价属性(t *testing.T) {
 // Test嵌套配置属性 验证每种路径都能访问 YAML 的嵌套值，失败加载不覆盖已有对象。
 func Test嵌套配置属性(t *testing.T) {
 	d := jsondoc.NewEJson()
-	if err := d.E加载从yaml配置内容("app:\n  stores:\n    - name: 书屋\n      code: '0386'\n      count: 42\n      stock: [[1, 2]]"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, d.E加载从yaml配置内容("app:\n  stores:\n    - name: 书屋\n      code: '0386'\n      count: 42\n      stock: [[1, 2]]"))
 	for path, want := range map[string]any{"app.stores[0].name": "书屋", "app.stores.0.code": "0386", "app.stores[0].count": 42, "app.stores[0].stock[0][1]": 2} {
 		if got, err := d.E取值(path); err != nil || got != want {
 			t.Fatalf("%s 得到 %v，错误 %v", path, got, err)
 		}
 	}
-	if err := d.E置值("app.city", "杭州"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, d.E置值("app.city", "杭州"))
 	const want = `{"app":{"city":"杭州","stores":[{"code":"0386","count":42,"name":"书屋","stock":[[1,2]]}]}}`
 	for _, invalid := range []string{"1: 门店", "app: [", "null", "[]"} {
 		if err := d.E加载从yaml配置内容(invalid); err == nil {
@@ -100,9 +85,7 @@ func Test嵌套配置属性(t *testing.T) {
 			t.Fatalf("导出 %q %v", got, err)
 		}
 	}
-	if err := d.E加载从yaml配置内容("map:\n  1: 数字\n  '1': 文本"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, d.E加载从yaml配置内容("map:\n  1: 数字\n  '1': 文本"))
 	v, err := d.E取值("map")
 	m, ok := v.(map[any]any)
 	if err != nil || !ok || m[1] != "数字" || m["1"] != "文本" {
@@ -125,9 +108,7 @@ func Fuzz对象路径(f *testing.F) {
 		}
 		d := jsondoc.NewEJson()
 		want := "root." + index.ReplaceAllString(path, ".$1")
-		if err := d.E置值(want, 42); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, d.E置值(want, 42))
 		if got, err := d.E取值("root." + path); err != nil || got != 42 {
 			t.Fatalf("读取路径 %q 得到 %v %v", path, got, err)
 		}
@@ -138,9 +119,7 @@ func Fuzz对象路径(f *testing.F) {
 func Test环境变量行边界(t *testing.T) {
 	d := jsondoc.NewEJson()
 	ok := strings.Repeat("x", bufio.MaxScanTokenSize-3)
-	if err := d.E加载从env配置内容("#说明\r\nK=" + ok + "\nQ='示例=1'\r\n"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, d.E加载从env配置内容("#说明\r\nK="+ok+"\nQ='示例=1'\r\n"))
 	if err := d.E加载从env配置内容("K=" + ok + "x\n"); err != bufio.ErrTooLong {
 		t.Fatal(err)
 	}

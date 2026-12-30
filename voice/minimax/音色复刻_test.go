@@ -16,6 +16,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/voice"
 	"github.com/duolabmeng6/goefun/v2/voice/minimax"
 )
@@ -38,14 +39,10 @@ func TestNewVoiceID(t *testing.T) {
 // TestCloner_BuildPayload 检查精确的长数字文件编号、边界、开关和提示。
 func TestCloner_BuildPayload(t *testing.T) {
 	c, err := minimax.NewCloner(voice.Config{APIKey: "demo"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	const id int64 = 9012345678901234567
 	p, err := c.BuildPayload(id, strings.Repeat("汉", 1000), voice.Options{"voice_id": "VoiceHubClone001", "clone_prompt": minimax.ClonePrompt{Audio: id, Text: "示例"}, "need_volume_normalization": true, "continuous_sound": true, "aigc_watermark": true})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	b, err := json.Marshal(p)
 	if err != nil || bytes.Count(b, []byte("9012345678901234567")) != 2 || p["continuous_sound"] != true || p["aigc_watermark"] != true || p["need_volume_normalization"] != true || p["need_noise_reduction"] != false {
 		t.Fatal(string(b), err)
@@ -73,9 +70,7 @@ func TestCloner_试听(t *testing.T) {
 	dir := t.TempDir()
 	files := map[string]string{"voice_clone": "授权样本.wav", "prompt_audio": "提示.m4a"}
 	for purpose, name := range files {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(purpose), 0600); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(purpose), 0600))
 	}
 	var uploads, clones, downloads atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -136,25 +131,19 @@ func TestCloner_试听(t *testing.T) {
 	path := filepath.Join(dir, "授权样本.wav")
 	cfg := voice.Config{BaseURL: server.URL + "/v1"}
 	c, err := minimax.NewCloner(cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	res, err := c.CloneFromFile(ctx, path, "测试", voice.Options{"voice_id": "VoiceHubClone01", "prompt_sample": filepath.Join(dir, "提示.m4a"), "prompt_text": "提示", "need_noise_reduction": true, "language_boost": "Chinese"})
 	if err != nil || res.VoiceID != "VoiceHubClone01" || res.DemoAudioURL != server.URL+"/试听.mp3" || res.FileID != json.Number("9012345678901234567") || downloads.Load() != 0 {
 		t.Fatal(res, err)
 	}
 	id, err := c.Upload(ctx, path, minimax.CloneAudio)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	res, err = c.Clone(ctx, id, "测试")
 	if err != nil || !strings.HasPrefix(res.VoiceID, "VoiceHubClone_") {
 		t.Fatal(res, err)
 	}
 	tts, err := minimax.NewCloned(cfg, voice.Sample{Path: path})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	s, err := tts.Speak(ctx, "测试")
 	if err != nil || string(s.Audio) != "demo-audio" || s.Metadata["endpoint"] != "voice_clone" || s.Metadata["file_id"] != id {
 		t.Fatal(s, err)
@@ -174,14 +163,10 @@ func TestCloner_拒绝无效上传(t *testing.T) {
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { called.Store(true) }))
 	defer s.Close()
 	c, err := minimax.NewCloner(voice.Config{APIKey: "test", BaseURL: s.URL})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	ctx := context.Background()
 	file := filepath.Join(t.TempDir(), "x.wav")
-	if err := os.WriteFile(file, []byte{1}, 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(file, []byte{1}, 0600))
 	for _, text := range []string{" ", strings.Repeat("字", 1001)} {
 		if _, err := c.CloneFromFile(ctx, file, text); !errors.Is(err, voice.ErrConfig) {
 			t.Error(err)
@@ -198,9 +183,7 @@ func TestCloner_拒绝无效上传(t *testing.T) {
 	if _, err := c.Speak(ctx, "测试"); !errors.Is(err, voice.ErrConfig) {
 		t.Error(err)
 	}
-	if err := os.Truncate(file, (20<<20)+1); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.Truncate(file, (20<<20)+1))
 	if _, err := c.Upload(ctx, file, minimax.CloneAudio); !errors.Is(err, voice.ErrConfig) {
 		t.Error(err)
 	}
@@ -212,15 +195,11 @@ func TestCloner_拒绝无效上传(t *testing.T) {
 // TestCloner_解析错误 验证业务错误、缺少 ID、非法 JSON 和缺少试听链接。
 func TestCloner_解析错误(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "test.mp3")
-	if err := os.WriteFile(path, []byte{1}, 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(path, []byte{1}, 0600))
 	for _, response := range []string{`{"base_resp":{"status_code":2013}}`, "null", "not-json", `{}`, `{"file":{"file_id":12}}`, `{"file":{"file_id":1},"demo_audio":"file:///dev/null"}`} {
 		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, response) }))
 		c, err := minimax.NewCloned(voice.Config{APIKey: "demo", BaseURL: s.URL}, voice.Sample{Path: path})
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		_, err = c.Speak(context.Background(), "测试")
 		s.Close()
 		if !errors.Is(err, voice.ErrProvider) {

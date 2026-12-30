@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/zipfile"
 )
 
@@ -26,9 +27,7 @@ func Test打包失败属性(t *testing.T) {
 	for _, input := range []string{missing, source + "," + missing, missing + "," + source} {
 		for _, exists := range []bool{false, true} {
 			if exists {
-				if err := os.WriteFile(target, []byte("保留"), 0600); err != nil {
-					t.Fatal(err)
-				}
+				testcheck.NoError(t, os.WriteFile(target, []byte("保留"), 0600))
 			}
 			if err := zipfile.Zip压缩到文件(input, target); err == nil {
 				t.Error("缺失输入未报错")
@@ -79,9 +78,7 @@ func (w *limitedSink) Write(p []byte) (int, error) {
 func Test归档短写属性(t *testing.T) {
 	src := sourceFile(t)
 	var b bytes.Buffer
-	if err := zipfile.Zip压缩到io(src, &b, "docs"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, zipfile.Zip压缩到io(src, &b, "docs"))
 	r, err := zip.NewReader(bytes.NewReader(b.Bytes()), int64(b.Len()))
 	if err != nil || len(r.File) != 1 || r.File[0].Name != "docs/data.txt" {
 		t.Fatalf("无法读取正常归档，错误 %v", err)
@@ -113,13 +110,9 @@ func Test重复打包自身目录(t *testing.T) {
 					t.Setenv(name, filepath.Join(dir, "不存在"))
 				}
 			}
-			if err := zipfile.Zip压缩到文件(dir, dst, "取件单"); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, zipfile.Zip压缩到文件(dir, dst, "取件单"))
 			r, err := zip.OpenReader(dst)
-			if err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, err)
 			defer r.Close()
 			if len(r.File) != 1 || r.File[0].Name != "取件单/data.txt" {
 				t.Fatalf("归档包含多余成员或名称错误 %v", r.File)

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/charset"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestMostlike 普通 UTF-8 与多种字节顺序标记分别返回对应名称。
@@ -41,9 +42,7 @@ func TestPossible(t *testing.T) {
 // TestNewReader 检查前缀与剩余字节只读一次，并识别未知编码。
 func TestNewReader(t *testing.T) {
 	r, err := charset.NewReader(strings.NewReader("\x42\x00"), "utf-16le", []byte("\xff\xfe\x41\x00"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	got, err := io.ReadAll(r)
 	if err != nil || string(got) != "AB" {
 		t.Errorf("读取 %q，错误 %v", got, err)
@@ -57,9 +56,7 @@ func TestNewReader(t *testing.T) {
 func TestNeWriter(t *testing.T) {
 	var buf bytes.Buffer
 	w, err := charset.NeWriter(&buf, "utf-16be", true)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	if _, err = io.WriteString(w, "中"); err != nil {
 		t.Fatal(err)
 	}
@@ -70,9 +67,7 @@ func TestNeWriter(t *testing.T) {
 		t.Fatalf("大端数据 %x", buf.Bytes())
 	}
 	r, err := charset.NewReader(strings.NewReader(""), "utf-16be", buf.Bytes())
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	got, err := io.ReadAll(r)
 	if err != nil || string(got) != "中" {
 		t.Errorf("读取 %q，错误 %v", got, err)

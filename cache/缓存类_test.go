@@ -5,67 +5,44 @@ import (
 
 	"github.com/duolabmeng6/goefun/v2/cache"
 	"github.com/duolabmeng6/goefun/v2/cache/memory"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestNew缓存类 封装层能读到底层已有的值。
 func TestNew缓存类(t *testing.T) {
 	backend := memory.NewMem缓存器()
-	if err := backend.Set("lang", "zh", 60); err != nil {
-		t.Fatal(err)
-	}
-	if got := cache.New缓存类(backend).GetString("lang"); got != "zh" {
-		t.Errorf("得到 %v，期望 %v", got, "zh")
-	}
+	testcheck.NoError(t, backend.Set("lang", "zh", 60))
+	testcheck.Equal(t, cache.New缓存类(backend).GetString("lang"), "zh")
 }
 
 // TestE缓存类_Set 检查后端实际保存和删除的状态。
 func TestE缓存类_Set(t *testing.T) {
 	cache := cache.New缓存类(memory.NewMem缓存器())
-	if err := cache.Set("lang", "zh", 60); err != nil {
-		t.Fatal(err)
-	}
-	if got := cache.GetString("lang"); got != "zh" {
-		t.Errorf("得到 %v，期望 %v", got, "zh")
-	}
+	testcheck.NoError(t, cache.Set("lang", "zh", 60))
+	testcheck.Equal(t, cache.GetString("lang"), "zh")
 }
 
 // TestE缓存类_E设置值 检查后端实际保存和删除的状态。
 func TestE缓存类_E设置值(t *testing.T) {
 	cache := cache.New缓存类(memory.NewMem缓存器())
-	if err := cache.E设置值("lang", "zh", 60); err != nil {
-		t.Fatal(err)
-	}
-	if got := cache.GetString("lang"); got != "zh" {
-		t.Errorf("得到 %v，期望 %v", got, "zh")
-	}
+	testcheck.NoError(t, cache.E设置值("lang", "zh", 60))
+	testcheck.Equal(t, cache.GetString("lang"), "zh")
 }
 
 // TestE缓存类_Del 检查后端实际保存和删除的状态。
 func TestE缓存类_Del(t *testing.T) {
 	cache := cache.New缓存类(memory.NewMem缓存器())
-	if err := cache.Set("lang", "zh", 60); err != nil {
-		t.Fatal(err)
-	}
-	if err := cache.Del("lang"); err != nil {
-		t.Fatal(err)
-	}
-	if got := cache.GetString("lang"); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
+	testcheck.NoError(t, cache.Set("lang", "zh", 60))
+	testcheck.NoError(t, cache.Del("lang"))
+	testcheck.Equal(t, cache.GetString("lang"), "")
 }
 
 // TestE缓存类_E删除 检查后端实际保存和删除的状态。
 func TestE缓存类_E删除(t *testing.T) {
 	cache := cache.New缓存类(memory.NewMem缓存器())
-	if err := cache.Set("lang", "zh", 60); err != nil {
-		t.Fatal(err)
-	}
-	if err := cache.E删除("lang"); err != nil {
-		t.Fatal(err)
-	}
-	if got := cache.GetString("lang"); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
+	testcheck.NoError(t, cache.Set("lang", "zh", 60))
+	testcheck.NoError(t, cache.E删除("lang"))
+	testcheck.Equal(t, cache.GetString("lang"), "")
 }
 
 // TestE缓存类_Get 核对命中结果与缺失键的默认值。
@@ -74,12 +51,8 @@ func TestE缓存类_Get(t *testing.T) {
 	if got := cache.Get("missing"); got != nil {
 		t.Fatalf("缺失键返回 %v", got)
 	}
-	if err := cache.Set("item", 42, 60); err != nil {
-		t.Fatal(err)
-	}
-	if got := cache.Get("item"); got != 42 {
-		t.Errorf("得到 %v，期望 %v", got, 42)
-	}
+	testcheck.NoError(t, cache.Set("item", 42, 60))
+	testcheck.Equal(t, cache.Get("item"), 42)
 }
 
 // TestE缓存类_E取值 核对命中结果与缺失键的默认值。
@@ -88,26 +61,16 @@ func TestE缓存类_E取值(t *testing.T) {
 	if got := cache.E取值("missing"); got != nil {
 		t.Fatalf("缺失键返回 %v", got)
 	}
-	if err := cache.Set("item", "桃", 60); err != nil {
-		t.Fatal(err)
-	}
-	if got := cache.E取值("item"); got != "桃" {
-		t.Errorf("得到 %v，期望 %v", got, "桃")
-	}
+	testcheck.NoError(t, cache.Set("item", "桃", 60))
+	testcheck.Equal(t, cache.E取值("item"), "桃")
 }
 
 // TestE缓存类_GetString 核对命中结果与缺失键的默认值。
 func TestE缓存类_GetString(t *testing.T) {
 	cache := cache.New缓存类(memory.NewMem缓存器())
-	if got := cache.GetString("missing"); got != "" {
-		t.Errorf("得到 %v，期望 %v", got, "")
-	}
-	if err := cache.Set("item", "茶", 60); err != nil {
-		t.Fatal(err)
-	}
-	if got := cache.GetString("item"); got != "茶" {
-		t.Errorf("得到 %v，期望 %v", got, "茶")
-	}
+	testcheck.Equal(t, cache.GetString("missing"), "")
+	testcheck.NoError(t, cache.Set("item", "茶", 60))
+	testcheck.Equal(t, cache.GetString("item"), "茶")
 }
 
 // TestE缓存类_GetInt 核对命中结果与缺失键的默认值。
@@ -116,9 +79,7 @@ func TestE缓存类_GetInt(t *testing.T) {
 	if got := cache.GetInt("missing"); got != int64(0) {
 		t.Errorf("得到 %v，期望 %v", got, int64(0))
 	}
-	if err := cache.Set("item", "12", 60); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, cache.Set("item", "12", 60))
 	if got := cache.GetInt("item"); got != int64(12) {
 		t.Errorf("得到 %v，期望 %v", got, int64(12))
 	}
@@ -127,29 +88,17 @@ func TestE缓存类_GetInt(t *testing.T) {
 // TestE缓存类_GetFloat 核对命中结果与缺失键的默认值。
 func TestE缓存类_GetFloat(t *testing.T) {
 	cache := cache.New缓存类(memory.NewMem缓存器())
-	if got := cache.GetFloat("missing"); got != 0 {
-		t.Errorf("得到 %v，期望 %v", got, 0)
-	}
-	if err := cache.Set("item", 1.25, 60); err != nil {
-		t.Fatal(err)
-	}
-	if got := cache.GetFloat("item"); got != 1.25 {
-		t.Errorf("得到 %v，期望 %v", got, 1.25)
-	}
+	testcheck.Equal(t, cache.GetFloat("missing"), 0)
+	testcheck.NoError(t, cache.Set("item", 1.25, 60))
+	testcheck.Equal(t, cache.GetFloat("item"), 1.25)
 }
 
 // TestE缓存类_GetBool 核对命中结果与缺失键的默认值。
 func TestE缓存类_GetBool(t *testing.T) {
 	cache := cache.New缓存类(memory.NewMem缓存器())
-	if got := cache.GetBool("missing"); got != false {
-		t.Errorf("得到 %v，期望 %v", got, false)
-	}
-	if err := cache.Set("item", true, 60); err != nil {
-		t.Fatal(err)
-	}
-	if got := cache.GetBool("item"); got != true {
-		t.Errorf("得到 %v，期望 %v", got, true)
-	}
+	testcheck.Equal(t, cache.GetBool("missing"), false)
+	testcheck.NoError(t, cache.Set("item", true, 60))
+	testcheck.Equal(t, cache.GetBool("item"), true)
 }
 
 // TestE缓存类_GetBytes 核对命中结果与缺失键的默认值。
@@ -158,15 +107,9 @@ func TestE缓存类_GetBytes(t *testing.T) {
 	if got := cache.GetBytes("missing"); got != nil {
 		t.Fatalf("缺失键返回 %v", got)
 	}
-	if err := cache.Set("item", "R28=", 60); err != nil {
-		t.Fatal(err)
-	}
-	if got := string(cache.GetBytes("item")); got != "Go" {
-		t.Errorf("得到 %v，期望 %v", got, "Go")
-	}
-	if err := cache.Set("item", "%", 60); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, cache.Set("item", "R28=", 60))
+	testcheck.Equal(t, string(cache.GetBytes("item")), "Go")
+	testcheck.NoError(t, cache.Set("item", "%", 60))
 	if cache.GetBytes("item") != nil {
 		t.Fatal("损坏的 Base64 应返回 nil")
 	}
@@ -176,9 +119,7 @@ func TestE缓存类_GetBytes(t *testing.T) {
 func Test类型不匹配(t *testing.T) {
 	c := cache.New缓存类(memory.NewMem缓存器())
 	data := []byte("Go")
-	if err := c.Set("x", data, 60); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, c.Set("x", data, 60))
 	if c.GetString("x") != "" || c.GetFloat("x") != 0 || c.GetBool("x") {
 		t.Fatal("错误类型返回了有效值")
 	}

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/ginhelper/logger"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
@@ -43,9 +44,7 @@ func TestGinLogger(t *testing.T) {
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, httptest.NewRequest("GET", "/demo?q=go", nil))
 	data, err := os.ReadFile(file)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	if rec.Code != 200 || !bytes.Contains(data, []byte("/demo")) || !bytes.Contains(data, []byte("q=go")) {
 		t.Fatalf("状态 %d，日志 %s", rec.Code, data)
 	}
@@ -65,9 +64,7 @@ func TestGinRecovery(t *testing.T) {
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, httptest.NewRequest("GET", "/demo?q=go", nil))
 	data, err := os.ReadFile(file)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	if rec.Code != 500 || !bytes.Contains(data, []byte("[Recovery from panic]")) || !bytes.Contains(data, []byte("stack")) {
 		t.Fatalf("状态 %d，日志 %s", rec.Code, data)
 	}

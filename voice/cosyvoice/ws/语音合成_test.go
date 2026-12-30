@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/voice"
 	"golang.org/x/net/websocket"
 )
@@ -77,9 +78,7 @@ func TestNew(t *testing.T) {
 	cfg, closeDemo := server(func(*websocket.Conn, command) {})
 	closeDemo()
 	s, err = New(cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	if _, err = s.Speak(context.Background(), "文本"); !errors.Is(err, voice.ErrProvider) {
 		t.Fatal(err)
 	}
@@ -123,9 +122,7 @@ func TestTTS_Speak(t *testing.T) {
 	defer closeDemo()
 	cfg.Options = voice.Options{"format": "opus", "instruction": "平稳", "language_hints": "zh", "additional_params": map[string]any{"enable_ssml": true}}
 	s, err := New(cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	var wg sync.WaitGroup
 	for i := 0; i < 6; i++ {
 		wg.Add(1)
@@ -163,9 +160,7 @@ func TestTTS_Stream(t *testing.T) {
 	})
 	defer closeDemo()
 	s, err := New(cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	ctx := context.Background()
 	if err = s.Stream(ctx, "你好", nil); !errors.Is(err, voice.ErrConfig) {
 		t.Fatal(err)
@@ -230,9 +225,7 @@ func TestExchange(t *testing.T) {
 			})
 			defer closeDemo()
 			s, err := New(cfg)
-			if err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, err)
 			var dst io.Writer = io.Discard
 			expected := voice.ErrProvider
 			if name == "short" {
@@ -276,9 +269,7 @@ func TestCancel(t *testing.T) {
 			want = context.DeadlineExceeded
 		}
 		s, err := New(cfg)
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		_, err = s.Speak(ctx, "你好")
 		cancel()
 		closeDemo()

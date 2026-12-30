@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/html"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // 用 CSS 选择器读取文章标题。
@@ -27,12 +28,8 @@ func ExampleE网页内容解析器_E解析() {
 // TestNew网页内容解析器 检查多个元素和缺失的选择器。
 func TestNew网页内容解析器(t *testing.T) {
 	doc := html.New网页内容解析器(`<ul><li>甲</li><li>乙</li></ul>`)
-	if got := doc.Find("li").Length(); got != 2 {
-		t.Errorf("得到 %v，期望 %v", got, 2)
-	}
-	if got := doc.Find("a").Length(); got != 0 {
-		t.Errorf("得到 %v，期望 %v", got, 0)
-	}
+	testcheck.Equal(t, doc.Find("li").Length(), 2)
+	testcheck.Equal(t, doc.Find("a").Length(), 0)
 }
 
 // TestE网页内容解析器_E解析 重复解析后应返回接收者并替换旧文档。

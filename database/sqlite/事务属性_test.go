@@ -10,6 +10,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/duolabmeng6/goefun/v2/database/sqlite"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test连接生命周期属性 验证未打开、打开失败、重复打开、关闭和再次打开的状态边界。
@@ -28,33 +29,25 @@ func Test连接生命周期属性(t *testing.T) {
 		if db.E打开数据库(t.TempDir()) == nil {
 			t.Fatal("应拒绝目录")
 		}
-		if err := db.E打开内存数据库(); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, db.E打开内存数据库())
 		if db.E执行事务(nil) == nil {
 			t.Fatal("允许空回调")
 		}
-		if err := db.E执行SQL("CREATE TABLE items (k INTEGER)"); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, db.E执行SQL("CREATE TABLE items (k INTEGER)"))
 		if err := db.E打开内存数据库(); err == nil {
 			t.Fatal("重复打开覆盖当前连接")
 		}
 		if _, err := db.E执行查询SQL("SELECT * FROM items"); err != nil {
 			t.Fatal("原连接被替换")
 		}
-		if err := db.E关闭数据库(); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, db.E关闭数据库())
 	}
 }
 
 // Test事务行属性 交替提交和撤回，比较整数、字节、NULL 和行数，避免后续扫描覆盖前一行。
 func Test事务行属性(t *testing.T) {
 	db := memoryDB(t)
-	if err := db.E执行SQL("CREATE TABLE records(k INTEGER PRIMARY KEY, v BLOB)"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, db.E执行SQL("CREATE TABLE records(k INTEGER PRIMARY KEY, v BLOB)"))
 	cancel := errors.New("撤回")
 	var keys []int
 	for i := 0; i < 48; i++ {
@@ -92,9 +85,7 @@ func Test事务行属性(t *testing.T) {
 // Test内存数据库并发可见属性 多个协程查询同一实例，不能因为连接池选择而跳到另一个空的内存库。
 func Test内存数据库并发可见属性(t *testing.T) {
 	db := memoryDB(t)
-	if err := db.E执行SQL("CREATE TABLE shared AS SELECT 23 AS n"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, db.E执行SQL("CREATE TABLE shared AS SELECT 23 AS n"))
 	var wg sync.WaitGroup
 	for i := 0; i < 8; i++ {
 		wg.Add(1)

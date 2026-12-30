@@ -11,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/duolabmeng6/goefun/v2/ginhelper"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test参数来源属性 JSON 可反复读取，表单和查询按首值合并，查询参数具有最高合并优先级。
@@ -19,9 +20,7 @@ func Test参数来源属性(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	for _, value := range []string{"", "hello", "中文", "&=+% ?", "👩‍💻\n", "\x00"} {
 		body, e := json.Marshal(map[string]string{"name": value, "shared": "body"})
-		if e != nil {
-			t.Fatal(e)
-		}
+		testcheck.NoError(t, e)
 		form := url.Values{"name": {value, "later"}, "shared": {"body"}}
 		query := url.Values{"shared": {"query", "later"}, "q": {value}}
 		for _, tc := range []struct{ kind, body, source string }{

@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/voice"
 	"github.com/duolabmeng6/goefun/v2/voice/qwen"
 )
@@ -32,9 +33,7 @@ func TestNew(t *testing.T) {
 		t.Fatal(ids)
 	}
 	tts, err := qwen.New(voice.Config{APIKey: "test", BaseURL: qwen.IntlBaseURL})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	p, err := tts.BuildPayload("你好", voice.Options{"model": qwen.FlashModel})
 	want := map[string]any{"model": "qwen3-tts-flash", "input": map[string]any{"text": "你好", "voice": "Cherry", "language_type": "Chinese"}}
 	if err != nil || !reflect.DeepEqual(p, want) {
@@ -76,9 +75,7 @@ func TestTTS_Speak(t *testing.T) {
 	}))
 	defer api.Close()
 	tts, err := qwen.New(voice.Config{BaseURL: api.URL + "/api/v1/services/aigc/multimodal-generation/generation", Options: voice.Options{"voice": qwen.Ethan}})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	s, err := tts.Speak(context.Background(), "欢迎", voice.Options{"instructions": "轻快", "optimize_instructions": true})
 	if err != nil || downloads.Load() != 1 || !bytes.Equal(s.Audio, []byte{0, 1, 2}) || s.Metadata["request_id"] != "req-1" || s.Metadata["provider"] != "AliyunTTS" || s.Metadata["audio_url"] != link || s.Metadata["usage"].(map[string]any)["input_tokens"] != float64(16) {
 		t.Fatal(s, err)
@@ -104,9 +101,7 @@ func TestTTS_Stream(t *testing.T) {
 			_, _ = io.WriteString(w, "data: "+tc.input+"\n\n")
 		}))
 		tts, err := qwen.New(voice.Config{APIKey: "demo", BaseURL: s.URL})
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		var out bytes.Buffer
 		err = tts.Stream(context.Background(), "你好", &out)
 		s.Close()
@@ -121,9 +116,7 @@ func TestTTS_失败响应(t *testing.T) {
 	for _, body := range []string{`{"code":"Denied"}`, `{"output":{"audio":{}}}`, "invalid"} {
 		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, body) }))
 		tts, err := qwen.New(voice.Config{APIKey: "demo", BaseURL: s.URL})
-		if err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, err)
 		_, err = tts.Speak(context.Background(), "你好")
 		s.Close()
 		if !errors.Is(err, voice.ErrProvider) {

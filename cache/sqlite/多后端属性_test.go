@@ -12,14 +12,13 @@ import (
 	filecache "github.com/duolabmeng6/goefun/v2/cache/file"
 	"github.com/duolabmeng6/goefun/v2/cache/memory"
 	"github.com/duolabmeng6/goefun/v2/cache/sqlite"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test后端读写属性 在相同操作序列中检查独立键、覆盖、删除、过期与极长有效期。
 func Test后端读写属性(t *testing.T) {
 	db, err := sqlite.E打开Sqlite缓存器(":memory:")
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	defer db.Close()
 	for name, backend := range map[string]cache.E缓存接口{"内存": memory.NewMem缓存器(), "文件": filecache.NewFile缓存器(t.TempDir()), "SQLite": db} {
 		t.Run(name, func(t *testing.T) {
@@ -71,23 +70,15 @@ func Test后端读写属性(t *testing.T) {
 // TestE缓存管理器_命中属性 三个后端对空值、过期、删除、覆盖和独立键使用相同约定。
 func TestE缓存管理器_命中属性(t *testing.T) {
 	db, err := sqlite.E打开Sqlite缓存器(":memory:")
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	defer db.Close()
 	m := cache.New缓存管理器("内存")
 	for name, backend := range map[string]cache.E缓存接口{"内存": memory.NewMem缓存器(), "文件": filecache.NewFile缓存器(t.TempDir()), "SQLite": db} {
 		t.Run(name, func(t *testing.T) {
-			if err := m.E设置缓存器(name, backend); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, m.E设置缓存器(name, backend))
 			c := m.E取缓存器(name)
-			if err := c.E设置值("保留", "原值", 90); err != nil {
-				t.Fatal(err)
-			}
-			if err := c.E设置值("k", nil); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, c.E设置值("保留", "原值", 90))
+			testcheck.NoError(t, c.E设置值("k", nil))
 			if ok, err := c.E是否存在("k"); !ok || err != nil {
 				t.Fatal("保存 nil", ok, err)
 			}
@@ -95,9 +86,7 @@ func TestE缓存管理器_命中属性(t *testing.T) {
 				t.Fatal(v, err)
 			}
 			for _, key := range []string{"a", "b"} {
-				if err := backend.Set(key, "过期", -1); err != nil {
-					t.Fatal(err)
-				}
+				testcheck.NoError(t, backend.Set(key, "过期", -1))
 			}
 			if v, err := c.Get("a"); !errors.Is(err, cache.ErrNotFound) || v != nil {
 				t.Fatal(v, err)
@@ -105,9 +94,7 @@ func TestE缓存管理器_命中属性(t *testing.T) {
 			if ok, err := c.Exists("b"); ok || err != nil {
 				t.Fatal("过期", ok, err)
 			}
-			if err := c.E删除("k"); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, c.E删除("k"))
 			if err := c.Delete("k"); err != nil {
 				t.Fatal("重复删除", err)
 			}

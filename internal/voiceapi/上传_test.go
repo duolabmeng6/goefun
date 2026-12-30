@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/voice"
 )
 
@@ -18,9 +19,7 @@ func TestForm(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "授权录音.wav")
 	raw := []byte{0, 1, 2}
-	if err := os.WriteFile(path, raw, 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(path, raw, 0600))
 	var copyOfAudio bytes.Buffer
 	b, h, err := Form(path, "voice_clone", 3, &copyOfAudio)
 	if !bytes.Equal(copyOfAudio.Bytes(), raw) {
@@ -29,18 +28,12 @@ func TestForm(t *testing.T) {
 	if _, _, e := Form(path, "voice_clone", 3, nil); !errors.Is(e, voice.ErrConfig) {
 		t.Fatal(e)
 	}
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	r, err := http.NewRequest(http.MethodPost, "https://example.org", b)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	r.Header = h
 	f, part, err := r.FormFile("file")
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	defer f.Close()
 	data, err := io.ReadAll(f)
 	if err != nil || !bytes.Equal(raw, data) || part.Filename != "授权录音.wav" || r.FormValue("purpose") != "voice_clone" {

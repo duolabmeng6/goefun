@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/duolabmeng6/goefun/v2/file"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // 文件模型 只保存不可变字节串和位置，不使用文件实现中的搬移、读取或锁算法。
@@ -161,17 +162,11 @@ func Test磁盘长度属性(t *testing.T) {
 	// Windows 打开文件时没有共享删除权限，不能在关闭前更名。
 	if runtime.GOOS != "windows" {
 		original += ".old"
-		if err := os.Rename(path, original); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(path, []byte("other"), 0600); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.Rename(path, original))
+		testcheck.NoError(t, os.WriteFile(path, []byte("other"), 0600))
 	}
 	for _, size := range []int{4097, pos, pos - 1, 0, pos + 1} {
-		if err := os.Truncate(original, int64(size)); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.Truncate(original, int64(size)))
 		n, eof := file.E取文件长度(h), file.E是否在文件尾(h)
 		if p := file.E取读写位置(h); n != size || eof != (pos >= size) || p != pos {
 			t.Fatalf("外部调整为 %d 字节，长度 %d，文件尾 %v，位置 %d，期望位置 %d", size, n, eof, p, pos)
@@ -206,9 +201,7 @@ func Test共享组合属性(t *testing.T) {
 		for sa := 1; sa <= 4; sa++ {
 			for b := 1; b <= 6; b++ {
 				for sb := 1; sb <= 4; sb++ {
-					if err := os.WriteFile(path, []byte("old"), 0600); err != nil {
-						t.Fatal(err)
-					}
+					testcheck.NoError(t, os.WriteFile(path, []byte("old"), 0600))
 					x := file.E打开文件(path, a, sa)
 					if x == 0 {
 						t.Fatalf("首次打开 %d %d", a, sa)
@@ -564,15 +557,11 @@ func Test短行后截断追加(t *testing.T) {
 	if file.E读入一行(h) != "首行" {
 		t.Fatal("首行读取失败")
 	}
-	if err := os.Truncate(path, 0); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.Truncate(path, 0))
 	if file.E读入一行(h) != "" || file.E取读写位置(h) != 0 {
 		t.Fatal("截断后应回到文件尾")
 	}
-	if err := os.WriteFile(path, []byte("新行\n末行"), 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(path, []byte("新行\n末行"), 0600))
 	if file.E读入一行(h) != "新行" || file.E读入一行(h) != "末行" {
 		t.Fatal("追加后仍读到旧数据")
 	}

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/file"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test字节集记录容量 用同一份连续记录核对短字节集的容量。每次读完修改新切片，不得影响下一次读取。
@@ -39,9 +40,7 @@ func Test字节集记录容量(t *testing.T) {
 		pos := 0
 		for n := 0; n <= limit; n++ {
 			ref, err := io.ReadAll(io.LimitReader(bytes.NewReader(body), int64(n)))
-			if err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, err)
 			old := []byte{1, 2, 3}
 			out := old
 			pos += 4 + n

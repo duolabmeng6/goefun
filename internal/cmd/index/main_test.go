@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestRelativePath 对照模块根路径与多级包路径在索引中的写法。
@@ -61,12 +63,8 @@ func Named() (line string, ok bool) { return }
 		"data/value.go": "package data\ntype Value struct{}\nfunc (Value) Name() string{return \"ok\"}\nfunc hidden(){}\n",
 	} {
 		p := filepath.Join(root, file)
-		if err := os.MkdirAll(filepath.Dir(p), 0700); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(p, []byte(body), 0600); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, os.MkdirAll(filepath.Dir(p), 0700))
+		testcheck.NoError(t, os.WriteFile(p, []byte(body), 0600))
 	}
 	t.Chdir(root)
 	args, flags := os.Args, flag.CommandLine
@@ -75,9 +73,7 @@ func Named() (line string, ok bool) { return }
 	flag.CommandLine = flag.NewFlagSet("index", flag.ContinueOnError)
 	main()
 	index, err := os.ReadFile(filepath.Join(root, "result", "函数手册", "函数总索引.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	text := string(index)
 	for _, expect := range []string{"## . (demo)", "## data (data)", "func Read()", "type Value struct", "(Value).Name() string", "(List).First() string", "ReadPair(v string) (string, bool)", "Named() (line string, ok bool)"} {
 		if !strings.Contains(text, expect) {
@@ -88,9 +84,7 @@ func Named() (line string, ok bool) { return }
 		t.Error("索引不应暴露内部函数")
 	}
 	report, err := os.ReadFile(filepath.Join(root, "result", "技术资料", "模块依赖关系.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	for _, expect := range []string{"| . | 1 |  |", "| data | 0 | . |"} {
 		if !strings.Contains(string(report), expect) {
 			t.Errorf("依赖报告缺少 %q，实际内容为 %s", expect, report)

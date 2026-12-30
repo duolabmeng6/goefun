@@ -6,6 +6,7 @@ import (
 	"io"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/zlib"
 )
 
@@ -29,17 +30,13 @@ func Test压缩分界属性(t *testing.T) {
 		for _, pattern := range []string{"\x00", "A", "\xff", "ab"} {
 			input := bytes.Repeat([]byte(pattern), n)[:n]
 			stream, err := zlib.Zlib压缩数据(input)
-			if err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, err)
 			var reference bytes.Buffer
 			w := std.NewWriter(&reference)
 			if _, err := w.Write(input); err != nil {
 				t.Fatal(err)
 			}
-			if err := w.Close(); err != nil {
-				t.Fatal(err)
-			}
+			testcheck.NoError(t, w.Close())
 			if reference.Len() >= 13 && !bytes.Equal(stream, reference.Bytes()) {
 				t.Fatalf("原文 %d 字节，标准库输出 %d 字节，流内容被改动", n, reference.Len())
 			}
@@ -57,9 +54,7 @@ func 核对标准解压(t *testing.T, data, want []byte) {
 	t.Helper()
 	src := bytes.NewReader(data)
 	r, err := std.NewReader(src)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	defer r.Close()
 	got, err := io.ReadAll(r)
 	if err != nil || !bytes.Equal(got, want) || src.Len() != 0 {

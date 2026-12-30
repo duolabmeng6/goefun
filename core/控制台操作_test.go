@@ -7,15 +7,14 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/core"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // captureOutput 将短小的同步输出写入临时文件并恢复原标准输出。
 func captureOutput(t *testing.T, fn func()) string {
 	t.Helper()
 	out, err := os.CreateTemp(t.TempDir(), "stdout")
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	defer out.Close()
 	original := os.Stdout
 	defer func() { os.Stdout = original }()
@@ -25,9 +24,7 @@ func captureOutput(t *testing.T, fn func()) string {
 		t.Fatal(err)
 	}
 	b, err := io.ReadAll(out)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	return string(b)
 }
 
@@ -100,9 +97,7 @@ func TestE调试输出格式化(t *testing.T) {
 // TestE标准输入 验证 Windows 换行和输入结束时的结果。
 func TestE标准输入(t *testing.T) {
 	in, err := os.CreateTemp(t.TempDir(), "stdin")
-	if err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, err)
 	defer in.Close()
 	if _, err := in.WriteString("首行\r\n"); err != nil {
 		t.Fatal(err)
