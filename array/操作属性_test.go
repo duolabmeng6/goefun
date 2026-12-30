@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -176,6 +177,76 @@ func Test数组解码事务属性(t *testing.T) {
 			}
 			if err == nil || a.Join("") != "原值保留" {
 				t.Fatalf("失败时部分写入 %s", data)
+			}
+		}
+	}
+}
+
+// Test分组追加隔离 逐组补满预留容量再多追加一项，检查其他组、尾组和原数组不变。
+func Test分组追加隔离(t *testing.T) {
+	for _, size := range []int{1, 3, 5, 7, 16, 31, 32, 33, 257} {
+		data := make([]string, 1025)
+		for i := range data {
+			data[i] = fmt.Sprint(i)
+		}
+		a := array.NewStrArrayFromCopy(data, true)
+		for i, part := range a.Chunk(size) {
+			want := a.Range(i*size, (i+1)*size)
+			if cap(part) != cap(want) || !slices.Equal(part, want) {
+				t.Fatalf("每组 %d 项的第 %d 组内容或容量不符", size, i)
+			}
+			part = part[:cap(part)]
+			for j := range part {
+				part[j] = "改"
+			}
+			_ = append(part, "新")
+		}
+		if !slices.Equal(data, a.Array) {
+			t.Fatalf("每组 %d 项时改动了原数组", size)
+		}
+	}
+}
+
+// Test填充跨容量 按逐项追加的结果核对原数组、预留空间和新切片容量。
+func Test填充跨容量(t *testing.T) {
+	for _, start := range []int{math.MinInt, -1, 0, 1, 5, math.MaxInt} {
+		for _, count := range []int{-1, 0, 1, 4, 9, 128} {
+			src := make([]string, 7)
+			initial := make([]string, len(src))
+			a := array.NewStrArrayFrom(src[:3])
+			a.Fill(start, count, "替")
+			want := initial[:3]
+			first := min(max(0, start), len(want))
+			for i := first; i < first+count; i++ {
+				if i < len(want) {
+					want[i] = "替"
+				} else {
+					want = append(want, "替")
+				}
+			}
+			if cap(a.Array) != cap(want) || !slices.Equal(a.Array, want) || !slices.Equal(src, initial) {
+				t.Fatalf("起点 %d 数量 %d 得到 %q，预留区 %q", start, count, a.Array, src)
+			}
+		}
+	}
+}
+
+// Test左补独立 检查补齐后的写入不覆盖原数组中的元素及预留空间。
+func Test左补独立(t *testing.T) {
+	for n := range 17 {
+		for _, spare := range []int{0, 1, 32} {
+			for _, k := range []int{1, n + 1, 32} {
+				src := slices.Repeat([]string{"存"}, n+spare)
+				a := array.NewStrArrayFrom(src[:n])
+				a.Pad(-n-k, "新")
+				want := append(slices.Repeat([]string{"新"}, k), src[:n]...)
+				if cap(a.Array) != cap(want) || !slices.Equal(a.Array, want) {
+					t.Fatalf("左补 %d 项，原长 %d，预留 %d", k, n, spare)
+				}
+				clear(a.Array)
+				if slices.Contains(src, "") {
+					t.Fatal("左补与原切片共用存储")
+				}
 			}
 		}
 	}

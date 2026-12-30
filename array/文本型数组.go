@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"math"
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -103,10 +104,9 @@ func (a *StrArray) Sum() (sum int) {
 func (a *StrArray) Sort(reverse ...bool) *StrArray {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	slices.Sort(a.Array)
 	if len(reverse) > 0 && reverse[0] {
-		sort.Sort(sort.Reverse(sort.StringSlice(a.Array)))
-	} else {
-		sort.Strings(a.Array)
+		slices.Reverse(a.Array)
 	}
 	return a
 }
@@ -125,9 +125,13 @@ func (a *StrArray) SortFunc(less func(v1, v2 string) bool) *StrArray {
 func (a *StrArray) InsertBefore(index int, value string) *StrArray {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	// 先验证下标再扩容。copy 对重叠的源和目标切片也按原顺序搬移。
+	// 先按原长度检查下标。扩容时只把前缀复制到新数组，后缀统一由 copy 移动。
 	rear := a.Array[index:]
-	a.Array = append(a.Array, "")
+	if len(a.Array) < cap(a.Array) {
+		a.Array = a.Array[:len(a.Array)+1]
+	} else {
+		a.Array = append(a.Array[:index], make([]string, len(rear)+1)...)
+	}
 	copy(a.Array[index+1:], rear)
 	a.Array[index] = value
 	return a
@@ -158,7 +162,7 @@ func (a *StrArray) Remove(index int) string {
 func (a *StrArray) RemoveValue(value string) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	i := a.search(value)
+	i := slices.Index(a.Array, value)
 	if i < 0 {
 		return false
 	}
@@ -208,9 +212,7 @@ func (a *StrArray) PopLefts(size int) []string {
 	if size < 0 {
 		return []string{}
 	}
-	if size > len(a.Array) {
-		size = len(a.Array)
-	}
+	size = min(size, len(a.Array))
 	values := a.view(a.Array[:size])
 	a.Array = a.Array[size:]
 	return values
@@ -223,9 +225,7 @@ func (a *StrArray) PopRights(size int) []string {
 	if size < 0 {
 		return []string{}
 	}
-	if size > len(a.Array) {
-		size = len(a.Array)
-	}
+	size = min(size, len(a.Array))
 	i := len(a.Array) - size
 	values := a.view(a.Array[i:])
 	a.Array = a.Array[:i]
@@ -242,9 +242,7 @@ func (a *StrArray) Range(start int, end ...int) []string {
 	if len(end) > 0 && end[0] < stop {
 		stop = end[0]
 	}
-	if start < 0 {
-		start = 0
-	}
+	start = max(start, 0)
 	if start > stop {
 		return nil
 	}
@@ -344,17 +342,7 @@ func (a *StrArray) Contains(value string) bool {
 func (a *StrArray) Search(value string) int {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
-	return a.search(value)
-}
-
-// search 从前向后查找首个匹配。调用方已经取得读锁或写锁。
-func (a *StrArray) search(value string) int {
-	for i, x := range a.Array {
-		if x == value {
-			return i
-		}
-	}
-	return -1
+	return slices.Index(a.Array, value)
 }
 
 // Unique 按原顺序去重，保留每个字符串首次出现的位置。
@@ -394,19 +382,19 @@ func (a *StrArray) RLockFunc(f func(Array []string)) *StrArray {
 func (a *StrArray) Fill(startIndex int, num int, value string) *StrArray {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if startIndex < 0 {
-		startIndex = 0
-	}
-	if startIndex > len(a.Array) {
-		startIndex = len(a.Array)
-	}
-	for i := 0; i < num; i++ {
-		if startIndex < len(a.Array) {
-			a.Array[startIndex] = value
-		} else {
+	start := min(max(startIndex, 0), len(a.Array))
+	// 写满原有容量再按单项追加扩容，保留共享数组可见的尾部与增长顺序。
+	for num > 0 {
+		if start == cap(a.Array) {
 			a.Array = append(a.Array, value)
 		}
-		startIndex++
+		end := start + min(num, cap(a.Array)-start)
+		a.Array = a.Array[:max(len(a.Array), end)]
+		for i := start; i < end; i++ {
+			a.Array[i] = value
+		}
+		num -= end - start
+		start = end
 	}
 	return a
 }
@@ -419,12 +407,32 @@ func (a *StrArray) Chunk(size int) [][]string {
 		return nil
 	}
 	parts := make([][]string, 0, 1+(len(a.Array)-1)/size)
-	for rest := a.Array; len(rest) > 0; {
-		if len(rest) < size {
-			size = len(rest)
+	rest := a.Array
+	// 非加锁模式返回原有视图，容量延伸到原切片末尾。
+	if !a.mu.IsSafe() {
+		for len(rest) > 0 {
+			w := min(size, len(rest))
+			parts = append(parts, rest[:w])
+			rest = rest[w:]
 		}
-		parts = append(parts, a.view(rest[:size]))
+		return parts
+	}
+	// 小组按页复制。首组容量与长度一致时才合并分配，末尾的残组仍单独复制。
+	if size <= 16 && len(rest) >= size*4 {
+		first := a.view(rest[:size])
+		parts = append(parts, first)
 		rest = rest[size:]
+		if cap(first) == size {
+			n := len(rest) - len(rest)%size
+			// 每页最多 255 个字符串头。各组容量到此组为止，追加时不会覆盖下一组。
+			for page := range slices.Chunk(rest[:n], 255/size*size) {
+				parts = slices.AppendSeq(parts, slices.Chunk(slices.Clone(page), size))
+			}
+			rest = rest[n:]
+		}
+	}
+	for part := range slices.Chunk(rest, size) {
+		parts = append(parts, slices.Clone(part))
 	}
 	return parts
 }
@@ -433,24 +441,25 @@ func (a *StrArray) Chunk(size int) [][]string {
 func (a *StrArray) Pad(size int, value string) *StrArray {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if size == math.MinInt {
-		return a
+	n := len(a.Array)
+	var pad []string
+	if size > n {
+		a.Array = append(a.Array, make([]string, size-n)...)
+		pad = a.Array[n:]
+	} else if size != math.MinInt && -size > n {
+		k := -size - n
+		if n > 0 && k <= cap(a.Array) {
+			// 从长度为零、容量为 k 的切片追加整段，必定分配新存储。增长后的容量与从 k 项追加原数组相同。
+			dst := append(a.Array[:0:k], make([]string, -size)...)
+			copy(dst[k:], a.Array)
+			a.Array = dst
+		} else {
+			a.Array = append(make([]string, k), a.Array...)
+		}
+		pad = a.Array[:k]
 	}
-	width := size
-	if width < 0 {
-		width = -width
-	}
-	if width <= len(a.Array) {
-		return a
-	}
-	pad := make([]string, width-len(a.Array))
 	for i := range pad {
 		pad[i] = value
-	}
-	if size > 0 {
-		a.Array = append(a.Array, pad...)
-	} else {
-		a.Array = append(pad, a.Array...)
 	}
 	return a
 }
@@ -459,9 +468,7 @@ func (a *StrArray) Pad(size int, value string) *StrArray {
 func (a *StrArray) Reverse() *StrArray {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	for i, j := 0, len(a.Array)-1; i < j; i, j = i+1, j-1 {
-		a.Array[i], a.Array[j] = a.Array[j], a.Array[i]
-	}
+	slices.Reverse(a.Array)
 	return a
 }
 
