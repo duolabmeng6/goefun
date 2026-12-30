@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"io"
 	"math"
+	"unsafe"
 )
 
 // 定宽元素 只接受编码宽度与内存步长相等、无指针且每一种位模式都有效的内置类型。
@@ -44,219 +45,121 @@ func 解码定宽数值块(r io.Reader, buf *[]byte, data any) bool {
 }
 
 // 写数值块 将内置定宽切片编码到等长的小端字节块。
-// 每次检查四项的最后一个字节，随后按原顺序写满四项。末尾不足四项时逐项处理。
-func 写数值块(buf []byte, data any) bool {
-	switch v := data.(type) {
-	case []int8:
-		for len(v) >= 4 {
-			_ = buf[3]
-			buf[0] = byte(v[0])
-			buf[1] = byte(v[1])
-			buf[2] = byte(v[2])
-			buf[3] = byte(v[3])
-			v, buf = v[4:], buf[4:]
-		}
-		for _, x := range v {
-			buf[0] = byte(x)
-			buf = buf[1:]
-		}
-	case []int16:
-		写整数16(buf, v)
-	case []uint16:
-		写整数16(buf, v)
-	case []int32:
-		写整数32(buf, v)
-	case []uint32:
-		写整数32(buf, v)
-	case []int64:
-		写整数64(buf, v)
-	case []uint64:
-		写整数64(buf, v)
-	case []float32:
-		for len(v) >= 4 {
-			_ = buf[15]
-			binary.LittleEndian.PutUint32(buf[0:4], math.Float32bits(v[0]))
-			binary.LittleEndian.PutUint32(buf[4:8], math.Float32bits(v[1]))
-			binary.LittleEndian.PutUint32(buf[8:12], math.Float32bits(v[2]))
-			binary.LittleEndian.PutUint32(buf[12:16], math.Float32bits(v[3]))
-			v, buf = v[4:], buf[16:]
-		}
-		for _, x := range v {
-			binary.LittleEndian.PutUint32(buf, math.Float32bits(x))
-			buf = buf[4:]
-		}
-	case []float64:
-		for len(v) >= 4 {
-			_ = buf[31]
-			binary.LittleEndian.PutUint64(buf[0:8], math.Float64bits(v[0]))
-			binary.LittleEndian.PutUint64(buf[8:16], math.Float64bits(v[1]))
-			binary.LittleEndian.PutUint64(buf[16:24], math.Float64bits(v[2]))
-			binary.LittleEndian.PutUint64(buf[24:32], math.Float64bits(v[3]))
-			v, buf = v[4:], buf[32:]
-		}
-		for _, x := range v {
-			binary.LittleEndian.PutUint64(buf, math.Float64bits(x))
-			buf = buf[8:]
-		}
-	default:
-		return false
-	}
-	return true
-}
-
-// 写整数16 保留同宽有符号和无符号整数的位模式。
-func 写整数16[T int16 | uint16](buf []byte, v []T) {
-	for len(v) >= 4 {
-		_ = buf[7]
-		binary.LittleEndian.PutUint16(buf[0:2], uint16(v[0]))
-		binary.LittleEndian.PutUint16(buf[2:4], uint16(v[1]))
-		binary.LittleEndian.PutUint16(buf[4:6], uint16(v[2]))
-		binary.LittleEndian.PutUint16(buf[6:8], uint16(v[3]))
-		v, buf = v[4:], buf[8:]
-	}
-	for _, x := range v {
-		binary.LittleEndian.PutUint16(buf, uint16(x))
-		buf = buf[2:]
-	}
-}
-
-// 写整数32 保留同宽有符号和无符号整数的位模式。
-func 写整数32[T int32 | uint32](buf []byte, v []T) {
-	for len(v) >= 4 {
-		_ = buf[15]
-		binary.LittleEndian.PutUint32(buf[0:4], uint32(v[0]))
-		binary.LittleEndian.PutUint32(buf[4:8], uint32(v[1]))
-		binary.LittleEndian.PutUint32(buf[8:12], uint32(v[2]))
-		binary.LittleEndian.PutUint32(buf[12:16], uint32(v[3]))
-		v, buf = v[4:], buf[16:]
-	}
-	for _, x := range v {
-		binary.LittleEndian.PutUint32(buf, uint32(x))
-		buf = buf[4:]
-	}
-}
-
-// 写整数64 保留同宽有符号和无符号整数的位模式。
-func 写整数64[T int64 | uint64](buf []byte, v []T) {
-	for len(v) >= 4 {
-		_ = buf[31]
-		binary.LittleEndian.PutUint64(buf[0:8], uint64(v[0]))
-		binary.LittleEndian.PutUint64(buf[8:16], uint64(v[1]))
-		binary.LittleEndian.PutUint64(buf[16:24], uint64(v[2]))
-		binary.LittleEndian.PutUint64(buf[24:32], uint64(v[3]))
-		v, buf = v[4:], buf[32:]
-	}
-	for _, x := range v {
-		binary.LittleEndian.PutUint64(buf, uint64(x))
-		buf = buf[8:]
-	}
-}
+func 写数值块(buf []byte, data any) bool { return 转换数值块([]byte(nil), buf, data) }
 
 // 读数值块 从等长的字节切片或字符串还原小端位模式。
-// 同一组内只需检查最后一个字节。每次只将当前值的字节交给标准库，避免复制整个字符串。
-func 读数值块[S string | []byte](buf S, data any) bool {
+func 读数值块[S string | []byte](buf S, data any) bool { return 转换数值块(buf, nil, data) }
+
+// 转换数值块 按相同的类型集合分派读写，带长度前缀的字节集由调用方处理。
+func 转换数值块[S string | []byte](src S, dst []byte, data any) bool {
 	switch v := data.(type) {
 	case []int8:
-		for len(v) >= 4 {
-			_ = buf[3]
-			v[0] = int8(buf[0])
-			v[1] = int8(buf[1])
-			v[2] = int8(buf[2])
-			v[3] = int8(buf[3])
-			v, buf = v[4:], buf[4:]
-		}
-		for i := range v {
-			v[i] = int8(buf[0])
-			buf = buf[1:]
-		}
+		转换切片(src, dst, v)
 	case []int16:
-		读整数16(buf, v)
+		转换切片(src, dst, v)
 	case []uint16:
-		读整数16(buf, v)
+		转换切片(src, dst, v)
 	case []int32:
-		读整数32(buf, v)
+		转换切片(src, dst, v)
 	case []uint32:
-		读整数32(buf, v)
+		转换切片(src, dst, v)
 	case []int64:
-		读整数64(buf, v)
+		转换切片(src, dst, v)
 	case []uint64:
-		读整数64(buf, v)
+		转换切片(src, dst, v)
 	case []float32:
-		for len(v) >= 4 {
-			_ = buf[15]
-			v[0] = math.Float32frombits(binary.LittleEndian.Uint32([]byte(buf[0:4])))
-			v[1] = math.Float32frombits(binary.LittleEndian.Uint32([]byte(buf[4:8])))
-			v[2] = math.Float32frombits(binary.LittleEndian.Uint32([]byte(buf[8:12])))
-			v[3] = math.Float32frombits(binary.LittleEndian.Uint32([]byte(buf[12:16])))
-			v, buf = v[4:], buf[16:]
-		}
-		for i := range v {
-			v[i] = math.Float32frombits(binary.LittleEndian.Uint32([]byte(buf[:4])))
-			buf = buf[4:]
-		}
+		转换切片(src, dst, v)
 	case []float64:
-		for len(v) >= 4 {
-			_ = buf[31]
-			v[0] = math.Float64frombits(binary.LittleEndian.Uint64([]byte(buf[0:8])))
-			v[1] = math.Float64frombits(binary.LittleEndian.Uint64([]byte(buf[8:16])))
-			v[2] = math.Float64frombits(binary.LittleEndian.Uint64([]byte(buf[16:24])))
-			v[3] = math.Float64frombits(binary.LittleEndian.Uint64([]byte(buf[24:32])))
-			v, buf = v[4:], buf[32:]
-		}
-		for i := range v {
-			v[i] = math.Float64frombits(binary.LittleEndian.Uint64([]byte(buf[:8])))
-			buf = buf[8:]
-		}
+		转换切片(src, dst, v)
 	default:
 		return false
 	}
 	return true
 }
 
-// 读整数16 保留同宽有符号和无符号整数的位模式。
-func 读整数16[S string | []byte, T int16 | uint16](buf S, v []T) {
-	for len(v) >= 4 {
-		_ = buf[7]
-		v[0] = T(binary.LittleEndian.Uint16([]byte(buf[0:2])))
-		v[1] = T(binary.LittleEndian.Uint16([]byte(buf[2:4])))
-		v[2] = T(binary.LittleEndian.Uint16([]byte(buf[4:6])))
-		v[3] = T(binary.LittleEndian.Uint16([]byte(buf[6:8])))
-		v, buf = v[4:], buf[8:]
-	}
-	for i := range v {
-		v[i] = T(binary.LittleEndian.Uint16([]byte(buf[:2])))
-		buf = buf[2:]
-	}
-}
-
-// 读整数32 保留同宽有符号和无符号整数的位模式。
-func 读整数32[S string | []byte, T int32 | uint32](buf S, v []T) {
-	for len(v) >= 4 {
-		_ = buf[15]
-		v[0] = T(binary.LittleEndian.Uint32([]byte(buf[0:4])))
-		v[1] = T(binary.LittleEndian.Uint32([]byte(buf[4:8])))
-		v[2] = T(binary.LittleEndian.Uint32([]byte(buf[8:12])))
-		v[3] = T(binary.LittleEndian.Uint32([]byte(buf[12:16])))
-		v, buf = v[4:], buf[16:]
-	}
-	for i := range v {
-		v[i] = T(binary.LittleEndian.Uint32([]byte(buf[:4])))
-		buf = buf[4:]
+// 放数值 按类型位宽写入。Sizeof 只计算类型大小，不转换指针。
+// T(1)/2 在整数类型中为 0，浮点类型中为 0.5，编译器可对具体类型直接消除分支。
+// 浮点值按原宽度保存全部位，避免改变负零和 NaN 的有效载荷。
+func 放数值[T 定宽元素](b []byte, x T) {
+	switch unsafe.Sizeof(x) {
+	case 1:
+		b[0] = byte(x)
+	case 2:
+		binary.LittleEndian.PutUint16(b, uint16(x))
+	case 4:
+		if T(1)/2 != 0 {
+			binary.LittleEndian.PutUint32(b, math.Float32bits(float32(x)))
+		} else {
+			binary.LittleEndian.PutUint32(b, uint32(x))
+		}
+	case 8:
+		if T(1)/2 != 0 {
+			binary.LittleEndian.PutUint64(b, math.Float64bits(float64(x)))
+		} else {
+			binary.LittleEndian.PutUint64(b, uint64(x))
+		}
 	}
 }
 
-// 读整数64 保留同宽有符号和无符号整数的位模式。
-func 读整数64[S string | []byte, T int64 | uint64](buf S, v []T) {
-	for len(v) >= 4 {
-		_ = buf[31]
-		v[0] = T(binary.LittleEndian.Uint64([]byte(buf[0:8])))
-		v[1] = T(binary.LittleEndian.Uint64([]byte(buf[8:16])))
-		v[2] = T(binary.LittleEndian.Uint64([]byte(buf[16:24])))
-		v[3] = T(binary.LittleEndian.Uint64([]byte(buf[24:32])))
-		v, buf = v[4:], buf[32:]
+// 取数值 以与放数值相同的类型和位宽还原一个元素。
+func 取数值[T 定宽元素, S string | []byte](b S) T {
+	switch unsafe.Sizeof(T(0)) {
+	case 1:
+		return T(b[0])
+	case 2:
+		return T(binary.LittleEndian.Uint16([]byte(b[:2])))
+	case 4:
+		u := binary.LittleEndian.Uint32([]byte(b[:4]))
+		if T(1)/2 != 0 {
+			return T(math.Float32frombits(u))
+		}
+		return T(u)
+	default:
+		u := binary.LittleEndian.Uint64([]byte(b[:8]))
+		if T(1)/2 != 0 {
+			return T(math.Float64frombits(u))
+		}
+		return T(u)
+	}
+}
+
+// 转换切片 有目标字节块时写入，否则读取。每组八个元素共用一次边界检查。
+// 空切片不读写任何字节。调用方已检查字节块与元素数相符。
+func 转换切片[S string | []byte, T 定宽元素](src S, dst []byte, v []T) {
+	w := int(unsafe.Sizeof(T(0)))
+	if dst != nil {
+		for len(v) >= 8 {
+			_ = dst[8*w-1]
+			放数值(dst, v[0])
+			放数值(dst[w:], v[1])
+			放数值(dst[2*w:], v[2])
+			放数值(dst[3*w:], v[3])
+			放数值(dst[4*w:], v[4])
+			放数值(dst[5*w:], v[5])
+			放数值(dst[6*w:], v[6])
+			放数值(dst[7*w:], v[7])
+			v, dst = v[8:], dst[8*w:]
+		}
+		for _, x := range v {
+			放数值(dst, x)
+			dst = dst[w:]
+		}
+		return
+	}
+	for len(v) >= 8 {
+		_ = src[8*w-1]
+		v[0] = 取数值[T](src)
+		v[1] = 取数值[T](src[w:])
+		v[2] = 取数值[T](src[2*w:])
+		v[3] = 取数值[T](src[3*w:])
+		v[4] = 取数值[T](src[4*w:])
+		v[5] = 取数值[T](src[5*w:])
+		v[6] = 取数值[T](src[6*w:])
+		v[7] = 取数值[T](src[7*w:])
+		v, src = v[8:], src[8*w:]
 	}
 	for i := range v {
-		v[i] = T(binary.LittleEndian.Uint64([]byte(buf[:8])))
-		buf = buf[8:]
+		v[i] = 取数值[T](src)
+		src = src[w:]
 	}
 }
