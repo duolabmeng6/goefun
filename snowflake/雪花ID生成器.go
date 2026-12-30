@@ -57,19 +57,32 @@ func E创建(结点ID int64) (*E雪花算法类, error) {
 // E取ID 返回此节点生成的下一个整数 ID。每毫秒最多生成 4096 个，序号用尽时等到下一毫秒。
 func (e *E雪花算法类) E取ID() int64 {
 	n := e.node
-	n.mu.Lock()
-	defer n.mu.Unlock()
 	for {
-		ms := time.Since(n.epoch).Milliseconds()
+		n.mu.Lock()
+		elapsed := time.Since(n.epoch)
+		ms := elapsed.Milliseconds()
 		if ms != n.millis {
 			n.millis, n.sequence = ms, 0
 		} else if n.sequence < 4095 {
 			n.sequence++
 		} else {
-			runtime.Gosched()
+			// 等到下一毫秒后再竞争序号，等待期间不持锁。
+			n.mu.Unlock()
+			remaining := time.Millisecond - elapsed%time.Millisecond
+			// 不足半毫秒时先让出处理器，避免短定时器跨过整毫秒。
+			// 若让出后时钟没有前进，则用定时器等待。
+			if remaining < time.Millisecond/2 {
+				runtime.Gosched()
+				if time.Since(n.epoch) > elapsed {
+					continue
+				}
+			}
+			time.Sleep(remaining)
 			continue
 		}
-		return n.millis<<22 | n.number<<12 | n.sequence
+		id := n.millis<<22 | n.number<<12 | n.sequence
+		n.mu.Unlock()
+		return id
 	}
 }
 
