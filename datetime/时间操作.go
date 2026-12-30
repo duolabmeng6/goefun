@@ -23,9 +23,13 @@ func (d *E日期时间型) E取星期几() int64 {
 	return int64((int(d.Time.Weekday())+6)%7 + 1)
 }
 
-// E取月天数 返回当前对象所在月份的天数，考虑闰年。
+// E取月天数 按对象所在时区的公历年月返回天数。闰年二月为 29 天，当地跳过月末零点不影响结果。
 func (d *E日期时间型) E取月天数() int64 {
-	return int64(time.Date(d.Time.Year(), d.Time.Month()+1, 0, 0, 0, 0, 0, d.Time.Location()).Day())
+	y, m, _ := d.Time.Date()
+	if m == time.February && y%4 == 0 && (y%100 != 0 || y%400 == 0) {
+		return 29
+	}
+	return [...]int64{0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}[m]
 }
 
 // E取年份 返回公历年份。
