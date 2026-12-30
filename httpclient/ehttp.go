@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime"
 	"mime/multipart"
 	"net/http"
 	"net/url"
@@ -81,6 +82,7 @@ func (c *Ehttp) Get(address string, v ...interface{}) (string, error) {
 }
 
 // GetByte 发送 GET 请求并返回正文和读取错误。与 [Ehttp.Get] 使用相同的可选参数规则。
+// 二进制响应保留原始字节，文本的字符集处理见 [Ehttp.E访问]。
 func (c *Ehttp) GetByte(address string, v ...interface{}) ([]byte, error) {
 	var extra string
 	if len(v) > 1 {
@@ -89,7 +91,7 @@ func (c *Ehttp) GetByte(address string, v ...interface{}) ([]byte, error) {
 	return c.E访问(address, http.MethodGet, "", extra)
 }
 
-// PostByte 提交字符串、字节切片或映射，返回可能经过转码的正文和请求错误。
+// PostByte 提交字符串、字节切片或映射，返回正文和请求错误。响应字符集处理见 [Ehttp.E访问]。
 //
 // 映射按 Content-Type 编为 JSON 或转义后的表单。字节切片原样发送，不解析文件标记。
 // 字符串沿用 [Ehttp.E访问] 的文件字段语法，只能传入可信正文。附加头以最后一个字符串或映射为准。
@@ -212,7 +214,7 @@ func headerText(items ...any) string {
 func (c *Ehttp) requestHeaders(extra string) http.Header {
 	h := make(http.Header)
 	for _, part := range []string{c.默认头信息, c.全局头信息, extra} {
-		for _, line := range strings.Split(part, "\n") {
+		for line := range strings.Lines(part) {
 			key, value, ok := strings.Cut(line, ":")
 			if key = strings.TrimSpace(key); ok && key != "" {
 				h.Set(key, strings.TrimSpace(value))
@@ -232,7 +234,9 @@ func isJSON(h http.Header) bool {
 // E访问 执行请求并返回响应正文和错误。访问方法为 GET 时发送 GET，其余按 POST 处理。
 //
 // 非 JSON 字符串正文支持“字段=@file:路径”上传本地文件，字段间用 & 分隔。此格式只用于可信输入。
-// 普通二进制正文请传字节切片给 [Ehttp.PostByte]。响应未标注 UTF-8 时尝试转码。
+// 普通二进制正文请传字节切片给 [Ehttp.PostByte]。二进制响应和未解开的内容编码不做字符集转换。
+// 文本、JSON 等正文优先使用声明的字符集，缺少字符集或媒体类型时尝试检测。
+// 未知字符集、无效的媒体类型和读取失败时得到的部分正文保留原字节。
 // 跳转方式为 2 时最多跟随 10 次 301 或 302。请求完成后重置临时超时、代理和重定向设置。
 func (c *Ehttp) E访问(address string, method string, body string, extra string) ([]byte, error) {
 	defer c.reset()
@@ -250,7 +254,7 @@ func (c *Ehttp) sendText(address, body string, h http.Header) ([]byte, error) {
 	}
 	var b bytes.Buffer
 	w := multipart.NewWriter(&b)
-	for _, item := range strings.Split(body, "&") {
+	for item := range strings.SplitSeq(body, "&") {
 		name, value, ok := strings.Cut(item, "=")
 		if !ok || name == "" {
 			return nil, errors.New("文件表单缺少字段名或等号")
@@ -309,10 +313,37 @@ func (c *Ehttp) send(address, method string, body io.Reader, h http.Header, deco
 	}
 	data, err := io.ReadAll(resp.Body)
 	c.cookie_save()
-	if decode && !strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "utf-8") {
-		data = []byte(encoding.E文本编码转换(string(data), "", "utf-8"))
+	if decode && err == nil {
+		data = decodeText(resp.Header, data)
 	}
 	return data, err
+}
+
+// decodeText 只对文本正文进行字符集转换。已由传输层解压的响应不再带原 Content-Encoding。
+func decodeText(h http.Header, data []byte) []byte {
+	if ce := h.Get("Content-Encoding"); len(data) == 0 || ce != "" && !strings.EqualFold(ce, "identity") {
+		return data
+	}
+	media := h.Get("Content-Type")
+	kind, params, err := mime.ParseMediaType(media)
+	if err != nil && media != "" {
+		return data
+	}
+	switch kind {
+	case "", "application/json", "application/xml", "application/javascript", "application/x-www-form-urlencoded":
+	default:
+		if !strings.HasPrefix(kind, "text/") && !strings.HasSuffix(kind, "+json") && !strings.HasSuffix(kind, "+xml") {
+			return data
+		}
+	}
+	label := params["charset"]
+	if label == "" {
+		label = encoding.E编码_检测(data)
+	}
+	if label == "" || strings.EqualFold(label, "utf-8") || strings.EqualFold(label, "utf8") {
+		return data
+	}
+	return []byte(encoding.E文本编码转换(string(data), label, "utf-8"))
 }
 
 // E访问失败 判断最近记录的状态码是否在 200 和 302 之外。请求前也返回 true，网络错误应另外检查。
