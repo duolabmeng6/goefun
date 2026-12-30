@@ -108,19 +108,19 @@ func ExampleEJson_E加载从ini配置内容() {
 	// 示例
 }
 
-// 读取 YAML 的顶层字段。
+// 读取 YAML 门店列表中第一项的名称。
 func ExampleEJson_E加载从yaml配置内容() {
 	obj := jsondoc.NewEJson()
-	if err := obj.E加载从yaml配置内容("name: 示例\nchild:\n  value: 1"); err != nil {
+	if err := obj.E加载从yaml配置内容("app:\n  stores:\n    - name: 青禾书店"); err != nil {
 		panic(err)
 	}
-	v, err := obj.E取值("name")
+	v, err := obj.E取值("app.stores[0].name")
 	if err != nil {
 		panic(err)
 	}
 	fmt.Println(v)
 	// Output:
-	// 示例
+	// 青禾书店
 }
 
 // 按表名读取 TOML。

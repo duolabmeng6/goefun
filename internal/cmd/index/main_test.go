@@ -42,9 +42,22 @@ func TestIndexCommand(t *testing.T) {
 	t.Setenv("GOWORK", "off")
 	t.Setenv("GOPROXY", "off")
 	for file, body := range map[string]string{
-		"go.mod":        "module example.com/demo\n\ngo 1.20\n",
-		"demo.go":       "package demo\nimport \"example.com/demo/data\"\nfunc Read() data.Value{return data.Value{}}\n",
-		"demo_test.go":  "package demo\n",
+		"go.mod":       "module example.com/demo\n\ngo 1.23\n",
+		"demo.go":      "package demo\nimport \"example.com/demo/data\"\nfunc Read() data.Value{return data.Value{}}\n",
+		"demo_test.go": "package demo\n",
+		"range.go": `package demo
+import "strings"
+type List string
+func (v List) First() string {
+	for s := range strings.Lines(string(v)) { return s }
+	return ""
+}
+func ReadPair(v string) (string, bool) {
+	for s := range strings.Lines(v) { return s, true }
+	return "", false
+}
+func Named() (line string, ok bool) { return }
+`,
 		"data/value.go": "package data\ntype Value struct{}\nfunc (Value) Name() string{return \"ok\"}\nfunc hidden(){}\n",
 	} {
 		p := filepath.Join(root, file)
@@ -55,18 +68,7 @@ func TestIndexCommand(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	previous, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = os.Chdir(root); err != nil {
-		t.Fatal(err)
-	}
-	defer func() {
-		if err := os.Chdir(previous); err != nil {
-			t.Error(err)
-		}
-	}()
+	t.Chdir(root)
 	args, flags := os.Args, flag.CommandLine
 	defer func() { os.Args, flag.CommandLine = args, flags }()
 	os.Args = []string{"index", "-out", "result"}
@@ -77,7 +79,7 @@ func TestIndexCommand(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := string(index)
-	for _, expect := range []string{"## . (demo)", "## data (data)", "func Read()", "type Value struct", "(Value).Name() string"} {
+	for _, expect := range []string{"## . (demo)", "## data (data)", "func Read()", "type Value struct", "(Value).Name() string", "(List).First() string", "ReadPair(v string) (string, bool)", "Named() (line string, ok bool)"} {
 		if !strings.Contains(text, expect) {
 			t.Errorf("公开接口缺少 %q，实际内容为 %s", expect, text)
 		}

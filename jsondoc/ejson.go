@@ -4,10 +4,13 @@ package jsondoc
 import (
 	"bufio"
 	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
+	"iter"
+	"maps"
 	"reflect"
-	"regexp"
 	"strconv"
 	"strings"
 
@@ -47,14 +50,12 @@ type EJsonI interface {
 // EJson 持有可按路径访问的对象。零值可直接用 [EJson.E置值] 添加字段。
 type EJson struct {
 	EJsonI
-	data map[string]interface{}
+	data map[string]any
 }
 
 // NewEJson 创建内容为空的 JSON 对象，可直接用 [EJson.E置值] 添加字段。
 func NewEJson() *EJson {
-	return &EJson{
-		data: make(map[string]interface{}),
-	}
+	return &EJson{data: make(map[string]any)}
 }
 
 // E加载 将 JSON 对象解码到当前映射中，语法或类型不符时返回错误。
@@ -68,16 +69,14 @@ func (e *EJson) E加载(字符串 string) error {
 	if fields == nil || e.data == nil {
 		e.data = fields
 	} else {
-		for k, v := range fields {
-			e.data[k] = v
-		}
+		maps.Copy(e.data, fields)
 	}
 	return nil
 }
 
-// E导出为JSON 将内部数据编码为紧凑的 JSON 文本。不能编码的值会导致返回错误。
+// E导出为JSON 将内部数据编码为紧凑的 JSON 文本。不能编码或存在编码后同名的键时返回错误。
 func (e *EJson) E导出为JSON() (string, error) {
-	bytes, err := json.Marshal(e.data)
+	bytes, err := jsonv2.Marshal(e.data, json.DefaultOptionsV1(), jsontext.AllowDuplicateNames(false))
 	return string(bytes), err
 }
 
@@ -108,17 +107,43 @@ func (e *EJson) E置值(pathKey string, value any) error {
 	}
 }
 
-var arraySegment = regexp.MustCompile(`\[(\d+)\]`)
+// pathKeys 把方括号里的十进制下标视作点分隔的键，保留其余括号。
+// 只有 a[0]b 这样的拼接键需要合并字符串。常用路径直接引用原文本。
+func pathKeys(path string) iter.Seq[string] {
+	return func(yield func(string) bool) {
+		if !strings.Contains(path, "[") {
+			strings.SplitSeq(path, ".")(yield)
+			return
+		}
+		start, index := 0, ""
+		for i := 0; i <= len(path); i++ {
+			if i == len(path) || path[i] == '.' {
+				if !yield(index + path[start:i]) {
+					return
+				}
+				start, index = i+1, ""
+			} else if path[i] == '[' {
+				j := i + 1
+				for j < len(path) && path[j] >= '0' && path[j] <= '9' {
+					j++
+				}
+				if j > i+1 && j < len(path) && path[j] == ']' {
+					if !yield(index + path[start:i]) {
+						return
+					}
+					start, index, i = j+1, path[i+1:j], j
+				}
+			}
+		}
+	}
+}
 
 // E取值 沿点分隔的路径读取对象或数组成员。下标从 0 开始，可写作 items.0 或 items[0]。
 //
 // 路径缺失、下标越界或中间值类型不支持继续访问时返回错误。
 func (e *EJson) E取值(pathKey string) (any, error) {
-	if strings.Contains(pathKey, "[") {
-		pathKey = arraySegment.ReplaceAllString(pathKey, ".$1")
-	}
 	var current any = e.data
-	for _, key := range strings.Split(pathKey, ".") {
+	for key := range pathKeys(pathKey) {
 		if fields, ok := current.(map[string]any); ok {
 			current, ok = fields[key]
 			if !ok {
@@ -150,38 +175,27 @@ func (e *EJson) E加载从env配置内容(env内容 string) error {
 		return errors.New("env内容不能为空")
 	}
 
-	scanner := bufio.NewScanner(strings.NewReader(env内容))
-	result := make(map[string]interface{})
-
-	for scanner.Scan() {
-		line := scanner.Text()
-
-		// 跳过空行和注释
-		if line == "" || strings.HasPrefix(line, "#") {
+	result := make(map[string]any)
+	for line := range strings.Lines(env内容) {
+		line = strings.TrimSuffix(line, "\n")
+		if len(line) >= bufio.MaxScanTokenSize {
+			return bufio.ErrTooLong
+		}
+		line = strings.TrimSuffix(line, "\r")
+		if line == "" || line[0] == '#' {
 			continue
 		}
-
-		key, value, ok := strings.Cut(line, "=")
+		// 只保留有效行，避免一个短键引用整份配置。
+		key, value, ok := strings.Cut(strings.Clone(line), "=")
 		if !ok {
 			return errors.New("env格式错误: " + line)
 		}
-
-		key, value = strings.TrimSpace(key), strings.TrimSpace(value)
-
-		// 简单处理值的引号
-		if strings.HasPrefix(value, "\"") && strings.HasSuffix(value, "\"") {
-			value = strings.Trim(value, "\"")
-		} else if strings.HasPrefix(value, "'") && strings.HasSuffix(value, "'") {
-			value = strings.Trim(value, "'")
+		value = strings.TrimSpace(value)
+		if len(value) > 0 && (value[0] == '"' || value[0] == '\'') && value[0] == value[len(value)-1] {
+			value = strings.Trim(value, value[:1])
 		}
-
-		result[key] = value
+		result[strings.TrimSpace(key)] = value
 	}
-
-	if err := scanner.Err(); err != nil {
-		return err
-	}
-
 	e.data = result
 	return nil
 }
@@ -193,7 +207,7 @@ func (e *EJson) E加载从ini配置内容(INI字符串 string) error {
 		return fmt.Errorf("读取INI字符串失败: %w", err)
 	}
 
-	result := make(map[string]interface{})
+	result := make(map[string]any)
 
 	for _, section := range cfg.Sections() {
 		sectionName := section.Name()
@@ -201,7 +215,7 @@ func (e *EJson) E加载从ini配置内容(INI字符串 string) error {
 			continue
 		}
 
-		sectionMap := make(map[string]interface{})
+		sectionMap := make(map[string]any)
 		for _, key := range section.Keys() {
 			sectionMap[key.Name()] = key.Value()
 		}
@@ -215,47 +229,63 @@ func (e *EJson) E加载从ini配置内容(INI字符串 string) error {
 
 // E加载从yaml配置内容 加载顶层键为字符串的 YAML 映射。语法或顶层类型不符合要求时返回错误。
 //
-// 只转换顶层键类型，嵌套映射可能无法按点路径读取或直接导出为 JSON。
+// 嵌套的字符串键映射和列表可按路径读取并导出 JSON。包含非字符串键的子映射
+// 保留 YAML 原值。导出时数字键若与同名文本键冲突会返回错误。
 func (e *EJson) E加载从yaml配置内容(yaml内容 string) error {
-	var result interface{}
-	err := yaml.Unmarshal([]byte(yaml内容), &result)
-	if err != nil {
+	var result any
+	if err := yaml.Unmarshal([]byte(yaml内容), &result); err != nil {
 		return err
 	}
-
-	// 将YAML解析的结果转换为map[string]interface{}以匹配EJson的数据结构
-	asMap, ok := result.(map[interface{}]interface{})
+	raw, ok := result.(map[any]any)
 	if !ok {
-		return fmt.Errorf("YAML内容不是有效的顶层映射")
+		return errors.New("YAML内容不是有效的顶层映射")
 	}
+	fields, err := yamlMap(raw)
+	if err == nil {
+		e.data = fields
+	}
+	return err
+}
 
-	convertedMap := make(map[string]interface{})
-	for key, value := range asMap {
-		strKey, ok := key.(string)
-		if !ok {
-			return fmt.Errorf("无效的键类型: %T", key)
+// yamlMap 只接受字符串键，保留标量的原始 Go 类型。
+func yamlMap(raw map[any]any) (map[string]any, error) {
+	for key := range raw {
+		if _, ok := key.(string); !ok {
+			return nil, fmt.Errorf("无效的键类型: %T", key)
 		}
-		convertedMap[strKey] = value
 	}
+	obj := make(map[string]any, len(raw))
+	for key, v := range raw {
+		obj[key.(string)] = yamlValue(v)
+	}
+	return obj, nil
+}
 
-	e.data = convertedMap
-	return nil
+// yamlValue 在新解码的列表和子映射内逐层处理，混合键映射保留原样。
+func yamlValue(v any) any {
+	switch value := v.(type) {
+	case []any:
+		for i, x := range value {
+			value[i] = yamlValue(x)
+		}
+	case map[any]any:
+		if fields, err := yamlMap(value); err == nil {
+			return fields
+		}
+	}
+	return v
 }
 
 // E加载从toml配置内容 将 TOML 配置解码为字符串键映射，解析失败时返回错误。
 func (e *EJson) E加载从toml配置内容(toml内容 string) error {
-	var result interface{}
-	err := toml.Unmarshal([]byte(toml内容), &result)
-	if err != nil {
+	var result any
+	if _, err := toml.Decode(toml内容, &result); err != nil {
 		return err
 	}
-
-	// 转换为 map[string]interface{} 类型
-	asMap, ok := result.(map[string]interface{})
+	fields, ok := result.(map[string]any)
 	if !ok {
-		return fmt.Errorf("TOML内容不是有效的顶层映射")
+		return errors.New("TOML内容不是有效的顶层映射")
 	}
-
-	e.data = asMap
+	e.data = fields
 	return nil
 }

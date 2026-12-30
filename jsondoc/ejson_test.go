@@ -122,8 +122,11 @@ func TestEJson_E加载从yaml配置内容(t *testing.T) {
 	if got, err := obj.E取值("name"); err != nil || got != "示例" {
 		t.Fatalf("路径 name 得到 %v，错误 %v", got, err)
 	}
-	if _, err := obj.E取值("child.value"); err == nil {
-		t.Fatal("未转换的嵌套映射不支持点路径")
+	if got, err := obj.E取值("child.value"); err != nil || got != 1 {
+		t.Fatalf("嵌套路径得到 %v，错误 %v", got, err)
+	}
+	if _, err := obj.E取值("child.unknown"); err == nil {
+		t.Fatal("不存在的子键未报错")
 	}
 	if err := obj.E加载从yaml配置内容("[1,2]"); err == nil {
 		t.Fatal("无效配置未报错")

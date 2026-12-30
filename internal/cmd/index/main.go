@@ -41,6 +41,33 @@ func check(err error) {
 	}
 }
 
+// declaration 恢复迭代器循环中提前返回的匿名结果。编译器可能为它们添加 #rv1 等内部名称。
+// 仅处理返回参数，保留源码中的命名结果、常量字符串及结构体标签。
+func declaration(obj types.Object, qual types.Qualifier) string {
+	s := types.ObjectString(obj, qual)
+	f, ok := obj.(*types.Func)
+	if !ok || !strings.Contains(s, "(#rv") {
+		return s
+	}
+	results := f.Signature().Results()
+	if results.Len() == 0 {
+		return s
+	}
+	names := make([]string, results.Len())
+	for i := range names {
+		v := results.At(i)
+		if !strings.HasPrefix(v.Name(), "#rv") {
+			return s
+		}
+		names[i] = types.TypeString(v.Type(), qual)
+	}
+	suffix := strings.Join(names, ", ")
+	if len(names) > 1 {
+		suffix = "(" + suffix + ")"
+	}
+	return strings.TrimSuffix(s, types.TypeString(results, qual)) + suffix
+}
+
 // main 读取编译器导出数据，按包路径生成签名和依赖清单。
 func main() {
 	out := flag.String("out", "docs", "索引输出目录")
@@ -101,13 +128,13 @@ func main() {
 			if !obj.Exported() {
 				continue
 			}
-			fmt.Fprintln(&index, types.ObjectString(obj, qual))
+			fmt.Fprintln(&index, declaration(obj, qual))
 			if typ, ok := obj.(*types.TypeName); ok && !typ.IsAlias() {
 				if named, ok := typ.Type().(*types.Named); ok {
 					var methods []string
 					for j := 0; j < named.NumMethods(); j++ {
 						if f := named.Method(j); f.Exported() {
-							methods = append(methods, types.ObjectString(f, qual))
+							methods = append(methods, declaration(f, qual))
 						}
 					}
 					sort.Strings(methods)
