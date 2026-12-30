@@ -93,6 +93,30 @@ func checkSample(t *testing.T, input []string, k int, seed int64, safe, remove b
 		got[0] = "changed"
 		testcheck.Requiref(t, reflect.DeepEqual(backing, wantBacking), "修改输出会影响输入")
 	}
+	if k < 0 {
+		return
+	}
+	random.E置随机数种子(seed)
+	copy(backing, input)
+	a.SetArray(backing)
+	dst := make([]string, k+2)
+	for i := range dst {
+		dst[i] = "保留"
+	}
+	var count int
+	if remove {
+		count = a.PopRandsInto(dst[1 : 1+k])
+	} else {
+		count = a.RandsInto(dst[1 : 1+k])
+	}
+	if count != len(want) || !slices.Equal(dst[1:1+count], want) || dst[0] != "保留" ||
+		!reflect.DeepEqual(a.Array, rest) || !reflect.DeepEqual(backing, wantBacking) ||
+		random.E取随机数(0, 1<<30) != next {
+		t.Fatalf("锁 %t，n=%d，k=%d，种子 %d，移除 %t，复用抽样与逐次操作不等价", safe, n, k, seed, remove)
+	}
+	for _, v := range dst[1+count:] {
+		testcheck.Equal(t, v, "保留")
+	}
 }
 
 // Test头插隔离属性 插入一个切片时不能覆盖它的其他成员，锁保护的数组不能继续引用参数的可写空间。

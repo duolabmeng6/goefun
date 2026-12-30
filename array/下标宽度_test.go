@@ -24,11 +24,11 @@ func Test抽样下标宽度(t *testing.T) {
 			want[i], want[j] = want[j], want[i]
 		}
 		prng.Seed(seed)
-		a := permutedSample(input, make([]uint8, len(input)), k)
+		a := permutedSample(input, make([]uint8, len(input)), k, nil)
 		prng.Seed(seed)
-		b := permutedSample(input, make([]uint32, len(input)), k)
+		b := permutedSample(input, make([]uint32, len(input)), k, nil)
 		prng.Seed(seed)
-		c := permutedSample(input, make([]int, len(input)), k)
+		c := permutedSample(input, make([]int, len(input)), k, nil)
 		if !slices.Equal(want[:k], a) || !slices.Equal(a, b) || !slices.Equal(b, c) {
 			t.Fatalf("读取 %d 个元素时下标顺序不一致", k)
 		}
@@ -61,10 +61,10 @@ func Test稀疏交换链(t *testing.T) {
 						wide[i] = -1
 					}
 					prng.Seed(seed)
-					a := sampleWithIndex(src, small, size, buckets)
+					a := sampleWithIndex(src, small, size, buckets, nil)
 					nextA := prng.Int(0, 1<<30)
 					prng.Seed(seed)
-					b := sampleWithIndex(src, wide, size, buckets)
+					b := sampleWithIndex(src, wide, size, buckets, nil)
 					if !slices.Equal(a, want[:size]) || !slices.Equal(b, a) || prng.Int(0, 1<<30) != next || nextA != next {
 						t.Fatalf("长度 %d 抽 %d，种子 %d，桶数 %d，结果或后续随机数不符", n, size, seed, buckets)
 					}

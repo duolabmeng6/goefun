@@ -51,3 +51,15 @@ func ExampleNew文本型数组() {
 	// Output:
 	// 明信片
 }
+
+// 抽查与出库共用缓冲区。复制原始清单后，出库不会更改它。
+func ExampleNewStrArrayFromCopy_batch() {
+	原始 := []string{"A01", "A02", "A03"}
+	货架 := core.NewStrArrayFromCopy(原始)
+	buf := make([]string, 2)
+	fmt.Println(货架.RandsInto(buf), 货架.Len())
+	fmt.Println(货架.PopRandsInto(buf), 货架.Len(), 原始)
+	// Output:
+	// 2 3
+	// 2 1 [A01 A02 A03]
+}

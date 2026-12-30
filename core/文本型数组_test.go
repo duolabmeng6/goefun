@@ -43,3 +43,15 @@ func TestNew文本型数组(t *testing.T) {
 	s[0] = "乙"
 	testcheck.Equal(t, a.Join(""), "甲")
 }
+
+// Test抽样复用 检查通过核心入口取得的数组在空缓冲和抽空时的行为。
+func Test抽样复用(t *testing.T) {
+	a := core.NewStrArray(true).Append("甲")
+	dst := []string{"", "留"}
+	testcheck.Equal(t, a.PopRandsInto(nil), 0)
+	testcheck.Equal(t, a.RandsInto(dst[:0]), 0)
+	testcheck.Equal(t, a.RandsInto(dst), 1)
+	testcheck.Equal(t, a.PopRandsInto(dst), 1)
+	testcheck.Equal(t, a.PopRandsInto(dst), 0)
+	testcheck.DeepEqual(t, dst, []string{"甲", "留"})
+}

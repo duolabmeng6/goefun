@@ -454,6 +454,29 @@ func ExampleStrArray_Rands() {
 	// 2 3
 }
 
+// 分两批抽取订单。第二批只有一项，只处理本次写入的前 n 项。
+func ExampleStrArray_PopRandsInto() {
+	a := array.NewStrArrayFrom([]string{"甲", "乙", "丙"})
+	buf := make([]string, 2)
+	for a.Len() > 0 {
+		n := a.PopRandsInto(buf)
+		fmt.Println(len(buf[:n]), a.Len())
+	}
+	// Output:
+	// 2 1
+	// 1 0
+}
+
+// 复用抽查清单。货品不足时，末项仍是原值。
+func ExampleStrArray_RandsInto() {
+	a := array.NewStrArrayFrom([]string{"茶", "茶"})
+	buf := []string{"", "", "预留"}
+	n := a.RandsInto(buf)
+	fmt.Println(buf[:n], buf[n:], a.Len())
+	// Output:
+	// [茶 茶] [预留] 2
+}
+
 // 打乱后检查成员仍然存在。
 func ExampleStrArray_Shuffle() {
 	a := array.NewStrArrayFrom([]string{"甲", "乙", "丙"})

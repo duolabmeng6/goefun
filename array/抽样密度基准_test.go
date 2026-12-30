@@ -25,7 +25,7 @@ func Benchmark读取密度(b *testing.B) {
 		for i := range input {
 			input[i] = strconv.Itoa(i)
 		}
-		a := array.NewStrArrayFrom(input, true)
+		a := array.NewStrArrayFromCopy(input, true)
 		for _, k := range tc.counts {
 			b.Run(fmt.Sprintf("%d取%d", tc.size, k), func(b *testing.B) {
 				random.E置随机数种子(17)
@@ -36,17 +36,10 @@ func Benchmark读取密度(b *testing.B) {
 					result = a.Rands(k)
 				}
 				b.StopTimer()
-				if len(result) != k || cap(result) != k {
-					b.Fatal("样本长度或容量错误")
+				if cap(result) != k {
+					b.Fatal("样本容量错误")
 				}
-				seen := make([]bool, len(input))
-				for _, item := range result {
-					i, err := strconv.Atoi(item)
-					if err != nil || i < 0 || i >= len(input) || seen[i] || input[i] != item {
-						b.Fatalf("重复或无效样本 %q", item)
-					}
-					seen[i] = true
-				}
+				checkDraw(b, input, result, a.Array, k, false)
 			})
 		}
 	}
@@ -70,26 +63,73 @@ func Benchmark移除工作区(b *testing.B) {
 				copy(a.Array, input)
 				out = a.PopRands(count)
 			}
-			if len(out) != count || len(a.Array) != n-count {
-				b.Fatal("数量改变")
-			}
-			seen := make([]bool, n)
-			for _, s := range out {
-				i, err := strconv.Atoi(s)
-				if err != nil || i < 0 || i >= n || seen[i] {
-					b.Fatal("抽取成员无效或重复")
-				}
-				seen[i] = true
-			}
-			j := 0
-			for i, removed := range seen {
-				if !removed {
-					if a.Array[j] != input[i] {
-						b.Fatal("剩余成员顺序改变")
-					}
-					j++
-				}
-			}
+			checkDraw(b, input, out, a.Array, count, true)
 		})
+	}
+}
+
+// Benchmark连续抽取 在相同输入和种子下比较独立返回与复用切片，移除包含恢复输入的复制成本。
+func Benchmark连续抽取(b *testing.B) {
+	defer random.E置随机数种子(0)
+	for _, n := range []int{32, 4096, 65536, 131072} {
+		src := make([]string, n)
+		for i := range src {
+			src[i] = strconv.Itoa(i)
+		}
+		for _, k := range []int{1, 8, n / 2, n} {
+			for _, action := range []string{"读取", "移除"} {
+				for _, mode := range []string{"独立", "复用"} {
+					b.Run(fmt.Sprintf("%s/%s/%d取%d", mode, action, n, k), func(b *testing.B) {
+						a := array.NewStrArrayFromCopy(src, true)
+						dst := make([]string, k)
+						draw, into := a.Rands, a.RandsInto
+						remove := action == "移除"
+						if remove {
+							draw, into = a.PopRands, a.PopRandsInto
+						}
+						reuse := mode == "复用"
+						random.E置随机数种子(17)
+						var out []string
+						for b.Loop() {
+							if remove {
+								a.Array = a.Array[:n]
+								copy(a.Array, src)
+							}
+							if reuse {
+								out = dst[:into(dst)]
+							} else {
+								out = draw(k)
+							}
+						}
+						checkDraw(b, src, out, a.Array, k, remove)
+					})
+				}
+			}
+		}
+	}
+}
+
+// checkDraw 核对数量、成员唯一性、原值及余下成员的顺序。仅在计时结束后执行。
+func checkDraw(b *testing.B, src, out, rest []string, k int, remove bool) {
+	b.Helper()
+	n := len(src)
+	if len(out) != k || remove && len(rest) != n-k || !remove && len(rest) != n {
+		b.Fatal("抽取数量不符")
+	}
+	seen := make([]bool, n)
+	for _, v := range out {
+		i, err := strconv.Atoi(v)
+		if err != nil || i < 0 || i >= n || seen[i] || src[i] != v {
+			b.Fatalf("抽到重复或无效成员 %q", v)
+		}
+		seen[i] = true
+	}
+	for i, used := range seen {
+		if !remove || !used {
+			if rest[0] != src[i] {
+				b.Fatal("剩余成员顺序改变")
+			}
+			rest = rest[1:]
+		}
 	}
 }
