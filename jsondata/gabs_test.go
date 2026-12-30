@@ -9,80 +9,71 @@ import (
 	"testing"
 )
 
+// 核验 保留具体断言所在的测试行号，区分类型、值和缺失的节点。
+type 核验 struct{ *testing.T }
+
+// 等于 比较 JSON 值和类型，包括数字类型与空切片。
+func (c 核验) 等于(got, want any) {
+	c.Helper()
+	if !reflect.DeepEqual(got, want) {
+		c.Errorf("得到 %T(%#v)，期望 %T(%#v)", got, got, want, want)
+	}
+}
+
+// 节点 检查解析、写入或查找结果，失败时停止本例，避免继续使用无效节点。
+func (c 核验) 节点(node *Container, err error) *Container {
+	c.Helper()
+	c.成功(err)
+	if node == nil {
+		c.Fatal("期望操作返回节点")
+	}
+	return node
+}
+
+// 成功 在后续操作依赖本次结果时先检查错误。
+func (c 核验) 成功(err error) {
+	c.Helper()
+	if err != nil {
+		c.Fatal(err)
+	}
+}
+
+// 失败 断言该调用拒绝了无效输入。
+func (c 核验) 失败(err error) {
+	c.Helper()
+	if err == nil {
+		c.Error("期望返回错误")
+	}
+}
+
 // TestBasic 验证对象的分段路径、数值转换和缺失字段。
 func TestBasic(t *testing.T) {
+	c := 核验{t}
 	sample := []byte(`{"test":{"value":10},"test2":20}`)
-
-	val, err := ParseJSON(sample)
-	if err != nil {
-		t.Errorf("Failed to parse: %v", err)
-		return
-	}
-
-	if result, ok := val.Search([]string{"test", "value"}...).Data().(float64); ok {
-		if result != 10 {
-			t.Errorf("Wrong value of result: %v", result)
-		}
-	} else {
-		t.Errorf("Didn't find test.value")
-	}
-
-	if _, ok := val.Search("test2", "value").Data().(string); ok {
-		t.Errorf("Somehow found a field that shouldn't exist")
-	}
-
-	if result, ok := val.Search("test2").Data().(float64); ok {
-		if result != 20 {
-			t.Errorf("Wrong value of result: %v", result)
-		}
-	} else {
-		t.Errorf("Didn't find test2")
-	}
-
-	if result := val.Bytes(); string(result) != string(sample) {
-		t.Errorf("Wrong []byte conversion: %s != %s", result, sample)
-	}
+	val := c.节点(ParseJSON(sample))
+	c.等于(val.Search("test", "value").Data(), 10.0)
+	c.等于(val.Search("test2", "value").Data(), nil)
+	c.等于(val.Search("test2").Data(), 20.0)
+	c.等于(val.Bytes(), sample)
 }
 
 // TestNilMethods 核对空接收者的读取与序列化结果。
 func TestNilMethods(t *testing.T) {
+	c := 核验{t}
 	var n *Container
-	if exp, act := "null", n.String(); exp != act {
-		t.Errorf("Unexpected value: %v != %v", act, exp)
-	}
-	if exp, act := "null", string(n.Bytes()); exp != act {
-		t.Errorf("Unexpected value: %v != %v", act, exp)
-	}
-	if n.Search("foo", "bar") != nil {
-		t.Error("non nil result")
-	}
-	if n.Path("foo.bar") != nil {
-		t.Error("non nil result")
-	}
-	if _, err := n.Array("foo"); err == nil {
-		t.Error("expected error")
-	}
-	if err := n.ArrayAppend("foo", "bar"); err == nil {
-		t.Error("expected error")
-	}
-	if err := n.ArrayRemove(1, "foo", "bar"); err == nil {
-		t.Error("expected error")
-	}
-	if n.Exists("foo", "bar") {
-		t.Error("expected false")
-	}
-	if n.Index(1) != nil {
-		t.Error("non nil result")
-	}
-	if n.Children() != nil {
-		t.Error("non nil result")
-	}
-	if len(n.ChildrenMap()) > 0 {
-		t.Error("non nil result")
-	}
-	if err := n.Delete("foo"); err == nil {
-		t.Error("expected error")
-	}
+	c.等于(n.String(), "null")
+	c.等于(string(n.Bytes()), "null")
+	c.等于(n.Search("foo", "bar"), n)
+	c.等于(n.Path("foo.bar"), n)
+	_, err := n.Array("foo")
+	c.失败(err)
+	c.失败(n.ArrayAppend("foo", "bar"))
+	c.失败(n.ArrayRemove(1, "foo", "bar"))
+	c.等于(n.Exists("foo", "bar"), false)
+	c.等于(n.Index(1), n)
+	c.等于(n.Children(), []*Container(nil))
+	c.等于(len(n.ChildrenMap()), 0)
+	c.失败(n.Delete("foo"))
 }
 
 var bigSample = []byte(`{
@@ -215,133 +206,64 @@ var pathCases = []struct {
 
 // TestJSONPointer 核对 JSON 指针的转义、定位和错误。
 func TestJSONPointer(t *testing.T) {
-	root, err := ParseJSON(bigSample)
-	if err != nil {
-		t.Fatalf("Failed to parse: %v", err)
-	}
-
-	for _, test := range pathCases {
-		t.Run(test.pointer, func(tt *testing.T) {
-			result, err := root.JSONPointer(test.pointer)
-			if test.pointerErr != "" {
+	root := 核验{t}.节点(ParseJSON(bigSample))
+	for _, tc := range pathCases {
+		t.Run(tc.pointer, func(t *testing.T) {
+			c := 核验{t}
+			result, err := root.JSONPointer(tc.pointer)
+			if tc.pointerErr != "" {
 				if err == nil {
-					tt.Errorf("Expected error: %v", test.pointerErr)
-				} else if exp, act := test.pointerErr, err.Error(); exp != act {
-					tt.Errorf("Wrong error returned: %v != %v", act, exp)
+					t.Fatalf("期望错误 %q", tc.pointerErr)
 				}
+				c.等于(err.Error(), tc.pointerErr)
 				return
 			}
-			if err != nil {
-				tt.Error(err)
-				return
-			}
-			if exp, act := test.want, result.String(); exp != act {
-				tt.Errorf("Wrong result: %v != %v", act, exp)
-			}
+			c.成功(err)
+			c.等于(result.String(), tc.want)
 		})
 	}
 }
 
 // TestDotPath 核对点分路径中的特殊字符。
 func TestDotPath(t *testing.T) {
-	root, err := ParseJSON(bigSample)
-	if err != nil {
-		t.Fatalf("Failed to parse: %v", err)
-	}
-
-	for _, test := range pathCases {
-		t.Run(test.dotPath, func(tt *testing.T) {
-			result := root.Path(test.dotPath)
-			if exp, act := test.want, result.String(); exp != act {
-				tt.Errorf("Wrong result: %v != %v", act, exp)
-			}
-		})
+	root := 核验{t}.节点(ParseJSON(bigSample))
+	for _, tc := range pathCases {
+		t.Run(tc.dotPath, func(t *testing.T) { 核验{t}.等于(root.Path(tc.dotPath).String(), tc.want) })
 	}
 }
 
 // TestArrayWildcard 验证数组通配符按顺序收集匹配项。
 func TestArrayWildcard(t *testing.T) {
-	sample := []byte(`{"test":[{"value":10},{"value":20}]}`)
-
-	val, err := ParseJSON(sample)
-	if err != nil {
-		t.Fatalf("Failed to parse: %v", err)
-	}
-
-	if act, ok := val.Search([]string{"test", "0", "value"}...).Data().(float64); ok {
-		if exp := float64(10); !reflect.DeepEqual(act, exp) {
-			t.Errorf("Wrong result: %v != %v", act, exp)
-		}
-	} else {
-		t.Errorf("Didn't find test.0.value")
-	}
-
-	if act, ok := val.Search([]string{"test", "1", "value"}...).Data().(float64); ok {
-		if exp := float64(20); !reflect.DeepEqual(act, exp) {
-			t.Errorf("Wrong result: %v != %v", act, exp)
-		}
-	} else {
-		t.Errorf("Didn't find test.1.value")
-	}
-
-	if act, ok := val.Search([]string{"test", "*", "value"}...).Data().([]interface{}); ok {
-		if exp := []interface{}{float64(10), float64(20)}; !reflect.DeepEqual(act, exp) {
-			t.Errorf("Wrong result: %v != %v", act, exp)
-		}
-	} else {
-		t.Errorf("Didn't find test.*.value")
-	}
-
-	if act := val.Search([]string{"test", "*", "notmatched"}...); act != nil {
-		t.Errorf("Expected nil result, received: %v", act)
-	}
-
-	if act, ok := val.Search([]string{"test", "*"}...).Data().([]interface{}); ok {
-		if exp := []interface{}{map[string]interface{}{"value": float64(10)}, map[string]interface{}{"value": float64(20)}}; !reflect.DeepEqual(act, exp) {
-			t.Errorf("Wrong result: %v != %v", act, exp)
-		}
-	} else {
-		t.Errorf("Didn't find test.*.value")
-	}
+	c := 核验{t}
+	val := c.节点(ParseJSON([]byte(`{"test":[{"value":10},{"value":20}]}`)))
+	c.等于(val.Search("test", "0", "value").Data(), 10.0)
+	c.等于(val.Search("test", "1", "value").Data(), 20.0)
+	c.等于(val.Search("test", "*", "value").Data(), []any{10.0, 20.0})
+	c.等于(val.Search("test", "*", "notmatched"), (*Container)(nil))
+	c.等于(val.Search("test", "*").Data(), []any{map[string]any{"value": 10.0}, map[string]any{"value": 20.0}})
 }
 
 // TestArrayAppendWithSet 验证通过路径在数组末尾追加元素。
 func TestArrayAppendWithSet(t *testing.T) {
+	c := 核验{t}
 	gObj := New()
-	if _, err := gObj.Set([]interface{}{}, "foo"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := gObj.Set(1, "foo", "-"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := gObj.Set([]interface{}{}, "foo", "-", "baz"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := gObj.Set(2, "foo", "1", "baz", "-"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := gObj.Set(3, "foo", "1", "baz", "-"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := gObj.Set(4, "foo", "-"); err != nil {
-		t.Fatal(err)
-	}
+	c.节点(gObj.Set([]interface{}{}, "foo"))
+	c.节点(gObj.Set(1, "foo", "-"))
+	c.节点(gObj.Set([]interface{}{}, "foo", "-", "baz"))
+	c.节点(gObj.Set(2, "foo", "1", "baz", "-"))
+	c.节点(gObj.Set(3, "foo", "1", "baz", "-"))
+	c.节点(gObj.Set(4, "foo", "-"))
 
 	exp := `{"foo":[1,{"baz":[2,3]},4]}`
-	if act := gObj.String(); act != exp {
-		t.Errorf("Unexpected value: %v != %v", act, exp)
-	}
+	c.等于(gObj.String(), exp)
 }
 
 // TestExists 区分显式 null、已有值和缺失键。
 func TestExists(t *testing.T) {
+	c := 核验{t}
 	sample := []byte(`{"test":{"value":10,"nullvalue":null},"test2":20,"testnull":null}`)
 
-	val, err := ParseJSON(sample)
-	if err != nil {
-		t.Errorf("Failed to parse: %v", err)
-		return
-	}
+	val := c.节点(ParseJSON(sample))
 
 	paths := []struct {
 		Path   []string
@@ -472,6 +394,7 @@ func TestFailureWithDecoder(t *testing.T) {
 
 // TestDeletes 验证嵌套对象删除和缺失键错误。
 func TestDeletes(t *testing.T) {
+	c := 核验{t}
 	jsonParsed, _ := ParseJSON([]byte(`{
 		"outter":{
 			"inner":{
@@ -492,35 +415,17 @@ func TestDeletes(t *testing.T) {
 		}
 	}`))
 
-	if err := jsonParsed.Delete("outter", "inner", "value2"); err != nil {
-		t.Error(err)
-	}
-	if err := jsonParsed.Delete("outter", "inner", "value4"); err == nil {
-		t.Error("value4 should not have been found in outter.inner")
-	}
-	if err := jsonParsed.Delete("outter", "another", "value1"); err != nil {
-		t.Error(err)
-	}
-	if err := jsonParsed.Delete("outter", "another", "value4"); err == nil {
-		t.Error("value4 should not have been found in outter.another")
-	}
-	if err := jsonParsed.DeleteP("outter.alsoInner.value1"); err != nil {
-		t.Error(err)
-	}
-	if err := jsonParsed.DeleteP("outter.alsoInner.value4"); err == nil {
-		t.Error("value4 should not have been found in outter.alsoInner")
-	}
-	if err := jsonParsed.DeleteP("outter.another.value2"); err != nil {
-		t.Error(err)
-	}
-	if err := jsonParsed.Delete("outter.another.value4"); err == nil {
-		t.Error("value4 should not have been found in outter.another")
-	}
+	c.成功(jsonParsed.Delete("outter", "inner", "value2"))
+	c.失败(jsonParsed.Delete("outter", "inner", "value4"))
+	c.成功(jsonParsed.Delete("outter", "another", "value1"))
+	c.失败(jsonParsed.Delete("outter", "another", "value4"))
+	c.成功(jsonParsed.DeleteP("outter.alsoInner.value1"))
+	c.失败(jsonParsed.DeleteP("outter.alsoInner.value4"))
+	c.成功(jsonParsed.DeleteP("outter.another.value2"))
+	c.失败(jsonParsed.Delete("outter.another.value4"))
 
 	expected := `{"outter":{"alsoInner":{"value2":42,"value3":92},"another":{"value3":null},"inner":{"value1":10,"value3":32}}}`
-	if actual := jsonParsed.String(); actual != expected {
-		t.Errorf("Unexpected result from deletes: %v != %v", actual, expected)
-	}
+	c.等于(jsonParsed.String(), expected)
 }
 
 // TestDeletesWithArrays 核对嵌套数组内的元素和字段删除。
@@ -549,88 +454,30 @@ func TestDeletesWithArrays(t *testing.T) {
 		]
 	}`
 
-	jsonParsed, err := ParseJSON([]byte(rawJSON))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = jsonParsed.Delete("outter", "1", "baz", "value1"); err != nil {
-		t.Error(err)
-	}
-
-	expected := `{"outter":[{"bar":[20,42,92],"foo":{"value1":10,"value2":22,"value3":32}},{"baz":{"value2":null,"value3":null}}]}`
-	if actual := jsonParsed.String(); actual != expected {
-		t.Errorf("Unexpected result from array deletes: %v != %v", actual, expected)
-	}
-
-	jsonParsed, err = ParseJSON([]byte(rawJSON))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = jsonParsed.Delete("outter", "1", "baz"); err != nil {
-		t.Error(err)
-	}
-
-	expected = `{"outter":[{"bar":[20,42,92],"foo":{"value1":10,"value2":22,"value3":32}},{}]}`
-	if actual := jsonParsed.String(); actual != expected {
-		t.Errorf("Unexpected result from array deletes: %v != %v", actual, expected)
-	}
-
-	jsonParsed, err = ParseJSON([]byte(rawJSON))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = jsonParsed.Delete("outter", "1"); err != nil {
-		t.Error(err)
-	}
-
-	expected = `{"outter":[{"bar":[20,42,92],"foo":{"value1":10,"value2":22,"value3":32}}]}`
-	if actual := jsonParsed.String(); actual != expected {
-		t.Errorf("Unexpected result from array deletes: %v != %v", actual, expected)
-	}
-
-	jsonParsed, err = ParseJSON([]byte(rawJSON))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = jsonParsed.Delete("outter", "0", "bar", "0"); err != nil {
-		t.Error(err)
-	}
-
-	expected = `{"outter":[{"bar":[42,92],"foo":{"value1":10,"value2":22,"value3":32}},{"baz":{"value1":null,"value2":null,"value3":null}}]}`
-	if actual := jsonParsed.String(); actual != expected {
-		t.Errorf("Unexpected result from array deletes: %v != %v", actual, expected)
-	}
-
-	jsonParsed, err = ParseJSON([]byte(rawJSON))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = jsonParsed.Delete("outter", "0", "bar", "1"); err != nil {
-		t.Error(err)
-	}
-
-	expected = `{"outter":[{"bar":[20,92],"foo":{"value1":10,"value2":22,"value3":32}},{"baz":{"value1":null,"value2":null,"value3":null}}]}`
-	if actual := jsonParsed.String(); actual != expected {
-		t.Errorf("Unexpected result from array deletes: %v != %v", actual, expected)
-	}
-
-	jsonParsed, err = ParseJSON([]byte(rawJSON))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = jsonParsed.Delete("outter", "0", "bar", "2"); err != nil {
-		t.Error(err)
-	}
-
-	expected = `{"outter":[{"bar":[20,42],"foo":{"value1":10,"value2":22,"value3":32}},{"baz":{"value1":null,"value2":null,"value3":null}}]}`
-	if actual := jsonParsed.String(); actual != expected {
-		t.Errorf("Unexpected result from array deletes: %v != %v", actual, expected)
+	for _, tc := range []struct {
+		path []string
+		want string
+	}{
+		{[]string{"outter", "1", "baz", "value1"}, `{"outter":[{"bar":[20,42,92],"foo":{"value1":10,"value2":22,"value3":32}},{"baz":{"value2":null,"value3":null}}]}`},
+		{[]string{"outter", "1", "baz"}, `{"outter":[{"bar":[20,42,92],"foo":{"value1":10,"value2":22,"value3":32}},{}]}`},
+		{[]string{"outter", "1"}, `{"outter":[{"bar":[20,42,92],"foo":{"value1":10,"value2":22,"value3":32}}]}`},
+		{[]string{"outter", "0", "bar", "0"}, `{"outter":[{"bar":[42,92],"foo":{"value1":10,"value2":22,"value3":32}},{"baz":{"value1":null,"value2":null,"value3":null}}]}`},
+		{[]string{"outter", "0", "bar", "1"}, `{"outter":[{"bar":[20,92],"foo":{"value1":10,"value2":22,"value3":32}},{"baz":{"value1":null,"value2":null,"value3":null}}]}`},
+		{[]string{"outter", "0", "bar", "2"}, `{"outter":[{"bar":[20,42],"foo":{"value1":10,"value2":22,"value3":32}},{"baz":{"value1":null,"value2":null,"value3":null}}]}`},
+	} {
+		t.Run(strings.Join(tc.path, "."), func(t *testing.T) {
+			c := 核验{t}
+			root := c.节点(ParseJSON([]byte(rawJSON)))
+			c.成功(root.Delete(tc.path...))
+			c.等于(root.String(), tc.want)
+		})
 	}
 }
 
 // TestExamples 核对多级对象与含点键的查询。
 func TestExamples(t *testing.T) {
-	jsonParsed, err := ParseJSON([]byte(`{
+	c := 核验{t}
+	jsonParsed := c.节点(ParseJSON([]byte(`{
 	"outter":{
 		"inner":{
 			"value1":10,
@@ -649,65 +496,29 @@ func TestExamples(t *testing.T) {
 			]
 		}
 	}
-}`))
-	if err != nil {
-		t.Fatal(err)
-	}
+}`)))
 
-	var value float64
-	var ok bool
+	c.等于(jsonParsed.Path("outter.inner.value1").Data(), 10.0)
+	c.等于(jsonParsed.Path("outter.contains~1dots~1in~1key.value1").Data(), 11.0)
+	c.等于(jsonParsed.Path("outter.contains~0tildes~0in~0key.value1").Data(), 12.0)
+	c.等于(jsonParsed.Search("outter", "inner", "value1").Data(), 10.0)
+	c.等于(c.节点(jsonParsed.JSONPointer("/outter/alsoInner/array1/1")).Data(), 40.0)
+	c.等于(jsonParsed.Path("does.not.exist").Data(), nil)
 
-	value, ok = jsonParsed.Path("outter.inner.value1").Data().(float64)
-	if value != 10.0 || !ok {
-		t.Errorf("wrong value: %v, %v", value, ok)
-	}
-
-	value, ok = jsonParsed.Path("outter.contains~1dots~1in~1key.value1").Data().(float64)
-	if value != 11.0 || !ok {
-		t.Errorf("wrong value: %v, %v", value, ok)
-	}
-
-	value, ok = jsonParsed.Path("outter.contains~0tildes~0in~0key.value1").Data().(float64)
-	if value != 12.0 || !ok {
-		t.Errorf("wrong value: %v, %v", value, ok)
-	}
-
-	value, ok = jsonParsed.Search("outter", "inner", "value1").Data().(float64)
-	if value != 10.0 || !ok {
-		t.Errorf("wrong value: %v, %v", value, ok)
-	}
-
-	gObj, err := jsonParsed.JSONPointer("/outter/alsoInner/array1/1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	value, ok = gObj.Data().(float64)
-	if value != 40.0 || !ok {
-		t.Errorf("wrong value: %v, %v", value, ok)
-	}
-
-	value, ok = jsonParsed.Path("does.not.exist").Data().(float64)
-	if value != 0.0 || ok {
-		t.Errorf("wrong value: %v, %v", value, ok)
-	}
-
-	jsonParsed, err = ParseJSON([]byte(`{"array":[ "first", "second", "third" ]}`))
-	if err != nil {
-		t.Fatal(err)
-	}
+	jsonParsed = c.节点(ParseJSON([]byte(`{"array":[ "first", "second", "third" ]}`)))
 
 	expected := []string{"first", "second", "third"}
 
 	children := jsonParsed.S("array").Children()
+	c.等于(len(children), len(expected))
 	for i, child := range children {
-		if expected[i] != child.Data().(string) {
-			t.Errorf("Child unexpected: %v != %v", expected[i], child.Data().(string))
-		}
+		c.等于(child.Data(), expected[i])
 	}
 }
 
 // TestSetAppendArray 对照数组设置和追加后的完整结构。
 func TestSetAppendArray(t *testing.T) {
+	c := 核验{t}
 	content := []byte(`{
 	"nested": {
 		"source": [
@@ -716,55 +527,27 @@ func TestSetAppendArray(t *testing.T) {
 	}
 }`)
 
-	gObj, err := ParseJSON(content)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err = gObj.Set("baz", "nested", "source", "-"); err != nil {
-		t.Fatal(err)
-	}
+	gObj := c.节点(ParseJSON(content))
+	c.节点(gObj.Set("baz", "nested", "source", "-"))
 	exp := `{"nested":{"source":["foo","bar","baz"]}}`
-	if act := gObj.String(); act != exp {
-		t.Errorf("Wrong result: %v != %v", act, exp)
-	}
+	c.等于(gObj.String(), exp)
 }
 
 // TestExamples2 验证逐级创建、写入和序列化对象。
 func TestExamples2(t *testing.T) {
-	var err error
-
+	c := 核验{t}
 	jsonObj := New()
+	c.节点(jsonObj.Set(10, "outter", "inner", "value"))
+	c.节点(jsonObj.SetP(20, "outter.inner.value2"))
+	c.节点(jsonObj.Set(30, "outter", "inner2", "value3"))
+	c.等于(jsonObj.String(), `{"outter":{"inner":{"value":10,"value2":20},"inner2":{"value3":30}}}`)
 
-	_, err = jsonObj.Set(10, "outter", "inner", "value")
-	if err != nil {
-		t.Errorf("Error: %v", err)
-		return
+	jsonObj = Wrap(map[string]any{})
+	c.节点(jsonObj.Array("array"))
+	for _, n := range []int{10, 20, 30} {
+		c.成功(jsonObj.ArrayAppend(n, "array"))
 	}
-	_, err = jsonObj.SetP(20, "outter.inner.value2")
-	if err != nil {
-		t.Errorf("Error: %v", err)
-		return
-	}
-	_, err = jsonObj.Set(30, "outter", "inner2", "value3")
-	if err != nil {
-		t.Errorf("Error: %v", err)
-		return
-	}
-
-	expected := `{"outter":{"inner":{"value":10,"value2":20},"inner2":{"value3":30}}}`
-	if jsonObj.String() != expected {
-		t.Errorf("Non matched output: %v != %v", expected, jsonObj.String())
-	}
-
-	jsonObj = Wrap(map[string]interface{}{})
-
-	jsonObj.Array("array")
-
-	jsonObj.ArrayAppend(10, "array")
-	jsonObj.ArrayAppend(20, "array")
-	jsonObj.ArrayAppend(30, "array")
-
-	expected = `{
+	expected := `{
       "array": [
         10,
         20,
@@ -837,287 +620,108 @@ func TestArrayConcatP(t *testing.T) {
 
 // TestDotNotation 验证点分路径能定位嵌套值。
 func TestDotNotation(t *testing.T) {
+	c := 核验{t}
 	sample := []byte(`{"test":{"inner":{"value":10}},"test2":20}`)
 
-	val, err := ParseJSON(sample)
-	if err != nil {
-		t.Errorf("Failed to parse: %v", err)
-		return
-	}
+	val := c.节点(ParseJSON(sample))
 
-	if result, _ := val.Path("test.inner.value").Data().(float64); result != 10 {
-		t.Errorf("Expected 10, received: %v", result)
-	}
+	c.等于(val.Path("test.inner.value").Data(), 10.0)
 }
 
 // TestModify 验证写入后可读取新的字段值。
 func TestModify(t *testing.T) {
-	sample := []byte(`{"test":{"value":10},"test2":20}`)
-
-	val, err := ParseJSON(sample)
-	if err != nil {
-		t.Errorf("Failed to parse: %v", err)
-		return
-	}
-
-	if _, err := val.S("test").Set(45.0, "value"); err != nil {
-		t.Errorf("Failed to set field")
-	}
-
-	if result, ok := val.Search([]string{"test", "value"}...).Data().(float64); ok {
-		if result != 45 {
-			t.Errorf("Wrong value of result: %v", result)
-		}
-	} else {
-		t.Errorf("Didn't find test.value")
-	}
-
-	if out := val.String(); out != `{"test":{"value":45},"test2":20}` {
-		t.Errorf("Incorrectly serialized: %v", out)
-	}
-
-	if out := val.Search("test").String(); out != `{"value":45}` {
-		t.Errorf("Incorrectly serialized: %v", out)
-	}
+	c := 核验{t}
+	val := c.节点(ParseJSON([]byte(`{"test":{"value":10},"test2":20}`)))
+	c.节点(val.S("test").Set(45.0, "value"))
+	c.等于(val.Search("test", "value").Data(), 45.0)
+	c.等于(val.String(), `{"test":{"value":45},"test2":20}`)
+	c.等于(val.Search("test").String(), `{"value":45}`)
 }
 
 // TestChildren 核对子节点数量及遍历结果。
 func TestChildren(t *testing.T) {
-	json1, _ := ParseJSON([]byte(`{
-		"objectOne":{
-		},
-		"objectTwo":{
-		},
-		"objectThree":{
-		}
-	}`))
-
-	objects := json1.Children()
-	for _, object := range objects {
-		object.Set("hello world", "child")
+	c := 核验{t}
+	root := c.节点(ParseJSON([]byte(`{"objectOne":{}, "objectTwo":{}, "objectThree":{}}`)))
+	for _, node := range root.Children() {
+		c.节点(node.Set("hello world", "child"))
 	}
+	c.等于(root.String(), `{"objectOne":{"child":"hello world"},"objectThree":{"child":"hello world"},"objectTwo":{"child":"hello world"}}`)
 
-	expected := `{"objectOne":{"child":"hello world"},"objectThree":{"child":"hello world"}` +
-		`,"objectTwo":{"child":"hello world"}}`
-	received := json1.String()
-	if expected != received {
-		t.Errorf("json1: expected %v, received %v", expected, received)
+	src := c.节点(ParseJSON([]byte(`{"values":[{"objectOne":{}},{"objectTwo":{}},{"objectThree":{}}]}`)))
+	dst := c.节点(ParseJSON([]byte(`{"values":[]}`)))
+	for _, tc := range []struct {
+		root *Container
+		want int
+	}{{src, 3}, {dst, 0}} {
+		count, err := tc.root.ArrayCount("values")
+		c.成功(err)
+		c.等于(count, tc.want)
 	}
-
-	json2, _ := ParseJSON([]byte(`{
-		"values":[
-			{
-				"objectOne":{
-				}
-			},
-			{
-				"objectTwo":{
-				}
-			},
-			{
-				"objectThree":{
-				}
-			}
-		]
-	}`))
-
-	json3, _ := ParseJSON([]byte(`{
-		"values":[
-		]
-	}`))
-
-	numChildren1, _ := json2.ArrayCount("values")
-	numChildren2, _ := json3.ArrayCount("values")
-	if _, err := json3.ArrayCount("valuesNOTREAL"); err == nil {
-		t.Errorf("expected numChildren3 to fail")
+	_, err := dst.ArrayCount("valuesNOTREAL")
+	c.失败(err)
+	for _, node := range src.S("values").Children() {
+		c.节点(node.Set("hello world", "child"))
+		c.成功(dst.ArrayAppend(node.Data(), "values"))
 	}
-
-	if numChildren1 != 3 || numChildren2 != 0 {
-		t.Errorf("CountElements, expected 3 and 0, received %v and %v",
-			numChildren1, numChildren2)
-	}
-
-	objects = json2.S("values").Children()
-	for _, object := range objects {
-		object.Set("hello world", "child")
-		json3.ArrayAppend(object.Data(), "values")
-	}
-
-	expected = `{"values":[{"child":"hello world","objectOne":{}},{"child":"hello world",` +
-		`"objectTwo":{}},{"child":"hello world","objectThree":{}}]}`
-	received = json2.String()
-	if expected != received {
-		t.Errorf("json2: expected %v, received %v", expected, received)
-	}
-
-	received = json3.String()
-	if expected != received {
-		t.Errorf("json3: expected %v, received %v", expected, received)
-	}
+	want := `{"values":[{"child":"hello world","objectOne":{}},{"child":"hello world","objectTwo":{}},{"child":"hello world","objectThree":{}}]}`
+	c.等于(src.String(), want)
+	c.等于(dst.String(), want)
 }
 
 // TestChildrenMap 验证子对象按原键名索引。
 func TestChildrenMap(t *testing.T) {
-	json1, _ := ParseJSON([]byte(`{
-		"objectOne":{"num":1},
-		"objectTwo":{"num":2},
-		"objectThree":{"num":3}
-	}`))
-
-	objectMap := json1.ChildrenMap()
-	if len(objectMap) != 3 {
-		t.Errorf("Wrong num of elements in objectMap: %v != %v", len(objectMap), 3)
-		return
+	c := 核验{t}
+	root := c.节点(ParseJSON([]byte(`{"objectOne":{"num":1}, "objectTwo":{"num":2}, "objectThree":{"num":3}}`)))
+	objects := root.ChildrenMap()
+	c.等于(len(objects), 3)
+	for i, key := range []string{"objectOne", "objectTwo", "objectThree"} {
+		c.等于(objects[key].S("num").Data(), float64(i+1))
 	}
-
-	for key, val := range objectMap {
-		switch key {
-		case "objectOne":
-			if val := val.S("num").Data().(float64); val != 1 {
-				t.Errorf("%v != %v", val, 1)
-			}
-		case "objectTwo":
-			if val := val.S("num").Data().(float64); val != 2 {
-				t.Errorf("%v != %v", val, 2)
-			}
-		case "objectThree":
-			if val := val.S("num").Data().(float64); val != 3 {
-				t.Errorf("%v != %v", val, 3)
-			}
-		default:
-			t.Errorf("Unexpected key: %v", key)
-		}
-	}
-
-	objectMap["objectOne"].Set(500, "num")
-	if val := json1.Path("objectOne.num").Data().(int); val != 500 {
-		t.Errorf("set objectOne failed: %v != %v", val, 500)
-	}
+	c.节点(objects["objectOne"].Set(500, "num"))
+	c.等于(root.Path("objectOne.num").Data(), 500)
 }
 
 // TestNestedAnonymousArrays 验证多层数组按下标定位。
 func TestNestedAnonymousArrays(t *testing.T) {
-	json1, _ := ParseJSON([]byte(`{
-		"array":[
-			[ 1, 2, 3 ],
-			[ 4, 5, 6 ],
-			[ 7, 8, 9 ],
-			[{ "test" : 50 }]
-		]
-	}`))
-
-	childTest := json1.S("array").Index(0).Children()
-
-	if val := childTest[0].Data().(float64); val != 1 {
-		t.Errorf("child test: %v != %v", val, 1)
+	c := 核验{t}
+	root := c.节点(ParseJSON([]byte(`{"array":[[1,2,3],[4,5,6],[7,8,9],[{"test":50}]]}`)))
+	row := root.S("array").Index(0).Children()
+	c.等于(len(row), 3)
+	for i, child := range row {
+		c.等于(child.Data(), float64(i+1))
 	}
-	if val := childTest[1].Data().(float64); val != 2 {
-		t.Errorf("child test: %v != %v", val, 2)
-	}
-	if val := childTest[2].Data().(float64); val != 3 {
-		t.Errorf("child test: %v != %v", val, 3)
-	}
-
-	if val := json1.Path("array").Index(1).Index(1).Data().(float64); val != 5 {
-		t.Errorf("nested child test: %v != %v", val, 5)
-	}
-
-	if val := json1.Path("array").Index(3).Index(0).S("test").Data().(float64); val != 50 {
-		t.Errorf("nested child object test: %v != %v", val, 50)
-	}
-
-	json1.Path("array").Index(3).Index(0).Set(200, "test")
-
-	if val := json1.Path("array").Index(3).Index(0).S("test").Data().(int); val != 200 {
-		t.Errorf("set nested child object: %v != %v", val, 200)
-	}
+	c.等于(root.Path("array").Index(1).Index(1).Data(), 5.0)
+	c.等于(root.Path("array").Index(3).Index(0).S("test").Data(), 50.0)
+	c.节点(root.Path("array").Index(3).Index(0).Set(200, "test"))
+	c.等于(root.Path("array").Index(3).Index(0).S("test").Data(), 200)
 }
 
 // TestArrays 验证对象中的数组查询和增删操作。
 func TestArrays(t *testing.T) {
-	json1, _ := ParseJSON([]byte(`{
-		"languages":{
-			"english":{
-				"places":0
-			},
-			"french": {
-				"places": [
-					"france",
-					"belgium"
-				]
-			}
-		}
-	}`))
-
-	json2, _ := ParseJSON([]byte(`{
-		"places":[
-			"great_britain",
-			"united_states_of_america",
-			"the_world"
-		]
-	}`))
-
-	if englishPlaces := json2.Search("places").Data(); englishPlaces != nil {
-		json1.Path("languages.english").Set(englishPlaces, "places")
-	} else {
-		t.Errorf("Didn't find places in json2")
+	c := 核验{t}
+	languages := c.节点(ParseJSON([]byte(`{"languages":{"english":{"places":0},"french":{"places":["france","belgium"]}}}`)))
+	root := c.节点(ParseJSON([]byte(`{"places":["great_britain","united_states_of_america","the_world"]}`)))
+	values := root.Search("places").Data()
+	c.节点(languages.Path("languages.english").Set(values, "places"))
+	c.等于(languages.Search("languages", "english", "places").Data(), []any{"great_britain", "united_states_of_america", "the_world"})
+	for range 3 {
+		c.成功(root.ArrayRemove(0, "places"))
 	}
-
-	if englishPlaces := json1.Search("languages", "english", "places").Data(); englishPlaces != nil {
-
-		englishArray, ok := englishPlaces.([]interface{})
-		if !ok {
-			t.Errorf("places in json1 (%v) was not an array", englishPlaces)
-		}
-
-		if len(englishArray) != 3 {
-			t.Errorf("wrong length of array: %v", len(englishArray))
-		}
-
-	} else {
-		t.Errorf("Didn't find places in json1")
+	for range 3 {
+		c.成功(root.ArrayAppend(map[string]any{}, "places"))
 	}
-
-	for i := 0; i < 3; i++ {
-		if err := json2.ArrayRemove(0, "places"); err != nil {
-			t.Errorf("Error removing element: %v", err)
-		}
+	for i := range 3 {
+		obj := c.节点(root.ArrayElement(i, "places"))
+		field := c.节点(obj.Object(fmt.Sprintf("object%v", i)))
+		c.节点(field.Set(float64(i), "index"))
 	}
-
-	json2.ArrayAppend(map[string]interface{}{}, "places")
-	json2.ArrayAppend(map[string]interface{}{}, "places")
-	json2.ArrayAppend(map[string]interface{}{}, "places")
-
-	// Using float64 for this test even though it's completely inappropriate because
-	// later on the API might do something clever with types, in which case all numbers
-	// will become float64.
-	for i := 0; i < 3; i++ {
-		obj, _ := json2.ArrayElement(i, "places")
-		obj2, _ := obj.Object(fmt.Sprintf("object%v", i))
-		obj2.Set(float64(i), "index")
-	}
-
-	children := json2.S("places").Children()
+	children := root.S("places").Children()
+	c.等于(len(children), 3)
 	for i, obj := range children {
-		if id, ok := obj.S(fmt.Sprintf("object%v", i)).S("index").Data().(float64); ok {
-			if id != float64(i) {
-				t.Errorf("Wrong index somehow, expected %v, received %v", i, id)
-			}
-		} else {
-			t.Errorf("Failed to find element %v from %v", i, obj)
-		}
+		c.等于(obj.S(fmt.Sprintf("object%v", i)).S("index").Data(), float64(i))
 	}
-
-	if err := json2.ArrayRemove(1, "places"); err != nil {
-		t.Errorf("Error removing element: %v", err)
-	}
-
-	expected := `{"places":[{"object0":{"index":0}},{"object2":{"index":2}}]}`
-	received := json2.String()
-
-	if expected != received {
-		t.Errorf("Wrong output, expected: %v, received: %v", expected, received)
-	}
+	c.成功(root.ArrayRemove(1, "places"))
+	c.等于(root.String(), `{"places":[{"object0":{"index":0}},{"object2":{"index":2}}]}`)
 }
 
 // TestArraysTwo 验证嵌套数组的定长创建、越界错误和逐项读写。
@@ -1162,105 +766,53 @@ func TestArraysTwo(t *testing.T) {
 
 // TestArraysThree 验证点分路径创建数组和按下标写入。
 func TestArraysThree(t *testing.T) {
-	json1 := New()
-
-	test, err := json1.ArrayOfSizeP(1, "test1.test2")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	test.SetIndex(10, 0)
-	if val := json1.S("test1", "test2").Index(0).Data().(int); val != 10 {
-		t.Error(err)
-	}
+	c := 核验{t}
+	root := New()
+	a := c.节点(root.ArrayOfSizeP(1, "test1.test2"))
+	c.节点(a.SetIndex(10, 0))
+	c.等于(root.S("test1", "test2").Index(0).Data(), 10)
 }
 
 // TestSetJSONPointer 对照指针写入后的 JSON 结构。
 func TestSetJSONPointer(t *testing.T) {
-	type testCase struct {
-		input   string
-		pointer string
-		value   interface{}
-		output  string
-	}
-	tests := []testCase{
-		{
-			input:   `{"foo":{"bar":"baz"}}`,
-			pointer: "/foo/bar",
-			value:   "qux",
-			output:  `{"foo":{"bar":"qux"}}`,
-		},
-		{
-			input:   `{"foo":["bar","ignored","baz"]}`,
-			pointer: "/foo/2",
-			value:   "qux",
-			output:  `{"foo":["bar","ignored","qux"]}`,
-		},
-		{
-			input:   `{"foo":["bar","ignored",{"bar":"baz"}]}`,
-			pointer: "/foo/2/bar",
-			value:   "qux",
-			output:  `{"foo":["bar","ignored",{"bar":"qux"}]}`,
-		},
-	}
-
-	for _, test := range tests {
-		gObj, err := ParseJSON([]byte(test.input))
-		if err != nil {
-			t.Errorf("Failed to parse '%v': %v", test.input, err)
-			continue
-		}
-		if _, err = gObj.SetJSONPointer(test.value, test.pointer); err != nil {
-			t.Error(err)
-			continue
-		}
-		if exp, act := test.output, gObj.String(); exp != act {
-			t.Errorf("Wrong result: %v != %v", act, exp)
-		}
+	for _, tc := range []struct{ pointer, input, want string }{
+		{"/foo/bar", `{"foo":{"bar":"baz"}}`, `{"foo":{"bar":"qux"}}`},
+		{"/foo/2", `{"foo":["bar","ignored","baz"]}`, `{"foo":["bar","ignored","qux"]}`},
+		{"/foo/2/bar", `{"foo":["bar","ignored",{"bar":"baz"}]}`, `{"foo":["bar","ignored",{"bar":"qux"}]}`},
+	} {
+		t.Run(tc.pointer, func(t *testing.T) {
+			c := 核验{t}
+			root := c.节点(ParseJSON([]byte(tc.input)))
+			c.节点(root.SetJSONPointer("qux", tc.pointer))
+			c.等于(root.String(), tc.want)
+		})
 	}
 }
 
 // TestArrayReplace 验证向标量追加时保留原值。
 func TestArrayReplace(t *testing.T) {
-	json1 := New()
-
-	json1.Set(1, "first")
-	json1.ArrayAppend(2, "first")
-	json1.ArrayAppend(3, "second")
-
-	expected := `{"first":[1,2],"second":[3]}`
-	received := json1.String()
-
-	if expected != received {
-		t.Errorf("Wrong output, expected: %v, received: %v", expected, received)
-	}
+	c := 核验{t}
+	root := New()
+	c.节点(root.Set(1, "first"))
+	c.成功(root.ArrayAppend(2, "first"))
+	c.成功(root.ArrayAppend(3, "second"))
+	c.等于(root.String(), `{"first":[1,2],"second":[3]}`)
 }
 
 // TestArraysRoot 验证根数组可直接读取和修改。
 func TestArraysRoot(t *testing.T) {
-	sample := []byte(`["test1"]`)
-
-	val, err := ParseJSON(sample)
-	if err != nil {
-		t.Errorf("Failed to parse: %v", err)
-		return
-	}
-
-	val.ArrayAppend("test2")
-	val.ArrayAppend("test3")
-	if obj, err := val.ObjectI(2); err != nil {
-		t.Error(err)
-	} else {
-		obj.Set("bar", "foo")
-	}
-
-	if expected, actual := `["test1","test2",{"foo":"bar"}]`, val.String(); expected != actual {
-		t.Errorf("expected %v, received: %v", expected, actual)
-	}
+	c := 核验{t}
+	val := c.节点(ParseJSON([]byte(`["test1"]`)))
+	c.成功(val.ArrayAppend("test2"))
+	c.成功(val.ArrayAppend("test3"))
+	obj := c.节点(val.ObjectI(2))
+	c.节点(obj.Set("bar", "foo"))
+	c.等于(val.String(), `["test1","test2",{"foo":"bar"}]`)
 }
 
 // TestLargeSample 对照多层对象的查询与编码。
 func TestLargeSample(t *testing.T) {
+	c := 核验{t}
 	sample := []byte(`{
 		"test":{
 			"innerTest":{
@@ -1274,77 +826,40 @@ func TestLargeSample(t *testing.T) {
 		"test2":20
 	}`)
 
-	val, err := ParseJSON(sample)
-	if err != nil {
-		t.Errorf("Failed to parse: %v", err)
-		return
-	}
+	val := c.节点(ParseJSON(sample))
 
-	if result, ok := val.Search("test", "innerTest", "value3", "moreValue").Data().(float64); ok {
-		if result != 45 {
-			t.Errorf("Wrong value of result: %v", result)
-		}
-	} else {
-		t.Errorf("Didn't find value")
-	}
+	c.等于(val.Search("test", "innerTest", "value3", "moreValue").Data(), 45.0)
 }
 
 // TestShorthand 验证 S 简写的路径查询。
 func TestShorthand(t *testing.T) {
-	json, _ := ParseJSON([]byte(`{
-		"outter":{
-			"inner":{
-				"value":5,
-				"value2":10,
-				"value3":11
-			},
-			"inner2":{
-			}
-		},
-		"outter2":{
-			"inner":0
-		}
-	}`))
+	c := 核验{t}
+	root := c.节点(ParseJSON([]byte(`{
+   "outter":{"inner":{"value":5,"value2":10,"value3":11},"inner2":{}},
+   "outter2":{"inner":0}
+ }`)))
+	missing := root.S("outter").S("doesntexist").S("alsodoesntexist").S("inner").S("value").Data()
+	c.等于(missing, nil)
+	c.等于(root.S("outter").S("inner").S("value2").Data(), 10.0)
+	c.节点(root.S("outter2").Set(root.S("outter").S("inner").Data(), "inner"))
 
-	missingValue := json.S("outter").S("doesntexist").S("alsodoesntexist").S("inner").S("value").Data()
-	if missingValue != nil {
-		t.Errorf("missing value was actually found: %v\n", missingValue)
+	// 两条路径持有同一对象，从第一条路径修改后，第二条路径也应读到新值。
+	check := func(n int) {
+		t.Helper()
+		inner := fmt.Sprintf(`{"value":%d,"value2":10,"value3":11}`, n)
+		c.等于(root.String(), `{"outter":{"inner":`+inner+`,"inner2":{}},"outter2":{"inner":`+inner+`}}`)
 	}
-
-	realValue := json.S("outter").S("inner").S("value2").Data().(float64)
-	if realValue != 10 {
-		t.Errorf("real value was incorrect: %v\n", realValue)
-	}
-
-	_, err := json.S("outter2").Set(json.S("outter").S("inner").Data(), "inner")
-	if err != nil {
-		t.Errorf("error setting outter2: %v\n", err)
-	}
-
-	compare := `{"outter":{"inner":{"value":5,"value2":10,"value3":11},"inner2":{}}` +
-		`,"outter2":{"inner":{"value":5,"value2":10,"value3":11}}}`
-	out := json.String()
-	if out != compare {
-		t.Errorf("wrong serialized structure: %v\n", out)
-	}
-
-	compare2 := `{"outter":{"inner":{"value":6,"value2":10,"value3":11},"inner2":{}}` +
-		`,"outter2":{"inner":{"value":6,"value2":10,"value3":11}}}`
-
-	json.S("outter").S("inner").Set(6, "value")
-	out = json.String()
-	if out != compare2 {
-		t.Errorf("wrong serialized structure: %v\n", out)
-	}
+	check(5)
+	c.节点(root.S("outter").S("inner").Set(6, "value"))
+	check(6)
 }
 
 // TestInvalid 验证解析拒绝错误和多余的 JSON 内容。
 func TestInvalid(t *testing.T) {
+	c := 核验{t}
 	invalidJSONSamples := []string{
 		`{dfads"`,
 		``,
-		// `""`,
-		// `"hello"`,
 		"{}\n{}",
 	}
 
@@ -1358,10 +873,7 @@ func TestInvalid(t *testing.T) {
 		t.Errorf("parsing nil did not return error")
 	}
 
-	validObj, err := ParseJSON([]byte(`{}`))
-	if err != nil {
-		t.Errorf("failed to parse '{}'")
-	}
+	validObj := c.节点(ParseJSON([]byte(`{}`)))
 
 	invalidStr := validObj.S("Doesn't exist").String()
 	if invalidStr != "null" {
@@ -1371,27 +883,16 @@ func TestInvalid(t *testing.T) {
 
 // TestCreation 核对逐层新建对象和子节点后的结构。
 func TestCreation(t *testing.T) {
-	json, _ := ParseJSON([]byte(`{}`))
-	inner, err := json.ObjectP("test.inner")
-	if err != nil {
-		t.Errorf("Error: %v", err)
-		return
+	c := 核验{t}
+	root := c.节点(ParseJSON([]byte(`{}`)))
+	inner := c.节点(root.ObjectP("test.inner"))
+	c.节点(inner.Set(10, "first"))
+	c.节点(inner.Set(20, "second"))
+	c.节点(inner.Array("array"))
+	for _, v := range []any{"first element of the array", 2, "three"} {
+		c.成功(inner.ArrayAppend(v, "array"))
 	}
-
-	inner.Set(10, "first")
-	inner.Set(20, "second")
-
-	inner.Array("array")
-	inner.ArrayAppend("first element of the array", "array")
-	inner.ArrayAppend(2, "array")
-	inner.ArrayAppend("three", "array")
-
-	expected := `{"test":{"inner":{"array":["first element of the array",2,"three"],` +
-		`"first":10,"second":20}}}`
-	actual := json.String()
-	if actual != expected {
-		t.Errorf("received incorrect output from json object: %v\n", actual)
-	}
+	c.等于(root.String(), `{"test":{"inner":{"array":["first element of the array",2,"three"],"first":10,"second":20}}}`)
 }
 
 type outterJSON struct {
@@ -1529,6 +1030,7 @@ func TestNilSet(t *testing.T) {
 
 // TestLargeSampleWithHtmlEscape 核对 HTML 特殊字符的转义配置。
 func TestLargeSampleWithHtmlEscape(t *testing.T) {
+	c := 核验{t}
 	sample := []byte(`{
 	"test": {
 		"innerTest": {
@@ -1555,23 +1057,10 @@ func TestLargeSampleWithHtmlEscape(t *testing.T) {
 	"test2": 20
 }`)
 
-	val, err := ParseJSON(sample)
-	if err != nil {
-		t.Errorf("Failed to parse: %v", err)
-		return
-	}
+	val := c.节点(ParseJSON(sample))
 
-	exp := string(sample)
-	res := string(val.EncodeJSON(EncodeOptIndent("", "\t")))
-	if exp != res {
-		t.Errorf("Wrong conversion without html escaping: %s != %s", res, exp)
-	}
-
-	exp = string(sampleWithHTMLEscape)
-	res = string(val.EncodeJSON(EncodeOptHTMLEscape(true), EncodeOptIndent("", "\t")))
-	if exp != res {
-		t.Errorf("Wrong conversion with html escaping: %s != %s", exp, res)
-	}
+	c.等于(val.EncodeJSON(EncodeOptIndent("", "\t")), sample)
+	c.等于(val.EncodeJSON(EncodeOptHTMLEscape(true), EncodeOptIndent("", "\t")), sampleWithHTMLEscape)
 }
 
 // TestMergeCases 按输入和预期结果核对对象递归合并。
@@ -1641,44 +1130,24 @@ func TestMergeCases(t *testing.T) {
 	}
 
 	for i, test := range testCases {
-		var firstContainer, secondContainer *Container
-		var err error
-
-		firstContainer, err = ParseJSON([]byte(test.first))
-		if err != nil {
-			t.Errorf("[%d] Failed to parse '%v': %v", i, test.first, err)
-		}
-
-		secondContainer, err = ParseJSON([]byte(test.second))
-		if err != nil {
-			t.Errorf("[%d] Failed to parse '%v': %v", i, test.second, err)
-		}
-
-		if err = firstContainer.Merge(secondContainer); err != nil {
-			t.Errorf("[%d] Failed to merge: '%v': %v", i, test.first, err)
-		}
-
-		if exp, act := test.expected, firstContainer.String(); exp != act {
-			t.Errorf("[%d] Wrong result: %v != %v", i, act, exp)
-		}
+		t.Run(fmt.Sprint(i), func(t *testing.T) {
+			c := 核验{t}
+			dst := c.节点(ParseJSON([]byte(test.first)))
+			src := c.节点(ParseJSON([]byte(test.second)))
+			c.成功(dst.Merge(src))
+			c.等于(dst.String(), test.expected)
+		})
 	}
 }
 
 // TestMarshalsJSON 验证标准库对容器的 JSON 序列化。
 func TestMarshalsJSON(t *testing.T) {
+	c := 核验{t}
 	sample := []byte(`{"test":{"value":10},"test2":20}`)
 
-	val, err := ParseJSON(sample)
-	if err != nil {
-		t.Fatal(err)
-	}
+	val := c.节点(ParseJSON(sample))
 
 	marshaled, err := json.Marshal(val)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if exp, act := string(sample), string(marshaled); exp != act {
-		t.Errorf("Unexpected result: %v != %v", act, exp)
-	}
+	c.成功(err)
+	c.等于(marshaled, sample)
 }

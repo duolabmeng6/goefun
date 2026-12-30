@@ -152,6 +152,9 @@ func Fuzz路径转义(f *testing.F) {
 		doc := jsondata.New()
 		pointer := "/" + strings.NewReplacer("~", "~0", "/", "~1").Replace(key)
 		dot := strings.NewReplacer("~", "~0", ".", "~1").Replace(key)
+		if parts, err := jsondata.JSONPointerToSlice(pointer); err != nil || len(parts) != 1 || parts[0] != key {
+			t.Fatalf("指针 %q 拆分为 %q，错误 %v", pointer, parts, err)
+		}
 		if _, err := doc.SetJSONPointer(10, pointer); err != nil {
 			t.Fatal(err)
 		}
@@ -173,6 +176,11 @@ func Fuzz路径转义(f *testing.F) {
 
 // Test查找失败属性 相同路径下，普通查找返回 nil，JSON 指针保留失败位置和原因。
 func Test查找失败属性(t *testing.T) {
+	for _, path := range []string{"", "a/b"} {
+		if parts, err := jsondata.JSONPointerToSlice(path); parts != nil || err == nil {
+			t.Fatalf("无效指针 %q 未报错", path)
+		}
+	}
 	for depth := 0; depth <= 12; depth++ {
 		root := map[string]any{}
 		doc := jsondata.Wrap(root)
@@ -199,10 +207,64 @@ func Test查找失败属性(t *testing.T) {
 				t.Fatalf("路径 %s 误报命中", path)
 			}
 			ptr := "/" + strings.ReplaceAll(path, ".", "/")
+			parts, err := jsondata.JSONPointerToSlice(ptr)
+			if err != nil || !reflect.DeepEqual(parts, strings.Split(path, ".")) {
+				t.Fatalf("指针 %q 分段错误 %q，%v", ptr, parts, err)
+			}
+			parts[0] = "修改"
+			fresh, _ := jsondata.JSONPointerToSlice(ptr)
+			if len(fresh) == 0 || fresh[0] == parts[0] {
+				t.Fatal("多次拆分共用了返回切片")
+			}
 			got, err := doc.JSONPointer(ptr)
 			want := fmt.Sprintf("failed to resolve path segment '%d': %s '缺失' was not found", tt.index, tt.reason)
 			if got != nil || err == nil || err.Error() != want {
 				t.Fatalf("指针 %s 得到 %v、%v，期望 %q", ptr, got, err, want)
+			}
+		}
+	}
+}
+
+// Test通配结果属性 对照多层星号、空值、字面星号、转义和结果切片的独立性。
+func Test通配结果属性(t *testing.T) {
+	for _, size := range []int{0, 1, 9, 256, 1024, 1025, 4097} {
+		rows := make([]any, size)
+		var want []any
+		for i := range rows {
+			switch i % 5 {
+			case 0:
+				rows[i] = map[string]any{"a.b": nil}
+				want = append(want, nil)
+			case 1:
+				rows[i] = map[string]any{"a.b": i}
+				want = append(want, i)
+			case 2:
+				rows[i] = map[string]any{"*": i}
+			case 3:
+				rows[i] = []any{}
+			}
+		}
+		v := jsondata.Wrap([]any{rows, []any{}, nil, rows})
+		got := v.Path("*.0.a~1b")
+		nested := v.Path("*.*.a~1b")
+		if size == 0 {
+			if got != nil || nested != nil || v.ExistsP("0.*") {
+				t.Fatal("空数组不应有匹配")
+			}
+			continue
+		}
+		if !reflect.DeepEqual(got.Data(), []any{nil, nil}) || !reflect.DeepEqual(nested.Data(), []any{want, want}) {
+			t.Fatalf("%d 行的嵌套匹配顺序有误", size)
+		}
+		clone := v.Path("0.*").Data().([]any)
+		clone[0] = "已改"
+		if !v.ExistsP("0.0.a~1b") || v.Path("0.0.a~1b").Data() != nil {
+			t.Fatal("替换通配结果修改了原数组")
+		}
+		if size >= 3 {
+			item, err := v.JSONPointer("/0/2/*")
+			if err != nil || item.Data() != 2 {
+				t.Fatalf("对象键 * 得到 %v, %v", item, err)
 			}
 		}
 	}
