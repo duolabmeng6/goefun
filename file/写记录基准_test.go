@@ -46,6 +46,7 @@ func Benchmark写记录(b *testing.B) {
 		{"长文本", []any{txt}, append([]byte(txt), 0), false},
 		{"数组", []any{items}, encoded, false},
 		{"数值切片", []any{group}, encoded, false},
+		{"长字节集", []any{[]byte(txt)}, append(order.AppendUint32(nil, uint32(len(txt))), txt...), false},
 		{"字节集", []any{[]byte(note)}, append(order.AppendUint32(nil, uint32(len(note))), note...), false},
 		{"末尾失败", append(fields, "\x00"), raw, true},
 	} {

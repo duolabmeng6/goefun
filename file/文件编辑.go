@@ -2,28 +2,23 @@ package file
 
 import (
 	"bytes"
-	"fmt"
 	"math"
-	"os"
+	"reflect"
+	"strconv"
+	"strings"
 	"time"
 )
 
 // E写出字节集 从当前位置依次覆盖写入一段或多段字节，成功后位置移到写入内容之后。
 // 无写权限、区域被锁或写入出错时返回 false。磁盘写入中途出错可能已修改部分内容。
 func E写出字节集(文件号 int, 数据 ...[]byte) bool {
-	if len(数据) == 0 {
-		return false
-	}
-	return 编辑(文件号, 合并字节(数据), false, 0)
+	return len(数据) > 0 && 编辑(文件号, "", 合并字节(数据), false, 0)
 }
 
 // E插入字节集 将一段或多段字节插入当前位置，后续数据后移，位置保持不变。
 // 需要读写权限。失败返回 false，磁盘操作中途出错时可能已修改部分内容。
 func E插入字节集(文件号 int, 数据 ...[]byte) bool {
-	if len(数据) == 0 {
-		return false
-	}
-	return 编辑(文件号, 合并字节(数据), true, 0)
+	return len(数据) > 0 && 编辑(文件号, "", 合并字节(数据), true, 0)
 }
 
 // 合并字节 单段输入仅在同步写入期间借用。多个分段才需要分配合并缓冲区。
@@ -60,44 +55,55 @@ func E插入文本行(文件号 int, 文本 ...any) bool {
 
 // 写文本 只转换支持的内置类型，避免执行未知对象的格式化方法。
 func 写文本(号 int, 内容 []any, 换行, 插入 bool) bool {
-	var b bytes.Buffer
+	var local [128]byte
+	b := local[:0]
 	valid := false
 	for _, v := range 内容 {
 		switch x := v.(type) {
 		case string:
-			b.WriteString(x)
+			if len(内容) == 1 {
+				if 换行 {
+					return 编辑(号, x, []byte("\r\n"), 插入, 0)
+				}
+				return 编辑(号, x, nil, 插入, 0)
+			}
+			b = append(b, x...)
 		case bool:
 			if x {
-				b.WriteString("真")
+				b = append(b, "真"...)
 			} else {
-				b.WriteString("假")
+				b = append(b, "假"...)
 			}
-		case int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, float32, float64:
-			fmt.Fprint(&b, x)
+		case int, int8, int16, int32, int64:
+			b = strconv.AppendInt(b, reflect.ValueOf(x).Int(), 10)
+		case uint, uint8, uint16, uint32, uint64:
+			b = strconv.AppendUint(b, reflect.ValueOf(x).Uint(), 10)
+		case float32:
+			b = strconv.AppendFloat(b, float64(x), 'g', -1, 32)
+		case float64:
+			b = strconv.AppendFloat(b, x, 'g', -1, 64)
 		case time.Time:
-			b.WriteString(x.Format("2006-01-02 15:04:05"))
+			b = x.AppendFormat(b, time.DateTime)
 		default:
 			continue
 		}
 		valid = true
 		if 换行 {
-			b.WriteString("\r\n")
+			b = append(b, '\r', '\n')
 		}
 	}
-	return valid && 编辑(号, b.Bytes(), 插入, 0)
+	return valid && 编辑(号, "", b, 插入, 0)
 }
 
 // E删除数据 从当前位置删除指定字节数，最多删到末尾。后续数据前移，位置不变。
 // 需要读写权限。负长度、区域被锁或操作失败返回 false。磁盘错误可能造成部分修改。
 func E删除数据(文件号, 字节数 int) bool {
-	if 字节数 < 0 {
-		return false
-	}
-	return 编辑(文件号, nil, true, 字节数)
+	return 字节数 >= 0 && 编辑(文件号, "", nil, true, 字节数)
 }
 
-// 编辑 在同一把锁内检查权限、计算影响范围并移动数据。插入和删除均保留原位置。
-func 编辑(号 int, 数据 []byte, 移动 bool, 删除 int) bool {
+// 编辑 将前缀与数据作为同一段，在锁内核对整段的权限和范围。插入和删除均保留原位置。
+// 写一行时前缀是文本，数据是换行符。字节集记录的前缀是四个原始长度字节。
+func 编辑(号 int, 前缀 string, 数据 []byte, 移动 bool, 删除 int) bool {
 	h := 取得(号)
 	if h == nil {
 		return false
@@ -107,123 +113,125 @@ func 编辑(号 int, 数据 []byte, 移动 bool, 删除 int) bool {
 		return false
 	}
 	n, pos := h.长度(), h.位置
-	if n < 0 || len(数据) > math.MaxInt-pos {
+	size := len(前缀) + len(数据)
+	if n < 0 || size < 0 {
 		return false
 	}
-	if 删除 > 0 && pos >= n {
-		return true
-	}
-	if 删除 > 0 && 删除 > n-pos {
-		删除 = n - pos
-	}
-	end := pos + len(数据)
-	if 移动 && n > pos {
-		if len(数据) > math.MaxInt-n {
-			return false
+	if 删除 > 0 {
+		if pos >= n {
+			return true
 		}
-		end = n + len(数据)
+		删除 = min(删除, n-pos)
 	}
+	end := pos
+	if 移动 {
+		end = max(n, pos)
+	}
+	if size > math.MaxInt-end {
+		return false
+	}
+	end += size
 	start := pos
-	if start > n && len(数据) > 0 {
-		start = n
+	if size > 0 {
+		start = min(start, n)
 	}
-	if end != h.可访问末尾(start, end) || (h.磁盘 == nil && end > 内存容量) {
+	if end != h.可访问末尾(start, end) {
 		return false
 	}
-	// 首次从头写入时取得独立的字符串副本。后续编辑先转回字节切片，已经读出的文本不受影响。
-	if h.磁盘 == nil && n == 0 && pos == 0 && cap(h.内存) == 0 {
-		h.原文 = string(数据)
-		if !移动 {
-			h.位置 = len(数据)
+	if h.磁盘 != nil && h.保护 == nil {
+		if 移动 && n > pos && (size > 0 || 删除 > 0) {
+			if !h.搬移(pos+删除, n, pos+size) {
+				return false
+			}
+			if 删除 > 0 && h.磁盘.Truncate(int64(n-删除)) != nil {
+				return false
+			}
 		}
-		return true
-	}
-	if h.原文 != "" && (len(数据) > 0 || 删除 > 0) {
-		// 预留这次编辑所需空间，避免刚转为字节切片就再次扩容。
-		capacity := n
-		if end > capacity {
-			capacity = end
+		if size > 0 {
+			if 前缀 != "" {
+				block := h.磁盘缓冲(size)
+				offset := copy(block, 前缀)
+				copy(block[offset:], 数据)
+				数据 = block
+			}
+			if _, err := h.磁盘.WriteAt(数据, int64(pos)); err != nil {
+				return false
+			}
 		}
-		h.内存 = make([]byte, n, capacity)
-		copy(h.内存, h.原文)
-		h.原文 = ""
-	}
-	if h.保护 != nil {
-		if h.保护.写入失败 || end > 加密文件容量 {
-			return false
-		}
-		old := h.内存
-		h.内存 = append([]byte(nil), old...)
-		if !h.改动(pos, n, 数据, 移动, 删除) || !h.保存密文() {
-			h.内存 = old
-			return false
-		}
-	} else if !h.改动(pos, n, 数据, 移动, 删除) {
+	} else if end > 内存容量 || !h.编辑内存(前缀, 数据, 移动, 删除, n, end) {
 		return false
 	}
 	if !移动 {
-		h.位置 += len(数据)
-	}
-	return true
-}
-
-// 改动 按检查过的范围执行搬移和写入，位置只在整个编辑成功后提交。
-func (h *打开项) 改动(pos, n int, 数据 []byte, 移动 bool, 删除 int) bool {
-	if 移动 && n > pos && (len(数据) > 0 || 删除 > 0) {
-		if !h.搬移(pos+删除, n, pos+len(数据)) {
-			return false
-		}
-		if 删除 > 0 && !h.缩短(n-删除) {
-			return false
-		}
-	}
-	if len(数据) > 0 && h.写入(数据, pos) != nil {
-		return false
+		h.位置 += size
 	}
 	return true
 }
 
 const 内存容量 = 256 << 20
 
-// 写入 在指定偏移覆盖字节。内存文件扩展时，跳过的空隙用零填充。
-func (h *打开项) 写入(b []byte, 位置 int) error {
-	if h.磁盘 != nil && h.保护 == nil {
-		_, err := h.磁盘.WriteAt(b, int64(位置))
-		return err
+// 编辑内存 在已检查的范围内替换数据。首次整段写入保存为独立字符串，加密文件写入失败时恢复原切片。
+func (h *打开项) 编辑内存(prefix string, data []byte, move bool, del, n, end int) bool {
+	pos := h.位置
+	if h.保护 != nil && (h.保护.写入失败 || end > 加密文件容量) {
+		return false
 	}
-	end := 位置 + len(b)
-	if end > 内存容量 {
-		return os.ErrInvalid
+	if h.磁盘 == nil && n == 0 && pos == 0 && cap(h.内存) == 0 {
+		var b strings.Builder
+		b.Grow(end)
+		b.WriteString(prefix)
+		b.Write(data)
+		h.原文 = b.String()
+		return true
 	}
-	if end > len(h.内存) {
-		h.内存 = append(h.内存, make([]byte, end-len(h.内存))...)
+	old := h.内存
+	if h.保护 != nil {
+		h.内存 = bytes.Clone(old)
 	}
-	copy(h.内存[位置:], b)
-	return nil
-}
-
-// 缩短 删除末尾的多余字节，调用前已检查偏移和权限。
-func (h *打开项) 缩短(n int) bool {
-	if h.磁盘 != nil && h.保护 == nil {
-		return h.磁盘.Truncate(int64(n)) == nil
+	size := len(prefix) + len(data)
+	if size > 0 || del > 0 {
+		// 首次修改时保留已被读取的旧字符串，跳过文件尾后的空隙填零。
+		if h.原文 != "" {
+			h.内存 = make([]byte, max(n, end))
+			copy(h.内存, h.原文)
+			h.原文 = ""
+		} else if end > n {
+			h.内存 = append(h.内存, make([]byte, end-n)...)
+		}
+		if move && n > pos {
+			copy(h.内存[pos+size:], h.内存[pos+del:n])
+			h.内存 = h.内存[:end-del]
+		}
+		if size > 0 {
+			pos += copy(h.内存[pos:], prefix)
+			copy(h.内存[pos:], data)
+		}
 	}
-	h.内存 = h.内存[:n]
+	if h.保护 != nil && !h.保存密文() {
+		h.内存 = old
+		return false
+	}
 	return true
 }
 
-// 搬移 对内存使用支持重叠的 copy。磁盘分块搬移，向后移动从尾部复制，向前移动从头部复制。
+const 磁盘块大小 = 64 << 10
+
+// 磁盘缓冲 只供普通磁盘文件在组锁内依次搬移和写入，每次都先覆盖全部内容。
+func (h *打开项) 磁盘缓冲(n int) []byte {
+	if n > 磁盘块大小 {
+		return make([]byte, n)
+	}
+	if cap(h.内存) < n {
+		h.内存 = make([]byte, 0, n)
+	}
+	return h.内存[:n]
+}
+
+// 搬移 分块移动磁盘数据，向后移动时从末尾开始复制。
 func (h *打开项) 搬移(首, 尾, 目标 int) bool {
 	if 首 >= 尾 || 首 == 目标 {
 		return true
 	}
-	if h.磁盘 == nil || h.保护 != nil {
-		return h.写入(h.内存[首:尾], 目标) == nil
-	}
-	size := 64 << 10
-	if size > 尾-首 {
-		size = 尾 - 首
-	}
-	b := make([]byte, size)
+	b := h.磁盘缓冲(min(磁盘块大小, 尾-首))
 	delta := 目标 - 首
 	for 首 < 尾 {
 		if len(b) > 尾-首 {
@@ -236,7 +244,10 @@ func (h *打开项) 搬移(首, 尾, 目标 int) bool {
 		} else {
 			首 += len(b)
 		}
-		if _, err := h.ReadAt(b, int64(from)); err != nil || h.写入(b, from+delta) != nil {
+		if _, err := h.ReadAt(b, int64(from)); err != nil {
+			return false
+		}
+		if _, err := h.磁盘.WriteAt(b, int64(from+delta)); err != nil {
 			return false
 		}
 	}

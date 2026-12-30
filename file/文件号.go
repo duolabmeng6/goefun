@@ -48,7 +48,7 @@ type 打开项 struct {
 	行预读    uint16 // 下一次读行的首块长度提示，持有文件组锁时读写，不保存预读内容。
 	预读上界   int    // 上次查得的长度只限制首块大小。每次读行仍须重新读取并校验可访问范围。
 	保护     *文件保护
-	内存     []byte
+	内存     []byte // 内存文件和加密文件使用切片内容，普通磁盘文件只借用容量作为临时缓冲。
 	原文     string // 内存文件首次整段写入时的不可变内容，与可写切片互斥。
 	位置     int
 	锁      []区间
@@ -123,19 +123,20 @@ func 打开磁盘(文件名 string, 方式, 共享 int, 保护 *文件保护) in
 // E打开内存文件 创建可读写的空内存文件，返回文件号。关闭时释放内容。
 // 单个内存文件最多容纳 256 MiB，超过限制的写入失败。
 func E打开内存文件() int {
-	return 登记(&打开项{权限: E读写}, nil, false)
+	// 每个内存文件只对应一个文件号，无需共享成员表。
+	文件表.Lock()
+	defer 文件表.Unlock()
+	return 发布(&打开项{权限: E读写, 组: &文件组{}})
 }
 
 // 登记 找到同一底层文件的共享锁，先检查每对文件号的权限再执行重写。
 func 登记(h *打开项, info os.FileInfo, 清空 bool) int {
 	文件表.Lock()
 	defer 文件表.Unlock()
-	if info != nil {
-		for _, other := range 文件表.项 {
-			if other.组.标识 != nil && os.SameFile(info, other.组.标识) {
-				h.组 = other.组
-				break
-			}
+	for _, other := range 文件表.项 {
+		if other.组.标识 != nil && os.SameFile(info, other.组.标识) {
+			h.组 = other.组
+			break
 		}
 	}
 	if h.组 == nil {
@@ -148,7 +149,7 @@ func 登记(h *打开项, info os.FileInfo, 清空 bool) int {
 			return 0
 		}
 	}
-	if h.磁盘 != nil && !h.登记共享(清空) {
+	if !h.登记共享(清空) {
 		return 0
 	}
 	if h.保护 != nil {
@@ -158,6 +159,12 @@ func 登记(h *打开项, info os.FileInfo, 清空 bool) int {
 	} else if 清空 && h.磁盘.Truncate(0) != nil {
 		return 0
 	}
+	h.组.成员[h] = true
+	return 发布(h)
+}
+
+// 发布 由持有文件表写锁的调用者分配文件号，初始化完成后再允许其他协程取得它。
+func 发布(h *打开项) int {
 	for {
 		文件表.下一个++
 		if 文件表.下一个 <= 0 {
@@ -169,7 +176,6 @@ func 登记(h *打开项, info os.FileInfo, 清空 bool) int {
 	}
 	h.号 = 文件表.下一个
 	文件表.项[h.号] = h
-	h.组.成员[h] = true
 	最近文件[h.号%len(最近文件)].Store(h)
 	return h.号
 }

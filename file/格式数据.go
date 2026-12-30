@@ -31,8 +31,19 @@ func E写出数据(文件号 int, 数据 ...any) bool {
 		return false
 	}
 	if len(数据) == 1 {
+		switch v := 数据[0].(type) {
+		case string:
+			return strings.IndexByte(v, 0) < 0 && 编辑(文件号, v, []byte{0}, false, 0)
+		case []byte:
+			if len(v) > math.MaxInt32 {
+				return false
+			}
+			var prefix [4]byte
+			binary.LittleEndian.PutUint32(prefix[:], uint32(len(v)))
+			return 编辑(文件号, string(prefix[:]), v, false, 0)
+		}
 		if src, ok := 借用数值字节(数据[0]); ok {
-			return 编辑(文件号, src, false, 0)
+			return 编辑(文件号, "", src, false, 0)
 		}
 	}
 	return 写入记录(文件号, 数据)
@@ -48,7 +59,7 @@ func 写入记录(文件号 int, 数据 []any) bool {
 			return false
 		}
 	}
-	return 编辑(文件号, buf, false, 0)
+	return 编辑(文件号, "", buf, false, 0)
 }
 
 // 记录扩容 只在当前变长字段放不下时估算后续字段的字节数。
@@ -196,7 +207,7 @@ func E读入数据(文件号 int, 目标 ...any) bool {
 		}
 	}
 	size := 4096
-	if h.磁盘 == nil && len(h.组.成员) == 1 {
+	if h.磁盘 == nil {
 		var handled, ok bool
 		if h.原文 != "" {
 			handled, ok = 读内存记录(h, h.原文, 目标)
