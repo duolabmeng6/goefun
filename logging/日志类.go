@@ -26,6 +26,7 @@ func New日志类(日志文件路径 string, 日志级别 string) *E日志类 {
 // 文件阈值接受 debug、info 或 error，其他值按 info 处理。控制台从 debug 开始输出。单个日志文件上限为 1 GiB，最多保留 365 天内的三份压缩备份。
 //
 // 警告和错误附带调用栈。首次写入时打开文件，后台压缩历史日志。同一路径应只由一个日志器写入。
+// 同名原件和压缩件按一份备份计数，过期前均保留。日志路径加上 .gz 后也应避免与其他日志路径重名。
 func (log *E日志类) E初始化(日志文件路径 string, 日志级别 string) *E日志类 {
 	fileWriter := zapcore.AddSync(&rollingLog{path: 日志文件路径, limit: 1 << 30})
 	level := zap.InfoLevel

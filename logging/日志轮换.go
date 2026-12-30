@@ -1,12 +1,16 @@
 package logging
 
 import (
+	"bufio"
 	"compress/gzip"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"io"
+	"iter"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -100,8 +104,16 @@ const backupStamp = "2006-01-02T15-04-05.000"
 func rotate(path string) error {
 	ext := filepath.Ext(path)
 	stem := strings.TrimSuffix(path, ext)
+	t := time.Now().UTC().Truncate(time.Millisecond)
+	// 清理可能已经释放了较早的文件名。重启后也要从最后一份备份继续。
+	for last := range logBackups(path) {
+		if !last.Before(t) {
+			t = last.Add(time.Millisecond)
+		}
+		break
+	}
 next:
-	for t := time.Now().UTC(); ; t = t.Add(time.Millisecond) {
+	for ; t.Year() <= 9999; t = t.Add(time.Millisecond) {
 		dest := stem + "-" + t.Format(backupStamp) + ext
 		for _, candidate := range []string{dest, dest + ".gz"} {
 			if _, err := os.Lstat(candidate); err == nil {
@@ -112,6 +124,7 @@ next:
 		}
 		return os.Rename(path, dest)
 	}
+	return errors.New("日志轮换时间超出文件名范围")
 }
 
 // schedule 合并压缩期间的清理请求，每个日志器最多有一个后台任务。
@@ -137,40 +150,47 @@ func (w *rollingLog) schedule() {
 	}()
 }
 
+// logBackups 按文件名时间从新到旧列出本日志的普通文件，忽略目录和符号链接。
+func logBackups(path string) iter.Seq2[time.Time, string] {
+	return func(yield func(time.Time, string) bool) {
+		dir, name := filepath.Dir(path), filepath.Base(path)
+		ext := filepath.Ext(name)
+		prefix := strings.TrimSuffix(name, ext) + "-"
+		files, err := os.ReadDir(dir)
+		if err != nil {
+			return
+		}
+		for _, entry := range slices.Backward(files) {
+			rest, ok := strings.CutPrefix(entry.Name(), prefix)
+			if !ok || !entry.Type().IsRegular() || len(rest) < len(backupStamp) {
+				continue
+			}
+			stamp, suffix := rest[:len(backupStamp)], rest[len(backupStamp):]
+			if suffix != ext && suffix != ext+".gz" {
+				continue
+			}
+			if t, err := time.Parse(backupStamp, stamp); err == nil && !yield(t, filepath.Join(dir, entry.Name())) {
+				return
+			}
+		}
+	}
+}
+
 // tidyLogs 按文件名中的日期倒序保留三份一年内的日志，同名的原件和压缩件只计一次。
 func tidyLogs(path string) {
-	dir, name := filepath.Dir(path), filepath.Base(path)
-	ext := filepath.Ext(name)
-	prefix := strings.TrimSuffix(name, ext) + "-"
-	files, err := os.ReadDir(dir)
-	if err != nil {
-		return
-	}
 	cutoff := time.Now().Add(-365 * 24 * time.Hour)
+	gz := filepath.Ext(path) + ".gz"
 	var raw []string
-	count, last := 0, ""
-	for i := len(files) - 1; i >= 0; i-- {
-		entry := files[i]
-		rest, ok := strings.CutPrefix(entry.Name(), prefix)
-		if !ok || !entry.Type().IsRegular() || len(rest) < len(backupStamp) {
-			continue
-		}
-		stamp, suffix := rest[:len(backupStamp)], rest[len(backupStamp):]
-		if suffix != ext && suffix != ext+".gz" {
-			continue
-		}
-		t, err := time.Parse(backupStamp, stamp)
-		if err != nil {
-			continue
-		}
-		if stamp != last {
+	var last time.Time
+	count := 0
+	for t, file := range logBackups(path) {
+		if t != last {
 			count++
-			last = stamp
+			last = t
 		}
-		file := filepath.Join(dir, entry.Name())
 		if count > 3 || t.Before(cutoff) {
 			os.Remove(file)
-		} else if !strings.HasSuffix(file, ".gz") {
+		} else if !strings.HasSuffix(file, gz) {
 			raw = append(raw, file)
 		}
 	}
@@ -180,37 +200,59 @@ func tidyLogs(path string) {
 	}
 }
 
-// compressLog 完整写出 gzip 后才替换压缩件。失败时保留原件供下次清理重试。
+// compressLog 只补压缺失的备份。若同一时刻已有压缩件，保留两份内容直至过期。
 func compressLog(path string) {
-	dir, err := os.MkdirTemp(filepath.Dir(path), ".log-*")
-	if err != nil {
+	archive := path + ".gz"
+	if _, err := os.Lstat(archive); !os.IsNotExist(err) {
 		return
 	}
-	defer os.Remove(dir)
-	tmp := filepath.Join(dir, "data")
-	defer os.Remove(tmp)
 	src, err := os.Open(path)
 	if err != nil {
 		return
 	}
-	// Windows 上必须先关闭源文件再删除。写入和关闭任一失败时均可重试。
-	err = writeGzip(src, tmp)
-	if src.Close() == nil && err == nil && os.Rename(tmp, path+".gz") == nil {
-		os.Remove(path)
-	}
-}
-
-// writeGzip 压缩日志并检查 gzip 尾部和目标文件的写入错误。
-func writeGzip(src *os.File, path string) error {
 	info, err := src.Stat()
 	if err != nil {
-		return err
+		src.Close()
+		return
 	}
-	dst, err := newLogFile(path, info)
+	// 独占创建同目录的临时文件。Windows 上删除原件前要先关闭文件。
+	tmp := filepath.Join(filepath.Dir(path), ".log-"+rand.Text())
+	dst, err := newLogFile(tmp, info)
 	if err != nil {
-		return err
+		src.Close()
+		return
 	}
-	z := gzip.NewWriter(dst)
-	_, err = io.Copy(z, src)
-	return errors.Join(err, z.Close(), dst.Close())
+
+	w := archiveWriters.Get().(*archiveWriter)
+	w.dst.Reset(dst)
+	w.z.Reset(w.dst)
+	// 隐去文件的 WriteTo，让 io.CopyBuffer 使用上面的可复用缓冲。
+	_, err = io.CopyBuffer(w.z, struct{ io.Reader }{src}, w.buf[:])
+	err = errors.Join(err, src.Close(), w.z.Close(), w.dst.Flush(), dst.Close())
+	w.dst.Reset(io.Discard)
+	archiveWriters.Put(w)
+	if err == nil && publishLog(tmp, archive) {
+		os.Remove(path)
+	}
+	os.Remove(tmp)
 }
+
+// publishLog 优先用硬链接避免覆盖压缩期间出现的备份。不支持硬链接时，按单写者约定复查后改名。
+func publishLog(tmp, archive string) bool {
+	if os.Link(tmp, archive) == nil {
+		return true
+	}
+	_, err := os.Lstat(archive)
+	return os.IsNotExist(err) && os.Rename(tmp, archive) == nil
+}
+
+// archiveWriter 每个清理任务独占读写缓冲和压缩器。归还前解除对输出文件的引用。
+type archiveWriter struct {
+	buf [32 << 10]byte
+	dst *bufio.Writer
+	z   *gzip.Writer
+}
+
+var archiveWriters = sync.Pool{New: func() any {
+	return &archiveWriter{dst: bufio.NewWriterSize(io.Discard, 64<<10), z: gzip.NewWriter(io.Discard)}
+}}

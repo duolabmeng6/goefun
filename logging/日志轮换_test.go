@@ -34,7 +34,7 @@ func finishLog(t *testing.T, w *rollingLog) {
 }
 
 // readLog 读取原始日志或完整解压压缩件并检查校验和。
-func readLog(t *testing.T, path string) string {
+func readLog(t testing.TB, path string) string {
 	t.Helper()
 	b, err := os.ReadFile(path)
 	testcheck.NoError(t, err)
@@ -125,14 +125,12 @@ func Test日志并发轮换(t *testing.T) {
 	dir := t.TempDir()
 	w := &rollingLog{path: filepath.Join(dir, "app"), limit: 120}
 	var wg sync.WaitGroup
-	for i := 0; i < 120; i++ {
-		wg.Add(1)
-		go func(n int) {
-			defer wg.Done()
-			if _, err := fmt.Fprintf(w, "%03d\n", n); err != nil {
+	for i := range 120 {
+		wg.Go(func() {
+			if _, err := fmt.Fprintf(w, "%03d\n", i); err != nil {
 				t.Error(err)
 			}
-		}(i)
+		})
 	}
 	wg.Wait()
 	finishLog(t, w)
@@ -146,7 +144,7 @@ func Test日志并发轮换(t *testing.T) {
 			seen[id]++
 		}
 	}
-	for i := 0; i < 120; i++ {
+	for i := range 120 {
 		if seen[fmt.Sprintf("%03d", i)] != 1 {
 			t.Fatalf("日志 %d 缺失或重复", i)
 		}
