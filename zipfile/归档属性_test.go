@@ -4,7 +4,9 @@ import (
 	"archive/zip"
 	"bytes"
 	"errors"
+	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -96,6 +98,62 @@ func Test归档短写属性(t *testing.T) {
 				t.Errorf("限制为 %d 字节时剩余 %d，得到 %v，期望 %v", n, sink.n, err, want)
 				break
 			}
+		}
+	}
+}
+
+// Test重复打包自身目录 每次只归档源文件，临时目录不可用时仍可就地更新 ZIP。
+func Test重复打包自身目录(t *testing.T) {
+	dir := filepath.Dir(sourceFile(t))
+	dst := filepath.Join(dir, "取件单.zip")
+	for _, mode := range []string{"首次", "覆盖", "无系统临时目录"} {
+		t.Run(mode, func(t *testing.T) {
+			if mode == "无系统临时目录" {
+				for _, name := range []string{"TMPDIR", "TEMP", "TMP"} {
+					t.Setenv(name, filepath.Join(dir, "不存在"))
+				}
+			}
+			if err := zipfile.Zip压缩到文件(dir, dst, "取件单"); err != nil {
+				t.Fatal(err)
+			}
+			r, err := zip.OpenReader(dst)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer r.Close()
+			if len(r.File) != 1 || r.File[0].Name != "取件单/data.txt" {
+				t.Fatalf("归档包含多余成员或名称错误 %v", r.File)
+			}
+		})
+	}
+}
+
+// Benchmark打包取件单 打包一批小文件，并在计时外核对归档成员数和解压后的内容。
+func Benchmark打包取件单(b *testing.B) {
+	dir := b.TempDir()
+	const data = "取件码 0386，青禾书店\r\n"
+	for i := range 128 {
+		name := filepath.Join(dir, fmt.Sprintf("取件单-%03d.txt", i))
+		if err := os.WriteFile(name, []byte(data), 0600); err != nil {
+			b.Fatal(err)
+		}
+	}
+	var buf bytes.Buffer
+	b.ReportAllocs()
+	for b.Loop() {
+		buf.Reset()
+		if err := zipfile.Zip压缩到io(dir, &buf, "取件单"); err != nil {
+			b.Fatal(err)
+		}
+	}
+	archive, err := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
+	if err != nil || len(archive.File) != 128 {
+		b.Fatal("归档不完整", err)
+	}
+	for i, f := range archive.File {
+		got, err := fs.ReadFile(archive, f.Name)
+		if err != nil || string(got) != data || f.Name != fmt.Sprintf("取件单/取件单-%03d.txt", i) {
+			b.Fatal("取件单有误", i, err)
 		}
 	}
 }

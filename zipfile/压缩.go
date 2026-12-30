@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"sort"
+	"slices"
 	"strings"
 )
 
@@ -77,8 +77,16 @@ func scanDir(entries *[]zipEntry, dir string, ancestors []os.FileInfo) error {
 	return nil
 }
 
+// archive 保存本次归档的输出位置和各成员共用的复制缓冲区。
+type archive struct {
+	*zip.Writer
+	output os.FileInfo
+	target string
+	buf    []byte
+}
+
 // addPath 将单个输入按路径排序后写入，保持多个输入的先后顺序。
-func addPath(w *zip.Writer, name, prefix string, output os.FileInfo) error {
+func (a *archive) addPath(name, prefix string) error {
 	root, info, err := inputPath(name)
 	if err != nil {
 		return err
@@ -94,13 +102,13 @@ func addPath(w *zip.Writer, name, prefix string, output os.FileInfo) error {
 		if err := scanDir(&entries, root, []os.FileInfo{info}); err != nil {
 			return err
 		}
-		sort.Slice(entries, func(i, j int) bool { return entries[i].name < entries[j].name })
+		slices.SortFunc(entries, func(a, b zipEntry) int { return strings.Compare(a.name, b.name) })
 	} else {
 		entries = []zipEntry{{root, info}}
 	}
 	prefix = strings.ReplaceAll(prefix, "//", "/")
 	for _, entry := range entries {
-		if output != nil && os.SameFile(entry.info, output) {
+		if info.IsDir() && entry.name == a.target || os.SameFile(entry.info, a.output) {
 			continue
 		}
 		// 显式前缀与子目录之间沿用双斜杠，确保历史归档成员名不变。
@@ -109,7 +117,7 @@ func addPath(w *zip.Writer, name, prefix string, output os.FileInfo) error {
 			dir += filepath.Dir(entry.name[len(root):])
 		}
 		dir = strings.TrimRight(strings.ReplaceAll(dir, "\\", "/"), "/")
-		if err := entry.write(w, dir); err != nil {
+		if err := a.write(entry, dir); err != nil {
 			return err
 		}
 	}
@@ -117,7 +125,7 @@ func addPath(w *zip.Writer, name, prefix string, output os.FileInfo) error {
 }
 
 // write 保存成员名、时间和权限，普通文件使用 Deflate 压缩。
-func (e zipEntry) write(w *zip.Writer, dir string) error {
+func (a *archive) write(e zipEntry, dir string) error {
 	h, err := zip.FileInfoHeader(e.info)
 	if err != nil {
 		return err
@@ -127,7 +135,7 @@ func (e zipEntry) write(w *zip.Writer, dir string) error {
 	}
 	if e.info.IsDir() {
 		h.Name += "/"
-		_, err = w.CreateHeader(h)
+		_, err = a.CreateHeader(h)
 		return err
 	}
 	if !e.info.Mode().IsRegular() {
@@ -139,10 +147,14 @@ func (e zipEntry) write(w *zip.Writer, dir string) error {
 	}
 	defer src.Close()
 	h.Method = zip.Deflate
-	dst, err := w.CreateHeader(h)
+	dst, err := a.CreateHeader(h)
 	if err != nil {
 		return err
 	}
-	_, err = io.Copy(dst, src)
+	// 隐藏文件的 WriteTo，避免它在回退到普通读取时为每个成员重新分配缓冲区。
+	if a.buf == nil {
+		a.buf = make([]byte, 32<<10)
+	}
+	_, err = io.CopyBuffer(dst, struct{ io.Reader }{src}, a.buf)
 	return err
 }

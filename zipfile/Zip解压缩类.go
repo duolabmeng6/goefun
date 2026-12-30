@@ -5,27 +5,37 @@ import (
 	"bytes"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
 // Zip压缩到文件 将第一个参数指定的文件或目录打包，第二个参数为输出 ZIP 文件路径。
 //
-// 输入路径和前缀规则见 [Zip压缩到io]。归档在系统临时目录写入并关闭成功后才移至目标路径。
-// 打包、关闭或移动失败时返回错误，保留原目标文件。跨文件系统移动可能失败。
+// 输入路径和前缀规则见 [Zip压缩到io]。归档在目标目录写完并关闭成功后才替换原文件。
+// 打包目录时略过目标路径上的旧归档。打包、关闭或移动失败时返回错误，保留原目标文件。
 func Zip压缩到文件(压缩包路径, 目标目录 string, 路径前缀 ...string) error {
-	writer, err := os.CreateTemp("", "")
+	target, err := filepath.Abs(目标目录)
 	if err != nil {
 		return err
 	}
-	err = Zip压缩到io(压缩包路径, writer, 路径前缀...)
-	if closeErr := writer.Close(); err == nil {
+	writer, err := os.CreateTemp(filepath.Dir(target), ".zip-*")
+	if err != nil {
+		return err
+	}
+	err = writeArchive(压缩包路径, writer, firstPrefix(路径前缀), target)
+	return finishFile(writer, 目标目录, err)
+}
+
+// finishFile 打包和解压均在目标同一目录内完成写入、关闭和更名。失败时移除临时文件。
+func finishFile(f *os.File, target string, err error) error {
+	if closeErr := f.Close(); err == nil {
 		err = closeErr
 	}
 	if err == nil {
-		err = os.Rename(writer.Name(), 目标目录)
+		err = os.Rename(f.Name(), target)
 	}
 	if err != nil {
-		os.Remove(writer.Name())
+		os.Remove(f.Name())
 	}
 	return err
 }
@@ -36,25 +46,29 @@ func Zip压缩到文件(压缩包路径, 目标目录 string, 路径前缀 ...st
 // 找不到相对路径时会依次查找程序目录和可定位的主包源码目录。
 // 目录默认保留目录名，可用首个前缀替换。调用者负责管理输出流，失败时可能已写入部分数据。
 func Zip压缩到io(压缩包路径 string, writer io.Writer, 路径前缀 ...string) error {
+	return writeArchive(压缩包路径, writer, firstPrefix(路径前缀), "")
+}
+
+// writeArchive 共用流式和文件打包流程。只有文件打包需要在目录中排除旧目标。
+func writeArchive(paths string, writer io.Writer, prefix, target string) error {
 	if writer == nil {
 		return os.ErrInvalid
 	}
-	var output os.FileInfo
+	a := archive{target: target}
 	if f, ok := writer.(*os.File); ok {
 		var err error
-		if output, err = f.Stat(); err != nil {
+		if a.output, err = f.Stat(); err != nil {
 			return err
 		}
 	}
-	prefix := firstPrefix(路径前缀)
-	w := zip.NewWriter(zipOutput{writer})
-	for _, name := range strings.Split(压缩包路径, ",") {
-		if err := addPath(w, strings.TrimSpace(name), prefix, output); err != nil {
-			w.Close()
+	a.Writer = zip.NewWriter(zipOutput{writer})
+	for name := range strings.SplitSeq(paths, ",") {
+		if err := a.addPath(strings.TrimSpace(name), prefix); err != nil {
+			a.Close()
 			return err
 		}
 	}
-	return w.Close()
+	return a.Close()
 }
 
 // zipOutput 检查输出流是否写满，避免无错误的短写被当作成功。
