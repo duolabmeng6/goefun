@@ -5,6 +5,8 @@ import (
 	"math/rand"
 	"slices"
 	"testing"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test块内排名属性 按照逐个清除最低位的模型核对每一个有效排名，覆盖跨字节进位与最高位。
@@ -81,9 +83,7 @@ func Test移除工作区复用(t *testing.T) {
 	rng := rand.New(rand.NewSource(3783))
 	for _, blocks := range []int{2, 3, 8, 9, 65, 128, 129, 512, 513, 1024, 1025, 2048, 2049, 4097, 2, 64, 7, 513, 4096, 4097, maxRemovalBlocks, 3, 8, 65, maxRemovalBlocks - 1} {
 		w.reset(blocks, blocks*64-7)
-		if len(w.removed) != blocks {
-			t.Fatalf("期望 %d 个掩码，实际 %d", blocks, len(w.removed))
-		}
+		testcheck.Requiref(t, len(w.removed) == blocks, "期望 %d 个掩码，实际 %d", blocks, len(w.removed))
 		for i, mask := range w.removed {
 			if mask != 0 {
 				t.Fatalf("%d 块，第 %d 个掩码未清空", blocks, i)
@@ -107,9 +107,7 @@ func Test移除工作区复用(t *testing.T) {
 				t.Fatalf("%d 块，第 %d 批的排名不同", blocks, step)
 			}
 		}
-		if !slices.Equal(w.removed, model) {
-			t.Fatalf("%d 块，最终掩码不符", blocks)
-		}
+		testcheck.Requiref(t, slices.Equal(w.removed, model), "%d 块，最终掩码不符", blocks)
 		// 污染全部位置，下一次缩短再变长时也必须清零。
 		for i := range w.removed {
 			w.removed[i] = ^uint64(0)
@@ -233,9 +231,7 @@ func Test四分排名边界(t *testing.T) {
 			}
 		}
 		checkRankCounts(t, &tree, removed)
-		if !slices.Equal(removed, model) {
-			t.Fatalf("%d 块的删除掩码不同", blocks)
-		}
+		testcheck.Requiref(t, slices.Equal(removed, model), "%d 块的删除掩码不同", blocks)
 	}
 }
 

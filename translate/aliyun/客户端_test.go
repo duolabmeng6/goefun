@@ -129,9 +129,7 @@ func Test阿里云请求限制(t *testing.T) {
 		}
 		if path == "/deny" {
 			for _, field := range []string{"403", "Denied", "拒绝", "example"} {
-				if !strings.Contains(err.Error(), field) {
-					t.Fatalf("服务错误缺少 %s", field)
-				}
+				testcheck.Requiref(t, strings.Contains(err.Error(), field), "服务错误缺少 %s", field)
 			}
 		}
 	}

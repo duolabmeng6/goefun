@@ -5,6 +5,7 @@ import (
 	"math"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/text"
 )
 
@@ -29,9 +30,7 @@ func TestSlice(t *testing.T) {
 			t.Errorf("%q 长度 %d，期望 %d", tc.s, n, tc.length)
 		}
 		got := [3]string{text.E取文本左边(tc.s, tc.n), text.E取文本右边(tc.s, tc.n), text.E取文本中间(tc.s, tc.start, tc.n)}
-		if got != [3]string{tc.left, tc.right, tc.middle} {
-			t.Errorf("%+v 实际 %q", tc, got)
-		}
+		testcheck.Checkf(t, got == [3]string{tc.left, tc.right, tc.middle}, "%+v 实际 %q", tc, got)
 	}
 }
 
@@ -56,9 +55,7 @@ func TestSearch(t *testing.T) {
 	} {
 		f := text.E寻找文本(tc.s, tc.sub, tc.start, tc.fold)
 		l := text.E倒找文本(tc.s, tc.sub, tc.start, tc.fold)
-		if f != tc.first || l != tc.last {
-			t.Errorf("%+v 实际正向 %d 倒向 %d", tc, f, l)
-		}
+		testcheck.Checkf(t, f == tc.first && l == tc.last, "%+v 实际正向 %d 倒向 %d", tc, f, l)
 	}
 }
 

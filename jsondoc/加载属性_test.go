@@ -52,9 +52,7 @@ func Test下标等价属性(t *testing.T) {
 		for _, path := range []string{"根.数组." + key, "根.数组[" + key + "]"} {
 			got, err := obj.E取值(path)
 			if i < 0 || i >= len(values) {
-				if err == nil {
-					t.Fatalf("下标 %s 成功", path)
-				}
+				testcheck.Requiref(t, err != nil, "下标 %s 成功", path)
 			} else if err != nil || got != values[i] {
 				t.Fatalf("路径 %s 返回 %v, %v", path, got, err)
 			}

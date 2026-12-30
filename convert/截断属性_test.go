@@ -83,9 +83,7 @@ func Test浮点截断属性(t *testing.T) {
 // Test截断格式边界 保持原有的十六进制和下划线格式规则，检查长尾数与大指数相消。
 func Test截断格式边界(t *testing.T) {
 	for _, in := range []any{math.NaN(), math.Inf(1), math.Inf(-1), "1e99999999", "1e-99999999", "12..3", "0x1p2", "123_000", "1.2/3.4", "1.0e--2", "2.3e", "2_.3", "2._3", "2.3_", "1__2.3", "2.3e_1", "--21.0"} {
-		if convert.E到整数(in) != 0 {
-			t.Errorf("未返回零 %v", in)
-		}
+		testcheck.Checkf(t, convert.E到整数(in) == 0, "未返回零 %v", in)
 	}
 	for s, want := range map[string]int64{"0x1.ep1": 3, "1.2_3e2": 123, "010.0": 10, ".12e2": 12, "00.00_12e+0_4": 12} {
 		testcheck.Equalf(t, convert.E到整数(s), want, "%q", s)

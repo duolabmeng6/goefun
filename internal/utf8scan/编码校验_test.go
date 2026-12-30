@@ -25,9 +25,7 @@ func Test编码校验属性(t *testing.T) {
 			t.Fatalf("%d 字节，期望合法性 %t 且输入不变", len(s), valid)
 		}
 	}
-	if !Valid(nil) {
-		t.Fatal("空字节切片应为合法 UTF-8")
-	}
+	testcheck.Requiref(t, Valid(nil), "空字节切片应为合法 UTF-8")
 	for _, n := range []int{255, 256, 257} {
 		check(strings.Repeat("a", n))
 		check(strings.Repeat("a", n-1) + "\xff")

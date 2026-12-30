@@ -32,9 +32,7 @@ func Test站点边界属性(t *testing.T) {
 				for _, c := range jar.Cookies(&url.URL{Scheme: "https", Host: host, Path: "/"}) {
 					got += c.Value
 				}
-				if got != want {
-					t.Fatalf("恢复 %t，主机 %s，得到 %q，期待 %q", restore, host, got, want)
-				}
+				testcheck.Requiref(t, got == want, "恢复 %t，主机 %s，得到 %q，期待 %q", restore, host, got, want)
 			}
 		}
 	}

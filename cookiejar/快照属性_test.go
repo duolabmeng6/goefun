@@ -97,9 +97,7 @@ func Test旧会话与异常记录属性(t *testing.T) {
 		for _, c := range j.Cookies(u) {
 			names = append(names, c.Name)
 		}
-		if strings.Join(names, "") != "abkz" {
-			t.Fatalf("顺序 %v", names)
-		}
+		testcheck.Requiref(t, strings.Join(names, "") == "abkz", "顺序 %v", names)
 	}
 	for _, invalid := range []string{`{"example.com":null}`, `{"example.com":{"x":{"Name":"v","Domain":"example.com"}}}`, `{"site":{"x":{"Path":"/","Name":"id"}}}`} {
 		testcheck.Requiref(t, j.JsonDeserialize([]byte(invalid)) != nil && len(j.Cookies(u)) == 4, "错误记录影响原状态")

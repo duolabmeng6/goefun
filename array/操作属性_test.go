@@ -161,9 +161,7 @@ func Test数组解码事务属性(t *testing.T) {
 			} else {
 				err = a.UnmarshalValue(data)
 			}
-			if err == nil || a.Join("") != "原值保留" {
-				t.Fatalf("失败时部分写入 %s", data)
-			}
+			testcheck.Requiref(t, err != nil && a.Join("") == "原值保留", "失败时部分写入 %s", data)
 		}
 	}
 }
@@ -187,9 +185,7 @@ func Test分组追加隔离(t *testing.T) {
 			}
 			_ = append(part, "新")
 		}
-		if !slices.Equal(data, a.Array) {
-			t.Fatalf("每组 %d 项时改动了原数组", size)
-		}
+		testcheck.Requiref(t, slices.Equal(data, a.Array), "每组 %d 项时改动了原数组", size)
 	}
 }
 

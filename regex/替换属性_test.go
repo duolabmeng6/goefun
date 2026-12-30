@@ -34,9 +34,7 @@ func Test重复替换属性(t *testing.T) {
 					t.Fatalf("%q 在 %q 替换 %q 得到 %q，期望 %q", pattern, text, repl, got, w)
 				}
 			}
-			if !reflect.DeepEqual(r.GetResult(), want) {
-				t.Fatalf("替换后匹配结果与 %q 在 %q 的结果不符", pattern, text)
-			}
+			testcheck.Requiref(t, reflect.DeepEqual(r.GetResult(), want), "替换后匹配结果与 %q 在 %q 的结果不符", pattern, text)
 		}
 	}
 }

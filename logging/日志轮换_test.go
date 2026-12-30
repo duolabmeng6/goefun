@@ -102,9 +102,7 @@ func Test日志备份保留(t *testing.T) {
 			}
 			b, err := os.ReadFile(path + ".gz")
 			if i >= 3 || ages[i] > 365 {
-				if !os.IsNotExist(err) {
-					t.Fatalf("仍然保留 %s", path)
-				}
+				testcheck.Requiref(t, os.IsNotExist(err), "仍然保留 %s", path)
 			} else if err != nil || i > 0 && string(b) != "历史" {
 				t.Fatalf("已保存的备份损坏 %s", path)
 			}

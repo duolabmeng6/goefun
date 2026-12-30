@@ -84,9 +84,7 @@ func Test目录复制与枚举属性(t *testing.T) {
 			if all {
 				want = append(want, "e")
 			}
-			if !reflect.DeepEqual(got, want) {
-				t.Fatalf("后缀 %q 递归 %v 得到 %v，期望 %v", pattern, recursive, got, want)
-			}
+			testcheck.Requiref(t, reflect.DeepEqual(got, want), "后缀 %q 递归 %v 得到 %v，期望 %v", pattern, recursive, got, want)
 		}
 	}
 	if file.E文件枚举(src, "", nil, false, true) == nil || file.E目录枚举子目录(src, nil, true, true) == nil {
@@ -168,9 +166,7 @@ func Test区域互斥属性(t *testing.T) {
 	testcheck.Requiref(t, a != 0 && b != 0, "共享打开失败")
 	for i := 0; i < 8; i++ {
 		for j := i + 1; j <= 8; j++ {
-			if !file.E锁住文件(a, i, j-i) {
-				t.Fatalf("初次加锁失败 [%d,%d)", i, j)
-			}
+			testcheck.Requiref(t, file.E锁住文件(a, i, j-i), "初次加锁失败 [%d,%d)", i, j)
 			var used [8]bool
 			for pos := i; pos < j; pos++ {
 				used[pos] = true

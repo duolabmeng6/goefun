@@ -31,12 +31,8 @@ func Test打包失败属性(t *testing.T) {
 			}
 			testcheck.Checkf(t, zipfile.Zip压缩到文件(input, target) != nil, "缺失输入未报错")
 			got, err := os.ReadFile(target)
-			if exists && (err != nil || string(got) != "保留") {
-				t.Errorf("旧目标被替换，现长 %d 字节，错误 %v", len(got), err)
-			}
-			if !exists && !os.IsNotExist(err) {
-				t.Errorf("失败后创建了 %d 字节的目标", len(got))
-			}
+			testcheck.Checkf(t, !exists || (err == nil && string(got) == "保留"), "旧目标被替换，现长 %d 字节，错误 %v", len(got), err)
+			testcheck.Checkf(t, exists || os.IsNotExist(err), "失败后创建了 %d 字节的目标", len(got))
 			if err := os.Remove(target); err != nil && !os.IsNotExist(err) {
 				t.Fatal(err)
 			}

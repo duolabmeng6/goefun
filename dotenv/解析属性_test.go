@@ -22,9 +22,7 @@ func Test变量展开属性(t *testing.T) {
 					"E='第一行" + nl + "第二行'" + nl + "A=北京"
 				got, err := dotenv.E加载环境变量_从内容到map(data)
 				want := map[string]string{"A": "北京", "B": `杭州/<杭州>/$A//\n`, "C": value, "D": "杭州/<杭州>/$A//\n", "E": "第一行\n第二行"}
-				if err != nil || !reflect.DeepEqual(got, want) {
-					t.Fatalf("%q 得到 %q 和 %v，期望 %q", data, got, err, want)
-				}
+				testcheck.Requiref(t, err == nil && reflect.DeepEqual(got, want), "%q 得到 %q 和 %v，期望 %q", data, got, err, want)
 			}
 		}
 	}

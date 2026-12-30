@@ -35,9 +35,7 @@ func Test请求正文属性(t *testing.T) {
 	for _, s := range []string{"", "中文", "a+b=c&d", "a%20b", "x:y", "\n\r", "\x00\xff", "literal @file:example"} {
 		for _, data := range []any{[]byte(s), label(s)} {
 			got, err := c.PostByte(server.URL, data, form{"X-Topic": "go"})
-			if err != nil || !bytes.Equal(got, []byte(s)) {
-				t.Fatalf("类型 %T 发送 %q 收到 %q，错误 %v", data, s, got, err)
-			}
+			testcheck.Requiref(t, err == nil && bytes.Equal(got, []byte(s)), "类型 %T 发送 %q 收到 %q，错误 %v", data, s, got, err)
 		}
 		for _, data := range []any{form{"text": s}, map[string]any{"text": s}} {
 			got, err := c.Post(server.URL, data, nil, form{"X-Topic": "go"})
@@ -48,9 +46,7 @@ func Test请求正文属性(t *testing.T) {
 			}
 			got, err = c.Post(server.URL, data, form{"X-Topic": "go", "content-type": "application/json; charset=UTF-8"})
 			expected, _ := json.Marshal(data)
-			if err != nil || got != string(expected) {
-				t.Fatalf("JSON %q 得到 %q，错误 %v", s, got, err)
-			}
+			testcheck.Requiref(t, err == nil && got == string(expected), "JSON %q 得到 %q，错误 %v", s, got, err)
 		}
 	}
 	const big int64 = 1<<55 + 3
@@ -84,9 +80,7 @@ func Test上传字段属性(t *testing.T) {
 	c := httpclient.NewHttp().SetTimeOut(2)
 	for _, field := range []string{"a", "a=b", ""} {
 		body, err := c.Post(srv.URL, "name="+field+"&file=@file:"+path, "X-Topic: a:b")
-		if err != nil || body != "a=b.txt|例子|"+field+"|a:b" {
-			t.Fatalf("得到 %q，错误 %v", body, err)
-		}
+		testcheck.Requiref(t, err == nil && body == "a=b.txt|例子|"+field+"|a:b", "得到 %q，错误 %v", body, err)
 	}
 	for _, body := range []any{nil, "bad&file=@file:" + path, "file=@file:" + path + ".missing", map[string]any{"bad": func() {}}} {
 		if _, e := c.Post(srv.URL, body); e == nil {
@@ -190,9 +184,7 @@ func Test多段表单属性(t *testing.T) {
 	for _, value := range []string{"", "中文", "@file:data.txt", `["a","b"]`, "\x00\xff"} {
 		for _, extra := range []any{nil, 42, []string{"a", "b"}, []byte("bytes"), map[string]string{"a": "b"}} {
 			b, err := c.PostFile(server.URL, map[string]any{"text": label(value), "extra": extra})
-			if err != nil || string(b) != value {
-				t.Fatalf("附加字段 %T，收到 %q，期望 %q，错误 %v", extra, b, value, err)
-			}
+			testcheck.Requiref(t, err == nil && string(b) == value, "附加字段 %T，收到 %q，期望 %q，错误 %v", extra, b, value, err)
 		}
 	}
 }

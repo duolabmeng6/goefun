@@ -88,9 +88,7 @@ func TestThrottle(t *testing.T) {
 		if immediate {
 			want++
 		}
-		if n != want {
-			t.Errorf("Immediate=%v 时调用 %d 次，期望 %d", immediate, n, want)
-		}
+		testcheck.Checkf(t, n == want, "Immediate=%v 时调用 %d 次，期望 %d", immediate, n, want)
 	}
 }
 

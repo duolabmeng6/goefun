@@ -57,9 +57,7 @@ func TestESSH_E执行命令2(t *testing.T) {
 	for _, want := range []string{"first", "second"} {
 		select {
 		case got := <-lines:
-			if got != want {
-				t.Errorf("回调 %q，期望 %q", got, want)
-			}
+			testcheck.Checkf(t, got == want, "回调 %q，期望 %q", got, want)
 		case <-time.After(3 * time.Second):
 			t.Fatal("等待回调超时")
 		}

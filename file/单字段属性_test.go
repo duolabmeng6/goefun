@@ -121,9 +121,7 @@ func Test单字段区域锁(t *testing.T) {
 	}
 	testcheck.Requiref(t, file.E写出数据(a, src), "无法准备跨块数据")
 	for _, offset := range []int{0, 1023, 65535, 65536, len(src)*4 - 1} {
-		if !file.E锁住文件(a, offset, 1) {
-			t.Fatalf("位置 %d 加锁失败", offset)
-		}
+		testcheck.Requiref(t, file.E锁住文件(a, offset, 1), "位置 %d 加锁失败", offset)
 		old := make([]uint32, len(src))
 		dst := old
 		if file.E读入数据(b, &dst) || &dst[0] != &old[0] || file.E写出数据(b, old) || file.E取读写位置(b) != 0 {
@@ -134,9 +132,7 @@ func Test单字段区域锁(t *testing.T) {
 				t.Fatalf("锁在 %d 时第 %d 项已被改写", offset, i)
 			}
 		}
-		if !file.E解锁文件(a, offset, 1) {
-			t.Fatalf("位置 %d 解锁失败", offset)
-		}
+		testcheck.Requiref(t, file.E解锁文件(a, offset, 1), "位置 %d 解锁失败", offset)
 	}
 	dst := make([]uint32, len(src))
 	testcheck.Requiref(t, file.E读入数据(b, &dst), "解锁后无法读取")

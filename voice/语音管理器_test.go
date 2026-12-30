@@ -74,9 +74,7 @@ func TestClient_AddSpeaker(t *testing.T) {
 	var nilFunc voice.EngineFunc
 	var nilPtr *chunks
 	for _, err := range []error{c.AddSpeaker("循环", c), c.AddSpeaker("空绑定", c.Speaker("空")), c.AddSpeaker(" ", marked("")), c.AddSpeaker("a", nilFunc), c.AddSpeaker("a", nilPtr), c.AddSpeaker("a", nil), c.AddSpeaker("a", marked(""), true, false)} {
-		if !errors.Is(err, voice.ErrConfig) {
-			t.Errorf("注册无效参数 %v", err)
-		}
+		testcheck.Checkf(t, errors.Is(err, voice.ErrConfig), "注册无效参数 %v", err)
 	}
 	if len(c.Speakers()) != 0 {
 		t.Fatal(c.Speakers())

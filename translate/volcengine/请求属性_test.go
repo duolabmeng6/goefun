@@ -82,9 +82,7 @@ func Test火山固定签名(t *testing.T) {
 		"X-Content-Sha256": "2ad7cd87bfcabd6fcb4b9feaa9e4d6708b3bce9232e1fbbf2f24d396da223ca7",
 		"Authorization":    "HMAC-SHA256 Credential=local/20240229/cn-north-1/translate/request, SignedHeaders=content-type;host;x-content-sha256;x-date, Signature=bb34ca75b9ab37325f040eb9b7116319e0dad126ca3a302fd645a9b302e47887",
 	} {
-		if req.Header.Get(name) != want {
-			t.Errorf("请求头 %s 与样本不符", name)
-		}
+		testcheck.Checkf(t, req.Header.Get(name) == want, "请求头 %s 与样本不符", name)
 	}
 }
 
@@ -108,9 +106,7 @@ func Test火山代理选择(t *testing.T) {
 		if proxy != nil {
 			got = proxy.String()
 		}
-		if got != tc.want {
-			t.Errorf("排除项 %q 得到 %q，期望 %q", tc.skip, got, tc.want)
-		}
+		testcheck.Checkf(t, got == tc.want, "排除项 %q 得到 %q，期望 %q", tc.skip, got, tc.want)
 	}
 }
 

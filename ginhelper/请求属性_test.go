@@ -63,9 +63,7 @@ func Test无效请求属性(t *testing.T) {
 		c.Request = httptest.NewRequest("POST", "/?key=go", strings.NewReader("broken"))
 		c.Request.Header.Set("Content-Type", kind)
 		for _, dst := range []any{nil, (*fields)(nil), 1, new(int)} {
-			if ginhelper.Verify(c, dst) == nil {
-				t.Fatalf("接受了 %T", dst)
-			}
+			testcheck.Requiref(t, ginhelper.Verify(c, dst) != nil, "接受了 %T", dst)
 		}
 		if paths, errs := ginhelper.E获取多个文件(c, "file", t.TempDir()); len(paths) != 0 || len(errs) != 1 || errs[0] == nil {
 			t.Fatalf("%q 返回 %v %v", kind, paths, errs)
@@ -100,9 +98,7 @@ func Test结构复制属性(t *testing.T) {
 		}
 	}
 	for _, bad := range []any{nil, (*record)(nil), &struct{ A int }{}} {
-		if ginhelper.CopyStruct(&dst, bad) == nil {
-			t.Fatalf("接受了目标 %T", bad)
-		}
+		testcheck.Requiref(t, ginhelper.CopyStruct(&dst, bad) != nil, "接受了目标 %T", bad)
 	}
 	var x private
 	testcheck.Requiref(t, ginhelper.CopyStruct(&private{1, "x"}, &x) != nil && x.A == 0, "不应复制私有字段或留下部分结果")

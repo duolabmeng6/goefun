@@ -25,8 +25,6 @@ func TestSha1加密从文件(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "sample.txt")
 	testcheck.NoError(t, os.WriteFile(file, []byte("Hello Go Frame"), 0600))
 	sum, err := Sha1加密从文件(file)
-	if err != nil || sum != "8b05d3ba24b8d2374b8f5149d9f3fbada14ea984" {
-		t.Errorf("摘要 %s，错误 %v", sum, err)
-	}
+	testcheck.Checkf(t, err == nil && sum == "8b05d3ba24b8d2374b8f5149d9f3fbada14ea984", "摘要 %s，错误 %v", sum, err)
 	testcheck.Checkf(t, testcheck.ErrOf(Sha1加密从文件(file+".absent")) != nil, "文件缺失时应报错")
 }

@@ -44,9 +44,7 @@ func Test流隔离(t *testing.T) {
 			compressed, err := format.Encode(input)
 			testcheck.NoError(t, err)
 			out, err := format.Decode(compressed)
-			if err != nil || !bytes.Equal(out, input) {
-				t.Fatalf("长度 %d 还原失败 %v", n, err)
-			}
+			testcheck.Requiref(t, err == nil && bytes.Equal(out, input), "长度 %d 还原失败 %v", n, err)
 			if saved == nil {
 				saved = out
 			}

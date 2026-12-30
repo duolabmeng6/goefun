@@ -38,9 +38,7 @@ func Test传输进度属性(t *testing.T) {
 			}
 			testcheck.NoError(t, err)
 			if upload && size == 0 {
-				if len(progress) != 0 {
-					t.Fatalf("空文件上传不应有进度 %v", progress)
-				}
+				testcheck.Requiref(t, len(progress) == 0, "空文件上传不应有进度 %v", progress)
 				continue
 			}
 			n := len(progress)
@@ -64,9 +62,7 @@ func Test长行回调属性(t *testing.T) {
 		if n == 3 && err != nil {
 			t.Fatal(err)
 		}
-		if len(lines) != n {
-			t.Fatalf("函数返回前完成 %d 行，期望 %d 行", len(lines), n)
-		}
+		testcheck.Requiref(t, len(lines) == n, "函数返回前完成 %d 行，期望 %d 行", len(lines), n)
 		for i, want := range []string{strings.Repeat("雪", 30000), "", "末行"}[:n] {
 			if got := <-lines; got != want {
 				t.Fatalf("第 %d 行共 %d 字节，期望 %d", i, len(got), len(want))

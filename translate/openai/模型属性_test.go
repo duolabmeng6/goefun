@@ -62,9 +62,7 @@ func TestOpenAI翻译_E使用模型(t *testing.T) {
 		svc := registry.E取翻译模块("翻译")
 		testcheck.Requiref(t, reflect.DeepEqual(svc.E取初始化参数(), base.E取初始化参数()), "参数名改变")
 		got, err := svc.E翻译(input, "en_US", "zh_CN")
-		if err != nil || got != "\n甲乙🌱" {
-			t.Fatalf("译文 %q，错误 %v", got, err)
-		}
+		testcheck.Requiref(t, err == nil && got == "\n甲乙🌱", "译文 %q，错误 %v", got, err)
 	}
 	for _, svc := range []translate.E翻译模块{base.E使用模型(" "), openai.NewOpenAI翻译("", "").E使用模型("one")} {
 		if got, err := svc.E翻译(input, "", ""); err == nil || got != "" {
@@ -113,13 +111,9 @@ func Test指定模型错误属性(t *testing.T) {
 			return &http.Response{StatusCode: tc.code, Header: h, Body: io.NopCloser(strings.NewReader(tc.body))}, nil
 		})
 		got, err := svc.E翻译("demo-input", "en_US", "zh_CN")
-		if n != 1 || err == nil || got != "" {
-			t.Fatalf("样本 %d，状态 %d，调用 %d 次，未正确拒绝", i, tc.code, n)
-		}
+		testcheck.Requiref(t, n == 1 && err != nil && got == "", "样本 %d，状态 %d，调用 %d 次，未正确拒绝", i, tc.code, n)
 		for _, s := range []string{"example-key", "private-detail", "demo-input"} {
-			if strings.Contains(err.Error(), s) {
-				t.Errorf("状态 %d 泄露了请求或应答信息", tc.code)
-			}
+			testcheck.Checkf(t, !strings.Contains(err.Error(), s), "状态 %d 泄露了请求或应答信息", tc.code)
 		}
 	}
 }

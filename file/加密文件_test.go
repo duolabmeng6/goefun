@@ -73,9 +73,7 @@ func TestEncryptedFiles(t *testing.T) {
 		b := bytes.Clone(original)
 		b[i] ^= 1
 		testcheck.NoError(t, os.WriteFile(path, b, 0600))
-		if file.E打开加密文件(path, file.E改读, file.E无限制, key, 4) != 0 {
-			t.Fatalf("未拒绝第 %d 字节遭修改的文件", i)
-		}
+		testcheck.Requiref(t, file.E打开加密文件(path, file.E改读, file.E无限制, key, 4) == 0, "未拒绝第 %d 字节遭修改的文件", i)
 	}
 	testcheck.NoError(t, os.WriteFile(path, original, 0600))
 	h = file.E打开加密文件(path, file.E读入, file.E无限制, key, 4)

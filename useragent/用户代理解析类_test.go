@@ -80,9 +80,7 @@ func 核对分类(t *testing.T, input, got, want string, matches map[string]bool
 func TestE用户代理解析类_E为谷歌系统(t *testing.T) {
 	for _, os := range []string{"CrOS", "ChromeOS"} {
 		ua := useragent.E用户代理解析类{OS: os}
-		if !ua.E为谷歌系统() {
-			t.Errorf("系统 %q 未识别为 Chrome OS", os)
-		}
+		testcheck.Checkf(t, ua.E为谷歌系统(), "系统 %q 未识别为 Chrome OS", os)
 		testcheck.Equalf(t, ua.E取系统名称(), useragent.E谷歌系统, "系统名 %q", os)
 	}
 }

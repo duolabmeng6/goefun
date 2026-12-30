@@ -148,8 +148,6 @@ func TestContainer_MarshalJSON_error(t *testing.T) {
 	doc := jsondata.Wrap(make(chan int))
 	testcheck.Checkf(t, testcheck.ErrOf(doc.MarshalJSON()) != nil, "通道不应被编码")
 	for _, v := range []string{doc.String(), doc.StringIndent("", "  "), string(doc.EncodeJSON())} {
-		if v != "null" {
-			t.Errorf("得到 %q，期望 null", v)
-		}
+		testcheck.Checkf(t, v == "null", "得到 %q，期望 null", v)
 	}
 }

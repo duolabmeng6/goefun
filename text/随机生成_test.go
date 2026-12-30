@@ -41,9 +41,7 @@ func Test随机文本序列(t *testing.T) {
 					t.Fatalf("种子 %d 长度 %d 第 %d 个结果不符", seed, n, i)
 				}
 			}
-			if random.E取随机数(math.MinInt, math.MaxInt) != next {
-				t.Fatalf("种子 %d 长度 %d，后续值不符", seed, n)
-			}
+			testcheck.Requiref(t, random.E取随机数(math.MinInt, math.MaxInt) == next, "种子 %d 长度 %d，后续值不符", seed, n)
 		}
 	}
 }

@@ -191,9 +191,7 @@ func Test读写互斥属性(t *testing.T) {
 				}()
 			}
 			waitPool(t, pool)
-			if first != 256 || second != 256 {
-				t.Fatalf("并发上限 %d，更新计数 %d %d", limit, first, second)
-			}
+			testcheck.Requiref(t, first == 256 && second == 256, "并发上限 %d，更新计数 %d %d", limit, first, second)
 		}
 	}
 }

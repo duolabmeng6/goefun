@@ -3,6 +3,7 @@ package translate_test
 import (
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/translate/aliyun"
 	"github.com/duolabmeng6/goefun/v2/translate/aliyunweb"
 	"github.com/duolabmeng6/goefun/v2/translate/bing"
@@ -32,17 +33,13 @@ func Test服务语言表属性(t *testing.T) {
 		{"阿里云免费翻译", aliyunweb.New阿里云免费翻译().E语言转转换键值, "auto"},
 		{"阿里云翻译", aliyun.New阿里云翻译("", "").E语言转转换键值, "auto"},
 	} {
-		if len(tc.codes) != len(base) || tc.codes["Auto"] != tc.auto {
-			t.Fatalf("%s 自动检测值不符", tc.name)
-		}
+		testcheck.Requiref(t, len(tc.codes) == len(base) && tc.codes["Auto"] == tc.auto, "%s 自动检测值不符", tc.name)
 		for k, v := range base {
 			if k != "Auto" && tc.codes[k] != v {
 				t.Fatalf("%s 语言 %s", tc.name, k)
 			}
 		}
 		delete(tc.codes, "English")
-		if base["English"] != "en" {
-			t.Fatalf("%s 的修改影响了其他实例", tc.name)
-		}
+		testcheck.Requiref(t, base["English"] == "en", "%s 的修改影响了其他实例", tc.name)
 	}
 }

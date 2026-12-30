@@ -50,18 +50,14 @@ func Test事务行属性(t *testing.T) {
 			return nil
 		})
 		if rollback {
-			if !errors.Is(err, cancel) {
-				t.Fatalf("第 %d 轮取消未传出 %v", i, err)
-			}
+			testcheck.Requiref(t, errors.Is(err, cancel), "第 %d 轮取消未传出 %v", i, err)
 		} else if err != nil {
 			t.Fatal(err)
 		} else {
 			keys = append(keys, i)
 		}
 		rows, err := db.E执行查询SQL("SELECT k, v, NULL AS missing FROM records ORDER BY k")
-		if err != nil || len(rows) != len(keys) {
-			t.Fatalf("轮次 %d 得到 %d 行，错误 %v", i, len(rows), err)
-		}
+		testcheck.Requiref(t, err == nil && len(rows) == len(keys), "轮次 %d 得到 %d 行，错误 %v", i, len(rows), err)
 		for j, k := range keys {
 			if row := rows[j]; row["k"] != strconv.Itoa(k) || row["v"] != string([]byte{byte(k), 255}) || row["missing"] != "<nil>" {
 				t.Fatalf("第 %d 行 %v", j, row)

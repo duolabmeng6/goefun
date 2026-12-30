@@ -34,13 +34,9 @@ func TestAes加密(t *testing.T) {
 		want, err := base64.StdEncoding.DecodeString(tc.want)
 		testcheck.NoError(t, err)
 		data, err := Aes加密([]byte("pibigstar"), k, tc.iv...)
-		if err != nil || !bytes.Equal(data, want) {
-			t.Errorf("CBC 密文 %x，期望 %x，错误 %v", data, want, err)
-		}
+		testcheck.Checkf(t, err == nil && bytes.Equal(data, want), "CBC 密文 %x，期望 %x，错误 %v", data, want, err)
 		plain, err := Aes解密(want, k, tc.iv...)
-		if err != nil || string(plain) != "pibigstar" {
-			t.Errorf("CBC 样本 %q 解密为 %q，错误 %v", tc.want, plain, err)
-		}
+		testcheck.Checkf(t, err == nil && string(plain) == "pibigstar", "CBC 样本 %q 解密为 %q，错误 %v", tc.want, plain, err)
 	}
 }
 
@@ -70,25 +66,17 @@ func TestAes分组边界(t *testing.T) {
 		buf := bytes.Repeat([]byte{1, 0}, 48)
 		want := bytes.Clone(buf)
 		cbc, err := Aes加密(buf[:n], key)
-		if err != nil || len(cbc) != (n/16+1)*16 {
-			t.Fatalf("长度 %d 的 CBC 密文长 %d，错误 %v", n, len(cbc), err)
-		}
+		testcheck.Requiref(t, err == nil && len(cbc) == (n/16+1)*16, "长度 %d 的 CBC 密文长 %d，错误 %v", n, len(cbc), err)
 		plain, err := Aes解密(cbc, key)
-		if err != nil || !bytes.Equal(plain, want[:n]) {
-			t.Errorf("长度 %d 的 CBC 还原为 %x，错误 %v", n, plain, err)
-		}
+		testcheck.Checkf(t, err == nil && bytes.Equal(plain, want[:n]), "长度 %d 的 CBC 还原为 %x，错误 %v", n, plain, err)
 		var pad int
 		cfb, err := AesCFB加密(buf[:n], key, &pad)
 		if err != nil || pad != 16-n%16 || len(cfb) != n+pad {
 			t.Fatalf("长度 %d 的 CFB 密文长 %d，补零 %d，错误 %v", n, len(cfb), pad, err)
 		}
 		plain, err = AesCFB解密(cfb, key, pad)
-		if err != nil || !bytes.Equal(plain, want[:n]) {
-			t.Errorf("长度 %d 的 CFB 还原为 %x，错误 %v", n, plain, err)
-		}
-		if !bytes.Equal(buf, want) {
-			t.Fatalf("长度 %d 的正文所在缓冲区被覆盖", n)
-		}
+		testcheck.Checkf(t, err == nil && bytes.Equal(plain, want[:n]), "长度 %d 的 CFB 还原为 %x，错误 %v", n, plain, err)
+		testcheck.Requiref(t, bytes.Equal(buf, want), "长度 %d 的正文所在缓冲区被覆盖", n)
 	}
 }
 

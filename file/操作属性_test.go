@@ -369,9 +369,7 @@ func Test日期舍入边界属性(t *testing.T) {
 		ok := file.E写出数据(h, int32(3), dt)
 		n, p := file.E取文件长度(h), file.E取读写位置(h)
 		file.E关闭文件(h)
-		if ok || n != 0 || p != 0 {
-			t.Fatalf("时间 %v 产生无效记录 %d/%d", dt, n, p)
-		}
+		testcheck.Requiref(t, !ok && n == 0 && p == 0, "时间 %v 产生无效记录 %d/%d", dt, n, p)
 	}
 }
 
@@ -470,9 +468,7 @@ func Test关闭与读取属性(t *testing.T) {
 		close(start)
 		file.E关闭文件(h)
 		read, wrote := <-line, <-done
-		if read != "" && read != "abc" && !(read == "Xabc" && wrote) {
-			t.Fatalf("读到 %q，插入 %v", read, wrote)
-		}
+		testcheck.Requiref(t, read == "" || read == "abc" || (read == "Xabc" && wrote), "读到 %q，插入 %v", read, wrote)
 		testcheck.Requiref(t, file.E读入一行(h) == "" && !file.E写出文本(h, "Y") && file.E取读写位置(h) == -1, "旧文件号仍能操作")
 	}
 }

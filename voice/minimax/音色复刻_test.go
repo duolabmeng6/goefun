@@ -194,8 +194,6 @@ func TestCloner_解析错误(t *testing.T) {
 		testcheck.NoError(t, err)
 		_, err = c.Speak(context.Background(), "测试")
 		s.Close()
-		if !errors.Is(err, voice.ErrProvider) {
-			t.Errorf("%s %v", response, err)
-		}
+		testcheck.Checkf(t, errors.Is(err, voice.ErrProvider), "%s %v", response, err)
 	}
 }

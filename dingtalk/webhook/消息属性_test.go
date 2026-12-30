@@ -59,9 +59,7 @@ func Test提醒与查询属性(t *testing.T) {
 				} else if mode == 3 {
 					expected["at"] = map[string]any{"isAtAll": true}
 				}
-				if !reflect.DeepEqual(got.message, expected) {
-					t.Errorf("%s 提醒方式 %d 内容不符 %v", kind, mode, got.message)
-				}
+				testcheck.Checkf(t, reflect.DeepEqual(got.message, expected), "%s 提醒方式 %d 内容不符 %v", kind, mode, got.message)
 				q := got.query
 				timestamp := q.Get("timestamp")
 				if _, err := strconv.ParseInt(timestamp, 10, 64); err != nil || len(q["timestamp"]) != 1 || len(q["sign"]) != 1 || got.path != "/hook" {

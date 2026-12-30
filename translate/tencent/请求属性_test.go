@@ -39,9 +39,7 @@ func Test腾讯请求签名(t *testing.T) {
 		"Content-Type": "application/json", "X-TC-Action": "TextTranslate", "X-TC-Version": "2018-03-21",
 		"X-TC-Region": "ap-beijing", "X-TC-Language": "zh-CN", "X-TC-Timestamp": "1797751380", "Authorization": auth,
 	} {
-		if req.Header.Get(key) != want {
-			t.Errorf("请求头 %s 与固定样本不符", key)
-		}
+		testcheck.Checkf(t, req.Header.Get(key) == want, "请求头 %s 与固定样本不符", key)
 	}
 }
 
@@ -101,9 +99,7 @@ func Test腾讯响应属性(t *testing.T) {
 			GetMessage() string
 			GetRequestId() string
 		}
-		if !errors.As(err, &e) || e.GetCode() != tc.code {
-			t.Fatalf("错误码应为 %q，实际为 %v", tc.code, err)
-		}
+		testcheck.Requiref(t, errors.As(err, &e) && e.GetCode() == tc.code, "错误码应为 %q，实际为 %v", tc.code, err)
 		if tc.code == "InvalidParameter" && (e.GetMessage() != "sample" || e.GetRequestId() != "local" || err.Error() != "[TencentCloudSDKError] Code=InvalidParameter, Message=sample, RequestId=local") {
 			t.Error(err)
 		}

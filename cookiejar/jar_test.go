@@ -124,9 +124,7 @@ func TestHasDotSuffix(t *testing.T) {
 	for _, tc := range hasDotSuffixTests {
 		got := hasDotSuffix(tc.s, tc.suffix)
 		want := strings.HasSuffix(tc.s, "."+tc.suffix)
-		if got != want {
-			t.Errorf("s=%q, suffix=%q: got %v, want %v", tc.s, tc.suffix, got, want)
-		}
+		testcheck.Checkf(t, got == want, "s=%q, suffix=%q: got %v, want %v", tc.s, tc.suffix, got, want)
 	}
 }
 
@@ -160,9 +158,7 @@ func TestCanonicalHost(t *testing.T) {
 	for h, want := range canonicalHostTests {
 		got, err := canonicalHost(h)
 		if want == "error" {
-			if err == nil {
-				t.Errorf("%q: got %q and nil error, want non-nil", h, got)
-			}
+			testcheck.Checkf(t, err != nil, "%q: got %q and nil error, want non-nil", h, got)
 			continue
 		}
 		if err != nil {

@@ -128,18 +128,14 @@ func TestE文本字符分类与提取(t *testing.T) {
 			数字: text.E文本是否为数字(s),
 			汉字: text.E文本是否为汉字(s),
 		}
-		if 包含 != tc.包含 {
-			t.Errorf("判断 %q 得到 %+v，期望 %+v", s, 包含, tc.包含)
-		}
+		testcheck.Checkf(t, 包含 == tc.包含, "判断 %q 得到 %+v，期望 %+v", s, 包含, tc.包含)
 		提取 := 字符{
 			字母: text.E文本区分_只取字母(s),
 			数字: text.E文本区分_只取数字(s),
 			汉字: text.E文本区分_只取汉子(s),
 			符号: text.E文本区分_只取符号(s),
 		}
-		if 提取 != tc.提取 {
-			t.Errorf("筛选 %q 得到 %#v，期望 %#v", s, 提取, tc.提取)
-		}
+		testcheck.Checkf(t, 提取 == tc.提取, "筛选 %q 得到 %#v，期望 %#v", s, 提取, tc.提取)
 		testcheck.Equalf(t, text.E文本取出文本中汉字(s), tc.提取.汉字, "从 %q 取出汉字", s)
 	}
 }

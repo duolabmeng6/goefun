@@ -56,9 +56,7 @@ func Test多路径归档(t *testing.T) {
 		for _, f := range r.File {
 			got = append(got, f.Name)
 		}
-		if !reflect.DeepEqual(got, tc.want) {
-			t.Fatalf("归档成员 %v，期望 %v", got, tc.want)
-		}
+		testcheck.Requiref(t, reflect.DeepEqual(got, tc.want), "归档成员 %v，期望 %v", got, tc.want)
 		dir := t.TempDir()
 		testcheck.NoError(t, zipfile.Zip解压从数据(b.Bytes(), dir, tc.prefix))
 		readNote(t, dir)

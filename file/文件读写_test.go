@@ -39,36 +39,22 @@ func TestOpenModes(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "数据")
 	for mode := file.E读入; mode <= file.E改读; mode++ {
 		h := file.E打开文件(path, mode)
-		if (h == 0) != (mode <= file.E读写) {
-			t.Fatalf("文件不存在，方式 %d 返回 %d", mode, h)
-		}
+		testcheck.Requiref(t, (h == 0) == (mode <= file.E读写), "文件不存在，方式 %d 返回 %d", mode, h)
 		file.E关闭文件(h)
 		testcheck.NoError(t, os.WriteFile(path, []byte("abc"), 0600))
 		h = file.E打开文件(path, mode)
-		if h <= 0 {
-			t.Fatalf("文件存在，方式 %d 打开失败", mode)
-		}
+		testcheck.Requiref(t, h > 0, "文件存在，方式 %d 打开失败", mode)
 		read := mode == file.E读入 || mode == file.E读写 || mode == file.E改读
-		if (file.E取文件长度(h) == 0) != (mode == file.E重写) {
-			t.Errorf("方式 %d 截断规则错误", mode)
-		}
-		if (file.E读入文本(h) == "abc") != read {
-			t.Errorf("方式 %d 读权限错误", mode)
-		}
-		if !file.E移到文件首(h) || file.E写出文本(h, "z") != (mode != file.E读入) {
-			t.Errorf("方式 %d 写权限错误", mode)
-		}
-		if file.E插入文本(h, "x") != (read && mode != file.E读入) {
-			t.Errorf("方式 %d 插入权限错误", mode)
-		}
+		testcheck.Checkf(t, (file.E取文件长度(h) == 0) == (mode == file.E重写), "方式 %d 截断规则错误", mode)
+		testcheck.Checkf(t, (file.E读入文本(h) == "abc") == read, "方式 %d 读权限错误", mode)
+		testcheck.Checkf(t, file.E移到文件首(h) && file.E写出文本(h, "z") == (mode != file.E读入), "方式 %d 写权限错误", mode)
+		testcheck.Checkf(t, file.E插入文本(h, "x") == (read && mode != file.E读入), "方式 %d 插入权限错误", mode)
 		file.E关闭文件(h)
 		testcheck.NoError(t, os.Remove(path))
 	}
 	testcheck.Requiref(t, file.E打开文件(path) == 0 && file.E打开文件(filepath.Dir(path), file.E改读) == 0, "缺失路径或目录不应打开成功")
 	for _, args := range [][]int{{0}, {7}, {4, 0}, {4, 5}, {4, 1, 0}} {
-		if file.E打开文件(path, args...) != 0 || file.E文件是否存在(path) {
-			t.Fatalf("无效选项 %v 产生副作用", args)
-		}
+		testcheck.Requiref(t, file.E打开文件(path, args...) == 0 && !file.E文件是否存在(path), "无效选项 %v 产生副作用", args)
 	}
 }
 
@@ -188,9 +174,7 @@ func TestInvalidRecord(t *testing.T) {
 	defer file.E关闭文件(h)
 	type 自定义 int
 	for _, v := range []any{nil, struct{}{}, &h, "a\x00b", 自定义(2), []struct{}{{}}} {
-		if file.E写出数据(h, 1, v) || file.E取文件长度(h) != 0 {
-			t.Fatalf("接受了不支持的数据 %T", v)
-		}
+		testcheck.Requiref(t, !file.E写出数据(h, 1, v) && file.E取文件长度(h) == 0, "接受了不支持的数据 %T", v)
 	}
 	testcheck.Requiref(t, file.E写出字节集(h, []byte{1, 0xff, 0xff, 0xff, 0x7f}) && file.E移到文件首(h), "准备失败")
 	a := byte(8)
@@ -214,9 +198,7 @@ func TestSharing(t *testing.T) {
 		testcheck.Requiref(t, a != 0, "主文件打开失败")
 		b := file.E打开文件(path, file.E读入)
 		c := file.E打开文件(path, file.E写出)
-		if (b != 0) != tc.read || (c != 0) != tc.write {
-			t.Errorf("共享方式 %d 错误", tc.deny)
-		}
+		testcheck.Checkf(t, (b != 0) == tc.read && (c != 0) == tc.write, "共享方式 %d 错误", tc.deny)
 		testcheck.Requiref(t, file.E打开文件(path, file.E读入, file.E禁止写) == 0, "新限制与已开文件冲突")
 		testcheck.Requiref(t, tc.write || file.E打开文件(path, file.E重写) == 0, "受限的重写修改了文件")
 		file.E关闭文件(a)

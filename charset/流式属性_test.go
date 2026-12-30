@@ -11,6 +11,7 @@ import (
 	"testing"
 	unicode8 "unicode/utf8"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"golang.org/x/text/transform"
 )
 
@@ -289,9 +290,7 @@ func Test编码标记属性(t *testing.T) {
 		var b bytes.Buffer
 		w, e := NeWriter(&b, m.key, true)
 		if _, ok := Codec[m.key]; !ok {
-			if e != ErrUnknown || b.Len() != 0 {
-				t.Fatalf("未知编码 %s 提前写入", m.key)
-			}
+			testcheck.Requiref(t, e == ErrUnknown && b.Len() == 0, "未知编码 %s 提前写入", m.key)
 			continue
 		}
 		if e != nil || b.String() != m.prefix {
@@ -310,9 +309,7 @@ func Test编码标记属性(t *testing.T) {
 				t.Fatal(e)
 			}
 			v, e := io.ReadAll(r)
-			if e != nil || string(v) != "甲乙A" {
-				t.Fatalf("%s 位置 %d 回读 %q 错误 %v", m.key, cut, v, e)
-			}
+			testcheck.Requiref(t, e == nil && string(v) == "甲乙A", "%s 位置 %d 回读 %q 错误 %v", m.key, cut, v, e)
 		}
 		for n := 0; n < len(m.prefix); n++ {
 			for _, cause := range []error{nil, io.ErrClosedPipe} {

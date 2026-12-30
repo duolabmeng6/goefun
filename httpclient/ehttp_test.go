@@ -123,9 +123,7 @@ func TestEhttp_SetGlobalHeaders(t *testing.T) {
 			c.SetGlobalHeaders("")
 		}
 		body, err := c.Get(url)
-		if err != nil || body != want {
-			t.Fatalf("正文 %q，期望 %q，错误 %v", body, want, err)
-		}
+		testcheck.Requiref(t, err == nil && body == want, "正文 %q，期望 %q，错误 %v", body, want, err)
 	}
 }
 
@@ -139,9 +137,7 @@ func TestEhttp_E设置全局头信息(t *testing.T) {
 			c.E设置全局头信息("")
 		}
 		body, err := c.Get(url)
-		if err != nil || body != want {
-			t.Fatalf("正文 %q，期望 %q，错误 %v", body, want, err)
-		}
+		testcheck.Requiref(t, err == nil && body == want, "正文 %q，期望 %q，错误 %v", body, want, err)
 	}
 }
 

@@ -58,9 +58,7 @@ func Test专用语言编码(t *testing.T) {
 		t.Fatal("服务编码遗漏")
 	}
 	for name, code := range b {
-		if code == "" || v[name] == "" {
-			t.Fatalf("缺少 %q", name)
-		}
+		testcheck.Requiref(t, code != "" && v[name] != "", "缺少 %q", name)
 		delete(b, name)
 	}
 	testcheck.Requiref(t, len(v) == 50 && len(langmap.BaiduCodes()) == 50, "修改影响了别的服务")

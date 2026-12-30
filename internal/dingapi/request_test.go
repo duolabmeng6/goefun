@@ -24,9 +24,7 @@ func TestDo(t *testing.T) {
 			req, err := http.NewRequest(http.MethodGet, server.URL, nil)
 			testcheck.NoError(t, err)
 			err = dingapi.Do(req, 5*time.Second, out)
-			if (err == nil) != (size <= 1<<20) {
-				t.Errorf("响应长度 %d 的结果有误 %v", size, err)
-			}
+			testcheck.Checkf(t, (err == nil) == (size <= 1<<20), "响应长度 %d 的结果有误 %v", size, err)
 		}
 		server.Close()
 	}

@@ -105,9 +105,7 @@ func Test上传边界属性(t *testing.T) {
 			id, err := E钉钉上传文件(token, path)
 			done()
 			if code == 0 {
-				if err != nil || id != "ok" {
-					t.Fatalf("上传 %d 字节失败", n)
-				}
+				testcheck.Requiref(t, err == nil && id == "ok", "上传 %d 字节失败", n)
 			} else if err == nil || id != "" || strings.Contains(err.Error(), "fixture") {
 				t.Fatal("错误应答被当作成功或错误信息未脱敏")
 			}

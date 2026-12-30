@@ -21,25 +21,17 @@ func Test全文读取属性(t *testing.T) {
 	for i, n := range sizes {
 		testcheck.NoError(t, os.WriteFile(name, data[:n], 0600))
 		got := file.E读入文本(name)
-		if got != string(data[:n]) || file.E读入文本(name, n) != "" {
-			t.Fatalf("%d 字节的路径读取结果或长度参数行为不符", n)
-		}
+		testcheck.Requiref(t, got == string(data[:n]) && file.E读入文本(name, n) == "", "%d 字节的路径读取结果或长度参数行为不符", n)
 		results[i] = got
 		other := file.E读入文件(name)
-		if !bytes.Equal(other, data[:n]) {
-			t.Fatalf("%d 字节另读内容不同", n)
-		}
+		testcheck.Requiref(t, bytes.Equal(other, data[:n]), "%d 字节另读内容不同", n)
 		clear(other)
-		if got != string(data[:n]) {
-			t.Fatalf("%d 字节的返回文本与可修改切片共享", n)
-		}
+		testcheck.Requiref(t, got == string(data[:n]), "%d 字节的返回文本与可修改切片共享", n)
 	}
 	testcheck.NoError(t, os.Remove(name))
 	testcheck.Requiref(t, file.E读入文本(name) == "", "打开失败应返回空串")
 	for i, n := range sizes {
-		if results[i] != string(data[:n]) {
-			t.Fatalf("原文件改写或移除后，%d 字节的快照发生变化", n)
-		}
+		testcheck.Requiref(t, results[i] == string(data[:n]), "原文件改写或移除后，%d 字节的快照发生变化", n)
 	}
 }
 

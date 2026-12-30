@@ -54,9 +54,7 @@ func TestE创建(t *testing.T) {
 	for _, id := range []int64{-1, 0, 1023, 1024} {
 		node, err := snowflake.E创建(id)
 		valid := id >= 0 && id <= 1023
-		if (err == nil) != valid || (node != nil) != valid {
-			t.Errorf("节点 %d 返回 %v，错误 %v", id, node, err)
-		}
+		testcheck.Checkf(t, (err == nil) == valid && (node != nil) == valid, "节点 %d 返回 %v，错误 %v", id, node, err)
 	}
 }
 
@@ -67,9 +65,7 @@ func TestE雪花算法类_E取ID(t *testing.T) {
 	seen := map[int64]bool{}
 	for i := 0; i < 100; i++ {
 		v := node.E取ID()
-		if seen[v] {
-			t.Fatalf("重复 ID %d", v)
-		}
+		testcheck.Requiref(t, !seen[v], "重复 ID %d", v)
 		seen[v] = true
 	}
 }

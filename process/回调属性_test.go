@@ -25,16 +25,12 @@ func Test等待回调属性(t *testing.T) {
 			events := []string{}
 			got := process.E运行_mac(command, true, func(line string) { events = append(events, line) })
 			want := "甲\n\n" + strings.Repeat(" ", n) + "乙"
-			if len(events) != 3 || strings.Join(events, "\n") != want {
-				t.Fatalf("长度 %d 退出 %d，回调顺序错误", n, exit)
-			}
+			testcheck.Requiref(t, len(events) == 3 && strings.Join(events, "\n") == want, "长度 %d 退出 %d，回调顺序错误", n, exit)
 			want += "\n"
 			if exit != 0 {
 				want += "失败"
 			}
-			if got != want {
-				t.Fatalf("长度 %d 退出 %d，实际 %d 字节，期望 %d 字节", n, exit, len(got), len(want))
-			}
+			testcheck.Requiref(t, got == want, "长度 %d 退出 %d，实际 %d 字节，期望 %d 字节", n, exit, len(got), len(want))
 		}
 	}
 }
@@ -69,15 +65,11 @@ func Test异步回调属性(t *testing.T) {
 			result := make(chan string, 4)
 			command := fmt.Sprintf(`printf '甲\r\n\n'; printf '%%*s' %d ''; printf '乙'; exit %d`, n, code)
 			out := process.E运行_mac(command, false, func(line string) { result <- line })
-			if out != "" {
-				t.Fatalf("异步启动返回 %q", out)
-			}
+			testcheck.Requiref(t, out == "", "异步启动返回 %q", out)
 			for i, want := range []string{"甲", "", strings.Repeat(" ", n) + "乙"} {
 				select {
 				case got := <-result:
-					if got != want {
-						t.Fatalf("长度 %d 退出 %d，第 %d 行得到 %d 字节", n, code, i, len(got))
-					}
+					testcheck.Requiref(t, got == want, "长度 %d 退出 %d，第 %d 行得到 %d 字节", n, code, i, len(got))
 				case <-time.After(5 * time.Second):
 					t.Fatalf("长度 %d 退出 %d，第 %d 行等待超时", n, code, i)
 				}

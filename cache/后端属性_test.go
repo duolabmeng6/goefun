@@ -22,9 +22,7 @@ func Test文件缓存边界属性(t *testing.T) {
 	store := filecache.NewFile缓存器(root)
 	testcheck.NoError(t, store.Set("a", "有效", 60))
 	for _, bad := range []string{"", ".", "..", "../保留", `..\保留`, "a/b", "C:保留", guard} {
-		if store.Set(bad, "覆盖", 60) == nil || store.Del(bad) == nil {
-			t.Fatalf("允许非法键 %q", bad)
-		}
+		testcheck.Requiref(t, store.Set(bad, "覆盖", 60) != nil && store.Del(bad) != nil, "允许非法键 %q", bad)
 		if _, err := store.Get(bad); err == nil {
 			t.Fatalf("读取非法键 %q", bad)
 		}

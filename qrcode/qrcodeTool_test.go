@@ -96,9 +96,7 @@ func TestE二维码类_E取坐标数组(t *testing.T) {
 	matrix := 码.E取坐标数组()
 	var dark, light bool
 	for i, row := range matrix {
-		if len(row) != len(matrix) {
-			t.Fatalf("第 %d 行长度 %d", i, len(row))
-		}
+		testcheck.Requiref(t, len(row) == len(matrix), "第 %d 行长度 %d", i, len(row))
 		for _, v := range row {
 			dark = dark || v
 			light = light || !v
@@ -155,9 +153,7 @@ func Test取件码往返属性(t *testing.T) {
 				testcheck.NoError(t, err)
 				got, err := 工具.E识别二维码(f)
 				f.Close()
-				if err != nil || got != text {
-					t.Errorf("边长 %d 纠错 %d 扫回 %q，期望 %q，错误 %v", size, level, got, text, err)
-				}
+				testcheck.Checkf(t, err == nil && got == text, "边长 %d 纠错 %d 扫回 %q，期望 %q，错误 %v", size, level, got, text, err)
 			}
 		}
 	}

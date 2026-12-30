@@ -44,9 +44,7 @@ func Test相对路径(t *testing.T) {
 		t.Fatalf("目录 %v %v", files, err)
 	}
 	for _, key := range []string{"", ".", "..", "文档", "/绝对路径", "../other", "a/../other", "a\\b", "C:/x"} {
-		if d.Put(key, "x") == nil || d.Delete(key) == nil {
-			t.Errorf("允许修改 %q", key)
-		}
+		testcheck.Checkf(t, d.Put(key, "x") != nil && d.Delete(key) != nil, "允许修改 %q", key)
 		if _, err := d.Get(key); err == nil {
 			t.Errorf("允许读取 %q", key)
 		}

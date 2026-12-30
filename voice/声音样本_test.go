@@ -20,9 +20,7 @@ func TestSample_DataURI(t *testing.T) {
 		p := filepath.Join(dir, tc.name)
 		testcheck.NoError(t, os.WriteFile(p, []byte("sample"), 0600))
 		got, err := (voice.Sample{Path: p, MIMEType: tc.mime}).DataURI()
-		if err != nil || got != "data:"+tc.want+";base64,c2FtcGxl" {
-			t.Errorf("%v %v", got, err)
-		}
+		testcheck.Checkf(t, err == nil && got == "data:"+tc.want+";base64,c2FtcGxl", "%v %v", got, err)
 	}
 	testcheck.RequireErrorIs(t, testcheck.ErrOf((voice.Sample{Path: "x.flac"}).DataURI()), voice.ErrConfig)
 	bad := voice.Sample{Path: filepath.Join(dir, "empty.wav")}

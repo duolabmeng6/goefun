@@ -192,9 +192,7 @@ func Test查找失败属性(t *testing.T) {
 			{"缺失", "key", depth}, {"值.缺失", "field", depth + 1}, {"*.缺失", "field", depth + 1},
 		} {
 			path := prefix + tt.tail
-			if doc.Path(path) != nil || doc.ExistsP(path) {
-				t.Fatalf("路径 %s 误报命中", path)
-			}
+			testcheck.Requiref(t, doc.Path(path) == nil && !doc.ExistsP(path), "路径 %s 误报命中", path)
 			ptr := "/" + strings.ReplaceAll(path, ".", "/")
 			parts, err := jsondata.JSONPointerToSlice(ptr)
 			if err != nil || !reflect.DeepEqual(parts, strings.Split(path, ".")) {
@@ -246,9 +244,7 @@ func Test通配结果属性(t *testing.T) {
 		testcheck.Requiref(t, v.ExistsP("0.0.a~1b") && v.Path("0.0.a~1b").Data() == nil, "替换通配结果修改了原数组")
 		if size >= 3 {
 			item, err := v.JSONPointer("/0/2/*")
-			if err != nil || item.Data() != 2 {
-				t.Fatalf("对象键 * 得到 %v, %v", item, err)
-			}
+			testcheck.Requiref(t, err == nil && item.Data() == 2, "对象键 * 得到 %v, %v", item, err)
 		}
 	}
 }

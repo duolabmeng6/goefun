@@ -109,9 +109,7 @@ func Test雪花节点副本(t *testing.T) {
 			t.Fatalf("ID %d 的时间或节点编号有误", id)
 		}
 		if i == 0 || id>>22 != ids[i-1]>>22 {
-			if id&4095 != 0 {
-				t.Fatalf("本毫秒首个 ID %d 未从零计数", id)
-			}
+			testcheck.Requiref(t, id&4095 == 0, "本毫秒首个 ID %d 未从零计数", id)
 		} else if id != ids[i-1]+1 {
 			t.Fatalf("同毫秒序号不连续 %d、%d", ids[i-1], id)
 		}
