@@ -43,9 +43,7 @@ func TestNew缓存管理器(t *testing.T) {
 // TestE缓存管理器_SetStorage 无效注册不能覆盖已有后端。
 func TestE缓存管理器_SetStorage(t *testing.T) {
 	var zero cache.E缓存管理器
-	if zero.SetStorage("a", memory.NewMem缓存器()) == nil {
-		t.Fatal("未构造的管理器不应报告注册成功")
-	}
+	testcheck.Requiref(t, zero.SetStorage("a", memory.NewMem缓存器()) != nil, "未构造的管理器不应报告注册成功")
 	m := cache.New缓存管理器("a")
 	original := memory.NewMem缓存器()
 	testcheck.NoError(t, m.SetStorage("a", original))
@@ -100,9 +98,7 @@ func TestE缓存管理器_Set(t *testing.T) {
 			t.Fatal(ttl, record.EndTime)
 		}
 	}
-	if m.Set("k", "无效", -1) == nil || m.Set("k", "无效", 1, 2) == nil {
-		t.Fatal("接受了无效秒数")
-	}
+	testcheck.Requiref(t, m.Set("k", "无效", -1) != nil && m.Set("k", "无效", 1, 2) != nil, "接受了无效秒数")
 	if v, err := m.Get("k"); v != "保留" || err != nil {
 		t.Fatal(v, err)
 	}

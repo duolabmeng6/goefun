@@ -7,6 +7,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/queue"
 )
 
@@ -102,9 +103,7 @@ func Test双端队列跨块(t *testing.T) {
 	}
 	q.E初始化()
 	q.E压入顶部(386)
-	if q.E弹出尾部() != 386 || q.E取数量() != 0 {
-		t.Fatal("重新打开后的内容有误")
-	}
+	testcheck.Requiref(t, q.E弹出尾部() == 386 && q.E取数量() == 0, "重新打开后的内容有误")
 }
 
 // Test多队列交错 在多个队列上同时积压任务，验证释放和复用不会导致重复、丢失或串单。

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/ginhelper"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/gin-gonic/gin"
 )
 
@@ -145,9 +146,7 @@ func Test校验消息(t *testing.T) {
 		Maps() map[string]map[string]error
 		Items() []map[string]map[string]error
 	})
-	if !ok || !reflect.DeepEqual(result.Strings(), []string{"需要整数", "年龄过小"}) {
-		t.Fatalf("结构体校验错误 = %v", err)
-	}
+	testcheck.Requiref(t, ok && reflect.DeepEqual(result.Strings(), []string{"需要整数", "年龄过小"}), "结构体校验错误 = %v", err)
 	field, byRule := result.FirstItem()
 	if field != "" || len(byRule) != 2 || result.String() != err.Error() || result.Current() != result.FirstError() ||
 		result.FirstError() != byRule["integer"] || !reflect.DeepEqual(result.Map(), byRule) ||

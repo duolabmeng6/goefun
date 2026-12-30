@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/internal/translatehttp"
 	"github.com/duolabmeng6/goefun/v2/internal/translatetest"
 )
@@ -13,13 +14,9 @@ import (
 func Test模拟服务(t *testing.T) {
 	s := &translatetest.Sample{Reply: "ok", Token: true}
 	restore := translatetest.Use(s)
-	if translatehttp.NewClient() != s {
-		t.Fatal("未切换模拟客户端")
-	}
+	testcheck.Requiref(t, translatehttp.NewClient() == s, "未切换模拟客户端")
 	restore()
-	if translatehttp.NewClient() == s {
-		t.Fatal("未恢复默认客户端")
-	}
+	testcheck.Requiref(t, translatehttp.NewClient() != s, "未恢复默认客户端")
 	if got, e := s.Get("local"); e != nil || got != "local" {
 		t.Fatal(got, e)
 	}

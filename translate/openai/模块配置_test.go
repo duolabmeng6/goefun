@@ -11,12 +11,8 @@ import (
 func TestNewOpenAI翻译(t *testing.T) {
 	svc := openai.NewOpenAI翻译("", "")
 	testcheck.DeepEqual(t, svc.E取初始化参数(), []string{"prompt", "openai key"})
-	if svc.E语言转转换键值["English"] != "en" {
-		t.Error("英语映射不符")
-	}
-	if svc.Prompt == "" {
-		t.Fatal("默认提示词缺失")
-	}
+	testcheck.Checkf(t, svc.E语言转转换键值["English"] == "en", "英语映射不符")
+	testcheck.Requiref(t, svc.Prompt != "", "默认提示词缺失")
 }
 
 // TestOpenAI翻译_配置检查 缺少凭据时OpenAI翻译返回错误及空译文。

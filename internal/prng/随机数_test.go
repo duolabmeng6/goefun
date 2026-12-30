@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/internal/prng"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // 从同一种子开始，可以重放相同的顺序调用。
@@ -91,13 +92,9 @@ func Test宽区间排名(t *testing.T) {
 	const total = math.MaxInt/2 + 1024
 	for seed := int64(1); seed <= 32; seed++ {
 		prng.Seed(seed)
-		if len(ranks.Batch(0, 0)) != 0 || len(ranks.Batch(total, 0)) != 0 {
-			t.Fatal("空批次产生排名")
-		}
+		testcheck.Requiref(t, len(ranks.Batch(0, 0)) == 0 && len(ranks.Batch(total, 0)) == 0, "空批次产生排名")
 		ranks.Batch(total, len(ranks))
-		if ranks.Batch(1, 1)[0] != 0 {
-			t.Fatal("单项排名不为零")
-		}
+		testcheck.Requiref(t, ranks.Batch(1, 1)[0] == 0, "单项排名不为零")
 		next := prng.Int(math.MinInt, math.MaxInt)
 		prng.Seed(seed)
 		for i := range ranks {

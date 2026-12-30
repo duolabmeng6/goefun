@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/internal/translatetest"
 )
 
@@ -13,9 +14,7 @@ func Test彩云小译_E翻译(t *testing.T) {
 	defer translatetest.Use(sample)()
 	service := New彩云小译("sample")
 	result, err := service.E翻译("hello", "en_US", "zh_CN")
-	if err != nil || result != "你好" {
-		t.Errorf("译文 %q，错误 %v", result, err)
-	}
+	testcheck.Checkf(t, err == nil && result == "你好", "译文 %q，错误 %v", result, err)
 	if strings.Join(sample.Actions, " ") != "POST" || !strings.Contains(sample.Request, "hello") {
 		t.Error("请求方法或传入文本不符合约定")
 	}

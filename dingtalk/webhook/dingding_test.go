@@ -43,9 +43,7 @@ func localHook(t *testing.T, body, reply string) *webhook.E钉钉机器人 {
 // TestNew钉钉机器人 构造时保存地址与密钥。
 func TestNew钉钉机器人(t *testing.T) {
 	bot := webhook.New钉钉机器人("local", "demo")
-	if bot.WebHookUrl != "local" || bot.Secret != "demo" {
-		t.Fatal("配置未保留")
-	}
+	testcheck.Requiref(t, bot.WebHookUrl == "local" && bot.Secret == "demo", "配置未保留")
 }
 
 // TestE钉钉机器人_E发送文本消息 核对四种提醒方式、无效地址和业务错误与解析失败。
@@ -58,16 +56,12 @@ func TestE钉钉机器人_E发送文本消息(t *testing.T) {
 	t.Run("提醒方式1", func(t *testing.T) {
 		bot := localHook(t, `{"msgtype":"text","text":{"content":"就绪"},"at":{"atMobiles":["demo"],"isAtAll":false}}`, `{"errcode":1}`)
 		err := bot.E发送文本消息("就绪", 1, "demo")
-		if err == nil {
-			t.Fatal("服务端返回错误时应报告失败")
-		}
+		testcheck.Requiref(t, err != nil, "服务端返回错误时应报告失败")
 	})
 	t.Run("提醒方式2", func(t *testing.T) {
 		bot := localHook(t, `{"msgtype":"text","text":{"content":"就绪"},"at":{"atUserIds":["demo"],"isAtAll":false}}`, `invalid`)
 		err := bot.E发送文本消息("就绪", 2, "demo")
-		if err == nil {
-			t.Fatal("服务端返回错误时应报告失败")
-		}
+		testcheck.Requiref(t, err != nil, "服务端返回错误时应报告失败")
 	})
 	t.Run("提醒方式3", func(t *testing.T) {
 		bot := localHook(t, `{"msgtype":"text","text":{"content":"就绪"},"at":{"isAtAll":true}}`, `{"errcode":0}`)

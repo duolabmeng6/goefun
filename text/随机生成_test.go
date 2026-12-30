@@ -6,6 +6,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/random"
 )
 
@@ -51,9 +52,7 @@ func Test随机文本序列(t *testing.T) {
 func Test随机姓氏序列(t *testing.T) {
 	defer random.E置随机数种子(0)
 	r := []rune(姓氏表)
-	if len(r) != 407 || !utf8.ValidString(姓氏表) {
-		t.Fatal("姓氏表改变")
-	}
+	testcheck.Requiref(t, len(r) == 407 && utf8.ValidString(姓氏表), "姓氏表改变")
 	for i, c := range r {
 		if utf8.RuneLen(c) != 3 || 姓氏表[i*3:i*3+3] != string(c) {
 			t.Fatalf("位置 %d 不是三字节汉字", i)
@@ -67,9 +66,7 @@ func Test随机姓氏序列(t *testing.T) {
 	for range 8192 {
 		got.WriteString(E文本取随机姓氏())
 	}
-	if got.String() != want || random.E取随机数(math.MinInt, math.MaxInt) != next {
-		t.Fatal("姓氏或后续随机数不符")
-	}
+	testcheck.Requiref(t, got.String() == want && random.E取随机数(math.MinInt, math.MaxInt) == next, "姓氏或后续随机数不符")
 }
 
 // Test并发随机数字 并发调用不约定顺序，只核对总共抽取的数字及接下来的随机值。
@@ -92,9 +89,7 @@ func Test并发随机数字(t *testing.T) {
 			counts[b]--
 		}
 	}
-	if counts != [256]int{} || random.E取随机数(math.MinInt, math.MaxInt) != next {
-		t.Fatal("并发消耗的序列与顺序抽取不符")
-	}
+	testcheck.Requiref(t, counts == [256]int{} && random.E取随机数(math.MinInt, math.MaxInt) == next, "并发消耗的序列与顺序抽取不符")
 }
 
 // Test随机打乱序列 用逐次抽取和逐码点交换核对有效、损坏及混合文本，覆盖批次边界。

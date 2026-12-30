@@ -60,9 +60,7 @@ func Test文件完整解析后加载(t *testing.T) {
 	t.Setenv(key, "")
 	testcheck.NoError(t, os.Unsetenv(key))
 	file := filepath.Join(t.TempDir(), "app.env")
-	if dotenv.E加载环境变量_从文件(file) {
-		t.Fatal("不存在的文件加载成功")
-	}
+	testcheck.Requiref(t, !dotenv.E加载环境变量_从文件(file), "不存在的文件加载成功")
 	const data = "GOEFUN_ENV_EXISTING=文件值\nGOEFUN_ENV_NEW=$GOEFUN_ENV_EXISTING"
 	for _, suffix := range []string{"\nBAD-KEY=1", ""} {
 		testcheck.NoError(t, os.WriteFile(file, []byte(data+suffix), 0600))

@@ -14,9 +14,7 @@ func Test读行外部变化(t *testing.T) {
 	const prefix = "开始\n"
 	path := fixtureFile(t, prefix+strings.Repeat("旧行\r\n", 500))
 	h := file.E打开文件(path, file.E读入)
-	if h == 0 {
-		t.Fatal("打开失败")
-	}
+	testcheck.Requiref(t, h != 0, "打开失败")
 	defer file.E关闭文件(h)
 	rewrite := func(s string) {
 		t.Helper()
@@ -45,9 +43,7 @@ func Test读行外部变化(t *testing.T) {
 	read("", 2)
 	rewrite("ab最后\r\n")
 	read("最后", len("ab最后\r\n"))
-	if !file.E是否在文件尾(h) {
-		t.Fatal("末行读取后未到文件尾")
-	}
+	testcheck.Requiref(t, file.E是否在文件尾(h), "末行读取后未到文件尾")
 }
 
 // Test读行追加跨界 在已知的旧文件尾后补齐 CRLF 或汉字，检查旧长度不会变成截断位置。
@@ -63,13 +59,9 @@ func Test读行追加跨界(t *testing.T) {
 			start := head + body + tail.before
 			path := fixtureFile(t, start)
 			h := file.E打开文件(path, file.E读入)
-			if h == 0 {
-				t.Fatal("打开失败")
-			}
+			testcheck.Requiref(t, h != 0, "打开失败")
 			t.Cleanup(func() { file.E关闭文件(h) })
-			if file.E读入一行(h) != "首行" {
-				t.Fatal("首行读取失败")
-			}
+			testcheck.Requiref(t, file.E读入一行(h) == "首行", "首行读取失败")
 			full := start + tail.after
 			testcheck.NoError(t, os.WriteFile(path, []byte(full+"附录"), 0600))
 			if got := file.E读入一行(h); got != tail.line || file.E取读写位置(h) != len(full) || file.E读入一行(h) != "附录" {
@@ -96,9 +88,7 @@ func Fuzz磁盘读行(f *testing.F) {
 		// 先读一个短行，使任意输入都有机会成为第二次读取的首块。
 		m := 文件模型{内容: "首行\n" + s}
 		h := file.E打开文件(fixtureFile(t, m.内容), file.E读入)
-		if h == 0 {
-			t.Fatal("打开失败")
-		}
+		testcheck.Requiref(t, h != 0, "打开失败")
 		defer file.E关闭文件(h)
 		for j := 0; j < 128; j++ {
 			atEnd := m.位置 == len(m.内容)

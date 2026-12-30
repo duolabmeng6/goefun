@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/array"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestStableDedup 多个相邻重复项只留一份，启用锁的副本和分组也不应泄露内部切片。
@@ -17,12 +18,8 @@ func TestStableDedup(t *testing.T) {
 	clone := a.Clone()
 	clone.Slice()[0] = "改"
 	clone.Chunk(2)[0][1] = "改"
-	if clone.Join("") != "甲乙丙" {
-		t.Fatal("克隆后应保留内部锁和切片保护")
-	}
-	if len(clone.Rands(0)) != 0 || len(clone.PopRands(-1)) != 0 || clone.Len() != 3 {
-		t.Fatal("非正数量不应消耗元素")
-	}
+	testcheck.Requiref(t, clone.Join("") == "甲乙丙", "克隆后应保留内部锁和切片保护")
+	testcheck.Requiref(t, len(clone.Rands(0)) == 0 && len(clone.PopRands(-1)) == 0 && clone.Len() == 3, "非正数量不应消耗元素")
 	if err := a.UnmarshalValue([]int{1, 2, 3}); err != nil || !reflect.DeepEqual(a.Slice(), []string{"1", "2", "3"}) {
 		t.Fatalf("切片转换 %v，错误 %v", a, err)
 	}
@@ -46,7 +43,5 @@ func TestConcurrentArray(t *testing.T) {
 		}()
 	}
 	wg.Wait()
-	if a.Len() != 0 || a.Rand() != "" || a.PopRand() != "" {
-		t.Fatal("并发操作后应为空数组")
-	}
+	testcheck.Requiref(t, a.Len() == 0 && a.Rand() == "" && a.PopRand() == "", "并发操作后应为空数组")
 }

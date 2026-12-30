@@ -101,9 +101,7 @@ func Test日志备份保留(t *testing.T) {
 			t.Fatal(err)
 		}
 		finishLog(t, w)
-		if readLog(t, names[0]+".gz") != "历史" {
-			t.Fatal("历史备份压缩内容异常")
-		}
+		testcheck.Requiref(t, readLog(t, names[0]+".gz") == "历史", "历史备份压缩内容异常")
 		for i, path := range names {
 			if _, err := os.Stat(path); !os.IsNotExist(err) {
 				t.Fatalf("仍然存在 %s", path)
@@ -135,9 +133,7 @@ func Test日志并发轮换(t *testing.T) {
 	wg.Wait()
 	finishLog(t, w)
 	files, err := os.ReadDir(dir)
-	if err != nil || len(files) != 4 {
-		t.Fatalf("文件数 %d，错误 %v", len(files), err)
-	}
+	testcheck.Requiref(t, err == nil && len(files) == 4, "文件数 %d，错误 %v", len(files), err)
 	seen := make(map[string]int)
 	for _, file := range files {
 		for _, id := range strings.Fields(readLog(t, filepath.Join(dir, file.Name()))) {
@@ -162,7 +158,5 @@ func Test日志路径错误(t *testing.T) {
 	testcheck.NoError(t, os.WriteFile(path, []byte("original"), 0600))
 	testcheck.NoError(t, os.Mkdir(path+".gz", 0700))
 	compressLog(path)
-	if readLog(t, path) != "original" {
-		t.Fatal("压缩失败后丢失原件")
-	}
+	testcheck.Requiref(t, readLog(t, path) == "original", "压缩失败后丢失原件")
 }

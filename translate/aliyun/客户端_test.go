@@ -127,9 +127,7 @@ func Test阿里云请求限制(t *testing.T) {
 			t.Fatalf("未拒绝或泄露参数 %s", path)
 		}
 		for _, s := range []string{"example%2Bkey", "sample", "local-id", "原始内容"} {
-			if strings.Contains(err.Error(), s) {
-				t.Fatal("回显了凭据、签名或原文")
-			}
+			testcheck.Requiref(t, !strings.Contains(err.Error(), s), "回显了凭据、签名或原文")
 		}
 		if path == "/deny" {
 			for _, field := range []string{"403", "Denied", "拒绝", "example"} {

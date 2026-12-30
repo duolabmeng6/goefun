@@ -11,9 +11,7 @@ import (
 func TestNew百度翻译(t *testing.T) {
 	svc := baidu.New百度翻译("", "")
 	testcheck.DeepEqual(t, svc.E取初始化参数(), []string{"appid", "secret"})
-	if svc.E语言转转换键值["English"] != "en" {
-		t.Error("英语映射不符")
-	}
+	testcheck.Checkf(t, svc.E语言转转换键值["English"] == "en", "英语映射不符")
 }
 
 // Test百度翻译_配置检查 缺少凭据时百度翻译返回错误及空译文。

@@ -44,9 +44,7 @@ func Test关闭后操作(t *testing.T) {
 		t.Fatal("忽略编码错误")
 	}
 	testcheck.NoError(t, c.Close())
-	if c.Set("key", true, 60) == nil || c.Del("key") == nil {
-		t.Fatal("关闭后仍可写")
-	}
+	testcheck.Requiref(t, c.Set("key", true, 60) != nil && c.Del("key") != nil, "关闭后仍可写")
 	if _, err := c.Get("key"); err == nil {
 		t.Fatal("关闭后仍可读")
 	}

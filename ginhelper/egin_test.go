@@ -61,13 +61,9 @@ func TestIVerify(t *testing.T) {
 	c, _ := gin.CreateTestContext(w)
 	c.Request = httptest.NewRequest("GET", "/?name=Go", nil)
 	v, err := ginhelper.IVerify(c, "name", "", "required", "请填写名称")
-	if err != nil || v != "Go" {
-		t.Errorf("原值 %q，错误 %v", v, err)
-	}
+	testcheck.Checkf(t, err == nil && v == "Go", "原值 %q，错误 %v", v, err)
 	v, err = ginhelper.IVerify(c, "lang", "", "required", "请填写语言")
-	if err == nil || !strings.Contains(err.Error(), "请填写语言") || v != "" {
-		t.Errorf("缺失参数返回 %q，错误 %v", v, err)
-	}
+	testcheck.Checkf(t, err != nil && strings.Contains(err.Error(), "请填写语言") && v == "", "缺失参数返回 %q，错误 %v", v, err)
 }
 
 // TestIAll 核对 JSON、表单与查询合并，显式来源仍可读取原字段。
@@ -148,18 +144,14 @@ func TestAutoVerifyHandler(t *testing.T) {
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
 	ginhelper.AutoVerifyHandler(func(c *gin.Context) { c.String(200, "ready") })(c)
-	if w.Body.String() != "ready" {
-		t.Fatal("单参数处理器未写入响应")
-	}
+	testcheck.Requiref(t, w.Body.String() == "ready", "单参数处理器未写入响应")
 }
 
 // TestNewError 保留自定义错误的业务码与消息。
 func TestNewError(t *testing.T) {
 	err := ginhelper.NewError(404, "缺失")
 	var e *errorx.CodeError
-	if !errors.As(err, &e) || e.Code != 404 || e.Msg != "缺失" {
-		t.Fatalf("业务错误 %v", err)
-	}
+	testcheck.Requiref(t, errors.As(err, &e) && e.Code == 404 && e.Msg == "缺失", "业务错误 %v", err)
 }
 
 // TestCopyStruct 检查同名字段浅复制及类型或名称不匹配。
@@ -168,9 +160,7 @@ func TestCopyStruct(t *testing.T) {
 	var dst struct{ Values []int }
 	testcheck.NoError(t, ginhelper.CopyStruct(&src, &dst))
 	src.Values[0] = 4
-	if dst.Values[0] != 4 {
-		t.Fatal("切片应为浅复制")
-	}
+	testcheck.Requiref(t, dst.Values[0] == 4, "切片应为浅复制")
 	for _, bad := range []interface{}{dst, new(string), &struct{ Other []int }{}, &struct{ Values int }{}} {
 		if err := ginhelper.CopyStruct(&src, bad); err == nil {
 			t.Errorf("未拒绝 %T", bad)
@@ -231,9 +221,7 @@ func TestE获取多个文件(t *testing.T) {
 	c.Request = httptest.NewRequest("POST", "/", &body)
 	c.Request.Header.Set("Content-Type", form.FormDataContentType())
 	paths, errs := ginhelper.E获取多个文件(c, "data", dir+string(os.PathSeparator))
-	if errs != nil || len(paths) != 2 {
-		t.Fatalf("路径 %q，错误 %v", paths, errs)
-	}
+	testcheck.Requiref(t, errs == nil && len(paths) == 2, "路径 %q，错误 %v", paths, errs)
 	if _, errs = ginhelper.E获取多个文件(c, "data", paths[0]+string(os.PathSeparator)); len(errs) != 2 || errs[0] == nil || errs[1] == nil {
 		t.Errorf("目录冲突时的错误 %v", errs)
 	}

@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/workerpool"
 )
 
@@ -78,9 +79,7 @@ func TestE线程池_E等待任务完成(t *testing.T) {
 	var result int
 	go func() { defer p.E完成(); result = 42 }()
 	waitPool(t, p)
-	if result != 42 {
-		t.Fatalf("任务结果 %d", result)
-	}
+	testcheck.Requiref(t, result == 42, "任务结果 %d", result)
 }
 
 // TestE线程池_E完成 完成后允许重用计数器。
@@ -103,9 +102,7 @@ func TestNew读写共享锁(t *testing.T) {
 		go func() { defer wg.Done(); mu.E开始写(); defer mu.E结束写(); n++ }()
 	}
 	wg.Wait()
-	if n != 32 {
-		t.Fatalf("计数 %d", n)
-	}
+	testcheck.Requiref(t, n == 32, "计数 %d", n)
 }
 
 // TestE读写共享锁_E开始读 验证可同时持有多个读锁。

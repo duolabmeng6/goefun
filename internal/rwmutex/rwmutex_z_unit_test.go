@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/internal/rwmutex"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // 比较默认设置与显式启用的锁。
@@ -95,9 +96,7 @@ func TestRWMutex_IsSafe(t *testing.T) {
 	mu := rwmutex.New(false)
 	mu.Lock()
 	mu.RLock()
-	if mu.IsSafe() || !mu.RWMutex.TryLock() {
-		t.Fatal("禁用锁时底层锁被占用")
-	}
+	testcheck.Requiref(t, !mu.IsSafe() && mu.RWMutex.TryLock(), "禁用锁时底层锁被占用")
 	mu.RWMutex.Unlock()
 	mu.RUnlock()
 	mu.Unlock()
@@ -119,9 +118,7 @@ func TestRWMutex_Unlock(t *testing.T) {
 	mu := rwmutex.New(true)
 	mu.Lock()
 	mu.Unlock()
-	if !mu.RWMutex.TryLock() {
-		t.Fatal("释放后无法取得写锁")
-	}
+	testcheck.Requiref(t, mu.RWMutex.TryLock(), "释放后无法取得写锁")
 	mu.RWMutex.Unlock()
 }
 
@@ -134,9 +131,7 @@ func TestRWMutex_RLock(t *testing.T) {
 		mu.RWMutex.Unlock()
 		t.Fatal("持有锁时又取得了写锁")
 	}
-	if !mu.RWMutex.TryRLock() {
-		t.Fatal("共享读锁被阻塞")
-	}
+	testcheck.Requiref(t, mu.RWMutex.TryRLock(), "共享读锁被阻塞")
 	mu.RWMutex.RUnlock()
 }
 
@@ -145,8 +140,6 @@ func TestRWMutex_RUnlock(t *testing.T) {
 	mu := rwmutex.New(true)
 	mu.RLock()
 	mu.RUnlock()
-	if !mu.RWMutex.TryLock() {
-		t.Fatal("释放后无法取得写锁")
-	}
+	testcheck.Requiref(t, mu.RWMutex.TryLock(), "释放后无法取得写锁")
 	mu.RWMutex.Unlock()
 }

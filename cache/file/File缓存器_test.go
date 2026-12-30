@@ -90,7 +90,5 @@ func TestFile缓存器_IsMiss(t *testing.T) {
 			t.Fatal(key, err)
 		}
 	}
-	if c.IsMiss(nil) {
-		t.Fatal("成功不应判为缺失")
-	}
+	testcheck.Requiref(t, !c.IsMiss(nil), "成功不应判为缺失")
 }

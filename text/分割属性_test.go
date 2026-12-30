@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/text"
 )
 
@@ -15,9 +16,7 @@ func 核对分割(t *testing.T, s, sep string) {
 	if !slices.Equal(got, want) || cap(got) != cap(want) || (got == nil) != (want == nil) {
 		t.Fatalf("长度 %d，分隔串 %q，得到 %d/%d 项，期望 %d/%d 项", len(s), sep, len(got), cap(got), len(want), cap(want))
 	}
-	if strings.Join(got, sep) != s {
-		t.Fatal("重新连接后字节改变")
-	}
+	testcheck.Requiref(t, strings.Join(got, sep) == s, "重新连接后字节改变")
 }
 
 // Test分割文本属性 检查起止分隔串、重叠候选、长度阈值和位置表满前后的余串。

@@ -10,6 +10,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/translate"
 	"github.com/duolabmeng6/goefun/v2/translate/system"
 )
@@ -59,9 +60,7 @@ func Test注册表快照属性(t *testing.T) {
 			item.Params[0] = "修改"
 		}
 	}
-	if services.E模块是否存在("临时") || !reflect.DeepEqual(svc.参数, []string{"name"}) {
-		t.Fatal("参数快照不独立或回调未完成")
-	}
+	testcheck.Requiref(t, !services.E模块是否存在("临时") && reflect.DeepEqual(svc.参数, []string{"name"}), "参数快照不独立或回调未完成")
 }
 
 // Test注册表并发属性 在不同注册名上同时读取、覆盖和注销，检查最终状态和快照次序。
@@ -74,18 +73,14 @@ func Test注册表并发属性(t *testing.T) {
 			defer group.Done()
 			for j := 0; j < 100; j++ {
 				reg.E注册服务(name, system.New系统翻译())
-				if !reg.E模块是否存在(name) || !sort.StringsAreSorted(reg.E列出翻译模块()) {
-					t.Error("丢失注册或次序错误")
-				}
+				testcheck.Checkf(t, reg.E模块是否存在(name) && sort.StringsAreSorted(reg.E列出翻译模块()), "丢失注册或次序错误")
 				reg.E列出翻译模块和初始化参数()
 				reg.E注册服务(name, nil)
 			}
 		}(fmt.Sprint(i))
 	}
 	group.Wait()
-	if len(reg.E列出翻译模块()) != 0 {
-		t.Fatal("残留注册")
-	}
+	testcheck.Requiref(t, len(reg.E列出翻译模块()) == 0, "残留注册")
 }
 
 // Test语言优先级属性 将单次扫描与原有 Unicode 正则的独立匹配结果对照。

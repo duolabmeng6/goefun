@@ -30,9 +30,7 @@ func Test复制长度属性(t *testing.T) {
 				t.Fatalf("%d 覆盖 %d 得到 %d 字节，错误 %v", n, m, len(got), err)
 			}
 		}
-		if file.E复制文件(src, src) == nil {
-			t.Fatal("允许覆盖源文件自身")
-		}
+		testcheck.Requiref(t, file.E复制文件(src, src) != nil, "允许覆盖源文件自身")
 		if got, err := os.ReadFile(src); err != nil || !bytes.Equal(got, content) {
 			t.Fatal("源文件已更改")
 		}
@@ -50,9 +48,7 @@ func Test复制长度属性(t *testing.T) {
 		}
 		before, err := os.ReadFile(src)
 		testcheck.NoError(t, err)
-		if file.E复制文件(src, alias) == nil {
-			t.Fatal("允许覆盖同一文件的硬链接")
-		}
+		testcheck.Requiref(t, file.E复制文件(src, alias) != nil, "允许覆盖同一文件的硬链接")
 		if got, err := os.ReadFile(src); err != nil || !bytes.Equal(got, before) {
 			t.Fatal("源文件被截断")
 		}
@@ -111,9 +107,7 @@ func Test目录复制与枚举属性(t *testing.T) {
 		if err := os.Symlink(filepath.Join(src, "a"), alias); err != nil {
 			t.Skipf("当前环境不支持符号链接 %v", err)
 		}
-		if file.E复制目录(src, filepath.Join(alias, "递归")) == nil {
-			t.Fatal("经别名复制到子目录")
-		}
+		testcheck.Requiref(t, file.E复制目录(src, filepath.Join(alias, "递归")) != nil, "经别名复制到子目录")
 		if _, err := os.Stat(filepath.Join(src, "a", "递归")); !os.IsNotExist(err) {
 			t.Fatal("实际创建了目标目录")
 		}
@@ -146,16 +140,12 @@ func Test临时文件属性(t *testing.T) {
 func Test位置极值属性(t *testing.T) {
 	h := file.E打开内存文件()
 	defer file.E关闭文件(h)
-	if h == 0 || !file.E写出文本(h, "01234567") {
-		t.Fatal("初始化失败")
-	}
+	testcheck.Requiref(t, h != 0 && file.E写出文本(h, "01234567"), "初始化失败")
 	limits := []int{math.MinInt, math.MinInt + 1, -9, -8, -1, 0, 1, 7, 8, 9, math.MaxInt - 1, math.MaxInt}
 	for _, pos := range []int{0, 1, 8, 9, math.MaxInt - 1, math.MaxInt} {
 		for origin, base := range map[int]int{file.E文件首: 0, file.E现行位置: pos, file.E文件尾: 8} {
 			for _, delta := range limits {
-				if !file.E移动读写位置(h, pos) {
-					t.Fatal("初始定位失败")
-				}
+				testcheck.Requiref(t, file.E移动读写位置(h, pos), "初始定位失败")
 				next := new(big.Int).Add(big.NewInt(int64(base)), big.NewInt(int64(delta)))
 				ok := next.Sign() >= 0 && next.BitLen() < strconv.IntSize
 				want := pos
@@ -177,9 +167,7 @@ func Test区域互斥属性(t *testing.T) {
 	a, b := file.E打开文件(path), file.E打开文件(path)
 	defer file.E关闭文件(a)
 	defer file.E关闭文件(b)
-	if a == 0 || b == 0 {
-		t.Fatal("共享打开失败")
-	}
+	testcheck.Requiref(t, a != 0 && b != 0, "共享打开失败")
 	for i := 0; i < 8; i++ {
 		for j := i + 1; j <= 8; j++ {
 			if !file.E锁住文件(a, i, j-i) {
@@ -198,14 +186,10 @@ func Test区域互斥属性(t *testing.T) {
 					if got := file.E锁住文件(b, start, end-start); got != free {
 						t.Fatalf("锁 [%d,%d) 与 [%d,%d) 得到 %v", i, j, start, end, got)
 					}
-					if free && !file.E解锁文件(b, start, end-start) {
-						t.Fatal("释放第二个锁失败")
-					}
+					testcheck.Requiref(t, !free || file.E解锁文件(b, start, end-start), "释放第二个锁失败")
 				}
 			}
-			if !file.E解锁文件(a, i, j-i) {
-				t.Fatal("释放第一个锁失败")
-			}
+			testcheck.Requiref(t, file.E解锁文件(a, i, j-i), "释放第一个锁失败")
 		}
 	}
 }

@@ -30,9 +30,7 @@ func Test文件缓存边界属性(t *testing.T) {
 		}
 	}
 	got, err := os.ReadFile(guard)
-	if err != nil || !bytes.Equal(got, want) {
-		t.Fatalf("目录外文件损坏 %q %v", got, err)
-	}
+	testcheck.Requiref(t, err == nil && bytes.Equal(got, want), "目录外文件损坏 %q %v", got, err)
 	path := filepath.Join(root, "a")
 	record, err := os.ReadFile(path)
 	testcheck.NoError(t, err)

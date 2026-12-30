@@ -48,9 +48,7 @@ func checkItems(t *testing.T, db *Mysql数据库操作类, want []testItem) {
 func TestMysql数据库操作类_E关闭数据库(t *testing.T) {
 	db := exampleDB()
 	db.E关闭数据库()
-	if db.db.Ping() == nil {
-		t.Error("底层数据库未关闭")
-	}
+	testcheck.Checkf(t, db.db.Ping() != nil, "底层数据库未关闭")
 	NewMysql数据库操作类().E关闭数据库()
 }
 
@@ -58,9 +56,7 @@ func TestMysql数据库操作类_E关闭数据库(t *testing.T) {
 func TestMysql数据库操作类_Query(t *testing.T) {
 	db := testDB(t)
 	rows, err := db.Query("SELECT name FROM items WHERE qty = :qty", H{"qty": 2})
-	if err != nil || len(rows) != 1 || rows[0]["name"] != "茶" {
-		t.Fatalf("商品 %v，错误 %v", rows, err)
-	}
+	testcheck.Requiref(t, err == nil && len(rows) == 1 && rows[0]["name"] == "茶", "商品 %v，错误 %v", rows, err)
 	if _, err = db.Query("SELECT name FROM items WHERE qty = :qty", H{}); err == nil {
 		t.Error("查询缺少参数或目标表时应报错")
 	}
@@ -70,9 +66,7 @@ func TestMysql数据库操作类_Query(t *testing.T) {
 func TestMysql数据库操作类_E查询(t *testing.T) {
 	db := testDB(t)
 	rows, err := db.E查询("SELECT name FROM items WHERE qty = :qty", H{"qty": 2})
-	if err != nil || len(rows) != 1 || rows[0]["name"] != "茶" {
-		t.Fatalf("商品 %v，错误 %v", rows, err)
-	}
+	testcheck.Requiref(t, err == nil && len(rows) == 1 && rows[0]["name"] == "茶", "商品 %v，错误 %v", rows, err)
 	if _, err = db.E查询("SELECT name FROM items WHERE qty = :qty", H{}); err == nil {
 		t.Error("查询缺少参数或目标表时应报错")
 	}
@@ -82,9 +76,7 @@ func TestMysql数据库操作类_E查询(t *testing.T) {
 func TestMysql数据库操作类_QueryRaw(t *testing.T) {
 	db := testDB(t)
 	rows, err := db.QueryRaw("SELECT name FROM items WHERE qty = ?", []interface{}{2})
-	if err != nil || len(rows) != 1 || rows[0]["name"] != "茶" {
-		t.Fatalf("商品 %v，错误 %v", rows, err)
-	}
+	testcheck.Requiref(t, err == nil && len(rows) == 1 && rows[0]["name"] == "茶", "商品 %v，错误 %v", rows, err)
 	if _, err = db.QueryRaw("SELECT name FROM missing", nil); err == nil {
 		t.Error("查询缺少参数或目标表时应报错")
 	}
@@ -137,9 +129,7 @@ func TestMysql数据库操作类_命名写入(t *testing.T) {
 func TestMysql数据库操作类_ExecRaw(t *testing.T) {
 	db := testDB(t)
 	v, err := db.ExecRaw("UPDATE items SET qty = ? WHERE name = ?", []interface{}{5, "茶"})
-	if err != nil || v != 1 {
-		t.Fatalf("返回 %d，错误 %v", v, err)
-	}
+	testcheck.Requiref(t, err == nil && v == 1, "返回 %d，错误 %v", v, err)
 	var count int
 	if err := db.db.QueryRow("SELECT COUNT(*) FROM items").Scan(&count); err != nil || count != 1 {
 		t.Fatalf("记录数 %d，错误 %v", count, err)
@@ -157,9 +147,7 @@ func TestMysql数据库操作类_ExecRaw(t *testing.T) {
 func TestMysql数据库操作类_Count(t *testing.T) {
 	db := testDB(t)
 	v, err := db.Count("SELECT COUNT(*) FROM items WHERE qty > :n", H{"n": 1})
-	if err != nil || v != 1 {
-		t.Fatalf("计数 %d，错误 %v", v, err)
-	}
+	testcheck.Requiref(t, err == nil && v == 1, "计数 %d，错误 %v", v, err)
 	if _, err = db.Count("SELECT name FROM items", nil); err == nil {
 		t.Error("普通查询不能用作计数语句")
 	}
@@ -169,9 +157,7 @@ func TestMysql数据库操作类_Count(t *testing.T) {
 func TestMysql数据库操作类_CountRaw(t *testing.T) {
 	db := testDB(t)
 	v, err := db.CountRaw("SELECT COUNT(*) FROM items WHERE qty > ?", []interface{}{1})
-	if err != nil || v != 1 {
-		t.Fatalf("计数 %d，错误 %v", v, err)
-	}
+	testcheck.Requiref(t, err == nil && v == 1, "计数 %d，错误 %v", v, err)
 	if _, err = db.CountRaw("SELECT name FROM items", nil); err == nil {
 		t.Error("普通查询不能用作计数语句")
 	}
@@ -203,16 +189,12 @@ func TestMysql数据库操作类_事务(t *testing.T) {
 			t.Run(start.name+"/"+finish.name, func(t *testing.T) {
 				db := testDB(t)
 				testcheck.NoError(t, start.begin(db))
-				if db.tx == nil {
-					t.Fatal("未建立事务")
-				}
+				testcheck.Requiref(t, db.tx != nil, "未建立事务")
 				if _, err := db.tx.Exec("INSERT INTO items(name) VALUES (?)", "苹果"); err != nil {
 					t.Fatal(err)
 				}
 				testcheck.NoError(t, finish.end(db))
-				if db.tx != nil {
-					t.Fatal("事务结束后应清除句柄")
-				}
+				testcheck.Requiref(t, db.tx == nil, "事务结束后应清除句柄")
 				if err := finish.end(db); err == nil {
 					t.Error("重复结束事务应报错")
 				}
@@ -228,13 +210,9 @@ func TestMysql数据库操作类_GetTableInfo(t *testing.T) {
 	info, err := db.GetTableInfo("items")
 	testcheck.NoError(t, err)
 	v, ok := info.Get("name")
-	if !ok || v["dataType"] != "text" || v["comment"] != "商品名" {
-		t.Errorf("列信息 %v", v)
-	}
+	testcheck.Checkf(t, ok && v["dataType"] == "text" && v["comment"] == "商品名", "列信息 %v", v)
 	none, err := db.GetTableInfo("other")
-	if err != nil || none.Len() != 0 {
-		t.Errorf("未知表返回 %v，错误 %v", none, err)
-	}
+	testcheck.Checkf(t, err == nil && none.Len() == 0, "未知表返回 %v，错误 %v", none, err)
 }
 
 // TestMysql数据库操作类_GetAllTableName 按库名过滤元数据，不返回其他库的表。
@@ -244,9 +222,7 @@ func TestMysql数据库操作类_GetAllTableName(t *testing.T) {
 		t.Fatal(err)
 	}
 	names, err := db.GetAllTableName()
-	if err != nil || !reflect.DeepEqual(names, []string{"items"}) {
-		t.Fatalf("表名 %v，错误 %v", names, err)
-	}
+	testcheck.Requiref(t, err == nil && reflect.DeepEqual(names, []string{"items"}), "表名 %v，错误 %v", names, err)
 }
 
 // TestQueryAndReturnJSON 对照一行查询数据的 JSON 表示和无效语句错误。
@@ -255,9 +231,7 @@ func TestQueryAndReturnJSON(t *testing.T) {
 	rows, err := db.Query("SELECT name,qty FROM items", nil)
 	testcheck.NoError(t, err)
 	data, err := json.Marshal(rows)
-	if err != nil || string(data) != `[{"name":"茶","qty":2}]` {
-		t.Errorf("编码 %s，错误 %v", data, err)
-	}
+	testcheck.Checkf(t, err == nil && string(data) == `[{"name":"茶","qty":2}]`, "编码 %s，错误 %v", data, err)
 	if _, err = db.Query("INVALID STATEMENT", nil); err == nil {
 		t.Error("无效查询应报错")
 	}
@@ -281,9 +255,7 @@ func TestMySQLQueryBuilder_First(t *testing.T) {
 	db := testDB(t)
 	q := NewMySQL查询构建器(db).From("items")
 	v, err := q.Select("name").OrderBy("qty", "DESC").First()
-	if err != nil || v["name"] != "茶" {
-		t.Fatalf("执行结果 %v，错误 %v", v, err)
-	}
+	testcheck.Requiref(t, err == nil && v["name"] == "茶", "执行结果 %v，错误 %v", v, err)
 	if _, err = q.Where("qty", ">", 9).First(); err == nil {
 		t.Fatal("空结果应返回错误")
 	}
@@ -294,9 +266,7 @@ func TestMySQLQueryBuilder_Count(t *testing.T) {
 	db := testDB(t)
 	q := NewMySQL查询构建器(db).From("items")
 	v, err := q.Where("qty", ">", 0).Paginate(5, 3).Count()
-	if err != nil || v != 1 {
-		t.Fatalf("执行结果 %v，错误 %v", v, err)
-	}
+	testcheck.Requiref(t, err == nil && v == 1, "执行结果 %v，错误 %v", v, err)
 	if _, err = q.From("absent").Count(); err == nil {
 		t.Fatal("缺少表应报错")
 	}
@@ -307,9 +277,7 @@ func TestMySQLQueryBuilder_GetInt(t *testing.T) {
 	db := testDB(t)
 	q := NewMySQL查询构建器(db).From("items")
 	v, err := q.Select("COUNT(*)").GetInt()
-	if err != nil || v != 1 {
-		t.Fatalf("执行结果 %v，错误 %v", v, err)
-	}
+	testcheck.Requiref(t, err == nil && v == 1, "执行结果 %v，错误 %v", v, err)
 	if _, err = q.Select("name").GetInt(); err == nil {
 		t.Fatal("应显式指定计数表达式")
 	}
@@ -320,9 +288,7 @@ func TestMySQLQueryBuilder_Delete(t *testing.T) {
 	db := testDB(t)
 	q := NewMySQL查询构建器(db).From("items")
 	v, err := q.Where("name", "=", "茶").Delete()
-	if err != nil || v != 1 {
-		t.Fatalf("执行结果 %v，错误 %v", v, err)
-	}
+	testcheck.Requiref(t, err == nil && v == 1, "执行结果 %v，错误 %v", v, err)
 	var count int
 	if err := db.db.QueryRow("SELECT COUNT(*) FROM items").Scan(&count); err != nil || count != 0 {
 		t.Fatalf("剩余 %d 行，错误 %v", count, err)
@@ -334,9 +300,7 @@ func TestMySQLQueryBuilder_Insert(t *testing.T) {
 	db := testDB(t)
 	q := NewMySQL查询构建器(db).From("items")
 	v, err := q.Insert(H{"name": "梨"})
-	if err != nil || v != 2 {
-		t.Fatalf("执行结果 %v，错误 %v", v, err)
-	}
+	testcheck.Requiref(t, err == nil && v == 2, "执行结果 %v，错误 %v", v, err)
 	if _, err = q.Insert(H{"name": "梨"}); err == nil {
 		t.Fatal("重复商品名应报错")
 	}
@@ -347,9 +311,7 @@ func TestMySQLQueryBuilder_Update(t *testing.T) {
 	db := testDB(t)
 	q := NewMySQL查询构建器(db).From("items")
 	v, err := q.Where("name", "=", "茶").Update(H{"qty": 4})
-	if err != nil || v != 1 {
-		t.Fatalf("执行结果 %v，错误 %v", v, err)
-	}
+	testcheck.Requiref(t, err == nil && v == 1, "执行结果 %v，错误 %v", v, err)
 	var qty int
 	if err := db.db.QueryRow("SELECT qty FROM items").Scan(&qty); err != nil || qty != 4 {
 		t.Fatalf("数量 %d，错误 %v", qty, err)
@@ -372,9 +334,7 @@ func TestQueryRawColumnTypes(t *testing.T) {
 		{"id": 1, "price": 2.75, "flag": true, "content": []byte{1, 254}, "placed": "2025-02-01T00:00:00Z", "note": "茶"},
 		{"id": 2, "price": float64(0), "flag": false, "content": []byte{5}, "placed": nil, "note": "梨"},
 	}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("多行扫描结果 %#v，期望 %#v", got, want)
-	}
+	testcheck.Requiref(t, reflect.DeepEqual(got, want), "多行扫描结果 %#v，期望 %#v", got, want)
 	if _, err := db.QueryRaw("SELECT id FROM samples WHERE id = ?", nil); err == nil {
 		t.Error("缺少位置参数应返回错误")
 	}

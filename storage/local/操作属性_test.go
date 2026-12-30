@@ -52,9 +52,7 @@ func Test分量隔离属性(t *testing.T) {
 			t.Skipf("文件系统不支持符号链接 %v", err)
 		}
 		key := link + "/内容"
-		if store.Put(key, "覆盖") == nil || store.Delete(key) == nil {
-			t.Fatal("允许修改目录外文件")
-		}
+		testcheck.Requiref(t, store.Put(key, "覆盖") != nil && store.Delete(key) != nil, "允许修改目录外文件")
 		if _, err := store.Get(key); err == nil {
 			t.Fatal("允许读取目录外文件")
 		}

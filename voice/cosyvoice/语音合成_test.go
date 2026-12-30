@@ -53,9 +53,7 @@ func TestVoices(t *testing.T) {
 		seen[s.ID] = true
 	}
 	all[0].ID = "modified"
-	if cosyvoice.Voices()[0].ID != "longanyang" {
-		t.Fatal("音色列表被修改")
-	}
+	testcheck.Requiref(t, cosyvoice.Voices()[0].ID == "longanyang", "音色列表被修改")
 }
 
 // TestLookupVoice 检查韩语音色、中文说明以及自定义音色的查找。
@@ -97,9 +95,7 @@ func TestTTS_BuildPayload(t *testing.T) {
 func TestTTS_Speak(t *testing.T) {
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/audio" {
-			if r.Header.Get("Authorization") != "" || r.Method != "GET" {
-				t.Error("下载携带鉴权")
-			}
+			testcheck.Checkf(t, r.Header.Get("Authorization") == "" && r.Method == "GET", "下载携带鉴权")
 			fmt.Fprint(w, "audio")
 			return
 		}
@@ -137,9 +133,7 @@ func TestTTS_Speak(t *testing.T) {
 // TestTTS_Stream 核对分片顺序、无效载荷及写入失败立即停止。
 func TestTTS_Stream(t *testing.T) {
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("X-DashScope-SSE") != "enable" || r.Method != "POST" {
-			t.Error("未开启流式模式")
-		}
+		testcheck.Checkf(t, r.Header.Get("X-DashScope-SSE") == "enable" && r.Method == "POST", "未开启流式模式")
 		fmt.Fprintln(w, `data: {"output":{"audio":{"data":"YQ=="}}}
 data: {"output":{"audio":{"data":"YmM="}}}
 data: {"output":{"audio":{"url":"https://example.invalid/test"}}}`)

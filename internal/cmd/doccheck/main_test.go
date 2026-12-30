@@ -131,9 +131,7 @@ func TestHit(t *testing.T) {
 		if got := e.hit("p/file.go", start, end); got != tc.want {
 			t.Errorf("位置 %+v 命中 %t，期望 %t", tc.b, got, tc.want)
 		}
-		if e.hit("p/other.go", start, end) {
-			t.Fatal("跨文件误判")
-		}
+		testcheck.Requiref(t, !e.hit("p/other.go", start, end), "跨文件误判")
 	}
 }
 
@@ -190,9 +188,7 @@ func missing() {}
 	ev := evidence{passed: map[string]bool{"demo.ExampleOpen": true}, tests: map[string]bool{}, hits: hit, exampleHits: coverage{}}
 	got, problems, err := inspect(src, ev, nil)
 	testcheck.NoError(t, err)
-	if got.contracts != 2 || got.covered != 1 || got.tests != 0 || got.runnable != 1 {
-		t.Errorf("统计错误 %+v", got)
-	}
+	testcheck.Checkf(t, got.contracts == 2 && got.covered == 1 && got.tests == 0 && got.runnable == 1, "统计错误 %+v", got)
 	missing := []string{"接口方法注释 Reader.Close", "缺少中文场景 ExampleOpen", "没有执行通过记录 TestOpen", "测试文件注释 missing", "示例未执行到 Open"}
 	if strings.Join(problems, "\n") != strings.Join(missing, "\n") {
 		t.Fatalf("缺口 %v，期望 %v", problems, missing)
@@ -263,7 +259,5 @@ func TestCatalog(t *testing.T) {
 			local = strings.Contains(line, "| 包内测试 |")
 		}
 	}
-	if !external || !local {
-		t.Error("未正确区分独立程序和包内测试")
-	}
+	testcheck.Checkf(t, external && local, "未正确区分独立程序和包内测试")
 }

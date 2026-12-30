@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/jsondata"
 )
 
@@ -213,9 +214,7 @@ func Test查找失败属性(t *testing.T) {
 			}
 			parts[0] = "修改"
 			fresh, _ := jsondata.JSONPointerToSlice(ptr)
-			if len(fresh) == 0 || fresh[0] == parts[0] {
-				t.Fatal("多次拆分共用了返回切片")
-			}
+			testcheck.Requiref(t, len(fresh) != 0 && fresh[0] != parts[0], "多次拆分共用了返回切片")
 			got, err := doc.JSONPointer(ptr)
 			want := fmt.Sprintf("failed to resolve path segment '%d': %s '缺失' was not found", tt.index, tt.reason)
 			if got != nil || err == nil || err.Error() != want {
@@ -248,9 +247,7 @@ func Test通配结果属性(t *testing.T) {
 		got := v.Path("*.0.a~1b")
 		nested := v.Path("*.*.a~1b")
 		if size == 0 {
-			if got != nil || nested != nil || v.ExistsP("0.*") {
-				t.Fatal("空数组不应有匹配")
-			}
+			testcheck.Requiref(t, got == nil && nested == nil && !v.ExistsP("0.*"), "空数组不应有匹配")
 			continue
 		}
 		if !reflect.DeepEqual(got.Data(), []any{nil, nil}) || !reflect.DeepEqual(nested.Data(), []any{want, want}) {
@@ -258,9 +255,7 @@ func Test通配结果属性(t *testing.T) {
 		}
 		clone := v.Path("0.*").Data().([]any)
 		clone[0] = "已改"
-		if !v.ExistsP("0.0.a~1b") || v.Path("0.0.a~1b").Data() != nil {
-			t.Fatal("替换通配结果修改了原数组")
-		}
+		testcheck.Requiref(t, v.ExistsP("0.0.a~1b") && v.Path("0.0.a~1b").Data() == nil, "替换通配结果修改了原数组")
 		if size >= 3 {
 			item, err := v.JSONPointer("/0/2/*")
 			if err != nil || item.Data() != 2 {

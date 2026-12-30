@@ -9,14 +9,13 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/httpclient"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test代理切换属性 通过两个独立的本地服务验证代理选择、凭据轮换及单次直连后的恢复。
 func Test代理切换属性(t *testing.T) {
 	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Proxy-Authorization") != "" || r.Header.Get("Authorization") != "" {
-			t.Error("直连不应携带代理凭据")
-		}
+		testcheck.Checkf(t, r.Header.Get("Proxy-Authorization") == "" && r.Header.Get("Authorization") == "", "直连不应携带代理凭据")
 		fmt.Fprint(w, "direct")
 	}))
 	defer origin.Close()
@@ -76,9 +75,7 @@ func Test代理隧道属性(t *testing.T) {
 		}
 		select {
 		case header := <-got:
-			if header != want {
-				t.Fatal("代理凭据编码错误")
-			}
+			testcheck.Requiref(t, header == want, "代理凭据编码错误")
 		default:
 			t.Fatal("未收到建连请求")
 		}

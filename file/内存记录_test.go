@@ -10,15 +10,14 @@ import (
 	"time"
 
 	"github.com/duolabmeng6/goefun/v2/file"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // 写内存记录 在非零位置准备输入。覆盖前缀后文件使用可编辑的字节切片。
 func 写内存记录(t *testing.T, data []byte, edit bool) int {
 	t.Helper()
 	h := file.E打开内存文件()
-	if h <= 0 {
-		t.Fatal("创建内存文件失败")
-	}
+	testcheck.Requiref(t, h > 0, "创建内存文件失败")
 	if !file.E写出字节集(h, []byte{11, 12, 13}, data) || edit && (!file.E移到文件首(h) || !file.E写出字节集(h, []byte{42})) || !file.E移动读写位置(h, 3) {
 		file.E关闭文件(h)
 		t.Fatal("写入记录失败")
@@ -140,9 +139,7 @@ func Fuzz内存记录(f *testing.F) {
 			nums []uint32
 		}
 		read := func(general bool) result {
-			if !file.E移动读写位置(h, 3) {
-				t.Fatal("无法复位")
-			}
+			testcheck.Requiref(t, file.E移动读写位置(h, 3), "无法复位")
 			old := []uint32{5, 6}
 			blob := []byte{3, 4}
 			r := result{id: 7, msg: "旧值", blob: blob, nums: old}
@@ -153,9 +150,7 @@ func Fuzz内存记录(f *testing.F) {
 			r.ok = file.E读入数据(h, dst...)
 			r.pos = file.E取读写位置(h)
 			r.cap = cap(r.blob)
-			if !slices.Equal(old, []uint32{5, 6}) || !bytes.Equal(blob, []byte{3, 4}) {
-				t.Fatal("原切片被修改")
-			}
+			testcheck.Requiref(t, slices.Equal(old, []uint32{5, 6}) && bytes.Equal(blob, []byte{3, 4}), "原切片被修改")
 			if !r.ok && (r.pos != 3 || r.id != 7 || r.msg != "旧值" || !r.date.IsZero() || r.flag || len(r.nums) != 2 || &r.nums[0] != &old[0] || len(r.blob) != 2 || &r.blob[0] != &blob[0]) {
 				t.Fatal("失败后更改了目标或位置")
 			}
@@ -180,12 +175,8 @@ func Test内存记录隔离(t *testing.T) {
 			t.Fatalf("改写 %v 大记录还原错误", edit)
 		}
 		clear(dst)
-		if !file.E移动读写位置(h, 3) || !bytes.Equal(file.E读入字节集(h, len(raw)), raw) {
-			t.Fatal("修改结果改动了文件内容")
-		}
-		if !file.E移动读写位置(h, 3) || !file.E写出文本(h, "替换") || s != "首段" {
-			t.Fatal("修改文件改变了已读文本")
-		}
+		testcheck.Requiref(t, file.E移动读写位置(h, 3) && bytes.Equal(file.E读入字节集(h, len(raw)), raw), "修改结果改动了文件内容")
+		testcheck.Requiref(t, file.E移动读写位置(h, 3) && file.E写出文本(h, "替换") && s == "首段", "修改文件改变了已读文本")
 		file.E关闭文件(h)
 	}
 }

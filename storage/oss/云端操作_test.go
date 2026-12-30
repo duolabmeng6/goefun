@@ -13,9 +13,7 @@ func Test阿里云OSS储存器(t *testing.T) {
 	disk, closeServer := newLocalOSS()
 	defer closeServer()
 	testcheck.NoError(t, storagetest.Check(disk))
-	if disk.配置.PathPrefix != "docs/" {
-		t.Error("未补全路径前缀")
-	}
+	testcheck.Checkf(t, disk.配置.PathPrefix == "docs/", "未补全路径前缀")
 	if ok, err := disk.Exists("missing"); ok || err != nil {
 		t.Errorf("缺失时存在 %t，错误 %v", ok, err)
 	}
@@ -24,7 +22,5 @@ func Test阿里云OSS储存器(t *testing.T) {
 // Test公开配置 检查可通过公开配置构造客户端，空前缀不会多出斜线。
 func Test公开配置(t *testing.T) {
 	var backend storage.E文件储存接口 = New阿里云OSS储存器(E配置{Bucket: "demo-bucket", Endpoint: "http://127.0.0.1", AccessKeyID: "sample", AccessKeySecret: "local-example"})
-	if backend.(*E阿里云OSS储存器).配置.PathPrefix != "" {
-		t.Fatal("空前缀发生变化")
-	}
+	testcheck.Requiref(t, backend.(*E阿里云OSS储存器).配置.PathPrefix == "", "空前缀发生变化")
 }

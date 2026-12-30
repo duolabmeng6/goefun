@@ -56,9 +56,7 @@ func TestNew(t *testing.T) {
 func TestClient_Request(t *testing.T) {
 	var reached atomic.Int32
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Api-Key") != "private" || r.Header.Get("Authorization") != "" {
-			t.Error("请求头错误")
-		}
+		testcheck.Checkf(t, r.Header.Get("Api-Key") == "private" && r.Header.Get("Authorization") == "", "请求头错误")
 		switch r.URL.Path {
 		case "/ok":
 			b, _ := io.ReadAll(r.Body)
@@ -93,9 +91,7 @@ func TestClient_Request(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if reached.Load() != 0 {
-		t.Fatal("不应跳转")
-	}
+	testcheck.Requiref(t, reached.Load() == 0, "不应跳转")
 	if _, err := c.Request(ctx, "", make(chan struct{}), nil); !errors.Is(err, voice.ErrConfig) {
 		t.Fatal(err)
 	}

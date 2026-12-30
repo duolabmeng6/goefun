@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/convert"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // 核对标量转换 按原有的十进制往返路径取参考值，逐位核对符号零、非有限值和舍入结果。
@@ -99,9 +100,7 @@ func Fuzz标量转换(f *testing.F) {
 		if len(s) <= 4096 {
 			核对标量转换(t, s, s)
 			核对标量转换(t, []byte(s), s)
-			if convert.E到整数(s) != convert.E到整数([]byte(s)) {
-				t.Fatal("字节与文本截断不一致")
-			}
+			testcheck.Requiref(t, convert.E到整数(s) == convert.E到整数([]byte(s)), "字节与文本截断不一致")
 		}
 	})
 }

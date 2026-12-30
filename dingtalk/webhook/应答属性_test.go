@@ -60,7 +60,5 @@ func Test消息跳转属性(t *testing.T) {
 		t.Error("文本跳转应报告失败")
 	}
 	testcheck.NoError(t, bot.E发送markdown消息("local", "message", 0))
-	if forwarded.Load() != 0 {
-		t.Fatal("发生了第二次请求")
-	}
+	testcheck.Requiref(t, forwarded.Load() == 0, "发生了第二次请求")
 }

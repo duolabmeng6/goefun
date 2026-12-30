@@ -27,9 +27,7 @@ func 对照文件(t *testing.T, check func(*testing.T, int)) {
 			} else {
 				h = file.E打开文件(filepath.Join(t.TempDir(), "内容.bin"), file.E改读)
 			}
-			if h <= 0 {
-				t.Fatal("文件号无效")
-			}
+			testcheck.Requiref(t, h > 0, "文件号无效")
 			defer file.E关闭文件(h)
 			check(t, h)
 		})
@@ -66,9 +64,7 @@ func TestOpenModes(t *testing.T) {
 		file.E关闭文件(h)
 		testcheck.NoError(t, os.Remove(path))
 	}
-	if file.E打开文件(path) != 0 || file.E打开文件(filepath.Dir(path), file.E改读) != 0 {
-		t.Fatal("缺失路径或目录不应打开成功")
-	}
+	testcheck.Requiref(t, file.E打开文件(path) == 0 && file.E打开文件(filepath.Dir(path), file.E改读) == 0, "缺失路径或目录不应打开成功")
 	for _, args := range [][]int{{0}, {7}, {4, 0}, {4, 5}, {4, 1, 0}} {
 		if file.E打开文件(path, args...) != 0 || file.E文件是否存在(path) {
 			t.Fatalf("无效选项 %v 产生副作用", args)
@@ -82,62 +78,40 @@ func TestFilePositions(t *testing.T) {
 		if !file.E写出字节集(h, []byte{1, 2}, []byte{3, 4}) || file.E取文件长度(h) != 4 || !file.E是否在文件尾(h) {
 			t.Fatal("写入后位置应在末尾")
 		}
-		if !file.E移动读写位置(h, 2) || !file.E移动读写位置(h, file.E现行位置, -1) || file.E取读写位置(h) != 1 {
-			t.Fatal("相对位置错误")
-		}
+		testcheck.Requiref(t, file.E移动读写位置(h, 2) && file.E移动读写位置(h, file.E现行位置, -1) && file.E取读写位置(h) == 1, "相对位置错误")
 		for _, pos := range [][]int{{}, {-1}, {4, 1}, {1, 1, 2}, {file.E文件尾, -5}, {file.E现行位置, math.MaxInt}} {
 			if file.E移动读写位置(h, pos...) || file.E取读写位置(h) != 1 {
 				t.Errorf("无效参数 %v 改变位置", pos)
 			}
 		}
-		if !file.E移动读写位置(h, file.E文件尾, 2) || !file.E写出文本(h, "Z") || !file.E移到文件首(h) {
-			t.Fatal("越过末尾写入失败")
-		}
+		testcheck.Requiref(t, file.E移动读写位置(h, file.E文件尾, 2) && file.E写出文本(h, "Z") && file.E移到文件首(h), "越过末尾写入失败")
 		data := file.E读入字节集(h, math.MaxInt)
 		if !bytes.Equal(data, []byte{1, 2, 3, 4, 0, 0, 'Z'}) {
 			t.Fatalf("读取 %v", data)
 		}
-		if !file.E移动读写位置(h, 1) || !file.E写出字节集(h, []byte{5}) || !file.E移到文件首(h) {
-			t.Fatal("覆盖失败")
-		}
+		testcheck.Requiref(t, file.E移动读写位置(h, 1) && file.E写出字节集(h, []byte{5}) && file.E移到文件首(h), "覆盖失败")
 		if got := file.E读入字节集(h, 3); !bytes.Equal(got, []byte{1, 5, 3}) {
 			t.Fatalf("覆盖结果 %v", got)
 		}
-		if !file.E移到文件尾(h) || file.E取读写位置(h) != 7 {
-			t.Fatal("定位到文件尾失败")
-		}
+		testcheck.Requiref(t, file.E移到文件尾(h) && file.E取读写位置(h) == 7, "定位到文件尾失败")
 	})
 }
 
 // TestTextMarkers 分别判断物理末尾和文本结束标记，确认读取按字节计数。
 func TestTextMarkers(t *testing.T) {
 	对照文件(t, func(t *testing.T, h int) {
-		if !file.E写出文本(h, "中A\x00B\x1aC", []byte("跳过"), 42, true, false) || !file.E移到文件首(h) {
-			t.Fatal("准备失败")
-		}
-		if file.E读入文本(h, 3) != "中" || file.E读入文本(h, 1) != "A" {
-			t.Fatal("读取长度按字节计算")
-		}
-		if file.E是否在文件尾(h) || !file.E是否在文件尾(h, true) || file.E取读写位置(h) != 4 {
-			t.Fatal("检测结束标记不应改变位置")
-		}
+		testcheck.Requiref(t, file.E写出文本(h, "中A\x00B\x1aC", []byte("跳过"), 42, true, false) && file.E移到文件首(h), "准备失败")
+		testcheck.Requiref(t, file.E读入文本(h, 3) == "中" && file.E读入文本(h, 1) == "A", "读取长度按字节计算")
+		testcheck.Requiref(t, !file.E是否在文件尾(h) && file.E是否在文件尾(h, true) && file.E取读写位置(h) == 4, "检测结束标记不应改变位置")
 		if file.E读入文本(h) != "" || file.E读入文本(h) != "B" || file.E读入文本(h) != "C42真假" || !file.E是否在文件尾(h, true) {
 			t.Fatal("文本终止位置错误")
 		}
-		if !file.E移到文件首(h) || file.E读入文本(h, 0) != "" || file.E取读写位置(h) != 0 {
-			t.Fatal("零长度应无副作用")
-		}
-		if file.E读入文本(h, -1) != "" || !file.E是否在文件尾(h) {
-			t.Fatal("无效读取未到文件尾")
-		}
-		if file.E写出文本(h, []byte{1}, struct{}{}) || file.E写出字节集(h) {
-			t.Fatal("不可转换内容不应被写入")
-		}
+		testcheck.Requiref(t, file.E移到文件首(h) && file.E读入文本(h, 0) == "" && file.E取读写位置(h) == 0, "零长度应无副作用")
+		testcheck.Requiref(t, file.E读入文本(h, -1) == "" && file.E是否在文件尾(h), "无效读取未到文件尾")
+		testcheck.Requiref(t, !file.E写出文本(h, []byte{1}, struct{}{}) && !file.E写出字节集(h), "不可转换内容不应被写入")
 	})
 	path := fixtureFile(t, "甲\x00乙\x1a")
-	if file.E读入文本(path) != "甲\x00乙\x1a" || file.E读入文本(path, 1) != "" {
-		t.Fatal("路径读取应保留原有字节")
-	}
+	testcheck.Requiref(t, file.E读入文本(path) == "甲\x00乙\x1a" && file.E读入文本(path, 1) == "", "路径读取应保留原有字节")
 }
 
 // TestLines 逐个验证 CRLF、单独的 CR 或 LF、空行、跨缓冲区和无换行的末行。
@@ -157,9 +131,7 @@ func TestLines(t *testing.T) {
 				t.Fatalf("第 %d 行未匹配", i+1)
 			}
 		}
-		if !file.E是否在文件尾(h) || file.E读入一行(h) != "" {
-			t.Fatal("末行读取后未到结尾")
-		}
+		testcheck.Requiref(t, file.E是否在文件尾(h) && file.E读入一行(h) == "", "末行读取后未到结尾")
 	})
 }
 
@@ -167,16 +139,12 @@ func TestLines(t *testing.T) {
 func TestEditFile(t *testing.T) {
 	对照文件(t, func(t *testing.T, h int) {
 		tail := strings.Repeat("0123456789", 17001)
-		if !file.E写出文本(h, "A", tail) || !file.E移动读写位置(h, 1) {
-			t.Fatal("准备失败")
-		}
+		testcheck.Requiref(t, file.E写出文本(h, "A", tail) && file.E移动读写位置(h, 1), "准备失败")
 		if !file.E插入文本行(h, "行一", "行二") || !file.E插入文本(h, "B", 23) || !file.E插入字节集(h, []byte("D"), []byte("C")) {
 			t.Fatal("插入失败")
 		}
 		head := "DCB23行一\r\n行二\r\n"
-		if file.E取读写位置(h) != 1 || file.E读入文本(h) != head+tail {
-			t.Fatal("插入破坏了位置或后续数据")
-		}
+		testcheck.Requiref(t, file.E取读写位置(h) == 1 && file.E读入文本(h) == head+tail, "插入破坏了位置或后续数据")
 		if !file.E移动读写位置(h, 1) || !file.E删除数据(h, len(head)) || file.E取读写位置(h) != 1 || file.E读入文本(h) != tail {
 			t.Fatal("删除时后续内容出错")
 		}
@@ -198,17 +166,13 @@ func TestBinaryRecords(t *testing.T) {
 		when := time.Date(2026, 12, 19, 12, 0, 0, 0, time.UTC)
 		values := []any{int(-8), uint(4), byte(255), int8(-2), int16(-3), uint16(6), int32(-7), uint32(9), int64(-22), uint64(47), float32(1.25), float64(-4.5), false, true, when, "甲", []byte{1, 0, 26}, [2]string{"甲", "乙"}, []int{4, 5}, [2][2]int16{{1, 2}, {3, 4}}}
 		start := file.E取读写位置(h)
-		if !file.E写出数据(h, values...) || !file.E移动读写位置(h, start) {
-			t.Fatal("混合写入失败")
-		}
+		testcheck.Requiref(t, file.E写出数据(h, values...) && file.E移动读写位置(h, start), "混合写入失败")
 		ptrs := make([]any, len(values))
 		for i, v := range values {
 			ptrs[i] = reflect.New(reflect.TypeOf(v)).Interface()
 		}
 		ptrs[len(ptrs)-2] = &[]int{0, 0}
-		if !file.E读入数据(h, ptrs...) || !file.E是否在文件尾(h) {
-			t.Fatal("读入数据失败")
-		}
+		testcheck.Requiref(t, file.E读入数据(h, ptrs...) && file.E是否在文件尾(h), "读入数据失败")
 		for i, want := range values {
 			got := reflect.ValueOf(ptrs[i]).Elem().Interface()
 			if !reflect.DeepEqual(got, want) {
@@ -228,9 +192,7 @@ func TestInvalidRecord(t *testing.T) {
 			t.Fatalf("接受了不支持的数据 %T", v)
 		}
 	}
-	if !file.E写出字节集(h, []byte{1, 0xff, 0xff, 0xff, 0x7f}) || !file.E移到文件首(h) {
-		t.Fatal("准备失败")
-	}
+	testcheck.Requiref(t, file.E写出字节集(h, []byte{1, 0xff, 0xff, 0xff, 0x7f}) && file.E移到文件首(h), "准备失败")
 	a := byte(8)
 	body := []byte("原内容")
 	text := "旧"
@@ -249,26 +211,18 @@ func TestSharing(t *testing.T) {
 		read, write bool
 	}{{file.E无限制, true, true}, {file.E禁止读, false, true}, {file.E禁止写, true, false}, {file.E禁止读写, false, false}} {
 		a := file.E打开文件(path, file.E读写, tc.deny)
-		if a == 0 {
-			t.Fatal("主文件打开失败")
-		}
+		testcheck.Requiref(t, a != 0, "主文件打开失败")
 		b := file.E打开文件(path, file.E读入)
 		c := file.E打开文件(path, file.E写出)
 		if (b != 0) != tc.read || (c != 0) != tc.write {
 			t.Errorf("共享方式 %d 错误", tc.deny)
 		}
-		if file.E打开文件(path, file.E读入, file.E禁止写) != 0 {
-			t.Fatal("新限制与已开文件冲突")
-		}
-		if !tc.write && file.E打开文件(path, file.E重写) != 0 {
-			t.Fatal("受限的重写修改了文件")
-		}
+		testcheck.Requiref(t, file.E打开文件(path, file.E读入, file.E禁止写) == 0, "新限制与已开文件冲突")
+		testcheck.Requiref(t, tc.write || file.E打开文件(path, file.E重写) == 0, "受限的重写修改了文件")
 		file.E关闭文件(a)
 		file.E关闭文件(b)
 		file.E关闭文件(c)
-		if file.E读入文本(path) != "abcdef" {
-			t.Fatal("共享冲突改动了原文件")
-		}
+		testcheck.Requiref(t, file.E读入文本(path) == "abcdef", "共享冲突改动了原文件")
 	}
 }
 
@@ -287,23 +241,17 @@ func TestRegionLocks(t *testing.T) {
 	if file.E解锁文件(a, 2, 1) || file.E解锁文件(b, 2, 2) || !file.E解锁文件(a, 2, 2) || file.E解锁文件(a, 2, 2) {
 		t.Fatal("解锁必须精确匹配")
 	}
-	if !file.E锁住文件(a, 1, 2) || file.E打开文件(path, file.E重写) != 0 {
-		t.Fatal("锁住期间不应重写")
-	}
+	testcheck.Requiref(t, file.E锁住文件(a, 1, 2) && file.E打开文件(path, file.E重写) == 0, "锁住期间不应重写")
 	done := make(chan bool, 1)
 	go func() { done <- file.E锁住文件(b, 1, 2, -1) }()
 	file.E关闭文件(a)
 	select {
 	case ok := <-done:
-		if !ok {
-			t.Fatal("关闭应释放锁")
-		}
+		testcheck.Requiref(t, ok, "关闭应释放锁")
 	case <-time.After(3 * time.Second):
 		t.Fatal("等待区域锁超时")
 	}
-	if !file.E移到文件首(b) || file.E读入文本(b) != "abcdef" {
-		t.Fatal("持有者应能读取文件")
-	}
+	testcheck.Requiref(t, file.E移到文件首(b) && file.E读入文本(b) == "abcdef", "持有者应能读取文件")
 	if file.E锁住文件(b, -1, 1) || file.E锁住文件(b, 0, 0) || file.E锁住文件(b, math.MaxInt, 2) || file.E锁住文件(b, 0, 1, -2) {
 		t.Fatal("未拒绝无效区域")
 	}
@@ -318,16 +266,12 @@ func TestConcurrentFiles(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			for j := 0; j < 20; j++ {
-				if !file.E写出文本(a, "行") {
-					t.Error("并发写入失败")
-				}
+				testcheck.Checkf(t, file.E写出文本(a, "行"), "并发写入失败")
 			}
 		}()
 	}
 	wg.Wait()
-	if file.E取文件长度(a) != 400*len("行") || file.E取文件长度(b) != 0 {
-		t.Fatal("位置更新丢失或串文件")
-	}
+	testcheck.Requiref(t, file.E取文件长度(a) == 400*len("行") && file.E取文件长度(b) == 0, "位置更新丢失或串文件")
 	file.E关闭所有文件()
 	for _, h := range []int{a, b, 0, -1} {
 		file.E关闭文件(h)

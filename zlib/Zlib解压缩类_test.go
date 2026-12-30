@@ -48,23 +48,17 @@ func TestZlib压缩数据(t *testing.T) {
 	testcheck.NoError(t, err)
 	defer reader.Close()
 	got, err := io.ReadAll(reader)
-	if err != nil || !bytes.Equal(got, input) {
-		t.Fatalf("解压后得到 %q，错误 %v", got, err)
-	}
+	testcheck.Requiref(t, err == nil && bytes.Equal(got, input), "解压后得到 %q，错误 %v", got, err)
 	short := []byte("123456789012")
 	got, err = zlib.Zlib压缩数据(short)
-	if err != nil || !bytes.Equal(short, got) {
-		t.Fatalf("短输入 %q，错误 %v", got, err)
-	}
+	testcheck.Requiref(t, err == nil && bytes.Equal(short, got), "短输入 %q，错误 %v", got, err)
 }
 
 // TestZlib解压数据 核对已有格式样本和非法数据。
 func TestZlib解压数据(t *testing.T) {
 	data := []byte{120, 156, 202, 72, 205, 201, 201, 215, 81, 40, 207, 47, 202, 73, 225, 2, 4, 0, 0, 255, 255, 33, 231, 4, 147}
 	got, err := zlib.Zlib解压数据(data)
-	if err != nil || string(got) != "hello, world\n" {
-		t.Fatalf("固定样本得到 %q，错误 %v", got, err)
-	}
+	testcheck.Requiref(t, err == nil && string(got) == "hello, world\n", "固定样本得到 %q，错误 %v", got, err)
 	if _, err := zlib.Zlib解压数据([]byte("invalid bytes for reader")); err == nil {
 		t.Fatal("损坏数据未报错")
 	}

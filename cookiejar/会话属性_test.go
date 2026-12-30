@@ -44,9 +44,7 @@ func Test会话作用域属性(t *testing.T) {
 		}
 		restored.SetEntries(nil)
 		restored.SetCookies(base, []*http.Cookie{{Name: "b", Value: "2"}})
-		if restored.Get("a") != "" || restored.Get("b") != "2" {
-			t.Fatal("清空后不可用")
-		}
+		testcheck.Requiref(t, restored.Get("a") == "" && restored.Get("b") == "2", "清空后不可用")
 	}
 }
 
@@ -70,7 +68,5 @@ func Test并发会话属性(t *testing.T) {
 		}(fmt.Sprintf("item%d", k))
 	}
 	wg.Wait()
-	if len(jar.Cookies(u)) != 4 {
-		t.Fatal("丢失会话条目")
-	}
+	testcheck.Requiref(t, len(jar.Cookies(u)) == 4, "丢失会话条目")
 }

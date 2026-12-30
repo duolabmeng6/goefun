@@ -155,9 +155,7 @@ func Test磁盘长度属性(t *testing.T) {
 	h := file.E打开文件(path, file.E读入)
 	defer file.E关闭文件(h)
 	const pos = 2
-	if h == 0 || !file.E移动读写位置(h, pos) {
-		t.Fatal("打开或定位失败")
-	}
+	testcheck.Requiref(t, h != 0 && file.E移动读写位置(h, pos), "打开或定位失败")
 	original := path
 	// Windows 打开文件时没有共享删除权限，不能在关闭前更名。
 	if runtime.GOOS != "windows" {
@@ -231,16 +229,12 @@ func Test格式记录属性(t *testing.T) {
 	for _, s := range []string{"", "甲", "a\r\nb", "\xff"} {
 		raw := []byte{0, 255, 26, 13, 10}
 		h := file.E打开内存文件()
-		if !file.E写出数据(h, int32(-9), s, raw, true, [2]uint16{3, 4}) || !file.E移到文件首(h) {
-			t.Fatal("编码失败")
-		}
+		testcheck.Requiref(t, file.E写出数据(h, int32(-9), s, raw, true, [2]uint16{3, 4}) && file.E移到文件首(h), "编码失败")
 		record := file.E读入字节集(h, math.MaxInt)
 		file.E关闭文件(h)
 		for n := 0; n <= len(record); n++ {
 			id := file.E打开内存文件()
-			if !file.E写出字节集(id, record[:n]) || !file.E移到文件首(id) {
-				t.Fatal("准备前缀失败")
-			}
+			testcheck.Requiref(t, file.E写出字节集(id, record[:n]) && file.E移到文件首(id), "准备前缀失败")
 			i, str, b, flag, a := int32(7), "old", []byte{8}, false, [2]uint16{6, 5}
 			ok := file.E读入数据(id, &i, &str, &b, &flag, &a)
 			p := file.E取读写位置(id)
@@ -285,20 +279,14 @@ func Test边界与锁属性(t *testing.T) {
 		reader, writer := file.E打开文件(path, file.E读入), file.E打开文件(path)
 		defer file.E关闭文件(reader)
 		defer file.E关闭文件(writer)
-		if reader == 0 || writer == 0 {
-			t.Fatal("打开文件失败")
-		}
+		testcheck.Requiref(t, reader != 0 && writer != 0, "打开文件失败")
 		first := file.E读入一行(reader)
-		if !file.E写出文本(writer, "x\ny") {
-			t.Fatal("覆盖前两行失败")
-		}
+		testcheck.Requiref(t, file.E写出文本(writer, "x\ny"), "覆盖前两行失败")
 		second := file.E读入一行(reader)
 		if pos := file.E取读写位置(reader); first != "a" || second != "y" || pos != 4 {
 			t.Fatalf("覆盖前后读到 %q、%q，位置 %d，期望 a、y 和位置 4", first, second, pos)
 		}
-		if !file.E锁住文件(writer, len(data)-1, 1) {
-			t.Fatal("锁住末字节失败")
-		}
+		testcheck.Requiref(t, file.E锁住文件(writer, len(data)-1, 1), "锁住末字节失败")
 		last := file.E读入一行(reader)
 		if pos := file.E取读写位置(reader); last != "" || pos != len(data) {
 			t.Fatalf("跨锁读到 %q，位置 %d，期望空串和位置 %d", last, pos, len(data))
@@ -345,16 +333,10 @@ func Test大块编辑属性(t *testing.T) {
 		data := bytes.Repeat([]byte{0, 1, 2, 3, 4}, 1+size/5)[:size]
 		对照文件(t, func(t *testing.T, h int) {
 			original := append([]byte(nil), data...)
-			if !file.E写出字节集(h, original) {
-				t.Fatal("写入失败")
-			}
+			testcheck.Requiref(t, file.E写出字节集(h, original), "写入失败")
 			original[0] = 10
-			if !file.E移动读写位置(h, 1) || !file.E插入字节集(h, []byte{4}, []byte{5, 6}) || file.E取读写位置(h) != 1 {
-				t.Fatal("插入失败")
-			}
-			if !file.E移到文件首(h) {
-				t.Fatal("定位失败")
-			}
+			testcheck.Requiref(t, file.E移动读写位置(h, 1) && file.E插入字节集(h, []byte{4}, []byte{5, 6}) && file.E取读写位置(h) == 1, "插入失败")
+			testcheck.Requiref(t, file.E移到文件首(h), "定位失败")
 			read := file.E读入字节集(h, size+3)
 			if len(read) != size+3 || read[0] != 0 || !bytes.Equal(read[1:4], []byte{4, 5, 6}) || !bytes.Equal(read[4:], data[1:]) {
 				t.Fatalf("搬移有误 %d", size)
@@ -427,9 +409,7 @@ func Test内存文本隔离属性(t *testing.T) {
 					want := strings.Repeat("a", n)
 					orig := want + separator + "末行"
 					src := []byte(orig)
-					if !file.E写出字节集(h, src) || !file.E移到文件首(h) {
-						t.Fatal("初始化失败")
-					}
+					testcheck.Requiref(t, file.E写出字节集(h, src) && file.E移到文件首(h), "初始化失败")
 					for i := range src {
 						src[i] = 'z'
 					}
@@ -449,9 +429,7 @@ func Test内存文本隔离属性(t *testing.T) {
 					if edit == "留空" {
 						p = len(orig) + 3
 					}
-					if !file.E移动读写位置(h, p) {
-						t.Fatal("移动失败")
-					}
+					testcheck.Requiref(t, file.E移动读写位置(h, p), "移动失败")
 					var ok bool
 					var changed string
 					switch edit {
@@ -472,9 +450,7 @@ func Test内存文本隔离属性(t *testing.T) {
 						t.Fatalf("编辑 %s，长度 %d，分隔符 %q", edit, n, separator)
 					}
 					file.E关闭文件(h)
-					if line != want || file.E取文件长度(h) != -1 {
-						t.Fatal("关闭改变了已读取内容或未注销文件号")
-					}
+					testcheck.Requiref(t, line == want && file.E取文件长度(h) == -1, "关闭改变了已读取内容或未注销文件号")
 				}()
 			}
 		}
@@ -485,9 +461,7 @@ func Test内存文本隔离属性(t *testing.T) {
 func Test关闭与读取属性(t *testing.T) {
 	for i := 0; i < 100; i++ {
 		h := file.E打开内存文件()
-		if !file.E写出文本(h, "abc") || !file.E移到文件首(h) {
-			t.Fatal("初始化失败")
-		}
+		testcheck.Requiref(t, file.E写出文本(h, "abc") && file.E移到文件首(h), "初始化失败")
 		start := make(chan struct{})
 		line := make(chan string, 1)
 		done := make(chan bool, 1)
@@ -499,9 +473,7 @@ func Test关闭与读取属性(t *testing.T) {
 		if read != "" && read != "abc" && !(read == "Xabc" && wrote) {
 			t.Fatalf("读到 %q，插入 %v", read, wrote)
 		}
-		if file.E读入一行(h) != "" || file.E写出文本(h, "Y") || file.E取读写位置(h) != -1 {
-			t.Fatal("旧文件号仍能操作")
-		}
+		testcheck.Requiref(t, file.E读入一行(h) == "" && !file.E写出文本(h, "Y") && file.E取读写位置(h) == -1, "旧文件号仍能操作")
 	}
 }
 
@@ -531,9 +503,7 @@ func Test磁盘读行切口(t *testing.T) {
 	appendLine("末行", "")
 	path := fixtureFile(t, data.String())
 	h := file.E打开文件(path, file.E读入)
-	if h == 0 {
-		t.Fatal("打开失败")
-	}
+	testcheck.Requiref(t, h != 0, "打开失败")
 	defer file.E关闭文件(h)
 	for i, row := range rows {
 		got := file.E读入一行(h)
@@ -541,28 +511,18 @@ func Test磁盘读行切口(t *testing.T) {
 			t.Fatalf("行 %d，读到 %d 字节、位置 %d，期望 %d、%d", i, len(got), pos, len(row.line), row.end)
 		}
 	}
-	if !file.E是否在文件尾(h) {
-		t.Fatal("读完末行后未到文件尾")
-	}
+	testcheck.Requiref(t, file.E是否在文件尾(h), "读完末行后未到文件尾")
 }
 
 // Test短行后截断追加 在同一个文件号上重新读取已经预读过的位置，外部更新必须立即可见。
 func Test短行后截断追加(t *testing.T) {
 	path := fixtureFile(t, "首行\n"+strings.Repeat("旧", 4096))
 	h := file.E打开文件(path, file.E读入)
-	if h == 0 {
-		t.Fatal("打开失败")
-	}
+	testcheck.Requiref(t, h != 0, "打开失败")
 	defer file.E关闭文件(h)
-	if file.E读入一行(h) != "首行" {
-		t.Fatal("首行读取失败")
-	}
+	testcheck.Requiref(t, file.E读入一行(h) == "首行", "首行读取失败")
 	testcheck.NoError(t, os.Truncate(path, 0))
-	if file.E读入一行(h) != "" || file.E取读写位置(h) != 0 {
-		t.Fatal("截断后应回到文件尾")
-	}
+	testcheck.Requiref(t, file.E读入一行(h) == "" && file.E取读写位置(h) == 0, "截断后应回到文件尾")
 	testcheck.NoError(t, os.WriteFile(path, []byte("新行\n末行"), 0600))
-	if file.E读入一行(h) != "新行" || file.E读入一行(h) != "末行" {
-		t.Fatal("追加后仍读到旧数据")
-	}
+	testcheck.Requiref(t, file.E读入一行(h) == "新行" && file.E读入一行(h) == "末行", "追加后仍读到旧数据")
 }

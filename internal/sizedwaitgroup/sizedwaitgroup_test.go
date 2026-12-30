@@ -4,6 +4,8 @@ import (
 	"context"
 	"sync/atomic"
 	"testing"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestWait 验证所有已登记的任务结束后才返回。
@@ -21,9 +23,7 @@ func TestWait(t *testing.T) {
 
 	swg.Wait()
 
-	if c != 10000 {
-		t.Fatalf("%d, not all routines have been executed.", c)
-	}
+	testcheck.Requiref(t, c == 10000, "%d, not all routines have been executed.", c)
 }
 
 // TestThrottling 检查同时使用的名额不超过上限。
@@ -32,9 +32,7 @@ func TestThrottling(t *testing.T) {
 
 	swg := New(4)
 
-	if len(swg.current) != 0 {
-		t.Fatalf("the SizedWaitGroup should start with zero.")
-	}
+	testcheck.Requiref(t, len(swg.current) == 0, "the SizedWaitGroup should start with zero.")
 
 	for i := 0; i < 10000; i++ {
 		swg.Add()
@@ -55,9 +53,7 @@ func TestThrottling(t *testing.T) {
 func TestNoThrottling(t *testing.T) {
 	var c uint32
 	swg := New(0)
-	if len(swg.current) != 0 {
-		t.Fatalf("the SizedWaitGroup should start with zero.")
-	}
+	testcheck.Requiref(t, len(swg.current) == 0, "the SizedWaitGroup should start with zero.")
 	for i := 0; i < 10000; i++ {
 		swg.Add()
 		go func(c *uint32) {
@@ -66,9 +62,7 @@ func TestNoThrottling(t *testing.T) {
 		}(&c)
 	}
 	swg.Wait()
-	if c != 10000 {
-		t.Fatalf("%d, not all routines have been executed.", c)
-	}
+	testcheck.Requiref(t, c == 10000, "%d, not all routines have been executed.", c)
 }
 
 // TestAddWithContext 验证没有可用名额时能够取消等待。

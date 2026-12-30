@@ -115,22 +115,16 @@ func TestE运行_mac(t *testing.T) {
 func TestProcessOutput(t *testing.T) {
 	var lines []string
 	got := process.E运行_mac(`printf '甲\r\n乙'`, true, func(line string) { lines = append(lines, line) })
-	if got != "甲\n乙\n" || strings.Join(lines, ",") != "甲,乙" {
-		t.Fatalf("输出 %q，回调 %v", got, lines)
-	}
+	testcheck.Requiref(t, got == "甲\n乙\n" && strings.Join(lines, ",") == "甲,乙", "输出 %q，回调 %v", got, lines)
 	got = process.E运行_mac(`printf '%070000d' 0 >&2; exit 1`, true, nil)
-	if len(got) != 70000 {
-		t.Fatalf("错误输出长度 %d", len(got))
-	}
+	testcheck.Requiref(t, len(got) == 70000, "错误输出长度 %d", len(got))
 	done := make(chan string, 1)
 	if got := process.E运行_mac(`printf '完成'`, false, func(line string) { done <- line }); got != "" {
 		t.Fatalf("异步返回 %q", got)
 	}
 	select {
 	case line := <-done:
-		if line != "完成" {
-			t.Fatalf("回调 %q", line)
-		}
+		testcheck.Requiref(t, line == "完成", "回调 %q", line)
 	case <-time.After(5 * time.Second):
 		t.Fatal("回调超时")
 	}

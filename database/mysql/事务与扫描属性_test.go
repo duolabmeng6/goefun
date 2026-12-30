@@ -45,9 +45,7 @@ func Test扫描独立属性(t *testing.T) {
 	}
 	*named[0]["n"].(*int) = 1000
 	(*named[0]["b"].(*[]byte))[0] = 255
-	if *named[1]["n"].(*int) != 1 || (*named[1]["b"].(*[]byte))[0] != 1 {
-		t.Fatal("修改一行影响了其他行")
-	}
+	testcheck.Requiref(t, *named[1]["n"].(*int) == 1 && (*named[1]["b"].(*[]byte))[0] == 1, "修改一行影响了其他行")
 }
 
 // Test执行错误属性 约束失败、空写入和缺少绑定的语句均不能产生额外记录。
@@ -78,17 +76,13 @@ func Test执行错误属性(t *testing.T) {
 // Test事务路径属性 连接池限制为一个连接。命名、位置、中文命令和构建器在事务内观察到同一状态，提交或回滚后与模型一致。
 func Test事务路径属性(t *testing.T) {
 	db := testDB(t)
-	if NewMysql数据库操作类().BeginTransaction() == nil {
-		t.Fatal("未连接时接受事务")
-	}
+	testcheck.Requiref(t, NewMysql数据库操作类().BeginTransaction() != nil, "未连接时接受事务")
 	qb := NewMySQL查询构建器(db)
 	expected := map[string]int{"茶": 2}
 	for i := 0; i < 36; i++ {
 		name := fmt.Sprintf("项%d", i)
 		testcheck.NoError(t, db.E开始事务())
-		if db.BeginTransaction() == nil || db.Connect("not-a-dsn") == nil {
-			t.Fatal("事务被新事务或连接覆盖")
-		}
+		testcheck.Requiref(t, db.BeginTransaction() != nil && db.Connect("not-a-dsn") != nil, "事务被新事务或连接覆盖")
 		if i%2 == 0 {
 			if _, err := db.E插入("INSERT INTO items (name,qty) VALUES (:name,:qty)", H{"name": name, "qty": i}); err != nil {
 				t.Fatal(err)
@@ -137,9 +131,7 @@ func Test事务路径属性(t *testing.T) {
 		} else if err := db.E回滚事务(); err != nil {
 			t.Fatal(err)
 		}
-		if db.tx != nil || db.CommitTransaction() == nil || db.RollbackTransaction() == nil {
-			t.Fatal("结束后仍有事务")
-		}
+		testcheck.Requiref(t, db.tx == nil && db.CommitTransaction() != nil && db.RollbackTransaction() != nil, "结束后仍有事务")
 		all, err := db.QueryRaw("SELECT name,qty FROM items", nil)
 		if err != nil || len(all) != len(expected) {
 			t.Fatal(i, len(all), len(expected), err)

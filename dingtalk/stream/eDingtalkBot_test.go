@@ -54,9 +54,7 @@ func TestE钉钉上传文件(t *testing.T) {
 	testcheck.NoError(t, os.WriteFile(file, []byte("内容"), 0600))
 	restore := localAPI(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json; charset=UTF-8")
-		if r.URL.Path != "/media/upload" || r.Method != "POST" || r.FormValue("type") != "file" {
-			t.Error("表单信息错误")
-		}
+		testcheck.Checkf(t, r.URL.Path == "/media/upload" && r.Method == "POST" && r.FormValue("type") == "file", "表单信息错误")
 		f, h, err := r.FormFile("media")
 		if err != nil {
 			t.Error(err)

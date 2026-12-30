@@ -49,9 +49,7 @@ func TestGzip压缩数据(t *testing.T) {
 	testcheck.NoError(t, err)
 	defer reader.Close()
 	got, err := io.ReadAll(reader)
-	if err != nil || !bytes.Equal(got, input) {
-		t.Fatalf("解压后得到 %q，错误 %v", got, err)
-	}
+	testcheck.Requiref(t, err == nil && bytes.Equal(got, input), "解压后得到 %q，错误 %v", got, err)
 	if _, err := gzip.Gzip压缩数据(nil, 20); err == nil {
 		t.Fatal("无效压缩级别应报错")
 	}
@@ -61,9 +59,7 @@ func TestGzip压缩数据(t *testing.T) {
 func TestGzip解压数据(t *testing.T) {
 	data := []byte{0x1f, 0x8b, 0x08, 0, 0, 0, 0, 0, 0, 0xff, 0xf2, 0x48, 0xcd, 0xc9, 0xc9, 0x57, 0x08, 0xcf, 0x2f, 0xca, 0x49, 0x51, 0x54, 0x04, 0x04, 0, 0, 0xff, 0xff, 0x9d, 0x24, 0xa8, 0xd1, 0x0d, 0, 0, 0}
 	got, err := gzip.Gzip解压数据(data)
-	if err != nil || string(got) != "Hello World!!" {
-		t.Fatalf("固定样本得到 %q，错误 %v", got, err)
-	}
+	testcheck.Requiref(t, err == nil && string(got) == "Hello World!!", "固定样本得到 %q，错误 %v", got, err)
 	if _, err := gzip.Gzip解压数据([]byte("invalid bytes for reader")); err == nil {
 		t.Fatal("损坏数据未报错")
 	}

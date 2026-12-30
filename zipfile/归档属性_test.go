@@ -80,9 +80,7 @@ func Test归档短写属性(t *testing.T) {
 	var b bytes.Buffer
 	testcheck.NoError(t, zipfile.Zip压缩到io(src, &b, "docs"))
 	r, err := zip.NewReader(bytes.NewReader(b.Bytes()), int64(b.Len()))
-	if err != nil || len(r.File) != 1 || r.File[0].Name != "docs/data.txt" {
-		t.Fatalf("无法读取正常归档，错误 %v", err)
-	}
+	testcheck.Requiref(t, err == nil && len(r.File) == 1 && r.File[0].Name == "docs/data.txt", "无法读取正常归档，错误 %v", err)
 	for _, failure := range []error{io.ErrClosedPipe, nil} {
 		want := failure
 		if want == nil {

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/duolabmeng6/goefun/v2/file"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestProcessLocks 通过独立子进程验证共享限制、阻止重写和跨进程区域锁。
@@ -20,14 +21,10 @@ func TestProcessLocks(t *testing.T) {
 	if args := flag.Args(); len(args) == 3 && args[0] == "子进程检查文件锁" {
 		path, mode := args[1], args[2]
 		if mode == "禁止写" {
-			if file.E打开文件(path, file.E重写) != 0 {
-				t.Fatal("其他进程仍可重写文件")
-			}
+			testcheck.Requiref(t, file.E打开文件(path, file.E重写) == 0, "其他进程仍可重写文件")
 			h := file.E打开文件(path, file.E读入)
 			defer file.E关闭文件(h)
-			if h == 0 || file.E读入文本(h) != "abcdef" {
-				t.Fatal("禁止写不应妨碍读取")
-			}
+			testcheck.Requiref(t, h != 0 && file.E读入文本(h) == "abcdef", "禁止写不应妨碍读取")
 			return
 		}
 		h := file.E打开文件(path)
@@ -35,9 +32,7 @@ func TestProcessLocks(t *testing.T) {
 		if h == 0 || file.E锁住文件(h, 1, 2) || !file.E移动读写位置(h, 1) || file.E写出文本(h, "z") || len(file.E读入字节集(h, 1)) != 0 {
 			t.Fatal("其他进程仍可读写锁定区域")
 		}
-		if !file.E移动读写位置(h, 4) || !file.E写出文本(h, "X") {
-			t.Fatal("不相关区域被锁定")
-		}
+		testcheck.Requiref(t, file.E移动读写位置(h, 4) && file.E写出文本(h, "X"), "不相关区域被锁定")
 		return
 	}
 	path := fixtureFile(t, "abcdef")
@@ -51,19 +46,13 @@ func TestProcessLocks(t *testing.T) {
 		}
 	}
 	h := file.E打开文件(path, file.E读入, file.E禁止写)
-	if h == 0 {
-		t.Fatal("共享打开失败")
-	}
+	testcheck.Requiref(t, h != 0, "共享打开失败")
 	child("禁止写")
 	file.E关闭文件(h)
 	h = file.E打开文件(path, file.E读入)
-	if !file.E锁住文件(h, 1, 2) {
-		t.Fatal("只读文件加锁失败")
-	}
+	testcheck.Requiref(t, file.E锁住文件(h, 1, 2), "只读文件加锁失败")
 	child("区域")
-	if !file.E解锁文件(h, 1, 2) {
-		t.Fatal("解锁失败")
-	}
+	testcheck.Requiref(t, file.E解锁文件(h, 1, 2), "解锁失败")
 	file.E关闭文件(h)
 	if got := file.E读入文本(path); got != "abcdXf" {
 		t.Fatalf("意外修改 %q", got)
@@ -75,9 +64,7 @@ func Test单字段跨进程锁(t *testing.T) {
 	const locked = 65537
 	if args := flag.Args(); len(args) == 2 && args[0] == "子进程检查数值锁" {
 		h := file.E打开文件(args[1], file.E读入)
-		if h == 0 {
-			t.Fatal("读进程打开失败")
-		}
+		testcheck.Requiref(t, h != 0, "读进程打开失败")
 		defer file.E关闭文件(h)
 		// Windows 对整个预读区间检查锁。Linux 只返回锁之前的可读部分。
 		for _, tc := range []struct {
@@ -125,9 +112,7 @@ func Test单字段跨进程锁(t *testing.T) {
 	path := fixtureFile(t, strings.Repeat("a", locked+2))
 	h := file.E打开文件(path)
 	defer file.E关闭文件(h)
-	if h == 0 || !file.E锁住文件(h, locked, 1) {
-		t.Fatal("锁定记录之后的字节失败")
-	}
+	testcheck.Requiref(t, h != 0 && file.E锁住文件(h, locked, 1), "锁定记录之后的字节失败")
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^Test单字段跨进程锁$", "--", "子进程检查数值锁", path)

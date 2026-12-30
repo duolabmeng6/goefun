@@ -20,9 +20,7 @@ func TestE加载环境变量_从文件(t *testing.T) {
 	t.Setenv("GOEFUN_TEST_KEY", "原值")
 	file := filepath.Join(t.TempDir(), "app.env")
 	testcheck.NoError(t, os.WriteFile(file, []byte("GOEFUN_TEST_KEY=新值"), 0600))
-	if !E加载环境变量.从文件(file) || os.Getenv("GOEFUN_TEST_KEY") != "原值" {
-		t.Fatal("已存在的变量被覆盖")
-	}
+	testcheck.Requiref(t, E加载环境变量.从文件(file) && os.Getenv("GOEFUN_TEST_KEY") == "原值", "已存在的变量被覆盖")
 }
 
 // TestE加载环境变量_从内容到map 验证解析结果与进程环境相互独立。

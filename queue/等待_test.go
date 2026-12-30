@@ -4,6 +4,8 @@ import (
 	"runtime"
 	"testing"
 	"time"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test重新打开唤醒等待者 确认旧的等待者不会取走重新打开后写入的任务。
@@ -20,18 +22,14 @@ func Test重新打开唤醒等待者(t *testing.T) {
 		if waiting {
 			break
 		}
-		if time.Now().After(deadline) {
-			t.Fatal("读取未开始等待")
-		}
+		testcheck.Requiref(t, !time.Now().After(deadline), "读取未开始等待")
 		runtime.Gosched()
 	}
 	q.E初始化()
 	q.E压入队列(1)
 	select {
 	case v := <-got:
-		if v != nil || q.E取数量() != 1 {
-			t.Fatalf("旧队列读到 %v", v)
-		}
+		testcheck.Requiref(t, v == nil && q.E取数量() == 1, "旧队列读到 %v", v)
 	case <-time.After(3 * time.Second):
 		t.Fatal("旧队列仍在等待")
 	}

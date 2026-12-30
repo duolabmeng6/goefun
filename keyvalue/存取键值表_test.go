@@ -30,9 +30,7 @@ func TestNew存取键值表(t *testing.T) {
 func TestEJson_Init(t *testing.T) {
 	table := keyvalue.NewJson()
 	table.Set("a", 1)
-	if table.Init() != table || table.GetInt("a") != 0 {
-		t.Fatal("没有清除旧内容")
-	}
+	testcheck.Requiref(t, table.Init() == table && table.GetInt("a") == 0, "没有清除旧内容")
 	table.Set("a", 2)
 	testcheck.Equal(t, table.GetInt("a"), 2)
 }
@@ -41,9 +39,7 @@ func TestEJson_Init(t *testing.T) {
 func TestEJson_Clear(t *testing.T) {
 	table := keyvalue.NewJson()
 	table.Set("a", 1)
-	if table.Clear() != table || table.GetInt("a") != 0 {
-		t.Fatal("没有清除旧内容")
-	}
+	testcheck.Requiref(t, table.Clear() == table && table.GetInt("a") == 0, "没有清除旧内容")
 	table.Set("a", 2)
 	testcheck.Equal(t, table.GetInt("a"), 2)
 }
@@ -141,12 +137,8 @@ func Test空值与缺键属性(t *testing.T) {
 		}
 	}
 	checkMissing("任意")
-	if table.LoadFromJsonString(`{"空":null,"数量":2,"用户":[{}]}`) {
-		t.Fatal("加载失败")
-	}
-	if table.GetString("空") != "" || table.GetInt("空") != 0 {
-		t.Fatal("空值应转换成零值")
-	}
+	testcheck.Requiref(t, !table.LoadFromJsonString(`{"空":null,"数量":2,"用户":[{}]}`), "加载失败")
+	testcheck.Requiref(t, table.GetString("空") == "" && table.GetInt("空") == 0, "空值应转换成零值")
 	for _, key := range []string{"缺失", "空.子项", "用户.-1", "用户.1", "用户.*.不存在"} {
 		checkMissing(key)
 	}
@@ -162,9 +154,7 @@ func Test空值与缺键属性(t *testing.T) {
 			}()
 		}
 	}
-	if !table.LoadFromJsonString("{") {
-		t.Fatal("损坏文档未报错")
-	}
+	testcheck.Requiref(t, table.LoadFromJsonString("{"), "损坏文档未报错")
 	checkMissing("用户")
 }
 
@@ -194,22 +184,16 @@ func TestEJson_Data(t *testing.T) {
 // TestEJson_LoadFromJsonString 核对有效和损坏 JSON 的返回方向。
 func TestEJson_LoadFromJsonString(t *testing.T) {
 	table := keyvalue.NewJson()
-	if table.LoadFromJsonString("{}") || !table.LoadFromJsonString("{") {
-		t.Fatal("解析失败标志不符")
-	}
+	testcheck.Requiref(t, !table.LoadFromJsonString("{}") && table.LoadFromJsonString("{"), "解析失败标志不符")
 }
 
 // TestEJson_LoadFromJsonFile 检查文件不存在和有效文件的返回方向。
 func TestEJson_LoadFromJsonFile(t *testing.T) {
 	table := keyvalue.NewJson()
 	file := filepath.Join(t.TempDir(), "test.json")
-	if !table.LoadFromJsonFile(file) {
-		t.Fatal("缺失文件应报告失败")
-	}
+	testcheck.Requiref(t, table.LoadFromJsonFile(file), "缺失文件应报告失败")
 	testcheck.NoError(t, os.WriteFile(file, []byte(`{"x":"y"}`), 0600))
-	if table.LoadFromJsonFile(file) || table.GetString("x") != "y" {
-		t.Fatal("没有正确载入字段")
-	}
+	testcheck.Requiref(t, !table.LoadFromJsonFile(file) && table.GetString("x") == "y", "没有正确载入字段")
 }
 
 // TestEJson_ToJson 检查格式化使用两个空格缩进。
@@ -240,7 +224,5 @@ func TestEJson_GetArrayAllData(t *testing.T) {
 	table.SetArray("items", "甲")
 	table.SetArray("items", "乙")
 	items := table.GetArrayAllData("items")
-	if len(items) != 2 || items[0].Data() != "甲" || items[1].Data() != "乙" {
-		t.Fatalf("成员 %v", items)
-	}
+	testcheck.Requiref(t, len(items) == 2 && items[0].Data() == "甲" && items[1].Data() == "乙", "成员 %v", items)
 }

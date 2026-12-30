@@ -95,9 +95,7 @@ func TestTTS_Stream(t *testing.T) {
 		{`{"output":{}}`, "", false},
 	} {
 		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.Method != "POST" || r.Header.Get("X-DashScope-SSE") != "enable" {
-				t.Error("请求没有开启流模式")
-			}
+			testcheck.Checkf(t, r.Method == "POST" && r.Header.Get("X-DashScope-SSE") == "enable", "请求没有开启流模式")
 			_, _ = io.WriteString(w, "data: "+tc.input+"\n\n")
 		}))
 		tts, err := qwen.New(voice.Config{APIKey: "demo", BaseURL: s.URL})

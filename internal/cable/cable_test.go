@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/duolabmeng6/goefun/v2/internal/cable"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // 首次调用时立即执行回调。
@@ -105,9 +106,7 @@ func TestDebounce(t *testing.T) {
 	run()
 	select {
 	case got := <-done:
-		if got != 2 {
-			t.Fatalf("延后回调序号 %d", got)
-		}
+		testcheck.Requiref(t, got == 2, "延后回调序号 %d", got)
 	case <-time.After(3 * time.Second):
 		t.Fatal("延后回调超时")
 	}
@@ -121,9 +120,7 @@ func TestSetTimeout(t *testing.T) {
 	defer cancel()
 	select {
 	case d := <-done:
-		if d < time.Millisecond {
-			t.Fatalf("回调过早 %v", d)
-		}
+		testcheck.Requiref(t, d >= time.Millisecond, "回调过早 %v", d)
 	case <-time.After(3 * time.Second):
 		t.Fatal("延时回调超时")
 	}
@@ -151,16 +148,12 @@ func TestSetInterval(t *testing.T) {
 	defer cancel()
 	select {
 	case got := <-done:
-		if got != 3 {
-			t.Fatalf("回调次数 %d", got)
-		}
+		testcheck.Requiref(t, got == 3, "回调次数 %d", got)
 	case <-time.After(3 * time.Second):
 		t.Fatal("周期回调超时")
 	}
 	cancel()
-	if n.Load() != 3 {
-		t.Fatal("停止后仍触发回调")
-	}
+	testcheck.Requiref(t, n.Load() == 3, "停止后仍触发回调")
 }
 
 // TestCancelReleasesGoroutines 检查取消长定时任务和传入非正周期时不会积累等待中的协程。

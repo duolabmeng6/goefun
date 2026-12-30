@@ -92,9 +92,7 @@ func TestRedis缓存器_SetForever(t *testing.T) {
 func TestRedis缓存器_IsMiss(t *testing.T) {
 	r := rediscache.NewRedis缓存器("127.0.0.1", "", 0)
 	defer r.Close()
-	if !r.IsMiss(redis.ErrNil) || r.IsMiss(nil) {
-		t.Fatal("未命中识别有误")
-	}
+	testcheck.Requiref(t, r.IsMiss(redis.ErrNil) && !r.IsMiss(nil), "未命中识别有误")
 	m := cache.New缓存管理器("redis")
 	testcheck.NoError(t, m.SetStorage("redis", r))
 	if ok, err := m.Exists("缺少"); ok || err == nil || r.IsMiss(err) {

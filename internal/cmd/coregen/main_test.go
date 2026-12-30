@@ -46,9 +46,7 @@ func hidden() {}
 	}
 	testcheck.NoError(t, run(dir, []string{"-check"}))
 	testcheck.NoError(t, os.WriteFile(dst, nil, 0600))
-	if run(dir, []string{"-check"}) == nil {
-		t.Fatal("未检测到失效的生成结果")
-	}
+	testcheck.Requiref(t, run(dir, []string{"-check"}) != nil, "未检测到失效的生成结果")
 }
 
 // TestMainUsage 检查命令遇到未知参数时中止，不触碰仓库源码。
@@ -57,9 +55,7 @@ func TestMainUsage(t *testing.T) {
 	os.Args = []string{"coregen", "-unknown"}
 	defer func() {
 		os.Args = old
-		if recover() == nil {
-			t.Fatal("应拒绝非法参数")
-		}
+		testcheck.Requiref(t, recover() != nil, "应拒绝非法参数")
 	}()
 	main()
 }

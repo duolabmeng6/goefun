@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/duolabmeng6/goefun/v2/ginhelper/jwt"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test声明往返属性 同一进程生成再解析，保留完整整数编号和独立的有效期。
@@ -31,8 +32,6 @@ func Test声明往返属性(t *testing.T) {
 func Test格式错误属性(t *testing.T) {
 	for _, s := range []string{"", " ", ".", "..", "test", "not.a.token", "中文", "\x00"} {
 		claim, ok := jwt.ParseToken(s)
-		if ok || claim.Uid != 0 || claim.ExpiresAt != nil {
-			t.Fatal("错误输入返回了部分声明")
-		}
+		testcheck.Requiref(t, !ok && claim.Uid == 0 && claim.ExpiresAt == nil, "错误输入返回了部分声明")
 	}
 }

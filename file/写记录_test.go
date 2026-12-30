@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/duolabmeng6/goefun/v2/file"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test记录末字段失败 校验失败时，已经编码的全部字段都不能覆盖原文件。
@@ -22,9 +23,7 @@ func Test记录末字段失败(t *testing.T) {
 	}
 	对照文件(t, func(t *testing.T, h int) {
 		before := []byte("保留头部和末尾")
-		if !file.E写出字节集(h, before) {
-			t.Fatal("准备文件失败")
-		}
+		testcheck.Requiref(t, file.E写出字节集(h, before), "准备文件失败")
 		for _, n := range []int{0, 31, 63, 64, 127, 128, 255, 256, 4097, 65537} {
 			payload := bytes.Repeat([]byte{0x41}, n)
 			for _, last := range bad {
@@ -49,21 +48,15 @@ func Fuzz写记录(f *testing.F) {
 			t.Skip()
 		}
 		h := file.E打开内存文件()
-		if h <= 0 {
-			t.Fatal("打开失败")
-		}
+		testcheck.Requiref(t, h > 0, "打开失败")
 		defer file.E关闭文件(h)
-		if !file.E写出字节集(h, []byte{22}) {
-			t.Fatal("写入前缀失败")
-		}
+		testcheck.Requiref(t, file.E写出字节集(h, []byte{22}), "写入前缀失败")
 		flags := bits&1 != 0
 		v := []uint16{uint16(bits), uint16(bits >> 24)}
 		xs := [2]int{int(int32(bits)), int(int32(bits >> 32))}
 		ok := file.E写出数据(h, int8(-1), raw, v, flags, xs, math.Float32frombits(uint32(bits)), math.Float64frombits(bits), s)
 		if strings.IndexByte(s, 0) >= 0 {
-			if ok || file.E取读写位置(h) != 1 || file.E取文件长度(h) != 1 {
-				t.Fatal("非法文本部分写入")
-			}
+			testcheck.Requiref(t, !ok && file.E取读写位置(h) == 1 && file.E取文件长度(h) == 1, "非法文本部分写入")
 			return
 		}
 		order := binary.LittleEndian
@@ -87,9 +80,7 @@ func Test写记录扩容(t *testing.T) {
 		header := strings.Repeat("z", n)
 		for _, count := range []int{3, 16, 17} {
 			h := file.E打开内存文件()
-			if h <= 0 {
-				t.Fatal("创建文件失败")
-			}
+			testcheck.Requiref(t, h > 0, "创建文件失败")
 			fields := []any{header, []byte{0xf1}, []int16{-2}, true}
 			for len(fields) < count+1 {
 				fields = append(fields, uint8(11))

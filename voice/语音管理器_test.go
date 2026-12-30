@@ -96,9 +96,7 @@ func TestClient_AddSpeaker(t *testing.T) {
 	if _, err := c.Bytes(ctx, "取消"); !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
 	}
-	if voice.New语音管理器().DefaultName() != "" {
-		t.Fatal("不同管理器不应共享角色")
-	}
+	testcheck.Requiref(t, voice.New语音管理器().DefaultName() == "", "不同管理器不应共享角色")
 }
 
 type chunks struct{ voice.EngineFunc }

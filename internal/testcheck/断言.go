@@ -1,4 +1,4 @@
-// Package testcheck 合并仓内测试中重复的比较和错误检查，失败位置指向用例的调用行。
+// Package testcheck 合并仓内测试中重复的比较、条件和错误检查，失败位置指向用例的调用行。
 package testcheck
 
 import (
@@ -27,5 +27,21 @@ func DeepEqual(t testing.TB, got, want any) {
 	if !reflect.DeepEqual(got, want) {
 		t.Helper()
 		t.Errorf("得到 %#v，期望 %#v", got, want)
+	}
+}
+
+// Checkf 在条件不满足时报告格式化信息，继续检查其他结果。
+func Checkf(t testing.TB, ok bool, format string, args ...any) {
+	if !ok {
+		t.Helper()
+		t.Errorf(format, args...)
+	}
+}
+
+// Requiref 在条件不满足时报告格式化信息并停止当前测试。仅在测试协程中使用。
+func Requiref(t testing.TB, ok bool, format string, args ...any) {
+	if !ok {
+		t.Helper()
+		t.Fatalf(format, args...)
 	}
 }

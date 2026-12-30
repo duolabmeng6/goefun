@@ -11,9 +11,7 @@ import (
 func TestNew彩云小译(t *testing.T) {
 	svc := caiyun.New彩云小译("")
 	testcheck.DeepEqual(t, svc.E取初始化参数(), []string{"Token"})
-	if svc.E语言转转换键值["English"] != "en" {
-		t.Error("英语映射不符")
-	}
+	testcheck.Checkf(t, svc.E语言转转换键值["English"] == "en", "英语映射不符")
 }
 
 // Test彩云小译_配置检查 缺少凭据时彩云小译返回错误及空译文。

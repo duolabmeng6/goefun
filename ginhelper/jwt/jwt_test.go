@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/duolabmeng6/goefun/v2/ginhelper/jwt"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	jwtlib "github.com/golang-jwt/jwt/v4"
 )
 
@@ -29,9 +30,7 @@ func TestGenerateToken(t *testing.T) {
 func TestParseToken(t *testing.T) {
 	raw := jwt.GenerateToken(27)
 	claim, ok := jwt.ParseToken(raw)
-	if !ok || claim.Uid != 27 {
-		t.Fatalf("编号 %d，有效 %t", claim.Uid, ok)
-	}
+	testcheck.Requiref(t, ok && claim.Uid == 27, "编号 %d，有效 %t", claim.Uid, ok)
 	old := jwtlib.TimeFunc
 	defer func() { jwtlib.TimeFunc = old }()
 	later := time.Now().Add(jwt.TokenExpireDuration + time.Minute)

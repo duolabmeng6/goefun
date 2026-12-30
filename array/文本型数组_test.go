@@ -440,9 +440,7 @@ func TestStrArray_RLockFunc(t *testing.T) {
 func TestStrArray_MarshalJSON(t *testing.T) {
 	a := array.NewStrArray().Append(`a"b`)
 	data, err := a.MarshalJSON()
-	if err != nil || string(data) != `["a\"b"]` {
-		t.Fatalf("编码 %s，错误 %v", data, err)
-	}
+	testcheck.Requiref(t, err == nil && string(data) == `["a\"b"]`, "编码 %s，错误 %v", data, err)
 }
 
 // TestStrArray_UnmarshalJSON 验证零值接收者及无效 JSON 的错误反馈。

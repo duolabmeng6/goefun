@@ -39,9 +39,7 @@ func 核对单字段[T comparable](t *testing.T, h int, src []T) {
 	for _, v := range src {
 		testcheck.NoError(t, binary.Write(&expected, binary.LittleEndian, v))
 	}
-	if !file.E写出字节集(h, []byte{0xab}) {
-		t.Fatal("写入前导字节失败")
-	}
+	testcheck.Requiref(t, file.E写出字节集(h, []byte{0xab}), "写入前导字节失败")
 	start := file.E取读写位置(h)
 	end := start + expected.Len()
 	if !file.E写出数据(h, src) || file.E取读写位置(h) != end {
@@ -79,9 +77,7 @@ func 核对单字段[T comparable](t *testing.T, h int, src []T) {
 	if !file.E移动读写位置(h, start) || file.E读入数据(h, &tooLong) || &tooLong[0] != saved || file.E读入数据(h, nilTarget) || file.E取读写位置(h) != start {
 		t.Fatalf("%T 失败后没有回滚", src)
 	}
-	if !file.E移动读写位置(h, end) {
-		t.Fatal("移到记录末尾失败")
-	}
+	testcheck.Requiref(t, file.E移动读写位置(h, end), "移到记录末尾失败")
 }
 
 // Test单字段字节集属性 对照长度前缀和标准库读入结果，覆盖首次写入与编辑后的内存文件。
@@ -94,9 +90,7 @@ func Test单字段字节集属性(t *testing.T) {
 			ref, err := io.ReadAll(io.LimitReader(bytes.NewReader(b), int64(n)))
 			testcheck.NoError(t, err)
 			for pass := 0; pass < 2; pass++ {
-				if !file.E移到文件首(h) || !file.E写出数据(h, b) || !file.E移到文件首(h) {
-					t.Fatal("准备文件失败")
-				}
+				testcheck.Requiref(t, file.E移到文件首(h) && file.E写出数据(h, b) && file.E移到文件首(h), "准备文件失败")
 				var dst []byte
 				if !file.E读入数据(h, &dst) || dst == nil || !bytes.Equal(dst, ref) || cap(dst) != cap(ref) || file.E取读写位置(h) != n+4 {
 					t.Fatalf("长度 %d 轮次 %d 读取不符", n, pass)
@@ -125,9 +119,7 @@ func Test单字段区域锁(t *testing.T) {
 	for i := range src {
 		src[i] = uint32(i + 1)
 	}
-	if !file.E写出数据(a, src) {
-		t.Fatal("无法准备跨块数据")
-	}
+	testcheck.Requiref(t, file.E写出数据(a, src), "无法准备跨块数据")
 	for _, offset := range []int{0, 1023, 65535, 65536, len(src)*4 - 1} {
 		if !file.E锁住文件(a, offset, 1) {
 			t.Fatalf("位置 %d 加锁失败", offset)
@@ -147,9 +139,7 @@ func Test单字段区域锁(t *testing.T) {
 		}
 	}
 	dst := make([]uint32, len(src))
-	if !file.E读入数据(b, &dst) {
-		t.Fatal("解锁后无法读取")
-	}
+	testcheck.Requiref(t, file.E读入数据(b, &dst), "解锁后无法读取")
 	for i, x := range src {
 		if dst[i] != x {
 			t.Fatalf("第 %d 项发生变化", i)

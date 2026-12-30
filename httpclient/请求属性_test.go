@@ -27,9 +27,7 @@ func Test请求正文属性(t *testing.T) {
 	type label string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/octet-stream; charset=UTF-8")
-		if r.Header.Get("X-Topic") != "go" {
-			t.Error("缺少附加请求头")
-		}
+		testcheck.Checkf(t, r.Header.Get("X-Topic") == "go", "缺少附加请求头")
 		io.Copy(w, r.Body)
 	}))
 	defer server.Close()
@@ -170,9 +168,7 @@ func Test会话隐私属性(t *testing.T) {
 		t.Fatal(err)
 	}
 	stat, err := out.Stat()
-	if err != nil || stat.Size() != 0 {
-		t.Fatal("请求向标准输出写入信息")
-	}
+	testcheck.Requiref(t, err == nil && stat.Size() == 0, "请求向标准输出写入信息")
 }
 
 // Test多段表单属性 PostFile 按原字节提交文本，忽略空值、整数、切片和映射，路径和 JSON 文本均不自动展开。

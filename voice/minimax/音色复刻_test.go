@@ -75,16 +75,12 @@ func TestCloner_试听(t *testing.T) {
 	var uploads, clones, downloads atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/试听.mp3" {
-			if r.Header.Get("Authorization") != "" || r.Method != "GET" {
-				t.Error("试听下载泄漏认证")
-			}
+			testcheck.Checkf(t, r.Header.Get("Authorization") == "" && r.Method == "GET", "试听下载泄漏认证")
 			downloads.Add(1)
 			_, _ = w.Write([]byte("demo-audio"))
 			return
 		}
-		if r.Header.Get("Authorization") != "Bearer clone-only" || r.Method != "POST" {
-			t.Error("未使用复刻密钥")
-		}
+		testcheck.Checkf(t, r.Header.Get("Authorization") == "Bearer clone-only" && r.Method == "POST", "未使用复刻密钥")
 		switch r.URL.Path {
 		case "/v1/files/upload":
 			f, h, err := r.FormFile("file")
@@ -187,9 +183,7 @@ func TestCloner_拒绝无效上传(t *testing.T) {
 	if _, err := c.Upload(ctx, file, minimax.CloneAudio); !errors.Is(err, voice.ErrConfig) {
 		t.Error(err)
 	}
-	if called.Load() {
-		t.Fatal("无效参数不应上传")
-	}
+	testcheck.Requiref(t, !called.Load(), "无效参数不应上传")
 }
 
 // TestCloner_解析错误 验证业务错误、缺少 ID、非法 JSON 和缺少试听链接。

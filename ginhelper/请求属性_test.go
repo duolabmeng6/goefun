@@ -107,9 +107,7 @@ func Test结构复制属性(t *testing.T) {
 		}
 	}
 	var x private
-	if ginhelper.CopyStruct(&private{1, "x"}, &x) == nil || x.A != 0 {
-		t.Fatal("不应复制私有字段或留下部分结果")
-	}
+	testcheck.Requiref(t, ginhelper.CopyStruct(&private{1, "x"}, &x) != nil && x.A == 0, "不应复制私有字段或留下部分结果")
 }
 
 // Test路由请求独立属性 同一个路由处理一组请求时，每次使用独立的请求结构体，缺失的输入不会沿用上次结果。
@@ -138,9 +136,7 @@ func Test路由请求独立属性(t *testing.T) {
 			t.Fatalf("回显 %q，期望 %q", rec.Body.String(), name)
 		}
 		for i, prev := range received {
-			if prev.Name != expected[i] {
-				t.Fatal("复用了之前的请求")
-			}
+			testcheck.Requiref(t, prev.Name == expected[i], "复用了之前的请求")
 		}
 	}
 }

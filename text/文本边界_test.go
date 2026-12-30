@@ -244,9 +244,7 @@ func TestE文本搜索切片文本(t *testing.T) {
 // TestE文本取随机字母 验证生成长度和字符范围。
 func TestE文本取随机字母(t *testing.T) {
 	s := text.E文本取随机字母(32, 1)
-	if !regexp.MustCompile("^[A-Z]{32}$").MatchString(s) {
-		t.Fatalf("字符集或长度错误 %q", s)
-	}
+	testcheck.Requiref(t, regexp.MustCompile("^[A-Z]{32}$").MatchString(s), "字符集或长度错误 %q", s)
 	if s := text.E文本取随机字母(16, 0); !regexp.MustCompile("^[a-z]{16}$").MatchString(s) {
 		t.Fatalf("小写串 %q", s)
 	}
@@ -255,17 +253,13 @@ func TestE文本取随机字母(t *testing.T) {
 // TestE文本取随机字母和数字 验证生成长度和字符范围。
 func TestE文本取随机字母和数字(t *testing.T) {
 	s := text.E文本取随机字母和数字(32)
-	if !regexp.MustCompile("^[a-zA-Z0-9]{32}$").MatchString(s) {
-		t.Fatalf("字符集或长度错误 %q", s)
-	}
+	testcheck.Requiref(t, regexp.MustCompile("^[a-zA-Z0-9]{32}$").MatchString(s), "字符集或长度错误 %q", s)
 }
 
 // TestE文本取随机数字 验证生成长度和字符范围。
 func TestE文本取随机数字(t *testing.T) {
 	s := text.E文本取随机数字(32)
-	if !regexp.MustCompile("^[0-9]{32}$").MatchString(s) {
-		t.Fatalf("字符集或长度错误 %q", s)
-	}
+	testcheck.Requiref(t, regexp.MustCompile("^[0-9]{32}$").MatchString(s), "字符集或长度错误 %q", s)
 }
 
 // TestE文本取随机姓氏 核对姓氏为单个汉字。
@@ -335,7 +329,5 @@ func TestVariableLengthReplace(t *testing.T) {
 	if n := text.E文本相似文本("x马y山z", "x马a山z", nil); n != 8 {
 		t.Fatalf("左右分段共同字节数 %d", n)
 	}
-	if text.E文本取随机字母(2, 9) != "" || text.E文本取随机数字(-1) != "" {
-		t.Fatal("无效字符集或长度应为空串")
-	}
+	testcheck.Requiref(t, text.E文本取随机字母(2, 9) == "" && text.E文本取随机数字(-1) == "", "无效字符集或长度应为空串")
 }

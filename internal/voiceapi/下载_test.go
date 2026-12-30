@@ -27,9 +27,7 @@ func TestClient_Download(t *testing.T) {
 			http.Error(w, "secret", http.StatusForbidden)
 			return
 		}
-		if r.URL.Query().Get("sig") != "secret" {
-			t.Error("下载请求丢失签名")
-		}
+		testcheck.Checkf(t, r.URL.Query().Get("sig") == "secret", "下载请求丢失签名")
 		_, _ = io.WriteString(w, "audio")
 	}))
 	defer s.Close()

@@ -30,12 +30,8 @@ func Test流式配置属性(t *testing.T) {
 		if err := bot.E创建机器人(pair[0], pair[1], handler); err == nil {
 			t.Fatal("配置无效时仍启动")
 		}
-		if logger.GetLogger() != saved {
-			t.Fatal("创建方法改写 SDK 全局日志器")
-		}
-		if strings.Contains(fmt.Sprintf("%+v", bot), "fixture") {
-			t.Fatal("实例保留配置文本")
-		}
+		testcheck.Requiref(t, logger.GetLogger() == saved, "创建方法改写 SDK 全局日志器")
+		testcheck.Requiref(t, !strings.Contains(fmt.Sprintf("%+v", bot), "fixture"), "实例保留配置文本")
 	}
 	var wg sync.WaitGroup
 	for i := 0; i < 16; i++ {

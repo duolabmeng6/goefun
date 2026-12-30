@@ -19,9 +19,7 @@ func ExampleRunJs() {
 func TestRunJs(t *testing.T) {
 	testcheck.Equal(t, javascript.RunJs(`function echo(x){return x}`, "echo", "你好"), "你好")
 	defer func() {
-		if recover() == nil {
-			t.Error("函数缺失时应 panic")
-		}
+		testcheck.Checkf(t, recover() != nil, "函数缺失时应 panic")
 	}()
 	javascript.RunJs("", "missing")
 }

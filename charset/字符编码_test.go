@@ -44,9 +44,7 @@ func TestNewReader(t *testing.T) {
 	r, err := charset.NewReader(strings.NewReader("\x42\x00"), "utf-16le", []byte("\xff\xfe\x41\x00"))
 	testcheck.NoError(t, err)
 	got, err := io.ReadAll(r)
-	if err != nil || string(got) != "AB" {
-		t.Errorf("读取 %q，错误 %v", got, err)
-	}
+	testcheck.Checkf(t, err == nil && string(got) == "AB", "读取 %q，错误 %v", got, err)
 	if _, err := charset.NewReader(strings.NewReader(""), "utf8", nil); err != charset.ErrUnknown {
 		t.Errorf("未注册名称返回 %v", err)
 	}
@@ -69,9 +67,7 @@ func TestNeWriter(t *testing.T) {
 	r, err := charset.NewReader(strings.NewReader(""), "utf-16be", buf.Bytes())
 	testcheck.NoError(t, err)
 	got, err := io.ReadAll(r)
-	if err != nil || string(got) != "中" {
-		t.Errorf("读取 %q，错误 %v", got, err)
-	}
+	testcheck.Checkf(t, err == nil && string(got) == "中", "读取 %q，错误 %v", got, err)
 	if _, err = charset.NeWriter(io.Discard, "missing", false); err != charset.ErrUnknown {
 		t.Errorf("未知编码返回 %v", err)
 	}

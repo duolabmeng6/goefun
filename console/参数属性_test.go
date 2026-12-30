@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/console"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test调试参数属性 变长参数按位置展开，每次调用追加一个换行，空参数也占一行。
@@ -25,7 +26,5 @@ func Test调试参数属性(t *testing.T) {
 			}
 		}
 	})
-	if got != want.String() {
-		t.Fatal("变长参数的个数、次序或换行被改变")
-	}
+	testcheck.Requiref(t, got == want.String(), "变长参数的个数、次序或换行被改变")
 }

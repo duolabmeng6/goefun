@@ -11,7 +11,5 @@ import (
 func TestNew系统翻译(t *testing.T) {
 	svc := system.New系统翻译()
 	testcheck.DeepEqual(t, svc.E取初始化参数(), []string{})
-	if svc.E语言转转换键值["English"] != "en_US" {
-		t.Error("英语映射不符")
-	}
+	testcheck.Checkf(t, svc.E语言转转换键值["English"] == "en_US", "英语映射不符")
 }

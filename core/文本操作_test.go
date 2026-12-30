@@ -3,6 +3,8 @@ package core
 import (
 	"reflect"
 	"testing"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestE取文本长度 核对空串和中英文混排的码点数。
@@ -185,9 +187,7 @@ func TestE文本替换(t *testing.T) {
 
 	result := E文本替换(input, 6, 2, "替换")
 
-	if result != expected {
-		t.Errorf("E文本替换 测试失败，输入：%s，期望输出：%s，实际输出：%s", input, expected, result)
-	}
+	testcheck.Checkf(t, result == expected, "E文本替换 测试失败，输入：%s，期望输出：%s，实际输出：%s", input, expected, result)
 }
 
 // TestE子文本替换 验证负次数会替换所有匹配的等长子串。
@@ -197,9 +197,7 @@ func TestE子文本替换(t *testing.T) {
 
 	result := E子文本替换(input, "替换", "修改", 0, -1, false)
 
-	if result != expected {
-		t.Errorf("E子文本替换 测试失败，输入：%s，期望输出：%s，实际输出：%s", input, expected, result)
-	}
+	testcheck.Checkf(t, result == expected, "E子文本替换 测试失败，输入：%s，期望输出：%s，实际输出：%s", input, expected, result)
 }
 
 // TestE取空白文本 确认返回指定数量的半角空格。
@@ -208,9 +206,7 @@ func TestE取空白文本(t *testing.T) {
 
 	result := E取空白文本(5)
 
-	if result != expected {
-		t.Errorf("E取空白文本 测试失败，期望输出：%s，实际输出：%s", expected, result)
-	}
+	testcheck.Checkf(t, result == expected, "E取空白文本 测试失败，期望输出：%s，实际输出：%s", expected, result)
 }
 
 // TestE取重复文本 核对同一段中文重复三次的结果。
@@ -220,9 +216,7 @@ func TestE取重复文本(t *testing.T) {
 
 	result := E取重复文本(3, input)
 
-	if result != expected {
-		t.Errorf("E取重复文本 测试失败，输入：%s，期望输出：%s，实际输出：%s", input, expected, result)
-	}
+	testcheck.Checkf(t, result == expected, "E取重复文本 测试失败，输入：%s，期望输出：%s，实际输出：%s", input, expected, result)
 }
 
 // TestE分割文本 检查按逗号拆分后的元素及顺序。

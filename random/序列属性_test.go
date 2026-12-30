@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/internal/prng"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/random"
 )
 
@@ -68,9 +69,7 @@ func Test随机地址序列属性(t *testing.T) {
 			t.Fatalf("第 %d 个地址得到 %q，期望 %q", i, got, want)
 		}
 	}
-	if random.E取随机数(50, 254) != part() {
-		t.Fatal("地址之后的随机序列发生变化")
-	}
+	testcheck.Requiref(t, random.E取随机数(50, 254) == part(), "地址之后的随机序列发生变化")
 }
 
 // Test随机排名跨批序列 用任意精度余数模型核对多批排名。宽区间有较高的拒绝概率，单项不能推进序列。
@@ -84,9 +83,7 @@ func Test随机排名跨批序列(t *testing.T) {
 			count := min(total, 257)
 			for i := 0; i < count; {
 				batch := ranks.Batch(total-i, count-i)
-				if len(batch) != min(len(ranks), count-i) || cap(batch) != len(batch) {
-					t.Fatal("末批长度或容量不符")
-				}
+				testcheck.Requiref(t, len(batch) == min(len(ranks), count-i) && cap(batch) == len(batch), "末批长度或容量不符")
 				for _, value := range batch {
 					if want := 参考闭区间(ref, 0, total-i-1); value != want {
 						t.Fatalf("种子 %d，长度 %d，序号 %d，得到 %d，期望 %d", seed, total, i, value, want)

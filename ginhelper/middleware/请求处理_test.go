@@ -34,9 +34,7 @@ func TestBasicAuthMiddleware(t *testing.T) {
 		if rec.Code != tc.want || c.IsAborted() != (tc.want == 401) {
 			t.Errorf("响应 %d，中止 %t", rec.Code, c.IsAborted())
 		}
-		if tc.want == 401 && !strings.HasPrefix(rec.Header().Get("WWW-Authenticate"), "Basic ") {
-			t.Error("缺少挑战头")
-		}
+		testcheck.Checkf(t, tc.want != 401 || strings.HasPrefix(rec.Header().Get("WWW-Authenticate"), "Basic "), "缺少挑战头")
 	}
 }
 

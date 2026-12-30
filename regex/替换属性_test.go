@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/regex"
 )
 
@@ -46,15 +47,11 @@ func Test编译失败后重建(t *testing.T) {
 	mustPanic := func(action func()) {
 		t.Helper()
 		defer func() {
-			if recover() == nil {
-				t.Error("未触发预期的 panic")
-			}
+			testcheck.Checkf(t, recover() != nil, "未触发预期的 panic")
 		}()
 		action()
 	}
 	mustPanic(func() { r.E创建("(", "旧文本") })
 	mustPanic(func() { r.E替换("新") })
-	if !r.E创建("旧", "旧文本") || r.E替换("新") != "新文本" {
-		t.Fatal("重新创建未更新替换内容")
-	}
+	testcheck.Requiref(t, r.E创建("旧", "旧文本") && r.E替换("新") == "新文本", "重新创建未更新替换内容")
 }

@@ -27,9 +27,7 @@ func Test加载事务属性(t *testing.T) {
 		before, err := doc.E导出为JSON()
 		testcheck.NoError(t, err)
 		for _, invalid := range []string{`{"新值":1,"失败":1e999}`, `{"新值":2`, `[3]`} {
-			if doc.E加载(invalid) == nil {
-				t.Fatal("成功加载错误输入")
-			}
+			testcheck.Requiref(t, doc.E加载(invalid) != nil, "成功加载错误输入")
 			if after, err := doc.E导出为JSON(); err != nil || after != before {
 				t.Fatalf("失败后数据变为 %s", after)
 			}
@@ -88,9 +86,7 @@ func Test嵌套配置属性(t *testing.T) {
 	testcheck.NoError(t, d.E加载从yaml配置内容("map:\n  1: 数字\n  '1': 文本"))
 	v, err := d.E取值("map")
 	m, ok := v.(map[any]any)
-	if err != nil || !ok || m[1] != "数字" || m["1"] != "文本" {
-		t.Fatalf("混合键有损失 %v %v", v, err)
-	}
+	testcheck.Requiref(t, err == nil && ok && m[1] == "数字" && m["1"] == "文本", "混合键有损失 %v %v", v, err)
 	if got, err := d.E导出为JSON(); err == nil || got != "" {
 		t.Errorf("同名键应阻止导出，得到 %q %v", got, err)
 	}

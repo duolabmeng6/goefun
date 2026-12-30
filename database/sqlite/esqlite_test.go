@@ -43,9 +43,7 @@ func TestESqlite_E打开数据库(t *testing.T) {
 	testcheck.NoError(t, db.E打开数据库(file))
 	defer db.E关闭数据库()
 	rows, err := db.E执行查询SQL("SELECT n FROM items")
-	if err != nil || len(rows) != 1 || rows[0]["n"] != "42" {
-		t.Fatalf("重开后得到 %v，错误 %v", rows, err)
-	}
+	testcheck.Requiref(t, err == nil && len(rows) == 1 && rows[0]["n"] == "42", "重开后得到 %v，错误 %v", rows, err)
 }
 
 // TestESqlite_E打开内存数据库 关闭后再打开会获得全新的内存数据库。
@@ -57,9 +55,7 @@ func TestESqlite_E打开内存数据库(t *testing.T) {
 	testcheck.NoError(t, db.E打开内存数据库())
 	defer db.E关闭数据库()
 	rows, err := db.E执行查询SQL("SELECT name FROM sqlite_master WHERE name='items'")
-	if err != nil || len(rows) != 0 {
-		t.Fatalf("表仍存在 %v，错误 %v", rows, err)
-	}
+	testcheck.Requiref(t, err == nil && len(rows) == 0, "表仍存在 %v，错误 %v", rows, err)
 }
 
 // TestESqlite_E关闭数据库 关闭连接后查询返回错误。
@@ -115,7 +111,5 @@ func TestESqlite_E执行事务(t *testing.T) {
 		}
 	}
 	rows, err := db.E执行查询SQL("SELECT name FROM items")
-	if err != nil || len(rows) != 1 || rows[0]["name"] != "保留" {
-		t.Fatalf("事务结果 %v，错误 %v", rows, err)
-	}
+	testcheck.Requiref(t, err == nil && len(rows) == 1 && rows[0]["name"] == "保留", "事务结果 %v，错误 %v", rows, err)
 }

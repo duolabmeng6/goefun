@@ -96,46 +96,34 @@ func ExampleE正则表达式_E替换() {
 // TestNew正则表达式 验证未命中时仍返回可用对象。
 func TestNew正则表达式(t *testing.T) {
 	r, ok := regex.New正则表达式("[0-9]+", "abc")
-	if ok || r == nil || r.E取匹配数量() != 0 {
-		t.Fatalf("匹配状态 %v，结果 %v", ok, r)
-	}
+	testcheck.Requiref(t, !ok && r != nil && r.E取匹配数量() == 0, "匹配状态 %v，结果 %v", ok, r)
 }
 
 // TestE正则表达式_E创建 验证重复搜索会更新匹配结果。
 func TestE正则表达式_E创建(t *testing.T) {
 	r, ok := regex.New正则表达式("([a-z])([0-9])", "a1 b2")
-	if !ok {
-		t.Fatal("应匹配到两组")
-	}
-	if r.E创建("[0-9]", "abc") || r.E取匹配数量() != 0 {
-		t.Fatal("再次搜索后仍有匹配")
-	}
+	testcheck.Requiref(t, ok, "应匹配到两组")
+	testcheck.Requiref(t, !r.E创建("[0-9]", "abc") && r.E取匹配数量() == 0, "再次搜索后仍有匹配")
 }
 
 // TestE正则表达式_E取匹配数量 使用两条记录和两个捕获组检查完整匹配数。
 func TestE正则表达式_E取匹配数量(t *testing.T) {
 	r, ok := regex.New正则表达式("([a-z])([0-9])", "a1 b2")
-	if !ok {
-		t.Fatal("应匹配到两组")
-	}
+	testcheck.Requiref(t, ok, "应匹配到两组")
 	testcheck.DeepEqual(t, r.E取匹配数量(), 2)
 }
 
 // TestE正则表达式_E取匹配文本 使用两条记录和两个捕获组检查首个匹配。
 func TestE正则表达式_E取匹配文本(t *testing.T) {
 	r, ok := regex.New正则表达式("([a-z])([0-9])", "a1 b2")
-	if !ok {
-		t.Fatal("应匹配到两组")
-	}
+	testcheck.Requiref(t, ok, "应匹配到两组")
 	testcheck.DeepEqual(t, r.E取匹配文本(0), "a1")
 }
 
 // TestE正则表达式_E取子匹配文本 使用两条记录和两个捕获组检查分组边界。
 func TestE正则表达式_E取子匹配文本(t *testing.T) {
 	r, ok := regex.New正则表达式("([a-z])([0-9])", "a1 b2")
-	if !ok {
-		t.Fatal("应匹配到两组")
-	}
+	testcheck.Requiref(t, ok, "应匹配到两组")
 	testcheck.DeepEqual(t, r.E取子匹配文本(1, 2), "2")
 	testcheck.Equal(t, r.E取子匹配文本(-1, 0), "")
 	testcheck.Equal(t, r.E取子匹配文本(0, -1), "")
@@ -146,27 +134,21 @@ func TestE正则表达式_E取子匹配文本(t *testing.T) {
 // TestE正则表达式_E取子匹配数量 使用两条记录和两个捕获组检查分组计数。
 func TestE正则表达式_E取子匹配数量(t *testing.T) {
 	r, ok := regex.New正则表达式("([a-z])([0-9])", "a1 b2")
-	if !ok {
-		t.Fatal("应匹配到两组")
-	}
+	testcheck.Requiref(t, ok, "应匹配到两组")
 	testcheck.DeepEqual(t, r.E取子匹配数量(), 3)
 }
 
 // TestE正则表达式_GetResult 使用两条记录和两个捕获组检查二维结果。
 func TestE正则表达式_GetResult(t *testing.T) {
 	r, ok := regex.New正则表达式("([a-z])([0-9])", "a1 b2")
-	if !ok {
-		t.Fatal("应匹配到两组")
-	}
+	testcheck.Requiref(t, ok, "应匹配到两组")
 	testcheck.DeepEqual(t, r.GetResult(), [][]string{{"a1", "a", "1"}, {"b2", "b", "2"}})
 }
 
 // TestE正则表达式_E替换 使用两条记录和两个捕获组检查捕获组替换和原数据。
 func TestE正则表达式_E替换(t *testing.T) {
 	r, ok := regex.New正则表达式("([a-z])([0-9])", "a1 b2")
-	if !ok {
-		t.Fatal("应匹配到两组")
-	}
+	testcheck.Requiref(t, ok, "应匹配到两组")
 	testcheck.DeepEqual(t, r.E替换("$2$1"), "1a 2b")
 	testcheck.Equal(t, r.E取匹配文本(0), "a1")
 }

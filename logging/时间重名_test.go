@@ -102,9 +102,7 @@ func Test日志时间上限(t *testing.T) {
 	last := filepath.Join(dir, "app-9999-12-31T23-59-59.999.log")
 	testcheck.NoError(t, os.WriteFile(active, []byte("新"), 0600))
 	testcheck.NoError(t, os.WriteFile(last, []byte("旧"), 0600))
-	if rotate(active) == nil {
-		t.Fatal("时间戳只有四位年份")
-	}
+	testcheck.Requiref(t, rotate(active) != nil, "时间戳只有四位年份")
 	testcheck.Equal(t, readLog(t, active), "新")
 	testcheck.Equal(t, readLog(t, last), "旧")
 }

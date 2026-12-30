@@ -11,6 +11,7 @@ import (
 
 	"github.com/duolabmeng6/goefun/v2/encoding"
 	"github.com/duolabmeng6/goefun/v2/httpclient"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test下载内容属性 同一段原始字节作为附件应原样保存，作为声明了编码的正文应按声明转码。
@@ -72,9 +73,7 @@ func Test下载中断(t *testing.T) {
 	}))
 	defer srv.Close()
 	data, err := httpclient.NewHttp().GetByte(srv.URL)
-	if err != io.ErrUnexpectedEOF || string(data) != gbk {
-		t.Errorf("中断时得到 %x，错误 %v", data, err)
-	}
+	testcheck.Checkf(t, err == io.ErrUnexpectedEOF && string(data) == gbk, "中断时得到 %x，错误 %v", data, err)
 }
 
 // Test分块中断 在完整块的末端中断时同样需要报告错误。
@@ -89,9 +88,7 @@ func Test分块中断(t *testing.T) {
 	}))
 	defer s.Close()
 	got, err := httpclient.NewHttp().GetByte(s.URL)
-	if err != io.ErrUnexpectedEOF || !bytes.Equal(got, data) {
-		t.Errorf("中断后收到 %d 字节，错误 %v", len(got), err)
-	}
+	testcheck.Checkf(t, err == io.ErrUnexpectedEOF && bytes.Equal(got, data), "中断后收到 %d 字节，错误 %v", len(got), err)
 }
 
 // Test连续下载 让独立会话交错使用变长的响应，保留全部结果直到最后核对。
@@ -121,9 +118,7 @@ func Test连续下载(t *testing.T) {
 				if err != nil || got == nil || !bytes.Equal(got, data[:n]) {
 					t.Fatalf("取 %d 字节，得到 %d，错误 %v", n, len(got), err)
 				}
-				if mode == "chunked" && c.Response.Trailer.Get("X-End") != "ok" {
-					t.Fatal("未读到结束字段")
-				}
+				testcheck.Requiref(t, mode != "chunked" || c.Response.Trailer.Get("X-End") == "ok", "未读到结束字段")
 				if n > 0 {
 					got[0] = byte(i)
 				}

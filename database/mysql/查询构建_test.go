@@ -23,9 +23,7 @@ func TestOrderBY(t *testing.T) {
 // TestNewMysql数据库操作类 新实例没有可提交或回滚的事务。
 func TestNewMysql数据库操作类(t *testing.T) {
 	db := mysql.NewMysql数据库操作类()
-	if db.CommitTransaction() == nil || db.RollbackTransaction() == nil {
-		t.Fatal("新实例不应有活动事务")
-	}
+	testcheck.Requiref(t, db.CommitTransaction() != nil && db.RollbackTransaction() != nil, "新实例不应有活动事务")
 }
 
 // TestMysql数据库操作类_Connect 在连接前拒绝格式无效的数据源。

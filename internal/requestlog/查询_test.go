@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/internal/requestlog"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test查询脱敏属性 核对大小写、重复值、转义名称和错误编码，重复处理结果保持不变。
@@ -22,14 +23,10 @@ func Test查询脱敏属性(t *testing.T) {
 		}
 	}
 	for _, raw := range []string{"", "q=go", "b=3&a=1&b=2", "q=%E4%B8%AD%E6%96%87"} {
-		if requestlog.Query(raw) != raw {
-			t.Fatal("普通查询串被修改")
-		}
+		testcheck.Requiref(t, requestlog.Query(raw) == raw, "普通查询串被修改")
 	}
 	for _, raw := range []string{"%zz=x", "q=bad%", "x=y;token=x"} {
-		if requestlog.Query(raw) != "REDACTED" {
-			t.Fatal("损坏的编码未隐藏")
-		}
+		testcheck.Requiref(t, requestlog.Query(raw) == "REDACTED", "损坏的编码未隐藏")
 	}
 }
 

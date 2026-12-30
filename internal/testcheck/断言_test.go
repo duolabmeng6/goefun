@@ -35,6 +35,26 @@ func ExampleDeepEqual() {
 	// false
 }
 
+// 对照订单数量。
+func ExampleCheckf() {
+	var t testing.T
+	n := 2
+	testcheck.Checkf(&t, n == 2, "得到 %d 笔订单", n)
+	fmt.Println(t.Failed())
+	// Output:
+	// false
+}
+
+// 使用第一项之前先检查是否有订单。
+func ExampleRequiref() {
+	var t testing.T
+	orders := []string{"0386"}
+	testcheck.Requiref(&t, len(orders) > 0, "订单为空")
+	fmt.Println(orders[0])
+	// Output:
+	// 0386
+}
+
 // report 只记录错误和停止请求，用于核对失败时报告的内容及位置。
 type report struct {
 	testing.TB
@@ -48,6 +68,9 @@ func (r *report) Helper() { r.helper++ }
 
 // Fatal 记录传给测试框架的原始错误。
 func (r *report) Fatal(v ...any) { r.fatal = v[0] }
+
+// Fatalf 记录需停止时的格式化信息。
+func (r *report) Fatalf(f string, v ...any) { r.fatal = fmt.Sprintf(f, v...) }
 
 // Errorf 记录格式化后的失败信息。
 func (r *report) Errorf(f string, v ...any) { r.messages = append(r.messages, fmt.Sprintf(f, v...)) }
@@ -69,5 +92,23 @@ func Test断言失败(t *testing.T) {
 	testcheck.NoError(r, io.ErrUnexpectedEOF)
 	if r.fatal != io.ErrUnexpectedEOF || r.helper != 3 {
 		t.Fatalf("停止信号 %v，辅助调用 %d 次", r.fatal, r.helper)
+	}
+}
+
+// Test条件失败 核对两个条件函数报告的信息、辅助调用次数和停止行为。
+func Test条件失败(t *testing.T) {
+	r := new(report)
+	testcheck.Requiref(r, true, "不应停止")
+	testcheck.Checkf(r, true, "不应报告")
+	if r.helper != 0 || r.fatal != nil || len(r.messages) > 0 {
+		t.Fatal("满足条件时误报")
+	}
+	testcheck.Checkf(r, false, "得到 %d 项", 2)
+	if r.helper != 1 || r.fatal != nil || len(r.messages) != 1 || r.messages[0] != "得到 2 项" {
+		t.Fatal("报告方式不符")
+	}
+	testcheck.Requiref(r, false, "订单 %s 缺失", "0386")
+	if r.helper != 2 || r.fatal != "订单 0386 缺失" || len(r.messages) != 1 {
+		t.Fatal("停止方式不符")
 	}
 }

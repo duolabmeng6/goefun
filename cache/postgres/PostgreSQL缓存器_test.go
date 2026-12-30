@@ -116,7 +116,5 @@ func TestPostgreSQL缓存器_读写(t *testing.T) {
 	if _, err = c.Get(key); err == nil || errors.Is(err, cache.ErrNotFound) {
 		t.Fatal("关闭后读取被当作未命中", err)
 	}
-	if c.Del(key) == nil {
-		t.Fatal("关闭后删除成功")
-	}
+	testcheck.Requiref(t, c.Del(key) != nil, "关闭后删除成功")
 }

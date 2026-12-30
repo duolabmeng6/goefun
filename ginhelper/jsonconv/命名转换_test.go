@@ -35,9 +35,7 @@ func TestLcfirst(t *testing.T) {
 func TestJsonCamelCase_MarshalJSON(t *testing.T) {
 	v := jsonconv.JsonCamelCase{Value: map[string]string{"user_id": "idValue"}}
 	b, err := v.MarshalJSON()
-	if err != nil || string(b) != `{"userId":"idValue"}` {
-		t.Fatalf("得到 %s，错误 %v", b, err)
-	}
+	testcheck.Requiref(t, err == nil && string(b) == `{"userId":"idValue"}`, "得到 %s，错误 %v", b, err)
 	v.Value = make(chan int)
 	if _, err = v.MarshalJSON(); err == nil {
 		t.Error("应返回编码错误")
@@ -48,9 +46,7 @@ func TestJsonCamelCase_MarshalJSON(t *testing.T) {
 func TestJsonSnakeCase_MarshalJSON(t *testing.T) {
 	v := jsonconv.JsonSnakeCase{Value: map[string]string{"userId": "idValue"}}
 	b, err := v.MarshalJSON()
-	if err != nil || string(b) != `{"user_id":"idValue"}` {
-		t.Fatalf("得到 %s，错误 %v", b, err)
-	}
+	testcheck.Requiref(t, err == nil && string(b) == `{"user_id":"idValue"}`, "得到 %s，错误 %v", b, err)
 	v.Value = make(chan int)
 	if _, err = v.MarshalJSON(); err == nil {
 		t.Error("应返回编码错误")
@@ -67,9 +63,7 @@ func TestNewBuffer(t *testing.T) {
 // TestBuffer_Append 核对支持的输入和被忽略的类型。
 func TestBuffer_Append(t *testing.T) {
 	b := jsonconv.NewBuffer()
-	if b.Append(1) != b {
-		t.Fatal("未返回自身")
-	}
+	testcheck.Requiref(t, b.Append(1) == b, "未返回自身")
 	b.Append(int64(2)).Append(uint(3)).Append(uint64(4)).Append([]byte("-")).Append("文").Append('件').Append(true)
 	testcheck.Equal(t, b.String(), "1234-文件")
 }

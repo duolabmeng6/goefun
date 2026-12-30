@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/process"
 )
 
@@ -39,7 +40,5 @@ func TestE结束(t *testing.T) {
 	cmd := exec.Command(os.Args[0], "-test.run=^TestE结束$")
 	cmd.Env = append(os.Environ(), key+"=1")
 	out, err := cmd.CombinedOutput()
-	if err != nil || string(out) != "before" {
-		t.Fatalf("子进程输出 %q，错误 %v", out, err)
-	}
+	testcheck.Requiref(t, err == nil && string(out) == "before", "子进程输出 %q，错误 %v", out, err)
 }

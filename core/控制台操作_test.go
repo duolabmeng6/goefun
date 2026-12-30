@@ -73,25 +73,19 @@ func ExampleE标准输入() {
 // TestE标准输出 捕获标准输出并核对完整行及换行符。
 func TestE标准输出(t *testing.T) {
 	got := captureOutput(t, func() { core.E标准输出("第", 3, "行") })
-	if got != "[第 3 行]\n" {
-		t.Fatalf("输出 %q", got)
-	}
+	testcheck.Requiref(t, got == "[第 3 行]\n", "输出 %q", got)
 }
 
 // TestE调试输出 捕获标准输出并核对完整行及换行符。
 func TestE调试输出(t *testing.T) {
 	got := captureOutput(t, func() { core.E调试输出("数量", 3) })
-	if got != "数量 int(3)\n" {
-		t.Fatalf("输出 %q", got)
-	}
+	testcheck.Requiref(t, got == "数量 int(3)\n", "输出 %q", got)
 }
 
 // TestE调试输出格式化 捕获标准输出并核对完整行及换行符。
 func TestE调试输出格式化(t *testing.T) {
 	got := captureOutput(t, func() { core.E调试输出格式化("编号 %03d\n", 7) })
-	if got != "编号 007\n" {
-		t.Fatalf("输出 %q", got)
-	}
+	testcheck.Requiref(t, got == "编号 007\n", "输出 %q", got)
 }
 
 // TestE标准输入 验证 Windows 换行和输入结束时的结果。

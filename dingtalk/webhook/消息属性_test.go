@@ -69,9 +69,7 @@ func Test提醒与查询属性(t *testing.T) {
 				}
 				mac := hmac.New(sha256.New, []byte(secret))
 				fmt.Fprint(mac, timestamp, "\n", secret)
-				if q.Get("sign") != base64.StdEncoding.EncodeToString(mac.Sum(nil)) {
-					t.Fatal("查询解析改变了签名")
-				}
+				testcheck.Requiref(t, q.Get("sign") == base64.StdEncoding.EncodeToString(mac.Sum(nil)), "查询解析改变了签名")
 				delete(q, "timestamp")
 				delete(q, "sign")
 				if suffix == "?access_token=test%2Bvalue&k=1&k=2" {

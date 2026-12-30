@@ -187,9 +187,7 @@ func TestE条码_E到字节数组(t *testing.T) {
 	data, err := 条码.E到字节数组()
 	testcheck.NoError(t, err)
 	img, err := png.Decode(bytes.NewReader(data))
-	if err != nil || img.Bounds() != code.Bounds() {
-		t.Fatalf("图像尺寸不符，错误 %v", err)
-	}
+	testcheck.Requiref(t, err == nil && img.Bounds() == code.Bounds(), "图像尺寸不符，错误 %v", err)
 }
 
 // TestE条码_E取元数据 比较包装前后的元数据。

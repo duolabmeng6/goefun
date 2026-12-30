@@ -11,9 +11,7 @@ import (
 func TestNew火山翻译(t *testing.T) {
 	svc := volcengine.New火山翻译("", "")
 	testcheck.DeepEqual(t, svc.E取初始化参数(), []string{"AccessKey", "SecretKey"})
-	if svc.E语言转转换键值["English"] != "en" {
-		t.Error("英语映射不符")
-	}
+	testcheck.Checkf(t, svc.E语言转转换键值["English"] == "en", "英语映射不符")
 }
 
 // Test火山翻译_配置检查 缺少凭据时火山翻译返回错误及空译文。

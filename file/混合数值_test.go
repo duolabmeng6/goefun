@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/file"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test跨块数值字段 在不同宽度的定宽切片前后放置其他字段，覆盖预读和 64 KiB 分块的两侧。
@@ -88,22 +89,16 @@ func Fuzz混合数值记录(f *testing.F) {
 		}
 		wire := append(append(append([]byte{0x74}, data...), data...), 0x43)
 		h := file.E打开内存文件()
-		if h <= 0 {
-			t.Fatal("创建失败")
-		}
+		testcheck.Requiref(t, h > 0, "创建失败")
 		defer file.E关闭文件(h)
 		if !file.E写出数据(h, byte(0x74), a, c, byte(0x43)) || !file.E移到文件首(h) || !bytes.Equal(file.E读入字节集(h, len(wire)+1), wire) {
 			t.Fatal("写出格式不同")
 		}
 		limit := int(cut) % len(wire)
 		short := file.E打开内存文件()
-		if short <= 0 {
-			t.Fatal("创建失败")
-		}
+		testcheck.Requiref(t, short > 0, "创建失败")
 		defer file.E关闭文件(short)
-		if !file.E写出字节集(short, wire[:limit]) || !file.E移到文件首(short) {
-			t.Fatal("准备截断输入失败")
-		}
+		testcheck.Requiref(t, file.E写出字节集(short, wire[:limit]) && file.E移到文件首(short), "准备截断输入失败")
 		x, y := a, c
 		head, tail := byte(1), byte(2)
 		if file.E读入数据(short, &head, &x, &y, &tail) || file.E取读写位置(short) != 0 || head != 1 || tail != 2 ||
@@ -115,8 +110,6 @@ func Fuzz混合数值记录(f *testing.F) {
 		}
 		xb, err := binary.Append(nil, binary.LittleEndian, x)
 		yb, err2 := binary.Append(nil, binary.LittleEndian, y)
-		if err != nil || err2 != nil || !bytes.Equal(xb, data) || !bytes.Equal(yb, data) {
-			t.Fatal("位模式不一致")
-		}
+		testcheck.Requiref(t, err == nil && err2 == nil && bytes.Equal(xb, data) && bytes.Equal(yb, data), "位模式不一致")
 	})
 }

@@ -7,6 +7,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // 核验 保留具体断言所在的测试行号，区分类型、值和缺失的节点。
@@ -369,9 +371,7 @@ func TestBasicWithDecoder(t *testing.T) {
 	checkNumber := func(path string, expectedVal json.Number) {
 		data := val.Path(path).Data()
 		asNumber, isNumber := data.(json.Number)
-		if !isNumber {
-			t.Error("Failed to parse using decoder UseNumber policy")
-		}
+		testcheck.Checkf(t, isNumber, "Failed to parse using decoder UseNumber policy")
 		if expectedVal != asNumber {
 			t.Errorf("Expected[%s] but got [%s]", expectedVal, asNumber)
 		}
@@ -387,9 +387,7 @@ func TestFailureWithDecoder(t *testing.T) {
 	dec := json.NewDecoder(bytes.NewReader(sample))
 
 	_, err := ParseJSONDecoder(dec)
-	if err == nil {
-		t.Fatal("Expected parsing error")
-	}
+	testcheck.Requiref(t, err != nil, "Expected parsing error")
 }
 
 // TestDeletes 验证嵌套对象删除和缺失键错误。
@@ -555,9 +553,7 @@ func TestExamples2(t *testing.T) {
       ]
     }`
 	result := jsonObj.StringIndent("    ", "  ")
-	if result != expected {
-		t.Errorf("Non matched output: %v != %v", expected, result)
-	}
+	testcheck.Checkf(t, result == expected, "Non matched output: %v != %v", expected, result)
 }
 
 // TestExamples3 核对数组创建、追加和移除的顺序。
@@ -573,9 +569,7 @@ func TestExamples3(t *testing.T) {
 	result := jsonObj.String()
 	expected := `{"foo":{"array":[10,20,30]}}`
 
-	if result != expected {
-		t.Errorf("Non matched output: %v != %v", result, expected)
-	}
+	testcheck.Checkf(t, result == expected, "Non matched output: %v != %v", result, expected)
 }
 
 // checkArrayConcat 核对按不同顺序拼接标量和切片得到的完整 JSON。
@@ -876,9 +870,7 @@ func TestInvalid(t *testing.T) {
 	validObj := c.节点(ParseJSON([]byte(`{}`)))
 
 	invalidStr := validObj.S("Doesn't exist").String()
-	if invalidStr != "null" {
-		t.Errorf("expected 'null', received: %v", invalidStr)
-	}
+	testcheck.Checkf(t, invalidStr == "null", "expected 'null', received: %v", invalidStr)
 }
 
 // TestCreation 核对逐层新建对象和子节点后的结构。

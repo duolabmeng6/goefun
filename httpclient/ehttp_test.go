@@ -26,9 +26,7 @@ func echoURL(t *testing.T) string {
 		value := r.Header.Get("X-Topic")
 		if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/") {
 			value = r.FormValue("name")
-			if r.FormValue("count") != "" {
-				t.Error("非文本字段不应写入表单")
-			}
+			testcheck.Checkf(t, r.FormValue("count") == "", "非文本字段不应写入表单")
 		} else if r.Method == http.MethodPost {
 			data, err := io.ReadAll(r.Body)
 			if err != nil {
@@ -54,18 +52,14 @@ func TestNewHttp(t *testing.T) {
 // TestEhttp_SetTimeOut 写入指定秒数，传零可取消超时。
 func TestEhttp_SetTimeOut(t *testing.T) {
 	c := httpclient.NewHttp()
-	if c.SetTimeOut(4) != c || c.TimeOut != 4 {
-		t.Fatal("未更新请求超时")
-	}
+	testcheck.Requiref(t, c.SetTimeOut(4) == c && c.TimeOut == 4, "未更新请求超时")
 	testcheck.Equal(t, c.SetTimeOut(0).TimeOut, 0)
 }
 
 // TestEhttp_E设置超时时间 写入指定秒数，传零可取消超时。
 func TestEhttp_E设置超时时间(t *testing.T) {
 	c := httpclient.NewHttp()
-	if c.E设置超时时间(4) != c || c.TimeOut != 4 {
-		t.Fatal("未更新请求超时")
-	}
+	testcheck.Requiref(t, c.E设置超时时间(4) == c && c.TimeOut == 4, "未更新请求超时")
 	testcheck.Equal(t, c.E设置超时时间(0).TimeOut, 0)
 }
 
@@ -116,9 +110,7 @@ func TestEhttp_E取伪造代理ip头信息(t *testing.T) {
 	c := httpclient.NewHttp()
 	h := c.E取伪造代理ip头信息()
 	key, value, ok := strings.Cut(h, ": ")
-	if !ok || key != "X-Forwarded-For" || net.ParseIP(value).To4() == nil {
-		t.Errorf("格式异常 %q", h)
-	}
+	testcheck.Checkf(t, ok && key == "X-Forwarded-For" && net.ParseIP(value).To4() != nil, "格式异常 %q", h)
 }
 
 // TestEhttp_SetGlobalHeaders 后续请求可读取全局头，清空后不再携带。
@@ -165,9 +157,7 @@ func TestEhttp_SetAutoSaveCookie(t *testing.T) {
 	testcheck.NoError(t, err)
 	next := httpclient.NewHttp().SetAutoSaveCookie(file)
 	got := next.Cookies.Cookies(u)
-	if len(got) != 1 || got[0].Name != "session" || got[0].Value != "local" {
-		t.Fatalf("读取 Cookie %v", got)
-	}
+	testcheck.Requiref(t, len(got) == 1 && got[0].Name == "session" && got[0].Value == "local", "读取 Cookie %v", got)
 	next.SetAutoSaveCookie("")
 	testcheck.NoError(t, os.Remove(file))
 	if _, err := next.Get(address); err != nil {
@@ -190,9 +180,7 @@ func TestEhttp_E设置自动管理cookie(t *testing.T) {
 	testcheck.NoError(t, err)
 	next := httpclient.NewHttp().E设置自动管理cookie(file)
 	got := next.Cookies.Cookies(u)
-	if len(got) != 1 || got[0].Name != "session" || got[0].Value != "local" {
-		t.Fatalf("读取 Cookie %v", got)
-	}
+	testcheck.Requiref(t, len(got) == 1 && got[0].Name == "session" && got[0].Value == "local", "读取 Cookie %v", got)
 	next.E设置自动管理cookie("")
 	testcheck.NoError(t, os.Remove(file))
 	if _, err := next.Get(address); err != nil {
@@ -278,12 +266,8 @@ func TestEhttp_Get(t *testing.T) {
 	c := httpclient.NewHttp()
 	c.SetTimeOut(3)
 	body, err := c.Get(address, "X-Topic: docs", "")
-	if err != nil || string(body) != `GET:docs` {
-		t.Fatalf("回显 %q，错误 %v", body, err)
-	}
-	if c.TimeOut != 15 || c.E重定向方式 != 2 || c.Response == nil {
-		t.Fatal("成功后未重置请求设置或未记录响应")
-	}
+	testcheck.Requiref(t, err == nil && string(body) == `GET:docs`, "回显 %q，错误 %v", body, err)
+	testcheck.Requiref(t, c.TimeOut == 15 && c.E重定向方式 == 2 && c.Response != nil, "成功后未重置请求设置或未记录响应")
 	if _, err := c.Get("%", "X-Topic: docs", ""); err == nil {
 		t.Error("无效 URL 应报错")
 	}
@@ -295,12 +279,8 @@ func TestEhttp_GetByte(t *testing.T) {
 	c := httpclient.NewHttp()
 	c.SetTimeOut(3)
 	body, err := c.GetByte(address, "X-Topic: ignored")
-	if err != nil || string(body) != `GET:` {
-		t.Fatalf("回显 %q，错误 %v", body, err)
-	}
-	if c.TimeOut != 15 || c.E重定向方式 != 2 || c.Response == nil {
-		t.Fatal("成功后未重置请求设置或未记录响应")
-	}
+	testcheck.Requiref(t, err == nil && string(body) == `GET:`, "回显 %q，错误 %v", body, err)
+	testcheck.Requiref(t, c.TimeOut == 15 && c.E重定向方式 == 2 && c.Response != nil, "成功后未重置请求设置或未记录响应")
 	if _, err := c.GetByte("%", "X-Topic: ignored"); err == nil {
 		t.Error("无效 URL 应报错")
 	}
@@ -312,12 +292,8 @@ func TestEhttp_Post(t *testing.T) {
 	c := httpclient.NewHttp()
 	c.SetTimeOut(3)
 	body, err := c.Post(address, map[string]string{"name": "go"})
-	if err != nil || string(body) != `POST:name=go` {
-		t.Fatalf("回显 %q，错误 %v", body, err)
-	}
-	if c.TimeOut != 15 || c.E重定向方式 != 2 || c.Response == nil {
-		t.Fatal("成功后未重置请求设置或未记录响应")
-	}
+	testcheck.Requiref(t, err == nil && string(body) == `POST:name=go`, "回显 %q，错误 %v", body, err)
+	testcheck.Requiref(t, c.TimeOut == 15 && c.E重定向方式 == 2 && c.Response != nil, "成功后未重置请求设置或未记录响应")
 	if _, err := c.Post("%", map[string]string{"name": "go"}); err == nil {
 		t.Error("无效 URL 应报错")
 	}
@@ -329,12 +305,8 @@ func TestEhttp_PostByte(t *testing.T) {
 	c := httpclient.NewHttp()
 	c.SetTimeOut(3)
 	body, err := c.PostByte(address, map[string]string{"name": "库"}, map[string]string{"Content-Type": "application/json"})
-	if err != nil || string(body) != `POST:{"name":"库"}` {
-		t.Fatalf("回显 %q，错误 %v", body, err)
-	}
-	if c.TimeOut != 15 || c.E重定向方式 != 2 || c.Response == nil {
-		t.Fatal("成功后未重置请求设置或未记录响应")
-	}
+	testcheck.Requiref(t, err == nil && string(body) == `POST:{"name":"库"}`, "回显 %q，错误 %v", body, err)
+	testcheck.Requiref(t, c.TimeOut == 15 && c.E重定向方式 == 2 && c.Response != nil, "成功后未重置请求设置或未记录响应")
 	if _, err := c.PostByte("%", map[string]string{"name": "库"}, map[string]string{"Content-Type": "application/json"}); err == nil {
 		t.Error("无效 URL 应报错")
 	}
@@ -346,12 +318,8 @@ func TestEhttp_PostFile(t *testing.T) {
 	c := httpclient.NewHttp()
 	c.SetTimeOut(3)
 	body, err := c.PostFile(address, map[string]interface{}{"name": "go", "count": 12})
-	if err != nil || string(body) != `POST:go` {
-		t.Fatalf("回显 %q，错误 %v", body, err)
-	}
-	if c.TimeOut != 15 || c.E重定向方式 != 2 || c.Response == nil {
-		t.Fatal("成功后未重置请求设置或未记录响应")
-	}
+	testcheck.Requiref(t, err == nil && string(body) == `POST:go`, "回显 %q，错误 %v", body, err)
+	testcheck.Requiref(t, c.TimeOut == 15 && c.E重定向方式 == 2 && c.Response != nil, "成功后未重置请求设置或未记录响应")
 	if _, err := c.PostFile("%", map[string]interface{}{"name": "go", "count": 12}); err == nil {
 		t.Error("无效 URL 应报错")
 	}
@@ -363,12 +331,8 @@ func TestEhttp_E访问(t *testing.T) {
 	c := httpclient.NewHttp()
 	c.SetTimeOut(3)
 	body, err := c.E访问(address, "POST", "name=go", "")
-	if err != nil || string(body) != `POST:name=go` {
-		t.Fatalf("回显 %q，错误 %v", body, err)
-	}
-	if c.TimeOut != 15 || c.E重定向方式 != 2 || c.Response == nil {
-		t.Fatal("成功后未重置请求设置或未记录响应")
-	}
+	testcheck.Requiref(t, err == nil && string(body) == `POST:name=go`, "回显 %q，错误 %v", body, err)
+	testcheck.Requiref(t, c.TimeOut == 15 && c.E重定向方式 == 2 && c.Response != nil, "成功后未重置请求设置或未记录响应")
 	if _, err := c.E访问("%", "POST", "name=go", ""); err == nil {
 		t.Error("无效 URL 应报错")
 	}
@@ -396,9 +360,7 @@ func TestEhttp_E访问_upload(t *testing.T) {
 	testcheck.NoError(t, os.WriteFile(filename, []byte("测试"), 0600))
 	c := httpclient.NewHttp().SetTimeOut(3)
 	body, err := c.E访问(server.URL, "POST", "key=go&data=@file:"+filename, "")
-	if err != nil || string(body) != "go:sample.txt:测试" {
-		t.Errorf("上传回显 %q，错误 %v", body, err)
-	}
+	testcheck.Checkf(t, err == nil && string(body) == "go:sample.txt:测试", "上传回显 %q，错误 %v", body, err)
 	if _, err = c.Post(server.URL, "data=@file:"+filename+".absent"); err == nil {
 		t.Fatal("缺失文件应报错")
 	}

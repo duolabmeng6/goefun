@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 type 本机传输 func(*http.Request) (*http.Response, error)
@@ -38,9 +40,7 @@ func Test火山请求属性(t *testing.T) {
 		for _, input := range []string{"hello", "hi \"中文\"\n", "\\\x00🌱\t"} {
 			called := false
 			client := &http.Client{Transport: 本机传输(func(r *http.Request) (*http.Response, error) {
-				if called {
-					t.Error("不应重试翻译请求")
-				}
+				testcheck.Checkf(t, !called, "不应重试翻译请求")
 				called = true
 				if _, ok := r.Context().Deadline(); !ok {
 					t.Error("翻译请求缺少超时限制")
@@ -122,9 +122,7 @@ func Test火山重定向(t *testing.T) {
 	client := *translationClient
 	client.Transport = 本机传输(func(r *http.Request) (*http.Response, error) {
 		defer r.Body.Close()
-		if r.URL.Host != "open.volcengineapi.com" {
-			t.Fatal("请求被转发至另一地址")
-		}
+		testcheck.Requiref(t, r.URL.Host == "open.volcengineapi.com", "请求被转发至另一地址")
 		return &http.Response{StatusCode: 302, Header: http.Header{"Location": {"https://other.invalid/"}}, Body: io.NopCloser(strings.NewReader("跳转"))}, nil
 	})
 	got, err := svc.translateText(&client, "示例", "zh_CN", "en_US")

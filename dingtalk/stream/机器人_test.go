@@ -6,15 +6,14 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/dingtalk/stream"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/open-dingtalk/dingtalk-stream-sdk-go/chatbot"
 )
 
 // TestNewEDingtalkBot 多次构造得到独立的对象。
 func TestNewEDingtalkBot(t *testing.T) {
 	a, b := stream.NewEDingtalkBot(), stream.NewEDingtalkBot()
-	if a == nil || a == b {
-		t.Fatal("期望独立实例")
-	}
+	testcheck.Requiref(t, a != nil && a != b, "期望独立实例")
 }
 
 // TestEDingtalkBot_E创建机器人 未提供应用参数时在客户端校验阶段返回错误。

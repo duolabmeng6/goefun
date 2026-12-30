@@ -133,9 +133,7 @@ func TestESSH_E连接已知主机(t *testing.T) {
 				}
 				return
 			}
-			if err == nil {
-				t.Fatal("未验证主机")
-			}
+			testcheck.Requiref(t, err != nil, "未验证主机")
 			if scene != "缺记录文件" {
 				var reason *knownhosts.KeyError
 				if !errors.As(err, &reason) || (len(reason.Want) > 0) != (scene == "密钥不符") {

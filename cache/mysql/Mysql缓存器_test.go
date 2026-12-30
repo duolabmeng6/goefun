@@ -14,9 +14,7 @@ func TestNewMysql缓存器(t *testing.T) {
 		t.Fatal("无效连接串未报错")
 	}
 	defer func() {
-		if recover() == nil {
-			t.Fatal("无效连接串应使构造失败")
-		}
+		testcheck.Requiref(t, recover() != nil, "无效连接串应使构造失败")
 	}()
 	NewMysql缓存器("invalid-dsn")
 }

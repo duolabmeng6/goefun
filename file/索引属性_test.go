@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/file"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test文件号隔离属性 同时打开远多于快捷槽数的文件，交错读写和关闭。每个编号只能读到自己写入的内容。
@@ -37,9 +38,7 @@ func Test文件号隔离属性(t *testing.T) {
 			t.Fatalf("失效编号 %d 被重用", handles[i])
 		}
 		handles[i] = file.E打开内存文件()
-		if !file.E写出文本(handles[i], fmt.Sprint(i)) {
-			t.Fatal("重开失败")
-		}
+		testcheck.Requiref(t, file.E写出文本(handles[i], fmt.Sprint(i)), "重开失败")
 	}
 	var wg sync.WaitGroup
 	for k := 0; k < 8; k++ {
@@ -49,9 +48,7 @@ func Test文件号隔离属性(t *testing.T) {
 			for i := start; i < count; i += 8 {
 				check(i)
 				temp := file.E打开内存文件()
-				if !file.E写出文本(temp, "temp") || file.E取文件长度(temp) != 4 {
-					t.Error("临时文件异常")
-				}
+				testcheck.Checkf(t, file.E写出文本(temp, "temp") && file.E取文件长度(temp) == 4, "临时文件异常")
 				file.E关闭文件(temp)
 				check(i)
 			}

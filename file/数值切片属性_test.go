@@ -108,9 +108,7 @@ func Test数值切片区域锁(t *testing.T) {
 	a, b := file.E打开文件(path), file.E打开文件(path)
 	defer file.E关闭文件(a)
 	defer file.E关闭文件(b)
-	if !file.E写出数据(a, byte(3), src, byte(4)) {
-		t.Fatal("准备数据失败")
-	}
+	testcheck.Requiref(t, file.E写出数据(a, byte(3), src, byte(4)), "准备数据失败")
 	end := 1 + 4*len(src)
 	for _, offset := range []int{0, 1, 4095, 4096, 65535, 65536, 65537, end - 1, end} {
 		if !file.E移到文件首(b) || !file.E锁住文件(a, offset, 1) {

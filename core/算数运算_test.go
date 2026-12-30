@@ -145,9 +145,7 @@ func TestE求反正切(t *testing.T) {
 
 // TestE求平方根 验证负数与完全平方数。
 func TestE求平方根(t *testing.T) {
-	if !math.IsNaN(core.E求平方根(-1)) {
-		t.Fatal("负数的平方根应为 NaN")
-	}
+	testcheck.Requiref(t, math.IsNaN(core.E求平方根(-1)), "负数的平方根应为 NaN")
 	testcheck.Equal(t, core.E求平方根(16), 4)
 }
 

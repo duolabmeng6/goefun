@@ -118,9 +118,7 @@ func TestE存取队列_E清空(t *testing.T) {
 	go func() { done <- q.E弹出队列() }()
 	select {
 	case v := <-done:
-		if v != nil {
-			t.Fatalf("关闭后得到 %v", v)
-		}
+		testcheck.Requiref(t, v == nil, "关闭后得到 %v", v)
 	case <-time.After(3 * time.Second):
 		t.Fatal("关闭后仍阻塞")
 	}
@@ -135,9 +133,7 @@ func TestE存取队列_E取数量(t *testing.T) {
 	if q.E取数量() != 2 {
 		t.Fatalf("队列长度为 %d", q.E取数量())
 	}
-	if q.E弹出队列() != 1 || q.E弹出队列() != 2 {
-		t.Fatal("队列顺序错误")
-	}
+	testcheck.Requiref(t, q.E弹出队列() == 1 && q.E弹出队列() == 2, "队列顺序错误")
 }
 
 // checkOrder 写入两项，检查从不同方向读取时的次序和剩余数量。
@@ -179,16 +175,12 @@ func Test双端次序(t *testing.T) {
 	q.E压入队列("甲")
 	q.E压入队列("乙")
 	q.E压入顶部("丙")
-	if q.E弹出队列() != "丙" || q.E弹出尾部() != "乙" || q.E弹出队列() != "甲" {
-		t.Fatal("双端次序有误")
-	}
+	testcheck.Requiref(t, q.E弹出队列() == "丙" && q.E弹出尾部() == "乙" && q.E弹出队列() == "甲", "双端次序有误")
 	q.E压入队列(1)
 	q.E清空()
 	q.E清空()
 	q.E压入顶部(2)
-	if q.E取数量() != 0 || q.E弹出尾部() != nil {
-		t.Fatal("关闭后仍有元素")
-	}
+	testcheck.Requiref(t, q.E取数量() == 0 && q.E弹出尾部() == nil, "关闭后仍有元素")
 }
 
 // Test并发队列 检查并发读取和写入不会漏掉元素或重复消费。

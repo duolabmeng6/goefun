@@ -56,9 +56,7 @@ func TestAesCFB加密(t *testing.T) {
 		t.Errorf("CFB 密文 %x，期望 %x，补零 %d，错误 %v", data, want, padding, err)
 	}
 	plain, err := AesCFB解密(want, key, 7, iv)
-	if err != nil || string(plain) != "pibigstar" {
-		t.Errorf("CFB 样本解密为 %q，错误 %v", plain, err)
-	}
+	testcheck.Checkf(t, err == nil && string(plain) == "pibigstar", "CFB 样本解密为 %q，错误 %v", plain, err)
 	data, err = AesCFB加密(nil, bytes.Repeat([]byte{16}, 16), &padding)
 	if err != nil || padding != 16 || hex.EncodeToString(data) != "f5aa9e420b8af02323be8ac4e85f67d8" {
 		t.Errorf("空正文 CFB 密文 %x，补零 %d，错误 %v", data, padding, err)
@@ -102,9 +100,7 @@ func TestAesCFB解密(t *testing.T) {
 	data, err := AesCFB加密(text, key, &pad)
 	testcheck.NoError(t, err)
 	plain, err := AesCFB解密(data[:len(text)], key, 0)
-	if err != nil || !bytes.Equal(plain, text) {
-		t.Errorf("未对齐密文还原为 %q，错误 %v", plain, err)
-	}
+	testcheck.Checkf(t, err == nil && bytes.Equal(plain, text), "未对齐密文还原为 %q，错误 %v", plain, err)
 }
 
 // TestAes解密 检查错误密钥、密文长度、向量及填充参数均返回错误和 nil 数据。

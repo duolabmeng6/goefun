@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/translate"
 	"github.com/duolabmeng6/goefun/v2/translate/openai"
 )
@@ -59,9 +60,7 @@ func TestOpenAI翻译_E使用模型(t *testing.T) {
 		model = tc.name
 		registry.E注册服务("翻译", tc.svc)
 		svc := registry.E取翻译模块("翻译")
-		if !reflect.DeepEqual(svc.E取初始化参数(), base.E取初始化参数()) {
-			t.Fatal("参数名改变")
-		}
+		testcheck.Requiref(t, reflect.DeepEqual(svc.E取初始化参数(), base.E取初始化参数()), "参数名改变")
 		got, err := svc.E翻译(input, "en_US", "zh_CN")
 		if err != nil || got != "\n甲乙🌱" {
 			t.Fatalf("译文 %q，错误 %v", got, err)
@@ -72,9 +71,7 @@ func TestOpenAI翻译_E使用模型(t *testing.T) {
 			t.Error("应先拒绝空配置")
 		}
 	}
-	if calls != 3 {
-		t.Fatalf("实际请求 %d 次", calls)
-	}
+	testcheck.Requiref(t, calls == 3, "实际请求 %d 次", calls)
 }
 
 // Test指定模型错误属性 异常响应不能成为译文，也不能把密钥、提示词或服务端原文带入错误。

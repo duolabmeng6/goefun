@@ -3,6 +3,7 @@ package translate_test
 import (
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/translate"
 	"github.com/duolabmeng6/goefun/v2/translate/aliyun"
 	"github.com/duolabmeng6/goefun/v2/translate/aliyunweb"
@@ -46,7 +47,5 @@ func Test翻译迁移属性(t *testing.T) {
 		}
 	}
 	reg.E注册服务("当前", nil)
-	if reg.E模块是否存在("当前") {
-		t.Fatal("移除后仍可取回")
-	}
+	testcheck.Requiref(t, !reg.E模块是否存在("当前"), "移除后仍可取回")
 }

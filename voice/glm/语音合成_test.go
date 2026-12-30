@@ -96,9 +96,7 @@ func TestVoices(t *testing.T) {
 		}
 	}
 	v[0].ID = ""
-	if glm.Voices()[0].ID != "female" {
-		t.Fatal("音色表不应共享")
-	}
+	testcheck.Requiref(t, glm.Voices()[0].ID == "female", "音色表不应共享")
 }
 
 // 默认系统音色也可以通过常量选择，此处只构造合成器。

@@ -54,9 +54,7 @@ func Test流隔离(t *testing.T) {
 			if broken, err := format.Decode(compressed); broken != nil || err == nil {
 				t.Fatalf("长度 %d 校验错误仍得 %d 字节，错误 %v", n, len(broken), err)
 			}
-			if !bytes.Equal(saved, bytes.Repeat([]byte{17}, 17)) {
-				t.Fatal("旧结果受到后续读取影响")
-			}
+			testcheck.Requiref(t, bytes.Equal(saved, bytes.Repeat([]byte{17}, 17)), "旧结果受到后续读取影响")
 		}
 	}
 }

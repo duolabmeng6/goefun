@@ -34,9 +34,7 @@ func TestE取运行目录(t *testing.T) {
 // TestE取运行源文件路径 比较调用者文件所在目录。
 func TestE取运行源文件路径(t *testing.T) {
 	_, file, _, ok := runtime.Caller(0)
-	if !ok {
-		t.Fatal("无法读取当前文件名")
-	}
+	testcheck.Requiref(t, ok, "无法读取当前文件名")
 	if got := env.E取运行源文件路径(); got != filepath.Dir(file) {
 		t.Fatalf("目录 %q，文件 %q", got, file)
 	}
@@ -45,21 +43,15 @@ func TestE取运行源文件路径(t *testing.T) {
 // TestGetModuleName 核对调用目录的最后一段。
 func TestGetModuleName(t *testing.T) {
 	got := env.GetModuleName()
-	if filepath.Base(got) != "env" {
-		t.Fatalf("调用目录 %q", got)
-	}
+	testcheck.Requiref(t, filepath.Base(got) == "env", "调用目录 %q", got)
 }
 
 // TestE写环境变量 验证非法名称和合法赋值。
 func TestE写环境变量(t *testing.T) {
 	const key = "GOEFUN_TEST_KEY"
 	t.Setenv(key, "")
-	if env.E写环境变量("x=y", "bad") {
-		t.Fatal("环境变量名不能包含等号")
-	}
-	if !env.E写环境变量(key, "新值") || os.Getenv(key) != "新值" {
-		t.Fatal("赋值失败")
-	}
+	testcheck.Requiref(t, !env.E写环境变量("x=y", "bad"), "环境变量名不能包含等号")
+	testcheck.Requiref(t, env.E写环境变量(key, "新值") && os.Getenv(key) == "新值", "赋值失败")
 }
 
 // TestE读环境变量 核对单个默认值和多个参数时均采用第一个值。
@@ -83,9 +75,7 @@ func TestE设置命令行(t *testing.T) {
 	flag.CommandLine = flag.NewFlagSet("demo", flag.ContinueOnError)
 	var city string
 	env.E设置命令行("city", "上海", "城市", &city)
-	if city != "上海" || flag.Lookup("city") == nil {
-		t.Fatal("未注册城市选项")
-	}
+	testcheck.Requiref(t, city == "上海" && flag.Lookup("city") != nil, "未注册城市选项")
 }
 
 // TestE命令行解析 检查命令行覆盖默认值。

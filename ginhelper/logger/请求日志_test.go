@@ -19,9 +19,7 @@ func TestE初始化Gin日志类(t *testing.T) {
 	defer zap.ReplaceGlobals(previous)
 	file := filepath.Join(t.TempDir(), "access.log")
 	logger.E初始化Gin日志类(file, "error")
-	if zap.L() == previous {
-		t.Fatal("未设置全局日志器")
-	}
+	testcheck.Requiref(t, zap.L() != previous, "未设置全局日志器")
 	zap.L().Info("filtered")
 	zap.L().Error("recorded")
 	b, err := os.ReadFile(file)

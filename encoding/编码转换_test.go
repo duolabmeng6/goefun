@@ -98,18 +98,14 @@ func TestE编码_检测(t *testing.T) {
 // TestE编码_utf8到gbk 核对已知编码并验证往返转换。
 func TestE编码_utf8到gbk(t *testing.T) {
 	s := encoding.E编码_utf8到gbk("Go中")
-	if s != "Go\xd6\xd0" || encoding.E编码_gbk到utf8(s) != "Go中" {
-		t.Fatalf("GBK 字节 %x", s)
-	}
+	testcheck.Requiref(t, s == "Go\xd6\xd0" && encoding.E编码_gbk到utf8(s) == "Go中", "GBK 字节 %x", s)
 }
 
 // TestTranscodeRoundtrip 验证目标端编码、未知字符集和含英文的 GBK 文本回读。
 func TestTranscodeRoundtrip(t *testing.T) {
 	s := "Go中文"
 	raw := encoding.E文本编码转换(s, "utf-8", "gbk")
-	if raw != "Go\xd6\xd0\xce\xc4" || encoding.E文本编码转换(raw, "GBK", "UTF-8") != s {
-		t.Fatalf("转换结果为 %x", raw)
-	}
+	testcheck.Requiref(t, raw == "Go\xd6\xd0\xce\xc4" && encoding.E文本编码转换(raw, "GBK", "UTF-8") == s, "转换结果为 %x", raw)
 	if encoding.E文本编码转换(s, "unknown", "utf-8") != s || encoding.E文本编码转换(s, "utf-8", "unknown") != s {
 		t.Fatal("未知编码不应破坏原数据")
 	}

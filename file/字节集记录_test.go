@@ -23,20 +23,12 @@ func Test字节集记录容量(t *testing.T) {
 		raw = append(raw, body[:n]...)
 	}
 	h := file.E打开内存文件()
-	if h <= 0 {
-		t.Fatal("创建内存文件失败")
-	}
+	testcheck.Requiref(t, h > 0, "创建内存文件失败")
 	defer file.E关闭文件(h)
-	if !file.E写出字节集(h, raw) {
-		t.Fatal("准备记录失败")
-	}
+	testcheck.Requiref(t, file.E写出字节集(h, raw), "准备记录失败")
 	for pass := range 2 {
-		if pass == 1 && (!file.E移到文件首(h) || !file.E写出字节集(h, raw[:1])) {
-			t.Fatal("改写失败")
-		}
-		if !file.E移到文件首(h) {
-			t.Fatal("定位失败")
-		}
+		testcheck.Requiref(t, pass != 1 || (file.E移到文件首(h) && file.E写出字节集(h, raw[:1])), "改写失败")
+		testcheck.Requiref(t, file.E移到文件首(h), "定位失败")
 		pos := 0
 		for n := 0; n <= limit; n++ {
 			ref, err := io.ReadAll(io.LimitReader(bytes.NewReader(body), int64(n)))
@@ -52,12 +44,8 @@ func Test字节集记录容量(t *testing.T) {
 				t.Fatalf("长度 %d，未使用的尾部字节发生变化", n)
 			}
 			clear(out[:cap(out)])
-			if !bytes.Equal(old, []byte{1, 2, 3}) {
-				t.Fatal("覆盖了目标的旧切片")
-			}
+			testcheck.Requiref(t, bytes.Equal(old, []byte{1, 2, 3}), "覆盖了目标的旧切片")
 		}
-		if !file.E移到文件首(h) || !bytes.Equal(file.E读入字节集(h, len(raw)), raw) {
-			t.Fatal("修改结果影响文件内容")
-		}
+		testcheck.Requiref(t, file.E移到文件首(h) && bytes.Equal(file.E读入字节集(h, len(raw)), raw), "修改结果影响文件内容")
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/duolabmeng6/goefun/v2/core"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestNew日期时间型 用调用前后的时间界定结果。
@@ -47,7 +48,5 @@ func TestE到时间从时间戳(t *testing.T) {
 			t.Errorf("时间戳 %d 得到 %d 秒", v, got)
 		}
 	}
-	if !core.E到时间从时间戳(0).Time.IsZero() {
-		t.Error("时间戳 0 应得到零值时间")
-	}
+	testcheck.Checkf(t, core.E到时间从时间戳(0).Time.IsZero(), "时间戳 0 应得到零值时间")
 }

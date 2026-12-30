@@ -163,17 +163,13 @@ func TestE删除文件(t *testing.T) {
 // TestE文件删除 检查删除结果能区分成功和失败。
 func TestE文件删除(t *testing.T) {
 	name := fixtureFile(t, "")
-	if !file.E文件删除(name) || file.E文件删除(name) {
-		t.Fatal("连续两次删除应先成功后失败")
-	}
+	testcheck.Requiref(t, file.E文件删除(name) && !file.E文件删除(name), "连续两次删除应先成功后失败")
 }
 
 // TestE文件是否存在 验证目录与缺失路径。
 func TestE文件是否存在(t *testing.T) {
 	dir := t.TempDir()
-	if !file.E文件是否存在(dir) || file.E文件是否存在(filepath.Join(dir, "missing")) {
-		t.Fatal("文件存在性判断错误")
-	}
+	testcheck.Requiref(t, file.E文件是否存在(dir) && !file.E文件是否存在(filepath.Join(dir, "missing")), "文件存在性判断错误")
 }
 
 // TestE取文件尺寸 核对空文件和不存在的文件。
@@ -216,9 +212,7 @@ func TestE文件枚举(t *testing.T) {
 	}
 	var all []string
 	testcheck.NoError(t, file.E文件枚举(dir, "", &all, false, false))
-	if !reflect.DeepEqual(all, []string{"d.jpg", "z.TXT"}) {
-		t.Fatalf("根目录文件 %q", all)
-	}
+	testcheck.Requiref(t, reflect.DeepEqual(all, []string{"d.jpg", "z.TXT"}), "根目录文件 %q", all)
 }
 
 // TestE目录枚举子目录 验证追加、递归、路径和非法目录的处理。
@@ -260,9 +254,7 @@ func TestE文件保存(t *testing.T) {
 	testcheck.NoError(t, os.Chtimes(name, stamp, stamp))
 	testcheck.NoError(t, file.E文件保存(name, "初稿"))
 	info, err := os.Stat(name)
-	if err != nil || !info.ModTime().Equal(stamp) {
-		t.Fatalf("重复保存后状态 %v，错误 %v", info, err)
-	}
+	testcheck.Requiref(t, err == nil && info.ModTime().Equal(stamp), "重复保存后状态 %v，错误 %v", info, err)
 	testcheck.NoError(t, file.E文件保存(name, "定稿"))
 	checkFile(t, name, "定稿")
 }
@@ -299,7 +291,5 @@ func TestSafePaths(t *testing.T) {
 		t.Fatal("父目录是文件应报告错误")
 	}
 	testcheck.NoError(t, file.E写到文件(path, []byte("原文")))
-	if file.E复制文件(path, path) == nil || file.E读入文本(path) != "原文" {
-		t.Fatal("复制到自身不应截断文件")
-	}
+	testcheck.Requiref(t, file.E复制文件(path, path) != nil && file.E读入文本(path) == "原文", "复制到自身不应截断文件")
 }

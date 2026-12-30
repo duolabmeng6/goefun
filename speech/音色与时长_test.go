@@ -35,13 +35,9 @@ func TestETTS_E创建(t *testing.T) {
 func TestETTS_E设置音色(t *testing.T) {
 	voice := speech.NewETTS(t.TempDir())
 	voice.E设置音色("晓伊(女)")
-	if voice.E当前音色 != "zh-CN-XiaoyiNeural" {
-		t.Fatal("选择音色失败")
-	}
+	testcheck.Requiref(t, voice.E当前音色 == "zh-CN-XiaoyiNeural", "选择音色失败")
 	voice.E设置音色("unknown")
-	if voice.E当前音色 != "" {
-		t.Error("未清空未知音色")
-	}
+	testcheck.Checkf(t, voice.E当前音色 == "", "未清空未知音色")
 }
 
 // TestE取MP3时间 根据采样点计算时长，并验证无效和缺失文件。

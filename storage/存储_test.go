@@ -89,9 +89,7 @@ func Test文件储存类(t *testing.T) {
 func Test文件储存类_未注册(t *testing.T) {
 	c := New文件储存类("missing")
 	c.E设置储存器("missing", local.New本地文件储存器(t.TempDir())).E设置储存器("missing", nil)
-	if c.Put("a", "x") == nil || c.Delete("a") == nil {
-		t.Fatal("未设置后端时写入或删除成功")
-	}
+	testcheck.Requiref(t, c.Put("a", "x") != nil && c.Delete("a") != nil, "未设置后端时写入或删除成功")
 	if _, err := c.Get("a"); err == nil {
 		t.Fatal("读取未报错")
 	}

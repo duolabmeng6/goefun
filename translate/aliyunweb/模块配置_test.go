@@ -11,7 +11,5 @@ import (
 func TestNew阿里云免费翻译(t *testing.T) {
 	svc := aliyunweb.New阿里云免费翻译()
 	testcheck.DeepEqual(t, svc.E取初始化参数(), []string{})
-	if svc.E语言转转换键值["English"] != "en" {
-		t.Error("英语映射不符")
-	}
+	testcheck.Checkf(t, svc.E语言转转换键值["English"] == "en", "英语映射不符")
 }

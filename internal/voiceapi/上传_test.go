@@ -22,9 +22,7 @@ func TestForm(t *testing.T) {
 	testcheck.NoError(t, os.WriteFile(path, raw, 0600))
 	var copyOfAudio bytes.Buffer
 	b, h, err := Form(path, "voice_clone", 3, &copyOfAudio)
-	if !bytes.Equal(copyOfAudio.Bytes(), raw) {
-		t.Fatal("收集到的文件内容不同")
-	}
+	testcheck.Requiref(t, bytes.Equal(copyOfAudio.Bytes(), raw), "收集到的文件内容不同")
 	if _, _, e := Form(path, "voice_clone", 3, nil); !errors.Is(e, voice.ErrConfig) {
 		t.Fatal(e)
 	}

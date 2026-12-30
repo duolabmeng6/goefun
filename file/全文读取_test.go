@@ -35,9 +35,7 @@ func Test全文读取属性(t *testing.T) {
 		}
 	}
 	testcheck.NoError(t, os.Remove(name))
-	if file.E读入文本(name) != "" {
-		t.Fatal("打开失败应返回空串")
-	}
+	testcheck.Requiref(t, file.E读入文本(name) == "", "打开失败应返回空串")
 	for i, n := range sizes {
 		if results[i] != string(data[:n]) {
 			t.Fatalf("原文件改写或移除后，%d 字节的快照发生变化", n)

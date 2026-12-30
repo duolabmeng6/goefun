@@ -93,9 +93,7 @@ func Test访问字段属性(t *testing.T) {
 		t.Fatal("敏感值未隐藏或日志读取失败", err)
 	}
 	lines := bytes.Split(bytes.TrimSpace(data), []byte("\n"))
-	if len(lines) != len(methods) {
-		t.Fatalf("日志行数 %d", len(lines))
-	}
+	testcheck.Requiref(t, len(lines) == len(methods), "日志行数 %d", len(lines))
 	for i, b := range lines {
 		var e struct {
 			URL      string

@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/array"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/random"
 )
 
@@ -90,9 +91,7 @@ func checkSample(t *testing.T, input []string, k int, seed int64, safe, remove b
 	}
 	if len(got) > 0 {
 		got[0] = "changed"
-		if !reflect.DeepEqual(backing, wantBacking) {
-			t.Fatal("修改输出会影响输入")
-		}
+		testcheck.Requiref(t, reflect.DeepEqual(backing, wantBacking), "修改输出会影响输入")
 	}
 }
 
@@ -112,13 +111,9 @@ func Test头插隔离属性(t *testing.T) {
 					t.Fatalf("从 %d 插入至 %d 覆盖了参数后的成员", i, n)
 				}
 				storage[i] = "改变"
-				if a.Get(0) != before[i] {
-					t.Fatal("调用后的参数修改影响数组")
-				}
+				testcheck.Requiref(t, a.Get(0) == before[i], "调用后的参数修改影响数组")
 				a.Set(0, "更新")
-				if storage[i] != "改变" {
-					t.Fatal("修改数组影响参数")
-				}
+				testcheck.Requiref(t, storage[i] == "改变", "修改数组影响参数")
 			}
 		}
 	}
@@ -242,9 +237,7 @@ func Test小样本反查属性(t *testing.T) {
 		}
 		checkSample(t, input, 64, seed, seed%2 == 0, false)
 	}
-	if !repeated || !collision {
-		t.Fatal("未覆盖重复位置和不同位置的位图碰撞")
-	}
+	testcheck.Requiref(t, repeated && collision, "未覆盖重复位置和不同位置的位图碰撞")
 }
 
 // Test原地打乱序列 核对有锁和无锁数组的共享底层、原对象、尾部保护位及后续随机值。

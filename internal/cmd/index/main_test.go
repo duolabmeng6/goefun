@@ -80,9 +80,7 @@ func Named() (line string, ok bool) { return }
 			t.Errorf("公开接口缺少 %q，实际内容为 %s", expect, text)
 		}
 	}
-	if strings.Contains(text, "hidden") {
-		t.Error("索引不应暴露内部函数")
-	}
+	testcheck.Checkf(t, !strings.Contains(text, "hidden"), "索引不应暴露内部函数")
 	report, err := os.ReadFile(filepath.Join(root, "result", "技术资料", "模块依赖关系.md"))
 	testcheck.NoError(t, err)
 	for _, expect := range []string{"| . | 1 |  |", "| data | 0 | . |"} {

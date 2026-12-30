@@ -29,9 +29,7 @@ func Test会话期限属性(t *testing.T) {
 			j.setCookies(u, []*http.Cookie{{Name: "x", Value: "old"}}, now)
 			j.setCookies(u, []*http.Cookie{c}, now)
 			if n < 0 {
-				if len(j.cookies(u, now)) != 0 {
-					t.Fatal("负数未删除")
-				}
+				testcheck.Requiref(t, len(j.cookies(u, now)) == 0, "负数未删除")
 				continue
 			}
 			seconds := new(big.Int).Add(big.NewInt(now.Unix()), big.NewInt(n))
@@ -75,9 +73,7 @@ func Test会话顺序属性(t *testing.T) {
 			want := append([]*http.Cookie(nil), input...)
 			sort.SliceStable(want, func(a, b int) bool { return len(want[a].Path) > len(want[b].Path) })
 			got := j.cookies(u, now)
-			if len(got) != len(want) {
-				t.Fatal("条目数量改变")
-			}
+			testcheck.Requiref(t, len(got) == len(want), "条目数量改变")
 			for i, c := range got {
 				if c.Name != want[i].Name {
 					t.Fatalf("第 %d 轮第 %d 项，得到 %s，期待 %s", round, i, c.Name, want[i].Name)
@@ -97,9 +93,7 @@ func Test旧会话与异常记录属性(t *testing.T) {
 		entries[u.Host][e.id()] = e
 	}
 	data, err := json.Marshal(entries)
-	if err != nil || j.JsonDeserialize(data) != nil {
-		t.Fatal("旧会话导入失败")
-	}
+	testcheck.Requiref(t, err == nil && j.JsonDeserialize(data) == nil, "旧会话导入失败")
 	for i := 0; i < 32; i++ {
 		var names []string
 		for _, c := range j.Cookies(u) {
@@ -110,14 +104,10 @@ func Test旧会话与异常记录属性(t *testing.T) {
 		}
 	}
 	for _, invalid := range []string{`{"example.com":null}`, `{"example.com":{"x":{"Name":"v","Domain":"example.com"}}}`, `{"site":{"x":{"Path":"/","Name":"id"}}}`} {
-		if j.JsonDeserialize([]byte(invalid)) == nil || len(j.Cookies(u)) != 4 {
-			t.Fatal("错误记录影响原状态")
-		}
+		testcheck.Requiref(t, j.JsonDeserialize([]byte(invalid)) != nil && len(j.Cookies(u)) == 4, "错误记录影响原状态")
 	}
 	j.SetEntries(map[string]map[string]Entry{u.Host: {"x": {Name: "id", Domain: u.Host}}})
-	if len(j.Cookies(u)) != 0 {
-		t.Fatal("不应发送路径为空的记录")
-	}
+	testcheck.Requiref(t, len(j.Cookies(u)) == 0, "不应发送路径为空的记录")
 }
 
 // Test无效会话来源属性 无来源或空名称不能产生记录。零值容器仍能在后续有效请求中正常工作。
@@ -126,18 +116,14 @@ func Test无效会话来源属性(t *testing.T) {
 	good := &url.URL{Scheme: "https", Host: "example.com"}
 	for _, u := range []*url.URL{nil, {}, {Scheme: "file", Host: "example.com"}} {
 		j.SetCookies(u, []*http.Cookie{{Name: "wrong"}})
-		if len(j.Cookies(u)) != 0 || len(j.Entries()) != 0 {
-			t.Fatal("无效来源被保存")
-		}
+		testcheck.Requiref(t, len(j.Cookies(u)) == 0 && len(j.Entries()) == 0, "无效来源被保存")
 	}
 	j.SetCookies(good, []*http.Cookie{nil, {}, {Name: "only", Value: "one"}})
 	if got := j.Cookies(good); len(got) != 1 || got[0].Name != "only" {
 		t.Fatalf("空条目处理错误 %v", got)
 	}
 	data, err := j.JsonSerialize()
-	if err != nil || j.JsonDeserialize(data) != nil {
-		t.Fatal("快照无法恢复")
-	}
+	testcheck.Requiref(t, err == nil && j.JsonDeserialize(data) == nil, "快照无法恢复")
 }
 
 // Test空主机会话属性 保留历史空主机的读写行为，快照恢复后不能影响具名站点。

@@ -24,9 +24,7 @@ func TestParseJSONFile(t *testing.T) {
 	}
 	testcheck.NoError(t, os.WriteFile(file, []byte(`{"tag":"ok"}`), 0600))
 	doc, err := jsondata.ParseJSONFile(file)
-	if err != nil || doc.GetString("tag") != "ok" {
-		t.Fatalf("解析为 %v，错误 %v", doc, err)
-	}
+	testcheck.Requiref(t, err == nil && doc.GetString("tag") == "ok", "解析为 %v，错误 %v", doc, err)
 }
 
 // TestContainer_GetString 验证嵌套字段和缺失路径的默认值。
@@ -98,9 +96,7 @@ func TestContainer_ToString(t *testing.T) {
 func TestContainer_GetArrayAllData(t *testing.T) {
 	doc := jsondata.Wrap(map[string]interface{}{"items": []interface{}{"茶", "梨"}})
 	items := doc.GetArrayAllData("items")
-	if len(items) != 2 || items[0].Data() != "茶" || items[1].Data() != "梨" {
-		t.Fatalf("子项 %v", items)
-	}
+	testcheck.Requiref(t, len(items) == 2 && items[0].Data() == "茶" && items[1].Data() == "梨", "子项 %v", items)
 	if doc.GetArrayCount("items") != 2 || doc.GetArrayCount("other") != 0 || doc.GetArrayAllData("other") != nil {
 		t.Error("数组长度或缺失路径处理错误")
 	}
@@ -123,9 +119,7 @@ func TestContainer_MergeFn(t *testing.T) {
 	doc := jsondata.Wrap(map[string]interface{}{"n": 1})
 	source := jsondata.Wrap(map[string]interface{}{"n": 2})
 	testcheck.NoError(t, doc.MergeFn(source, func(a, b interface{}) interface{} { return a.(int)*10 + b.(int) }))
-	if doc.Path("n").Data() != 12 {
-		t.Fatalf("合并结果 %v", doc)
-	}
+	testcheck.Requiref(t, doc.Path("n").Data() == 12, "合并结果 %v", doc)
 }
 
 // TestContainer_ArrayAppendP 点分路径的追加、读取、删除、计数和边界错误。

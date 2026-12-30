@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/logging"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
@@ -15,9 +16,7 @@ import (
 // checkFile 核对初始化、全局对象和两种消息的文件输出。
 func checkFile(t *testing.T, logger *logging.E日志类, file string, info bool) {
 	t.Helper()
-	if zap.L() != logger.LoggerObj || logger.Logger == nil {
-		t.Fatal("日志器未初始化")
-	}
+	testcheck.Requiref(t, zap.L() == logger.LoggerObj && logger.Logger != nil, "日志器未初始化")
 	logger.E信息日志("记录信息")
 	logger.E错误日志("记录错误")
 	data, err := os.ReadFile(file)

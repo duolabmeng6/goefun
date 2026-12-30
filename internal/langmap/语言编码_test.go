@@ -5,23 +5,20 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/internal/langmap"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test独立语言映射 验证自动检测值可选，修改一份映射不会污染其他服务。
 func Test独立语言映射(t *testing.T) {
 	a, b := langmap.Codes(""), langmap.Codes("auto")
-	if len(a) != 216 || len(a) != len(b) || a["Auto"] != "" || b["Auto"] != "auto" {
-		t.Fatal("语言数量或自动检测值不匹配")
-	}
+	testcheck.Requiref(t, len(a) == 216 && len(a) == len(b) && a["Auto"] == "" && b["Auto"] == "auto", "语言数量或自动检测值不匹配")
 	for k, v := range a {
 		if k != "Auto" && b[k] != v {
 			t.Fatalf("语言映射不匹配 %s", k)
 		}
 		delete(a, k)
 	}
-	if len(b) != 216 || langmap.Codes("")["English"] != "en" {
-		t.Fatal("修改影响了其他实例")
-	}
+	testcheck.Requiref(t, len(b) == 216 && langmap.Codes("")["English"] == "en", "修改影响了其他实例")
 }
 
 // 两个实例可为自动检测语言设置不同的代码。
@@ -66,13 +63,9 @@ func Test专用语言编码(t *testing.T) {
 		}
 		delete(b, name)
 	}
-	if len(v) != 50 || len(langmap.BaiduCodes()) != 50 {
-		t.Fatal("修改影响了别的服务")
-	}
+	testcheck.Requiref(t, len(v) == 50 && len(langmap.BaiduCodes()) == 50, "修改影响了别的服务")
 	clear(v)
-	if len(langmap.VolcengineCodes()) != 50 {
-		t.Fatal("修改影响了后续实例")
-	}
+	testcheck.Requiref(t, len(langmap.VolcengineCodes()) == 50, "修改影响了后续实例")
 }
 
 // 繁体中文在百度翻译中的代码。

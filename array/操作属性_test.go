@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/array"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test稳定去重属性 穷举长度不超过七的三值序列，首现位置决定去重顺序，也决定移除哪一个副本。
@@ -55,9 +56,7 @@ func Test稳定去重属性(t *testing.T) {
 				clone := src.Clone()
 				if n > 0 {
 					clone.Slice()[0] = "改变"
-					if (clone.Get(0) == "改变") == safe || src.Get(0) != input[0] {
-						t.Fatal("克隆共享元素或锁设置丢失")
-					}
+					testcheck.Requiref(t, (clone.Get(0) == "改变") != safe && src.Get(0) == input[0], "克隆共享元素或锁设置丢失")
 				}
 				sorted := append([]string{}, input...)
 				sort.Strings(sorted)
@@ -68,9 +67,7 @@ func Test稳定去重属性(t *testing.T) {
 						t.Fatalf("降序错误 %q", clone)
 					}
 				}
-				if !reflect.DeepEqual(src.Slice(), input) {
-					t.Fatal("原始数组被修改")
-				}
+				testcheck.Requiref(t, reflect.DeepEqual(src.Slice(), input), "原始数组被修改")
 			}
 		}
 	}
@@ -95,9 +92,7 @@ func Test视图隔离属性(t *testing.T) {
 				part[0] = "修改"
 				_ = append(part, "扩容")
 			}
-			if !reflect.DeepEqual(values, a.Slice()) {
-				t.Fatal("只读视图泄露内部存储")
-			}
+			testcheck.Requiref(t, reflect.DeepEqual(values, a.Slice()), "只读视图泄露内部存储")
 			left := a.PopLefts(k)
 			if !reflect.DeepEqual(left, values[:k]) {
 				t.Fatalf("左取 %d 得到 %v", k, left)
@@ -109,9 +104,7 @@ func Test视图隔离属性(t *testing.T) {
 			b := array.NewStrArrayFromCopy(values, true)
 			right := b.PopRights(k)
 			b.Append("再追加")
-			if !reflect.DeepEqual(right, values[n-k:]) {
-				t.Fatal("后续写入覆盖已取出的尾部")
-			}
+			testcheck.Requiref(t, reflect.DeepEqual(right, values[n-k:]), "后续写入覆盖已取出的尾部")
 		}
 	}
 }
@@ -134,29 +127,21 @@ func Test数组编辑属性(t *testing.T) {
 				for _, k := range []int{math.MinInt, -1, 0, 1, n, n + 1, math.MaxInt} {
 					chunks := a.Chunk(k)
 					if k <= 0 {
-						if chunks != nil {
-							t.Fatal("非正分块应为空")
-						}
+						testcheck.Requiref(t, chunks == nil, "非正分块应为空")
 						continue
 					}
 					flat := []string{}
 					for j, chunk := range chunks {
-						if len(chunk) == 0 || len(chunk) > k || j < len(chunks)-1 && len(chunk) != k {
-							t.Fatal("分块长度异常")
-						}
+						testcheck.Requiref(t, len(chunk) != 0 && len(chunk) <= k && (j >= len(chunks)-1 || len(chunk) == k), "分块长度异常")
 						flat = append(flat, chunk...)
 					}
-					if !reflect.DeepEqual(flat, before) {
-						t.Fatal("分组再连接发生变化")
-					}
+					testcheck.Requiref(t, reflect.DeepEqual(flat, before), "分组再连接发生变化")
 				}
 				if len(a.PopLefts(-1)) != 0 || len(a.PopRights(math.MinInt)) != 0 || !reflect.DeepEqual(a.Pad(math.MinInt, "填").Slice(), before) {
 					t.Fatal("不可表示的请求应不修改数组")
 				}
 				a.Fill(math.MaxInt, 2, "填")
-				if a.Join(",") != strings.Join(append(before, "填", "填"), ",") {
-					t.Fatal("起点溢出导致追加丢失")
-				}
+				testcheck.Requiref(t, a.Join(",") == strings.Join(append(before, "填", "填"), ","), "起点溢出导致追加丢失")
 			}
 		}
 	}

@@ -7,14 +7,13 @@ import (
 	"time"
 
 	"github.com/duolabmeng6/goefun/v2/datetime"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestCalendarFormatting 验证中英文日期、毫秒、星期、闰年和带时区输入。
 func TestCalendarFormatting(t *testing.T) {
 	d := datetime.E到时间("2024-02-29T23:59:59.007+08:00")
-	if d.Time == nil {
-		t.Fatal("无法解析带时区日期")
-	}
+	testcheck.Requiref(t, d.Time != nil, "无法解析带时区日期")
 	if got := d.E时间到文本(`Y年n月j日 H:i:s.u N w W z t P \Y`); got != "2024年2月29日 23:59:59.007 4 4 09 59 29 +08:00 Y" {
 		t.Fatalf("日期标记错误 %q", got)
 	}

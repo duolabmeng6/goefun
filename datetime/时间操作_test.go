@@ -49,9 +49,7 @@ func TestE到时间从时间戳(t *testing.T) {
 			t.Errorf("时间戳 %d 得到 %d 秒", v, got)
 		}
 	}
-	if !datetime.E到时间从时间戳(0).Time.IsZero() {
-		t.Error("时间戳 0 应得到零值时间")
-	}
+	testcheck.Checkf(t, datetime.E到时间从时间戳(0).Time.IsZero(), "时间戳 0 应得到零值时间")
 }
 
 // TestE日期时间型_E取星期几 核对平年二月周日零点的星期几。

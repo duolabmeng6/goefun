@@ -46,9 +46,7 @@ func TestJson解析文本(t *testing.T) {
 // TestJson解析 验证存在但为空的文本字段。
 func TestJson解析(t *testing.T) {
 	const data = `{"x":""}`
-	if !jsondoc.Json解析(data, "x").Exists() || jsondoc.Json解析(data, "y").Exists() {
-		t.Fatal("缺失键与空值未正确区分")
-	}
+	testcheck.Requiref(t, jsondoc.Json解析(data, "x").Exists() && !jsondoc.Json解析(data, "y").Exists(), "缺失键与空值未正确区分")
 }
 
 // TestE到Json 检查空值和编码失败。

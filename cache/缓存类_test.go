@@ -110,9 +110,7 @@ func TestE缓存类_GetBytes(t *testing.T) {
 	testcheck.NoError(t, cache.Set("item", "R28=", 60))
 	testcheck.Equal(t, string(cache.GetBytes("item")), "Go")
 	testcheck.NoError(t, cache.Set("item", "%", 60))
-	if cache.GetBytes("item") != nil {
-		t.Fatal("损坏的 Base64 应返回 nil")
-	}
+	testcheck.Requiref(t, cache.GetBytes("item") == nil, "损坏的 Base64 应返回 nil")
 }
 
 // Test类型不匹配 验证未命中和类型不同都使用默认值，字节集读出后可以独立修改。
@@ -120,17 +118,11 @@ func Test类型不匹配(t *testing.T) {
 	c := cache.New缓存类(memory.NewMem缓存器())
 	data := []byte("Go")
 	testcheck.NoError(t, c.Set("x", data, 60))
-	if c.GetString("x") != "" || c.GetFloat("x") != 0 || c.GetBool("x") {
-		t.Fatal("错误类型返回了有效值")
-	}
+	testcheck.Requiref(t, c.GetString("x") == "" && c.GetFloat("x") == 0 && !c.GetBool("x"), "错误类型返回了有效值")
 	got := c.GetBytes("x")
-	if string(got) != "Go" {
-		t.Fatalf("读到 %q", got)
-	}
+	testcheck.Requiref(t, string(got) == "Go", "读到 %q", got)
 	got[0] = 'g'
-	if string(data) != "Go" {
-		t.Fatal("读取结果修改了原值")
-	}
+	testcheck.Requiref(t, string(data) == "Go", "读取结果修改了原值")
 	if err := c.Set("x", 42, 60); err != nil || c.GetBytes("x") != nil {
 		t.Fatal("非字节值应返回 nil")
 	}

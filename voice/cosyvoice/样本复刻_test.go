@@ -34,9 +34,7 @@ func TestNewCloned(t *testing.T) {
 	var requests atomic.Int32
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		step := requests.Add(1)
-		if r.URL.Path != "/audio" && r.Header.Get("Authorization") != "Bearer test" {
-			t.Error("缺少鉴权")
-		}
+		testcheck.Checkf(t, r.URL.Path == "/audio" || r.Header.Get("Authorization") == "Bearer test", "缺少鉴权")
 		switch r.URL.Path {
 		case "/files":
 			if step != 2 || r.Method != "POST" {
@@ -158,9 +156,7 @@ func TestCloner_Upload(t *testing.T) {
 		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			switch r.URL.Path {
 			case "/files":
-				if r.FormValue("purpose") != "custom" {
-					t.Error("用途丢失")
-				}
+				testcheck.Checkf(t, r.FormValue("purpose") == "custom", "用途丢失")
 				fmt.Fprint(w, tc.post)
 			case "/files/file-1":
 				fmt.Fprint(w, tc.get)
@@ -304,9 +300,7 @@ func TestCloneRecovery(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if n.Load() != 0 {
-		t.Fatal("参数错误时发送了请求")
-	}
+	testcheck.Requiref(t, n.Load() == 0, "参数错误时发送了请求")
 	cfg.Options = nil
 	engine, result, err := cosyvoice.NewCloned(ctx, cfg, req)
 	if engine != nil || !errors.Is(err, voice.ErrProvider) || result == nil || result.VoiceID != "new" || result.Status != "DEPLOYING" || n.Load() != 3 {

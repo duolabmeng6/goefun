@@ -29,9 +29,7 @@ func TestKnowledge(t *testing.T) {
 	for i, j := 0, len(packages)-1; i < j; i, j = i+1, j-1 {
 		packages[i], packages[j] = packages[j], packages[i]
 	}
-	if !bytes.Equal(data, build()) {
-		t.Fatal("扫描顺序改变了索引")
-	}
+	testcheck.Requiref(t, bytes.Equal(data, build()), "扫描顺序改变了索引")
 	var list []entry
 	testcheck.NoError(t, json.Unmarshal(data, &list))
 	sources := map[string][]string{}
