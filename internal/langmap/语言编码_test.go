@@ -53,3 +53,36 @@ func ExamplePair() {
 	// Output:
 	// en zh
 }
+
+// Test专用语言编码 两个服务收录的语言名称相同，编码和修改必须相互独立。
+func Test专用语言编码(t *testing.T) {
+	b, v := langmap.BaiduCodes(), langmap.VolcengineCodes()
+	if len(b) != 50 || len(v) != 50 || b["Classical Chinese"] != "wyw" || v["Classical Chinese"] != "lzh" {
+		t.Fatal("服务编码遗漏")
+	}
+	for name, code := range b {
+		if code == "" || v[name] == "" {
+			t.Fatalf("缺少 %q", name)
+		}
+		delete(b, name)
+	}
+	if len(v) != 50 || len(langmap.BaiduCodes()) != 50 {
+		t.Fatal("修改影响了别的服务")
+	}
+	clear(v)
+	if len(langmap.VolcengineCodes()) != 50 {
+		t.Fatal("修改影响了后续实例")
+	}
+}
+
+// 繁体中文在百度翻译中的代码。
+func ExampleBaiduCodes() {
+	fmt.Println(langmap.BaiduCodes()["Traditional Chinese"])
+	// Output: cht
+}
+
+// 繁体中文在火山翻译中的代码。
+func ExampleVolcengineCodes() {
+	fmt.Println(langmap.VolcengineCodes()["Traditional Chinese"])
+	// Output: zh-Hant
+}

@@ -57,11 +57,19 @@ type E语言列表数据 struct {
 func (c *G语言列表) E取全部名称对照数组() []E语言列表数据 {
 	语言数组 := c.E获取全部语言()
 	arr := make([]E语言列表数据, len(语言数组))
-	for i, 语言 := range 语言数组 {
-		arr[i] = E语言列表数据{
-			Name:  语言.FlagEmoji + 语言.ChineseName,
-			Value: 语言.LocaleIdentifier,
-		}
+	// 以一块连续的字符串存放本次选项的显示名称，返回的选项与原列表相互独立。
+	var names strings.Builder
+	size := 0
+	for i := range 语言数组 {
+		size += len(语言数组[i].FlagEmoji) + len(语言数组[i].ChineseName)
+	}
+	names.Grow(size)
+	for i := range 语言数组 {
+		语言 := &语言数组[i]
+		start := names.Len()
+		names.WriteString(语言.FlagEmoji)
+		names.WriteString(语言.ChineseName)
+		arr[i] = E语言列表数据{Name: names.String()[start:], Value: 语言.LocaleIdentifier}
 	}
 	return arr
 }
@@ -71,7 +79,8 @@ func (c *G语言列表) E取全部名称对照数组() []E语言列表数据 {
 // 匹配到的空字符串也是有效编码。英文名称为空或查找失败时返回原区域标识。
 func (c *G语言列表) E从区域标识取接口标识(区域标识符 string, 转换结构体 map[string]string) string {
 	语言名称 := ""
-	for _, 语言 := range c.E获取全部语言() {
+	for i := range c.E语言数组 {
+		语言 := &c.E语言数组[i]
 		if 语言.LocaleIdentifier == 区域标识符 {
 			语言名称 = 语言.EnglishName
 			break
