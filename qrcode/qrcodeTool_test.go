@@ -201,3 +201,61 @@ func TestE二维码类_E取小图像文本(t *testing.T) {
 		t.Fatalf("终端文本行数不足 %q", text)
 	}
 }
+
+// Test取件码往返属性 使用实际文件验证前导零、多段文字、网址和窄边长图片。
+func Test取件码往返属性(t *testing.T) {
+	工具 := qrcode.E二维码工具类{}
+	path := filepath.Join(t.TempDir(), "取件码.png")
+	for _, text := range []string{"0386", "青禾书店 · 取件码 0386", "https://example.org/pickup?code=0386&store=1", strings.Repeat("abc123中文", 10)} {
+		for _, size := range []int{128, 201, 256, 384} {
+			for _, level := range []qrcode.E二维码纠错级别{qrcode.E中级, qrcode.E最高级} {
+				if err := 工具.E生成并保存(text, size, path, level); err != nil {
+					t.Fatal(err)
+				}
+				f, err := os.Open(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				got, err := 工具.E识别二维码(f)
+				f.Close()
+				if err != nil || got != text {
+					t.Errorf("边长 %d 纠错 %d 扫回 %q，期望 %q，错误 %v", size, level, got, text, err)
+				}
+			}
+		}
+	}
+	if err := os.WriteFile(path, []byte("非图片"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if _, err := 工具.E识别二维码(f); err == nil {
+		t.Error("无效图片未报错")
+	}
+}
+
+// Benchmark识别二维码 从文件开头读取已有中文二维码，包含 PNG 解码和文字比对。
+func Benchmark识别二维码(b *testing.B) {
+	工具 := qrcode.E二维码工具类{}
+	path := filepath.Join(b.TempDir(), "取件码.png")
+	if err := 工具.E生成并保存("测试识别", 256, path, qrcode.E中级); err != nil {
+		b.Fatal(err)
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer file.Close()
+	b.ReportAllocs()
+	for b.Loop() {
+		if _, err := file.Seek(0, 0); err != nil {
+			b.Fatal(err)
+		}
+		if got, err := 工具.E识别二维码(file); err != nil || got != "测试识别" {
+			b.Fatal(got, err)
+		}
+	}
+}

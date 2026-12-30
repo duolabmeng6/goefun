@@ -2,12 +2,16 @@
 package qrcode
 
 import (
-	"bytes"
+	"image"
 	"image/color"
+	_ "image/jpeg"
+	_ "image/png"
 	"os"
 
+	"github.com/makiuchi-d/gozxing"
+	"github.com/makiuchi-d/gozxing/qrcode"
+	"github.com/makiuchi-d/gozxing/qrcode/decoder"
 	qrgen "github.com/skip2/go-qrcode"
-	"github.com/tuotoo/qrcode"
 )
 
 // E二维码纠错级别 是二维码的纠错级别类型，使用来自 qrgen 库的原生纠错级别。
@@ -46,13 +50,63 @@ func (E二维码工具类) E生成并保存2(二维码内容 string, 尺寸 int,
 	return qrgen.WriteColorFile(二维码内容, qrgen.RecoveryLevel(纠错级别), 尺寸, 前景颜色, 背景颜色, 保存文件名)
 }
 
-// E识别二维码 从打开的文件当前位置读取并识别二维码，返回内容或解码错误。调用者负责关闭文件。
+// E识别二维码 从文件当前位置读取 PNG、JPEG 等图片，返回二维码原文或解码错误。
+// 保留数字前导零和多段内容。文件由调用者关闭。
 func (E二维码工具类) E识别二维码(file *os.File) (string, error) {
-	qrmatrix, err := qrcode.Decode(file)
+	img, _, err := image.Decode(file)
 	if err != nil {
 		return "", err
 	}
-	return qrmatrix.Content, nil
+	bitmap, err := gozxing.NewBinaryBitmapFromImage(img)
+	if err != nil {
+		return "", err
+	}
+	result, err := qrcode.NewQRCodeReader().DecodeWithoutHints(bitmap)
+	if err == nil {
+		return result.GetText(), nil
+	}
+	// 模块边长不是整数时，定位器可能算错版本。对正放的方形码再按模块中心采样。
+	if matrix, e := bitmap.GetBlackMatrix(); e == nil {
+		if text, ok := readAligned(matrix); ok {
+			return text, nil
+		}
+	}
+	return "", err
+}
+
+// readAligned 用左上定位符的七格黑边估算格数，取最接近的合法边长 21、25、…、177。
+// 只负责采样。格式、纠错和分段解码仍由同一个库校验。
+func readAligned(m *gozxing.BitMatrix) (string, bool) {
+	r := m.GetEnclosingRectangle()
+	if r == nil || r[2] != r[3] || r[2] < 21 {
+		return "", false
+	}
+	left, top, w := r[0], r[1], r[2]
+	run := 0
+	for run < w && m.Get(left+run, top) {
+		run++
+	}
+	if run == 0 {
+		return "", false
+	}
+	estimate := (7*w + run/2) / run
+	side := (estimate+1)/4*4 + 1
+	if side < 21 || side > 177 || side > w {
+		return "", false
+	}
+	grid, _ := gozxing.NewSquareBitMatrix(side)
+	for y := range side {
+		for x := range side {
+			if m.Get(left+(2*x+1)*w/(2*side), top+(2*y+1)*w/(2*side)) {
+				grid.Set(x, y)
+			}
+		}
+	}
+	result, err := decoder.NewDecoder().Decode(grid, nil)
+	if err != nil {
+		return "", false
+	}
+	return result.GetText(), true
 }
 
 // E二维码类 表示二维码对象，包括其内容和属性
@@ -90,12 +144,8 @@ func (qr *E二维码类) E取坐标数组() [][]bool {
 
 // E生成二维码 将已创建的二维码绘制为指定尺寸的 PNG 字节。写入失败返回 nil。
 func (qr *E二维码类) E生成二维码(尺寸 int) []byte {
-	var buf bytes.Buffer
-	err := qr.qrCode.Write(尺寸, &buf)
-	if err != nil {
-		return nil
-	}
-	return buf.Bytes()
+	data, _ := qr.qrCode.PNG(尺寸)
+	return data
 }
 
 // E写到接口 将指定尺寸的二维码以 PNG 格式写入已打开的文件，返回写入错误。文件由调用者关闭。
