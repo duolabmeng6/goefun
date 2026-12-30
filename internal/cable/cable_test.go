@@ -100,9 +100,7 @@ func TestDebounce(t *testing.T) {
 	var count atomic.Int32
 	run := cable.Debounce(func() { done <- int(count.Add(1)) }, 10*time.Millisecond, cable.DebounceOptions{Immediate: true})
 	run()
-	if got := <-done; got != 1 {
-		t.Fatalf("首次回调序号 %d", got)
-	}
+	testcheck.RequireEqualf(t, <-done, 1, "首次回调序号")
 	run()
 	select {
 	case got := <-done:
@@ -184,9 +182,7 @@ func TestCancelReleasesGoroutines(t *testing.T) {
 				}
 				runtime.Gosched()
 			}
-			if n := calls.Load(); n != 0 {
-				t.Fatalf("意外执行了 %d 次回调", n)
-			}
+			testcheck.RequireEqualf(t, calls.Load(), 0, "回调次数")
 		})
 	}
 }

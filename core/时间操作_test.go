@@ -44,9 +44,7 @@ func TestE到时间(t *testing.T) {
 // TestE到时间从时间戳 检查秒、毫秒和零值的解析。
 func TestE到时间从时间戳(t *testing.T) {
 	for _, v := range []int64{1700000000, 1700000000000} {
-		if got := core.E到时间从时间戳(v).E取时间戳(); got != 1700000000 {
-			t.Errorf("时间戳 %d 得到 %d 秒", v, got)
-		}
+		testcheck.Equalf(t, core.E到时间从时间戳(v).E取时间戳(), 1700000000, "时间戳 %d", v)
 	}
 	testcheck.Checkf(t, core.E到时间从时间戳(0).Time.IsZero(), "时间戳 0 应得到零值时间")
 }

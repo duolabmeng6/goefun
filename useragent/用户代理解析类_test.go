@@ -3,6 +3,7 @@ package useragent_test
 import (
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/useragent"
 )
 
@@ -82,9 +83,7 @@ func TestE用户代理解析类_E为谷歌系统(t *testing.T) {
 		if !ua.E为谷歌系统() {
 			t.Errorf("系统 %q 未识别为 Chrome OS", os)
 		}
-		if got := ua.E取系统名称(); got != useragent.E谷歌系统 {
-			t.Errorf("系统 %q 识别为 %q，期望 %q", os, got, useragent.E谷歌系统)
-		}
+		testcheck.Equalf(t, ua.E取系统名称(), useragent.E谷歌系统, "系统名 %q", os)
 	}
 }
 
@@ -99,20 +98,10 @@ func TestE用户代理解析类_版本(t *testing.T) {
 		{"", false, "", "", "", ""},
 	} {
 		ua := useragent.E解析(tc.input)
-		if got := ua.E是否解析成功(); got != tc.ok {
-			t.Errorf("输入 %q，E是否解析成功() 得到 %t，期望 %t", tc.input, got, tc.ok)
-		}
-		if got := ua.E取系统版本号(); got != tc.osFull {
-			t.Errorf("输入 %q，E取系统版本号() 得到 %q，期望 %q", tc.input, got, tc.osFull)
-		}
-		if got := ua.E取系统版本号2(); got != tc.osShort {
-			t.Errorf("输入 %q，E取系统版本号2() 得到 %q，期望 %q", tc.input, got, tc.osShort)
-		}
-		if got := ua.E取版本号(); got != tc.full {
-			t.Errorf("输入 %q，E取版本号() 得到 %q，期望 %q", tc.input, got, tc.full)
-		}
-		if got := ua.E取版本号2(); got != tc.short {
-			t.Errorf("输入 %q，E取版本号2() 得到 %q，期望 %q", tc.input, got, tc.short)
-		}
+		testcheck.Equalf(t, ua.E是否解析成功(), tc.ok, "输入 %q，E是否解析成功()", tc.input)
+		testcheck.Equalf(t, ua.E取系统版本号(), tc.osFull, "输入 %q，E取系统版本号()", tc.input)
+		testcheck.Equalf(t, ua.E取系统版本号2(), tc.osShort, "输入 %q，E取系统版本号2()", tc.input)
+		testcheck.Equalf(t, ua.E取版本号(), tc.full, "输入 %q，E取版本号()", tc.input)
+		testcheck.Equalf(t, ua.E取版本号2(), tc.short, "输入 %q，E取版本号2()", tc.input)
 	}
 }

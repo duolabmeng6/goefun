@@ -15,15 +15,7 @@ import (
 
 // TestE钉钉取Token 核对请求字段与命中缓存后的实际请求次数。
 func TestE钉钉取Token(t *testing.T) {
-	dir := t.TempDir()
-	previous, err := os.Getwd()
-	testcheck.NoError(t, err)
-	if err = os.Chdir(dir); err != nil {
-		t.Fatal(err)
-	}
-	defer func() {
-		testcheck.NoError(t, os.Chdir(previous))
-	}()
+	t.Chdir(t.TempDir())
 	var calls atomic.Int32
 	restore := localAPI(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
@@ -37,9 +29,7 @@ func TestE钉钉取Token(t *testing.T) {
 	for i := 0; i < 2; i++ {
 		testcheck.Requiref(t, E钉钉取Token("demo", "sample") == "fixture", "令牌值未正确读取")
 	}
-	if n := calls.Load(); n != 1 {
-		t.Fatalf("命中缓存后累计请求 %d 次", n)
-	}
+	testcheck.RequireEqualf(t, calls.Load(), 1, "命中缓存后的累计请求数")
 	entries, err := os.ReadDir("cache")
 	if err != nil || len(entries) != 1 || !strings.HasPrefix(entries[0].Name(), "dingtalk-") || strings.Contains(entries[0].Name(), "demo") || strings.Contains(entries[0].Name(), "sample") {
 		t.Fatal("令牌应写入单独且不含原始凭据的文件")
@@ -81,16 +71,7 @@ func TestE钉钉上传文件(t *testing.T) {
 
 // Test令牌键与编码属性 参数边界、保留字符和不同凭据应分别缓存。失败结果不覆盖成功结果或阻止重试。
 func Test令牌键与编码属性(t *testing.T) {
-	old, err := os.Getwd()
-	testcheck.NoError(t, err)
-	if err = os.Chdir(t.TempDir()); err != nil {
-		t.Fatal(err)
-	}
-	defer func() {
-		if err := os.Chdir(old); err != nil {
-			t.Error(err)
-		}
-	}()
+	t.Chdir(t.TempDir())
 	var calls atomic.Int32
 	restore := localAPI(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)

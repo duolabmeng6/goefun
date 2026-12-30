@@ -338,9 +338,7 @@ func TestExistsWithArrays(t *testing.T) {
 			return
 		}
 		for _, q := range test.queries {
-			if got := val.Exists(q.path...); got != q.want {
-				t.Errorf("Exists(%q) = %t, want %t", q.path, got, q.want)
-			}
+			testcheck.Equalf(t, val.Exists(q.path...), q.want, "Exists(%q)", q.path)
 		}
 	}
 }

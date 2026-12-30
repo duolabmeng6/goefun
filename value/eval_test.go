@@ -88,9 +88,7 @@ func TestE到整数(t *testing.T) {
 		{"4294967297", 4294967297}, {int64(4294967297), 4294967297},
 		{"-9223372036854775808", math.MinInt64}, {"9223372036854775807", math.MaxInt64},
 	} {
-		if got := value.E到整数64位(tc.input); got != tc.want {
-			t.Errorf("E到整数64位(%#v) 得到 %d，期望 %d", tc.input, got, tc.want)
-		}
+		testcheck.Equalf(t, value.E到整数64位(tc.input), tc.want, "E到整数64位(%#v)", tc.input)
 		if got, want := value.E到整数(tc.input), int(tc.want); got != want {
 			t.Errorf("E到整数(%#v) 得到 %d，期望 %d", tc.input, got, want)
 		}

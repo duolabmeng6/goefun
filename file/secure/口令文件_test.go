@@ -63,7 +63,5 @@ func Test旧版口令文件(t *testing.T) {
 	h := secure.E打开加密文件(path, file.E读入, file.E禁止读写, "测试用口令-甲\000")
 	testcheck.Requiref(t, h != 0, "旧文件无法打开")
 	defer file.E关闭文件(h)
-	if got := file.E读入文本(h); got != "NOTE/测试记录 0 🐚" {
-		t.Fatalf("旧文件正文 %q", got)
-	}
+	testcheck.RequireEqualf(t, file.E读入文本(h), "NOTE/测试记录 0 🐚", "旧文件正文")
 }

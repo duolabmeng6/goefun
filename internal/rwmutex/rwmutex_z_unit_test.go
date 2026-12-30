@@ -85,9 +85,7 @@ func TestNew(t *testing.T) {
 		options []bool
 		want    bool
 	}{{nil, false}, {[]bool{false, true}, false}, {[]bool{true, false}, true}} {
-		if got := rwmutex.New(tc.options...).IsSafe(); got != tc.want {
-			t.Errorf("开关 %v 得到 %v", tc.options, got)
-		}
+		testcheck.Equalf(t, rwmutex.New(tc.options...).IsSafe(), tc.want, "开关 %v", tc.options)
 	}
 }
 

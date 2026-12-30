@@ -146,3 +146,40 @@ func Test保留错误(t *testing.T) {
 		t.Fatal("忽略了不匹配的错误")
 	}
 }
+
+// 核对每单的件数，出错时显示单号。
+func ExampleEqualf() {
+	var t testing.T
+	testcheck.Equalf(&t, 2, 2, "订单 %04d", 386)
+	fmt.Println(t.Failed())
+	// Output:
+	// false
+}
+
+// 检查第一项之前先确认批次数量。
+func ExampleRequireEqualf() {
+	var t testing.T
+	orders := []string{"0386", "0387"}
+	testcheck.RequireEqualf(&t, len(orders), 2, "第 %d 批", 1)
+	fmt.Println(orders[0])
+	// Output:
+	// 0386
+}
+
+// Test场景比较 核对无差异时不报告，失败时保留输入、具体值和期望，并区分停止或继续。
+func Test场景比较(t *testing.T) {
+	r := new(report)
+	testcheck.Equalf(r, 3, 3, "件数")
+	testcheck.RequireEqualf(r, "甲", "甲", "名称")
+	if r.helper != 0 || r.fatal != nil || len(r.messages) != 0 {
+		t.Fatal("满足条件时误报")
+	}
+	testcheck.Equalf(r, 0, 2, "订单 %04d", 386)
+	if r.helper != 1 || r.fatal != nil || len(r.messages) != 1 || r.messages[0] != "订单 0386 得到 0，期望 2" {
+		t.Fatal("件数报告错误", r.messages)
+	}
+	testcheck.RequireEqualf(r, "甲", "乙", "第 %d 行", 7)
+	if r.helper != 2 || r.fatal != `第 7 行 得到 "甲"，期望 "乙"` || len(r.messages) != 1 {
+		t.Fatal("停止方式错误", r.fatal)
+	}
+}

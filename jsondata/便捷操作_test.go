@@ -134,9 +134,7 @@ func TestContainer_ArrayAppendP(t *testing.T) {
 	if size, err := doc.ArrayCountP("tree.items"); err != nil || size != 0 {
 		t.Fatalf("清空长度 %d，错误 %v", size, err)
 	}
-	if err := doc.ArrayRemoveP(0, "tree.items"); err != jsondata.ErrOutOfBounds {
-		t.Errorf("越界删除 %v", err)
-	}
+	testcheck.Equalf(t, doc.ArrayRemoveP(0, "tree.items"), jsondata.ErrOutOfBounds, "越界删除")
 	if _, err := doc.ArrayElementP(-1, "tree.items"); err != jsondata.ErrOutOfBounds {
 		t.Errorf("负下标 %v", err)
 	}

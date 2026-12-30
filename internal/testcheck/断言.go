@@ -3,6 +3,7 @@ package testcheck
 
 import (
 	"errors"
+	"fmt"
 	"reflect"
 	"testing"
 )
@@ -55,5 +56,21 @@ func RequireErrorIs(t testing.TB, err, want error) {
 	if !errors.Is(err, want) {
 		t.Helper()
 		t.Fatal(err)
+	}
+}
+
+// Equalf 比较两个值，失败时报告指定场景和实际差异，继续执行当前用例。
+func Equalf[T comparable](t testing.TB, got, want T, format string, args ...any) {
+	if got != want {
+		t.Helper()
+		t.Errorf("%s 得到 %#v，期望 %#v", fmt.Sprintf(format, args...), got, want)
+	}
+}
+
+// RequireEqualf 比较两个值，失败时报告指定场景和实际差异，停止当前用例。仅在测试协程中使用。
+func RequireEqualf[T comparable](t testing.TB, got, want T, format string, args ...any) {
+	if got != want {
+		t.Helper()
+		t.Fatalf("%s 得到 %#v，期望 %#v", fmt.Sprintf(format, args...), got, want)
 	}
 }

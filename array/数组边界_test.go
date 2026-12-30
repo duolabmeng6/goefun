@@ -12,9 +12,7 @@ import (
 // TestStableDedup 多个相邻重复项只留一份，启用锁的副本和分组也不应泄露内部切片。
 func TestStableDedup(t *testing.T) {
 	a := array.NewStrArrayFrom([]string{"甲", "甲", "甲", "乙", "甲", "乙", "丙"}, true)
-	if got := a.Unique().Join(""); got != "甲乙丙" {
-		t.Fatalf("去重得到 %q", got)
-	}
+	testcheck.RequireEqualf(t, a.Unique().Join(""), "甲乙丙", "去重")
 	clone := a.Clone()
 	clone.Slice()[0] = "改"
 	clone.Chunk(2)[0][1] = "改"

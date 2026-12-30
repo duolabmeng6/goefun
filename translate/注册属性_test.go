@@ -102,9 +102,7 @@ func Test语言优先级属性(t *testing.T) {
 				case ko.MatchString(input):
 					want = "ko_KR"
 				}
-				if got := translate.E内容语言类型检测(input); got != want {
-					t.Fatalf("%q 得到 %s，期望 %s", input, got, want)
-				}
+				testcheck.RequireEqualf(t, translate.E内容语言类型检测(input), want, "%q", input)
 			}
 		}
 	}
@@ -121,9 +119,7 @@ func Test区域标识映射属性(t *testing.T) {
 	}}
 	check := func(locale string, codes map[string]string, want string) {
 		t.Helper()
-		if got := list.E从区域标识取接口标识(locale, codes); got != want {
-			t.Fatalf("区域 %q 映射 %q 得到 %q，期望 %q", locale, codes, got, want)
-		}
+		testcheck.RequireEqualf(t, list.E从区域标识取接口标识(locale, codes), want, "区域 %q 映射 %q", locale, codes)
 	}
 	entries := []struct{ key, code string }{
 		{"english", "lower"}, {"ENGLISH", "upper"}, {"EnGlish", "mixed"},

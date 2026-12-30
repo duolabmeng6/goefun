@@ -42,21 +42,15 @@ func TestE读入文件(t *testing.T) {
 // TestE读入文本 验证换行符保持原样，文件不存在时得到空串。
 func TestE读入文本(t *testing.T) {
 	name := fixtureFile(t, "第一行\r\n第二行")
-	if got := core.E读入文本(name); got != "第一行\r\n第二行" {
-		t.Fatalf("读取结果 %q", got)
-	}
-	if got := core.E读入文本(name + ".missing"); got != "" {
-		t.Fatalf("缺失文件返回 %q", got)
-	}
+	testcheck.RequireEqualf(t, core.E读入文本(name), "第一行\r\n第二行", "读取结果")
+	testcheck.RequireEqualf(t, core.E读入文本(name+".missing"), "", "缺失文件")
 }
 
 // TestE取当前目录 与系统当前工作目录比较。
 func TestE取当前目录(t *testing.T) {
 	want, err := os.Getwd()
 	testcheck.NoError(t, err)
-	if got := core.E取当前目录(); got != want {
-		t.Fatalf("目录 %q，期望 %q", got, want)
-	}
+	testcheck.RequireEqualf(t, core.E取当前目录(), want, "目录")
 }
 
 // TestE置当前目录 验证目标不存在时不会改变工作目录。
@@ -163,9 +157,7 @@ func TestE文件是否存在(t *testing.T) {
 // TestE取文件尺寸 核对空文件和不存在的文件。
 func TestE取文件尺寸(t *testing.T) {
 	name := fixtureFile(t, "")
-	if got := core.E取文件尺寸(name); got != 0 {
-		t.Fatalf("空文件大小 %d", got)
-	}
+	testcheck.RequireEqualf(t, core.E取文件尺寸(name), 0, "空文件大小")
 	if got := core.E取文件尺寸(name + ".missing"); got != -1 {
 		t.Fatalf("查询失败返回 %d", got)
 	}
@@ -245,16 +237,10 @@ func TestE文件保存(t *testing.T) {
 
 // TestE取文件Mime 验证空文件、缺失文件及 GIF 文件头。
 func TestE取文件Mime(t *testing.T) {
-	if got := core.E取文件Mime(fixtureFile(t, "你好")); got != "text/plain; charset=utf-8" {
-		t.Errorf("短文本类型 %q", got)
-	}
+	testcheck.Equalf(t, core.E取文件Mime(fixtureFile(t, "你好")), "text/plain; charset=utf-8", "短文本类型")
 	name := fixtureFile(t, "")
 	for _, p := range []string{name, name + ".missing"} {
-		if got := core.E取文件Mime(p); got != "" {
-			t.Errorf("无数据时类型 %q", got)
-		}
+		testcheck.Equalf(t, core.E取文件Mime(p), "", "无数据时类型")
 	}
-	if got := core.E取文件Mime(fixtureFile(t, "GIF89a")); got != "image/gif" {
-		t.Errorf("GIF 类型为 %q", got)
-	}
+	testcheck.Equalf(t, core.E取文件Mime(fixtureFile(t, "GIF89a")), "image/gif", "GIF 类型")
 }

@@ -17,9 +17,7 @@ func TestE取文本长度(t *testing.T) {
 		{"Hello, 世界！", 10},
 		{"Go语言", 4},
 	} {
-		if got := E取文本长度(tc.input); got != tc.want {
-			t.Errorf("E取文本长度(%q) = %d，期望 %d", tc.input, got, tc.want)
-		}
+		testcheck.Equalf(t, E取文本长度(tc.input), tc.want, "E取文本长度(%q)", tc.input)
 	}
 }
 
@@ -35,12 +33,8 @@ func Test取文本左右两边(t *testing.T) {
 		{"Go语言", 10, "Go语言", "Go语言"},
 		{"甲🙂乙", 2, "甲🙂", "🙂乙"},
 	} {
-		if got := E取文本左边(tc.input, tc.n); got != tc.left {
-			t.Errorf("E取文本左边(%q, %d) = %q，期望 %q", tc.input, tc.n, got, tc.left)
-		}
-		if got := E取文本右边(tc.input, tc.n); got != tc.right {
-			t.Errorf("E取文本右边(%q, %d) = %q，期望 %q", tc.input, tc.n, got, tc.right)
-		}
+		testcheck.Equalf(t, E取文本左边(tc.input, tc.n), tc.left, "E取文本左边(%q, %d)", tc.input, tc.n)
+		testcheck.Equalf(t, E取文本右边(tc.input, tc.n), tc.right, "E取文本右边(%q, %d)", tc.input, tc.n)
 	}
 }
 
@@ -56,9 +50,7 @@ func TestE取文本中间(t *testing.T) {
 		{"Go语言", 10, 10, ""},
 		{"甲🙂乙", 1, 1, "🙂"},
 	} {
-		if got := E取文本中间(tc.input, tc.start, tc.n); got != tc.want {
-			t.Errorf("E取文本中间(%q, %d, %d) = %q，期望 %q", tc.input, tc.start, tc.n, got, tc.want)
-		}
+		testcheck.Equalf(t, E取文本中间(tc.input, tc.start, tc.n), tc.want, "E取文本中间(%q, %d, %d)", tc.input, tc.start, tc.n)
 	}
 }
 
@@ -74,9 +66,7 @@ func TestE字符(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		if 输出 := E字符(tt.输入); 输出 != tt.期望输出 {
-			t.Errorf("E字符(%v) = %v，期望输出 %v", tt.输入, 输出, tt.期望输出)
-		}
+		testcheck.Equalf(t, E字符(tt.输入), tt.期望输出, "E字符(%v)", tt.输入)
 	}
 }
 
@@ -92,9 +82,7 @@ func TestE取代码(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		if 输出 := E取代码(tt.欲取字符代码的文本); 输出 != tt.期望输出 {
-			t.Errorf("E取代码(%v) = %v，期望输出 %v", tt.欲取字符代码的文本, 输出, tt.期望输出)
-		}
+		testcheck.Equalf(t, E取代码(tt.欲取字符代码的文本), tt.期望输出, "E取代码(%v)", tt.欲取字符代码的文本)
 	}
 }
 
@@ -131,12 +119,8 @@ func Test文本大小写(t *testing.T) {
 		{"hello", "HELLO"},
 		{"甲é", "甲É"},
 	} {
-		if got := E到大写(tc.lower); got != tc.upper {
-			t.Errorf("E到大写(%q) = %q，期望 %q", tc.lower, got, tc.upper)
-		}
-		if got := E到小写(tc.upper); got != tc.lower {
-			t.Errorf("E到小写(%q) = %q，期望 %q", tc.upper, got, tc.lower)
-		}
+		testcheck.Equalf(t, E到大写(tc.lower), tc.upper, "E到大写(%q)", tc.lower)
+		testcheck.Equalf(t, E到小写(tc.upper), tc.lower, "E到小写(%q)", tc.upper)
 	}
 }
 
@@ -148,12 +132,8 @@ func Test文本全半角(t *testing.T) {
 		{"hello", "ｈｅｌｌｏ"},
 		{"甲 A1!", "甲　Ａ１！"},
 	} {
-		if got := E到全角(tc.half); got != tc.full {
-			t.Errorf("E到全角(%q) = %q，期望 %q", tc.half, got, tc.full)
-		}
-		if got := E到半角(tc.full); got != tc.half {
-			t.Errorf("E到半角(%q) = %q，期望 %q", tc.full, got, tc.half)
-		}
+		testcheck.Equalf(t, E到全角(tc.half), tc.full, "E到全角(%q)", tc.half)
+		testcheck.Equalf(t, E到半角(tc.full), tc.half, "E到半角(%q)", tc.full)
 	}
 }
 
@@ -174,9 +154,7 @@ func Test文本删空白(t *testing.T) {
 		{"E删首尾空", E删首尾空, mixed, "甲 乙"},
 		{"E删全部空", E删全部空, mixed, "甲乙"},
 	} {
-		if got := tc.trim(tc.input); got != tc.want {
-			t.Errorf("%s(%q) = %q，期望 %q", tc.name, tc.input, got, tc.want)
-		}
+		testcheck.Equalf(t, tc.trim(tc.input), tc.want, "%s(%q)", tc.name, tc.input)
 	}
 }
 

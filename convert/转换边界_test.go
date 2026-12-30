@@ -15,9 +15,7 @@ func TestScalarConversions(t *testing.T) {
 		in   any
 		want int64
 	}{{"9223372036854775807", math.MaxInt64}, {"9223372036854775808", 0}, {int64(-100), -100}, {" -1.7 ", -1}, {"1e3", 1000}, {uint64(math.MaxUint64), 0}, {true, 1}, {false, 0}, {nil, 0}} {
-		if got := convert.E到整数(tc.in); got != tc.want {
-			t.Errorf("%v 得到 %d，期望 %d", tc.in, got, tc.want)
-		}
+		testcheck.Equalf(t, convert.E到整数(tc.in), tc.want, "%v", tc.in)
 	}
 	if !bytes.Equal(convert.E到字节集([]int{0, 255}), []byte{0, 255}) || string(convert.E到字节集([]int{-1})) != "[-1]" || convert.E到文本(map[string]int{"a": 3}) != `{"a":3}` {
 		t.Fatal("字节或 JSON 转换错误")

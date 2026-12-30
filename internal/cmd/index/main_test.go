@@ -20,9 +20,7 @@ func TestRelativePath(t *testing.T) {
 	}{Path: "example.com/demo", Main: true}
 	for suffix, want := range map[string]string{"": ".", "/a/b": "a/b"} {
 		p.ImportPath = p.Module.Path + suffix
-		if got := p.relativePath(); got != want {
-			t.Errorf("路径 %q 得到 %q，期望 %q", p.ImportPath, got, want)
-		}
+		testcheck.Equalf(t, p.relativePath(), want, "路径 %q", p.ImportPath)
 	}
 }
 

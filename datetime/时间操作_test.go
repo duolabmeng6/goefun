@@ -45,9 +45,7 @@ func TestE到时间(t *testing.T) {
 // TestE到时间从时间戳 检查秒、毫秒和零值的解析。
 func TestE到时间从时间戳(t *testing.T) {
 	for _, v := range []int64{1700000000, 1700000000000} {
-		if got := datetime.E到时间从时间戳(v).E取时间戳(); got != 1700000000 {
-			t.Errorf("时间戳 %d 得到 %d 秒", v, got)
-		}
+		testcheck.Equalf(t, datetime.E到时间从时间戳(v).E取时间戳(), 1700000000, "时间戳 %d", v)
 	}
 	testcheck.Checkf(t, datetime.E到时间从时间戳(0).Time.IsZero(), "时间戳 0 应得到零值时间")
 }
@@ -203,8 +201,6 @@ func TestE日期时间型_E到友好时间(t *testing.T) {
 		want string
 	}{{-2, "2 天前"}, {-800, "很久以前"}, {800, "很久以后"}} {
 		d := datetime.E到时间从时间戳(time.Now().Add(time.Duration(tc.days) * 24 * time.Hour).Unix())
-		if got := d.E到友好时间(); got != tc.want {
-			t.Errorf("偏移 %d 天得到 %q，期望 %q", tc.days, got, tc.want)
-		}
+		testcheck.Equalf(t, d.E到友好时间(), tc.want, "偏移 %d 天", tc.days)
 	}
 }

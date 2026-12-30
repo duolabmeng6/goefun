@@ -13,16 +13,12 @@ import (
 
 // TestMostlike 普通 UTF-8 与多种字节顺序标记分别返回对应名称。
 func TestMostlike(t *testing.T) {
-	if got := charset.Mostlike([]byte{0xdc, 0x30, 0x81, 0x30, 0, 0xdc, 0x40}); got != "gb18030" {
-		t.Fatalf("最低分的唯一候选为 %s", got)
-	}
+	testcheck.RequireEqualf(t, charset.Mostlike([]byte{0xdc, 0x30, 0x81, 0x30, 0, 0xdc, 0x40}), "gb18030", "最低分的唯一候选")
 	for _, tc := range []struct{ sample, want string }{
 		{"文档", "utf-8"}, {"\xef\xbb\xbfgo", "utf8"}, {"\xff\xfeA\x00", "utf16-le"}, {"\xfe\xff", "utf16-be"},
 		{"\x00\x00\xfe\xff", "utf32-be"}, {"\xff\xfe\x00\x00", "utf32-le"}, {"\x84\x31\x95\x33", "gb18030"},
 	} {
-		if got := charset.Mostlike([]byte(tc.sample)); got != tc.want {
-			t.Errorf("输入 %x，得到 %q，期望 %q", tc.sample, got, tc.want)
-		}
+		testcheck.Equalf(t, charset.Mostlike([]byte(tc.sample)), tc.want, "输入 %x", tc.sample)
 	}
 }
 

@@ -150,9 +150,7 @@ func TestStrArray_Pad(t *testing.T) {
 		if result := a.Pad(tc.size, "〇"); result != a {
 			t.Errorf("长度 %d 未返回原数组", tc.size)
 		}
-		if got := a.Join(""); got != tc.want {
-			t.Errorf("长度 %d 得到 %q，期望 %q", tc.size, got, tc.want)
-		}
+		testcheck.Equalf(t, a.Join(""), tc.want, "长度 %d", tc.size)
 	}
 }
 
@@ -325,9 +323,7 @@ func TestStrArray_Chunk(t *testing.T) {
 		t.Errorf("空输入分组为 %#v", got)
 	}
 	a.Chunk(2)[1][0] = "丁"
-	if got := a.Get(2); got != "丁" {
-		t.Errorf("修改分组后原数组末项为 %q", got)
-	}
+	testcheck.Equalf(t, a.Get(2), "丁", "修改分组后原数组末项")
 }
 
 // TestStrArray_Interfaces 验证接口切片中保存字符串。

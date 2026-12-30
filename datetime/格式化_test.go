@@ -17,9 +17,7 @@ func TestCalendarFormatting(t *testing.T) {
 	if got := d.E时间到文本(`Y年n月j日 H:i:s.u N w W z t P \Y`); got != "2024年2月29日 23:59:59.007 4 4 09 59 29 +08:00 Y" {
 		t.Fatalf("日期标记错误 %q", got)
 	}
-	if got := d.E增减时间(0, 0, 2).E时间到文本(""); got != "2024-03-01 00:00:01" {
-		t.Fatalf("跨月结果 %q", got)
-	}
+	testcheck.RequireEqualf(t, d.E增减时间(0, 0, 2).E时间到文本(""), "2024-03-01 00:00:01", "跨月结果")
 	for _, input := range []string{"2024年2月29日", "2024/2/29", "20240229", "2024-02-29 00:00"} {
 		if v := datetime.E到时间(input); v.Time == nil || v.Time.Day() != 29 || v.Time.Location() != time.Local {
 			t.Fatalf("日期 %s 得到 %v", input, v)

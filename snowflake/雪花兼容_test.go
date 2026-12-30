@@ -30,9 +30,7 @@ func Test雪花编码兼容(t *testing.T) {
 		{snowflake.Base2, -100, "-1100100"},
 		{99, math.MinInt64, "-9223372036854775808"},
 	} {
-		if text := snowflake.EID到文本(tc.id, tc.kind); text != tc.text {
-			t.Errorf("格式 %d 编码 %d 得到 %q，期望 %q", tc.kind, tc.id, text, tc.text)
-		}
+		testcheck.Equalf(t, snowflake.EID到文本(tc.id, tc.kind), tc.text, "格式 %d 编码 %d", tc.kind, tc.id)
 		if got, err := snowflake.E文本到ID(tc.text, tc.kind); err != nil || got != tc.id {
 			t.Errorf("格式 %d 解析 %q 得到 %d，错误 %v", tc.kind, tc.text, got, err)
 		}

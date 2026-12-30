@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/internal/intconv"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // 先按十进制移动小数点，再将负数向零截断。
@@ -50,9 +51,7 @@ func TestTruncate(t *testing.T) {
 		{0, 0}, {1.99, 1}, {-1.99, -1}, {math.Inf(-1), 0}, {math.Inf(1), 0}, {math.NaN(), 0},
 		{-1 << 63, math.MinInt64}, {1 << 63, 0}, {math.Nextafter(-1<<63, math.Inf(-1)), 0}, {math.Nextafter(1<<63, 0), math.MaxInt64 - 1023},
 	} {
-		if got := intconv.Truncate(tc.v); got != tc.want {
-			t.Fatalf("%v 得到 %d，期望 %d", tc.v, got, tc.want)
-		}
+		testcheck.RequireEqualf(t, intconv.Truncate(tc.v), tc.want, "%v", tc.v)
 	}
 }
 
@@ -108,9 +107,7 @@ func ExampleParseBytes() {
 
 // TestParseBytes 对照全部单字节、空白和损坏编码，检查读取切片时不会改写原始数据。
 func TestParseBytes(t *testing.T) {
-	if got := intconv.ParseBytes(nil); got != 0 {
-		t.Fatalf("nil 得到 %d", got)
-	}
+	testcheck.RequireEqualf(t, intconv.ParseBytes(nil), 0, "空值")
 	for _, s := range []string{"", "\u3000-9223372036854775808\t", "0X1.ep1", "\ufffd", "1.2_3e+2", strings.Repeat("0", 33) + "825", strings.Repeat(" ", 1024) + "741.1" + strings.Repeat("\u00a0", 1000)} {
 		核对字节整数(t, s)
 	}
@@ -211,9 +208,7 @@ func Test十六进制截断规则(t *testing.T) {
 					}
 				}
 				input := "\u3000" + raw + "\t"
-				if got := intconv.Parse(input); got != want {
-					t.Fatalf("%q 后接 %d 个零和 %q 得到 %d，期望 %d", prefix, n, x, got, want)
-				}
+				testcheck.RequireEqualf(t, intconv.Parse(input), want, "%q 后接 %d 个零和 %q", prefix, n, x)
 				核对字节整数(t, input)
 			}
 		}

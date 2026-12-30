@@ -44,9 +44,7 @@ func Test参数来源属性(t *testing.T) {
 					if got := ginhelper.I(c, tc.source+".name", ""); got != value {
 						t.Fatalf("重复取值 %q，期望 %q", got, value)
 					}
-					if got := ginhelper.I(c, "shared", ""); got != "query" {
-						t.Fatalf("自动取值 %q", got)
-					}
+					testcheck.RequireEqualf(t, ginhelper.I(c, "shared", ""), "query", "自动取值")
 				}
 			}
 		}

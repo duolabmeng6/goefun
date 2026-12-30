@@ -145,14 +145,7 @@ func TestLoggerMiddleware(t *testing.T) {
 	defer gin.SetMode(gin.Mode())
 	gin.SetMode(gin.TestMode)
 	dir := t.TempDir()
-	before, err := os.Getwd()
-	testcheck.NoError(t, err)
-	if err = os.Chdir(dir); err != nil {
-		t.Fatal(err)
-	}
-	defer func() {
-		testcheck.NoError(t, os.Chdir(before))
-	}()
+	t.Chdir(dir)
 	defer zap.ReplaceGlobals(zap.L())
 	r := gin.New()
 	r.Use(middleware.LoggerMiddleware())

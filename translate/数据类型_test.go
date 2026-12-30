@@ -68,9 +68,7 @@ func TestG语言列表_E从区域标识取接口标识(t *testing.T) {
 	list := translate.New语言列表()
 	mapping := map[string]string{"simplified chinese": "zh", "Classical Chinese": "wyw", "ENGLISH": "en"}
 	for input, want := range map[string]string{"zh_CN": "zh", "en_US": "en", "ko_KR": "ko_KR", "unknown": "unknown"} {
-		if got := list.E从区域标识取接口标识(input, mapping); got != want {
-			t.Errorf("%s 返回 %q，期望 %q", input, got, want)
-		}
+		testcheck.Equalf(t, list.E从区域标识取接口标识(input, mapping), want, "%s", input)
 	}
 	testcheck.Equal(t, list.E从区域标识取接口标识("en_US", nil), "en_US")
 }

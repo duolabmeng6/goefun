@@ -54,9 +54,7 @@ func TestProcessLocks(t *testing.T) {
 	child("区域")
 	testcheck.Requiref(t, file.E解锁文件(h, 1, 2), "解锁失败")
 	file.E关闭文件(h)
-	if got := file.E读入文本(path); got != "abcdXf" {
-		t.Fatalf("意外修改 %q", got)
-	}
+	testcheck.RequireEqualf(t, file.E读入文本(path), "abcdXf", "锁定区写入后的正文")
 }
 
 // Test单字段跨进程锁 对照单独读取与通用解码，检查短尾块的预读、目标和位置。

@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 	"unicode/utf8"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test编码校验属性 逐个解码，核对跨段的码点数、损坏字节数和 UTF-8 合法性。
@@ -13,15 +15,11 @@ func Test编码校验属性(t *testing.T) {
 		want := utf8.RuneCountInString(s)
 		bad := (len(string([]rune(s))) - len(s)) / 2
 		核对整块计数(t, s, bad)
-		if n := InvalidBytes(s); n != bad {
-			t.Fatalf("%d 字节，损坏 %d，期望 %d", len(s), n, bad)
-		}
+		testcheck.RequireEqualf(t, InvalidBytes(s), bad, "长度 %d 的损坏字节数", len(s))
 		if n, wrong := CountAndErrors(s); n != want || wrong != bad {
 			t.Fatalf("%d 字节，码点 %d，损坏 %d，期望 %d、%d", len(s), n, wrong, want, bad)
 		}
-		if n := Count(s); n != want {
-			t.Fatalf("%d 字节，码点 %d，期望 %d", len(s), n, want)
-		}
+		testcheck.RequireEqualf(t, Count(s), want, "长度 %d 的码点数", len(s))
 		data := []byte(s)
 		if valid := utf8.ValidString(s); ValidString(s) != valid || Valid(data) != valid || string(data) != s {
 			t.Fatalf("%d 字节，期望合法性 %t 且输入不变", len(s), valid)

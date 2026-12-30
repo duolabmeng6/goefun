@@ -31,12 +31,8 @@ func TestE文本取标记两侧(t *testing.T) {
 		{"甲乙", "甲", "", "乙"},
 		{"甲乙", "乙", "甲", ""},
 	} {
-		if got := core.E文本取左边(tc.in, tc.mark); got != tc.left {
-			t.Errorf("取 %q 中 %q 左边得到 %q，期望 %q", tc.in, tc.mark, got, tc.left)
-		}
-		if got := core.E文本取右边(tc.in, tc.mark); got != tc.right {
-			t.Errorf("取 %q 中 %q 右边得到 %q，期望 %q", tc.in, tc.mark, got, tc.right)
-		}
+		testcheck.Equalf(t, core.E文本取左边(tc.in, tc.mark), tc.left, "取 %q 中 %q 左边", tc.in, tc.mark)
+		testcheck.Equalf(t, core.E文本取右边(tc.in, tc.mark), tc.right, "取 %q 中 %q 右边", tc.in, tc.mark)
 	}
 }
 
@@ -59,12 +55,8 @@ func TestE文本从两端删除(t *testing.T) {
 		{"甲乙", 2, "", ""},
 		{"甲乙", 3, "", ""},
 	} {
-		if got := core.E文本删左边(tc.in, tc.n); got != tc.dropLeft {
-			t.Errorf("从 %q 左端删除 %d 个码点得到 %q，期望 %q", tc.in, tc.n, got, tc.dropLeft)
-		}
-		if got := core.E文本删右边(tc.in, tc.n); got != tc.dropRight {
-			t.Errorf("从 %q 右端删除 %d 个码点得到 %q，期望 %q", tc.in, tc.n, got, tc.dropRight)
-		}
+		testcheck.Equalf(t, core.E文本删左边(tc.in, tc.n), tc.dropLeft, "从 %q 左端删除 %d 个码点", tc.in, tc.n)
+		testcheck.Equalf(t, core.E文本删右边(tc.in, tc.n), tc.dropRight, "从 %q 右端删除 %d 个码点", tc.in, tc.n)
 	}
 }
 
@@ -148,9 +140,7 @@ func TestE文本字符分类与提取(t *testing.T) {
 		if 提取 != tc.提取 {
 			t.Errorf("筛选 %q 得到 %#v，期望 %#v", s, 提取, tc.提取)
 		}
-		if got := core.E文本取出文本中汉字(s); got != tc.提取.汉字 {
-			t.Errorf("从 %q 取出汉字得到 %q，期望 %q", s, got, tc.提取.汉字)
-		}
+		testcheck.Equalf(t, core.E文本取出文本中汉字(s), tc.提取.汉字, "从 %q 取出汉字", s)
 	}
 }
 
@@ -177,12 +167,8 @@ func TestE判断文本关键字(t *testing.T) {
 		{"甲乙", []any{"丙", "乙", "甲"}, true, "乙"},
 		{"甲乙", []any{"丙", "甲", "乙"}, true, "甲"},
 	} {
-		if got := core.E判断文本(tc.in, tc.keywords...); got != tc.found {
-			t.Errorf("在 %q 中判断关键字 %#v 得到 %t，期望 %t", tc.in, tc.keywords, got, tc.found)
-		}
-		if got := core.E判断文本s(tc.in, tc.keywords...); got != tc.first {
-			t.Errorf("在 %q 中查找关键字 %#v 首先命中 %q，期望 %q", tc.in, tc.keywords, got, tc.first)
-		}
+		testcheck.Equalf(t, core.E判断文本(tc.in, tc.keywords...), tc.found, "在 %q 中判断关键字 %#v", tc.in, tc.keywords)
+		testcheck.Equalf(t, core.E判断文本s(tc.in, tc.keywords...), tc.first, "在 %q 中首个命中的关键字 %#v", tc.in, tc.keywords)
 	}
 }
 
@@ -198,12 +184,8 @@ func TestE判断文本前后缀(t *testing.T) {
 		{"A.GO", "A", true, false},
 		{"A.GO", ".GO", false, true},
 	} {
-		if got := core.E判断文本前缀(tc.in, tc.part); got != tc.prefix {
-			t.Errorf("判断 %q 的前缀 %q 得到 %t，期望 %t", tc.in, tc.part, got, tc.prefix)
-		}
-		if got := core.E判断文本后缀(tc.in, tc.part); got != tc.suffix {
-			t.Errorf("判断 %q 的后缀 %q 得到 %t，期望 %t", tc.in, tc.part, got, tc.suffix)
-		}
+		testcheck.Equalf(t, core.E判断文本前缀(tc.in, tc.part), tc.prefix, "判断 %q 的前缀 %q", tc.in, tc.part)
+		testcheck.Equalf(t, core.E判断文本后缀(tc.in, tc.part), tc.suffix, "判断 %q 的后缀 %q", tc.in, tc.part)
 	}
 }
 
@@ -217,15 +199,9 @@ func TestE文本首字母大写(t *testing.T) {
 		{"go map", "Go map", "Go Map"},
 		{"école\tgo", "école\tgo", "École\tGo"},
 	} {
-		if got := core.E文本首字母改大写(tc.in); got != tc.first {
-			t.Errorf("首字母改大写 %q 得到 %q，期望 %q", tc.in, got, tc.first)
-		}
-		if got := core.E文本单词首字母大写(tc.in); got != tc.first {
-			t.Errorf("单词首字母大写 %q 得到 %q，期望 %q", tc.in, got, tc.first)
-		}
-		if got := core.E文本句子首字母大写(tc.in); got != tc.title {
-			t.Errorf("句子首字母大写 %q 得到 %q，期望 %q", tc.in, got, tc.title)
-		}
+		testcheck.Equalf(t, core.E文本首字母改大写(tc.in), tc.first, "首字母改大写 %q", tc.in)
+		testcheck.Equalf(t, core.E文本单词首字母大写(tc.in), tc.first, "单词首字母大写 %q", tc.in)
+		testcheck.Equalf(t, core.E文本句子首字母大写(tc.in), tc.title, "句子首字母大写 %q", tc.in)
 	}
 }
 
@@ -275,9 +251,7 @@ func TestE文本相似文本(t *testing.T) {
 	if n := core.E文本相似文本("甲", "甲", &p); n != 3 || p != 100 {
 		t.Fatalf("字节数 %d，百分比 %v", n, p)
 	}
-	if n := core.E文本相似文本("", "", nil); n != 0 {
-		t.Fatalf("空串匹配了 %d 字节", n)
-	}
+	testcheck.RequireEqualf(t, core.E文本相似文本("", "", nil), 0, "空串相似字节数")
 }
 
 // TestE文本随机文本 验证打乱后重复码点及其数量保持不变。
@@ -292,14 +266,8 @@ func TestE文本随机文本(t *testing.T) {
 // TestReplacementBounds 核对替换使用的下标、次数及越界保护。
 func TestReplacementBounds(t *testing.T) {
 	for _, start := range []int{-1, 2, 3} {
-		if got := core.E文本替换("甲乙", start, 1, "丙"); got != "甲乙" {
-			t.Errorf("偏移 %d 越界时得到 %q", start, got)
-		}
+		testcheck.Equalf(t, core.E文本替换("甲乙", start, 1, "丙"), "甲乙", "偏移 %d 越界时", start)
 	}
-	if got := core.E子文本替换("甲aA", "a", "b", 5, 1, false); got != "甲ab" {
-		t.Fatalf("按字节位置忽略大小写替换得到 %q", got)
-	}
-	if got := core.E子文本替换("aa", "a", "b", 1, 0, true); got != "aa" {
-		t.Fatalf("零次替换得到 %q", got)
-	}
+	testcheck.RequireEqualf(t, core.E子文本替换("甲aA", "a", "b", 5, 1, false), "甲ab", "按字节位置忽略大小写替换")
+	testcheck.RequireEqualf(t, core.E子文本替换("aa", "a", "b", 1, 0, true), "aa", "零次替换")
 }

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/convert"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test十进制截断属性 核对整数边界、长尾小数和科学计数法的向零截断结果。
@@ -76,9 +77,7 @@ func Test浮点截断属性(t *testing.T) {
 			checkInteger(t, new(big.Rat).SetFloat64(float64(f)), f, namedFloat(f))
 		}
 	}
-	if got := convert.E到整数(displayedFloat(7)); got != 19 {
-		t.Fatalf("自定义浮点文本得到 %d，期望 19", got)
-	}
+	testcheck.RequireEqualf(t, convert.E到整数(displayedFloat(7)), 19, "自定义浮点文本")
 }
 
 // Test截断格式边界 保持原有的十六进制和下划线格式规则，检查长尾数与大指数相消。
@@ -89,14 +88,10 @@ func Test截断格式边界(t *testing.T) {
 		}
 	}
 	for s, want := range map[string]int64{"0x1.ep1": 3, "1.2_3e2": 123, "010.0": 10, ".12e2": 12, "00.00_12e+0_4": 12} {
-		if got := convert.E到整数(s); got != want {
-			t.Errorf("%q 得到 %d，期望 %d", s, got, want)
-		}
+		testcheck.Equalf(t, convert.E到整数(s), want, "%q", s)
 	}
 	zeros := strings.Repeat("0", 100000)
 	for _, s := range []string{"1" + zeros + "e-100000", "." + zeros + "1e100001"} {
-		if got := convert.E到整数(s); got != 1 {
-			t.Errorf("十万位零与指数相消得到 %d，期望 1", got)
-		}
+		testcheck.Equalf(t, convert.E到整数(s), 1, "十万位零与指数相消")
 	}
 }

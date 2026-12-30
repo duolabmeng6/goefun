@@ -44,16 +44,7 @@ func Test流式配置属性(t *testing.T) {
 
 // Test令牌应答属性 仅成功的完整 JSON 产生令牌。接口返回短期限时不得沿用 7100 秒，失败不覆盖其他键。
 func Test令牌应答属性(t *testing.T) {
-	old, err := os.Getwd()
-	testcheck.NoError(t, err)
-	if err = os.Chdir(t.TempDir()); err != nil {
-		t.Fatal(err)
-	}
-	defer func() {
-		if err := os.Chdir(old); err != nil {
-			t.Error(err)
-		}
-	}()
+	t.Chdir(t.TempDir())
 	for i, tc := range []struct {
 		body, want string
 		hits       int32

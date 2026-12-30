@@ -33,9 +33,7 @@ func Test有道翻译_签名输入(t *testing.T) {
 		{"12345678901234567890", "12345678901234567890"},
 		{"1234567890abc1234567890", "1234567890231234567890"},
 	} {
-		if got := svc.Truncate(tc.input); got != tc.want {
-			t.Errorf("输入 %q 得到 %q，期望 %q", tc.input, got, tc.want)
-		}
+		testcheck.Equalf(t, svc.Truncate(tc.input), tc.want, "输入 %q", tc.input)
 	}
 	sum := sha256.Sum256([]byte("sample"))
 	if got := svc.Encrypt("sample"); got != hex.EncodeToString(sum[:]) {

@@ -53,9 +53,7 @@ func Test数字读取属性(t *testing.T) {
 		if int64(wantInt) != tc.want {
 			wantInt = 0
 		}
-		if got := doc.Path("v").ToInt(); got != wantInt {
-			t.Errorf("%v 得到 %d", tc.value, got)
-		}
+		testcheck.Equalf(t, doc.Path("v").ToInt(), wantInt, "%v", tc.value)
 	}
 }
 

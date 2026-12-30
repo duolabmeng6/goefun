@@ -93,9 +93,7 @@ func TestE运行_win(t *testing.T) {
 	file := filepath.Join(dir, "powershell")
 	testcheck.NoError(t, os.WriteFile(file, []byte("#!/bin/sh\nread -r line\nprintf '%s' \"$line\"\n"), 0700))
 	t.Setenv("PATH", dir)
-	if got := E运行.win("goefun-ok\n", true); got != "goefun-ok" {
-		t.Fatalf("输入回显 %q", got)
-	}
+	testcheck.RequireEqualf(t, E运行.win("goefun-ok\n", true), "goefun-ok", "输入回显")
 }
 
 // TestE运行_mac 等待本地 bash 命令完成后检查临时文件内容。
@@ -119,9 +117,7 @@ func TestProcessOutput(t *testing.T) {
 	got = process.E运行_mac(`printf '%070000d' 0 >&2; exit 1`, true, nil)
 	testcheck.Requiref(t, len(got) == 70000, "错误输出长度 %d", len(got))
 	done := make(chan string, 1)
-	if got := process.E运行_mac(`printf '完成'`, false, func(line string) { done <- line }); got != "" {
-		t.Fatalf("异步返回 %q", got)
-	}
+	testcheck.RequireEqualf(t, process.E运行_mac(`printf '完成'`, false, func(line string) { done <- line }), "", "异步启动的返回值")
 	select {
 	case line := <-done:
 		testcheck.Requiref(t, line == "完成", "回调 %q", line)

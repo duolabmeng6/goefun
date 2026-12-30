@@ -89,9 +89,7 @@ func TestE运行_win(t *testing.T) {
 	file := filepath.Join(dir, "powershell")
 	testcheck.NoError(t, os.WriteFile(file, []byte("#!/bin/sh\nread -r line\nprintf '%s' \"$line\"\n"), 0700))
 	t.Setenv("PATH", dir)
-	if got := E运行.win("goefun-ok\n", true); got != "goefun-ok" {
-		t.Fatalf("输入回显 %q", got)
-	}
+	testcheck.RequireEqualf(t, E运行.win("goefun-ok\n", true), "goefun-ok", "输入回显")
 }
 
 // TestE运行_mac 等待本地 bash 命令完成后检查临时文件内容。

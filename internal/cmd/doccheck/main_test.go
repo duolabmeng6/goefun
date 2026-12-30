@@ -27,9 +27,7 @@ func TestValidDoc(t *testing.T) {
 		{`Read 以 \n 分隔各行。`, true},
 		{`Read 读取配置。\n// 读取失败时返回错误。`, false},
 	} {
-		if got := validDoc("Read", tc.text); got != tc.want {
-			t.Errorf("%q 合规性 %v，期望 %v", tc.text, got, tc.want)
-		}
+		testcheck.Equalf(t, validDoc("Read", tc.text), tc.want, "%q 合规性", tc.text)
 	}
 }
 
@@ -124,9 +122,7 @@ func TestHit(t *testing.T) {
 		{block{4, 7}, false}, {block{4, 8}, true}, {block{5, 1}, true}, {block{6, 2}, true}, {block{6, 3}, false},
 	} {
 		e := coverage{"p/file.go": {tc.b}}
-		if got := e.hit("p/file.go", start, end); got != tc.want {
-			t.Errorf("位置 %+v 命中 %t，期望 %t", tc.b, got, tc.want)
-		}
+		testcheck.Equalf(t, e.hit("p/file.go", start, end), tc.want, "位置 %+v 的匹配结果", tc.b)
 		testcheck.Requiref(t, !e.hit("p/other.go", start, end), "跨文件误判")
 	}
 }

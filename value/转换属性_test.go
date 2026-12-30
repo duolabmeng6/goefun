@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/value"
 )
 
@@ -66,9 +67,7 @@ func Test字节编码边界(t *testing.T) {
 	if b := value.E到字节集(data); len(b) != len(data) || &b[0] != &data[0] {
 		t.Error("原字节切片应直接返回")
 	}
-	if got := value.E到整数64位(data); got != 0x3837363534333231 {
-		t.Errorf("超过八字节时得到 %x，期望只取前八字节", got)
-	}
+	testcheck.Equalf(t, value.E到整数64位(data), 0x3837363534333231, "只读取前八个字节")
 }
 
 type conversions struct{}
@@ -128,9 +127,7 @@ func Test文本转换边界(t *testing.T) {
 		{1e-8, "0.00000001"}, {float32(1.25), "1.25"}, {&n, "-42"}, {uint(0), "0"}, {label("中文"), "中文"},
 		{[]int(nil), ""}, {[]int{1, 2}, "[1,2]"}, {map[bool]int{true: 1}, "map[true:1]"},
 	} {
-		if got := value.E到文本(tc.in); got != tc.want {
-			t.Errorf("%#v 得到 %q，期望 %q", tc.in, got, tc.want)
-		}
+		testcheck.Equalf(t, value.E到文本(tc.in), tc.want, "%#v", tc.in)
 	}
 }
 

@@ -70,17 +70,8 @@ func Test访问字段属性(t *testing.T) {
 	defer gin.SetMode(gin.Mode())
 	defer zap.ReplaceGlobals(zap.L())
 	gin.SetMode(gin.TestMode)
-	before, err := os.Getwd()
-	testcheck.NoError(t, err)
 	dir := t.TempDir()
-	if err = os.Chdir(dir); err != nil {
-		t.Fatal(err)
-	}
-	defer func() {
-		if err := os.Chdir(before); err != nil {
-			t.Error(err)
-		}
-	}()
+	t.Chdir(dir)
 	r := gin.New()
 	r.Use(middleware.LoggerMiddleware())
 	r.Any("/demo", func(c *gin.Context) { c.Status(202) })

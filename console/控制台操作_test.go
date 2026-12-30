@@ -96,10 +96,6 @@ func TestE标准输入(t *testing.T) {
 	old := os.Stdin
 	defer func() { os.Stdin = old }()
 	os.Stdin = in
-	if got := console.E标准输入(); got != "首行" {
-		t.Fatalf("首行 %q", got)
-	}
-	if got := console.E标准输入(); got != "" {
-		t.Fatalf("输入结束后得到 %q", got)
-	}
+	testcheck.RequireEqualf(t, console.E标准输入(), "首行", "首行")
+	testcheck.RequireEqualf(t, console.E标准输入(), "", "输入结束后读取")
 }

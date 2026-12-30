@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // tNow is the synthetic current time used as now during testing.
@@ -186,9 +188,7 @@ var hasPortTests = map[string]bool{
 // TestHasPort 检查 IPv4、IPv6 与普通域名的端口识别。
 func TestHasPort(t *testing.T) {
 	for host, want := range hasPortTests {
-		if got := hasPort(host); got != want {
-			t.Errorf("%q: got %t, want %t", host, got, want)
-		}
+		testcheck.Equalf(t, hasPort(host), want, "%q", host)
 	}
 }
 
@@ -219,9 +219,7 @@ var jarKeyTests = map[string]string{
 // TestJarKey 验证公共后缀和异常后缀对站点键的影响。
 func TestJarKey(t *testing.T) {
 	for host, want := range jarKeyTests {
-		if got := jarKey(host, testPSL{}); got != want {
-			t.Errorf("%q: got %q, want %q", host, got, want)
-		}
+		testcheck.Equalf(t, jarKey(host, testPSL{}), want, "%q", host)
 	}
 }
 
@@ -250,9 +248,7 @@ var jarKeyNilPSLTests = map[string]string{
 // TestJarKeyNilPSL 验证未提供公共后缀表时的站点分组。
 func TestJarKeyNilPSL(t *testing.T) {
 	for host, want := range jarKeyNilPSLTests {
-		if got := jarKey(host, nil); got != want {
-			t.Errorf("%q: got %q, want %q", host, got, want)
-		}
+		testcheck.Equalf(t, jarKey(host, nil), want, "%q", host)
 	}
 }
 
@@ -269,9 +265,7 @@ var isIPTests = map[string]bool{
 // TestIsIP 区分 IP 与普通域名。
 func TestIsIP(t *testing.T) {
 	for host, want := range isIPTests {
-		if got := isIP(host); got != want {
-			t.Errorf("%q: got %t, want %t", host, got, want)
-		}
+		testcheck.Equalf(t, isIP(host), want, "%q", host)
 	}
 }
 
@@ -293,9 +287,7 @@ var defaultPathTests = map[string]string{
 // TestDefaultPath 验证空路径、相对路径和多级目录的默认路径。
 func TestDefaultPath(t *testing.T) {
 	for path, want := range defaultPathTests {
-		if got := defaultPath(path); got != want {
-			t.Errorf("%q: got %q, want %q", path, got, want)
-		}
+		testcheck.Equalf(t, defaultPath(path), want, "%q", path)
 	}
 }
 

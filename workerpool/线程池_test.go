@@ -40,9 +40,7 @@ func TestNew线程池(t *testing.T) {
 		}()
 	}
 	p.E等待任务完成()
-	if n := completed.Load(); n != 64 {
-		t.Fatalf("完成了 %d 个任务", n)
-	}
+	testcheck.RequireEqualf(t, completed.Load(), 64, "已完成任务数")
 }
 
 // TestE线程池_E初始化 在一批任务结束后更改上限。

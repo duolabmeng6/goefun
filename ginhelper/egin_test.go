@@ -33,9 +33,7 @@ func TestI(t *testing.T) {
 	c.Request.Header.Set("Name", "header")
 	c.Request.AddCookie(&http.Cookie{Name: "name", Value: "cookie"})
 	for key, want := range map[string]string{"name": "path", "get.name": "query", "path.name": "path", "post.name": "form", "header.name": "header", "cookie.name": "cookie", "unknown": "fallback", "blank": "fallback", "only": "body"} {
-		if got := ginhelper.I(c, key, "fallback"); got != want {
-			t.Errorf("%s 得到 %q，期望 %q", key, got, want)
-		}
+		testcheck.Equalf(t, ginhelper.I(c, key, "fallback"), want, "%s", key)
 	}
 }
 
