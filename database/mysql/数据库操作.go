@@ -201,14 +201,18 @@ func (op *Mysql数据库操作类) bind(query string, args any) (executor, strin
 	return db, query, values, nil
 }
 
-// bindNamed 把命名参数换为问号，按出现顺序传值。先检查整条语句，避免缺少键掩盖后续语法错误。
+// bindNamed 把命名参数换为问号，按出现顺序传值。记录第一个缺失的名称，读完整条语句后才报告，以免掩盖后续语法错误。
 func bindNamed(query string, args map[string]any) (string, []any, error) {
-	if !strings.Contains(query, ":") {
+	count := strings.Count(query, ":")
+	if count == 0 {
 		return query, []any{}, nil
 	}
 	var stmt strings.Builder
 	stmt.Grow(len(query))
-	var names []string
+	// 双冒号和 := 不占参数，限制预留空间以免大量字面冒号造成浪费。
+	values := make([]any, 0, min(count, 256))
+	var missing string
+	var failed bool
 	for rest := query; rest != ""; {
 		prefix, tail, _ := strings.Cut(rest, ":")
 		stmt.WriteString(prefix)
@@ -230,18 +234,19 @@ func bindNamed(query string, args map[string]any) (string, []any, error) {
 			if n < len(tail) && tail[n] == ':' {
 				return "", []any{}, fmt.Errorf("unexpected `:` while reading named param at %d", len(query)-len(tail)+n)
 			}
-			names = append(names, tail[:n])
+			if !failed {
+				if value, ok := args[tail[:n]]; ok {
+					values = append(values, value)
+				} else {
+					missing, failed = tail[:n], true
+				}
+			}
 			stmt.WriteByte('?')
 			rest = tail[n:]
 		}
 	}
-	values := make([]any, 0, len(names))
-	for _, name := range names {
-		value, ok := args[name]
-		if !ok {
-			return stmt.String(), values, fmt.Errorf("could not find name %s in %#v", name, args)
-		}
-		values = append(values, value)
+	if failed {
+		return stmt.String(), values, fmt.Errorf("could not find name %s in %#v", missing, args)
 	}
 	return stmt.String(), values, nil
 }

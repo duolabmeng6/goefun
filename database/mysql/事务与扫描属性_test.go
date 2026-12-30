@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -219,6 +220,7 @@ func Test命名参数边界(t *testing.T) {
 		{"SELECT :n.", "SELECT ?.", []any{2}},
 		{"SELECT : ", "SELECT ? ", []any{4}},
 		{"SELECT 1:", "SELECT 1", []any{}},
+		{strings.Repeat(":n ", 300), strings.Repeat("? ", 300), slices.Repeat([]any{2}, 300)},
 	} {
 		_, statement, values, err := db.bind(tc.text, args)
 		if err != nil || statement != tc.want || !reflect.DeepEqual(values, tc.values) {
