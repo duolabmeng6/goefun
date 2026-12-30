@@ -2,13 +2,16 @@
 package ginhelper
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
+	"hash/maphash"
 	"log"
 	"net/url"
 	"reflect"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
@@ -17,19 +20,6 @@ import (
 	gofile "github.com/duolabmeng6/goefun/v2/file"
 	"github.com/duolabmeng6/goefun/v2/ginhelper/errorx"
 )
-
-// iauto 依次查找路径、查询、表单、Cookie、请求头和 JSON 中的非空值，全部缺失时使用默认值。
-func iauto(c *gin.Context, 规则 string, 默认值 string) string {
-	for _, source := range []string{"path", "get", "post", "cookie", "header", "json"} {
-		if source == "json" && !strings.Contains(c.GetHeader("Content-Type"), "application/json") {
-			break
-		}
-		if value := I(c, source+"."+规则, ""); value != "" {
-			return value
-		}
-	}
-	return 默认值
-}
 
 // ItoInt64 将 [I] 取得的文本按 core 的转换规则转为 int64。需要明确的格式错误时请先验证输入。
 func ItoInt64(c *gin.Context, 规则 string, 默认值 string) int64 {
@@ -49,36 +39,76 @@ func IVerify(c *gin.Context, 规则 string, 默认值 string, 验证规则 strin
 //
 // 不指定来源时依次取路径、查询、表单、Cookie、请求头和 JSON 的首个非空值。仅对 application/json 请求自动检查 JSON。空值使用默认值，显式读取损坏的 JSON 时返回空串。规则只使用前两段。
 func I(c *gin.Context, 规则 string, 默认值 string) string {
-	source, name, ok := strings.Cut(规则, ".")
+	var v inputValues
+	return v.read(c, 规则, 默认值)
+}
+
+// inputValues 仅在一次结构体校验中复用成功解码的 JSON 对象。
+type inputValues struct{ body map[string]any }
+
+// read 按指定来源读取，省略来源时依次尝试。
+func (v *inputValues) read(c *gin.Context, key, fallback string) string {
+	sources := []string{"path", "get", "post", "cookie", "header", "json"}
+	name := key
+	sep := strings.IndexByte(key, '.')
+	if sep >= 0 {
+		sources = []string{key[:sep]}
+		name = key[sep+1:]
+		if i := strings.IndexByte(name, '.'); i >= 0 {
+			name = name[:i]
+		}
+	}
+	for _, source := range sources {
+		var value string
+		switch source {
+		case "get":
+			value = c.Query(name)
+		case "post":
+			value = c.PostForm(name)
+		case "path":
+			value = c.Param(name)
+		case "header":
+			value = c.GetHeader(name)
+		case "cookie":
+			value, _ = c.Cookie(name)
+		case "json":
+			if sep < 0 && !strings.Contains(c.GetHeader("Content-Type"), "application/json") {
+				return fallback
+			}
+			return v.jsonValue(c, name, fallback, sep >= 0)
+		}
+		if value != "" {
+			return value
+		}
+	}
+	return fallback
+}
+
+// jsonValue 读取 JSON，自动查找时将损坏的输入视作缺失。
+func (v *inputValues) jsonValue(c *gin.Context, name, fallback string, explicit bool) string {
+	current := v.body
+	if current == nil {
+		if err := c.ShouldBindBodyWith(&current, binding.JSON); err != nil {
+			if explicit {
+				return ""
+			}
+			return fallback
+		}
+		// Gin 自带校验器忽略 map。自定义校验器可能修改字段，仍需逐次绑定。
+		typ := reflect.TypeOf(binding.Validator)
+		if typ == nil || (typ.Kind() == reflect.Pointer &&
+			typ.Elem().PkgPath() == reflect.TypeFor[binding.StructValidator]().PkgPath()) {
+			v.body = current
+		}
+	}
+	item, ok := current[name]
 	if !ok {
-		return iauto(c, 规则, 默认值)
+		return fallback
 	}
-	name, _, _ = strings.Cut(name, ".")
-	var value string
-	switch source {
-	case "get":
-		value = c.Query(name)
-	case "post":
-		value = c.PostForm(name)
-	case "path":
-		value = c.Param(name)
-	case "header":
-		value = c.GetHeader(name)
-	case "cookie":
-		value, _ = c.Cookie(name)
-	case "json":
-		var body map[string]any
-		if err := c.ShouldBindBodyWith(&body, binding.JSON); err != nil {
-			return ""
-		}
-		if item, ok := body[name]; ok {
-			value = fmt.Sprint(item)
-		}
+	if text, ok := item.(string); ok {
+		return cmp.Or(text, fallback)
 	}
-	if value == "" {
-		return 默认值
-	}
-	return value
+	return cmp.Or(fmt.Sprint(item), fallback)
 }
 
 // IAll 合并 JSON 对象或表单与 URL 查询参数，同名字段以查询参数为准。表单与查询每键只取首个值，解析错误会被忽略。
@@ -157,6 +187,43 @@ func E加载html模板路径(r *gin.Engine, 模板路径 string) {
 	r.LoadHTMLGlob(模板路径)
 }
 
+// inputField 表示结构体中可写入的请求字段。
+type inputField struct {
+	idx                      int
+	key, fallback, rule, msg string
+}
+
+// inputType 只引用类型的标签，不包含请求的内容。
+type inputType struct {
+	typ    reflect.Type
+	fields []inputField
+}
+
+var verifyCache [64]atomic.Pointer[inputType]
+
+// verifyFields 读取单个类型的校验字段。冲突时按类型核对并替换。
+func verifyFields(typ reflect.Type) []inputField {
+	slot := &verifyCache[maphash.Comparable(ruleSeed, typ)%uint64(len(verifyCache))]
+	if x := slot.Load(); x != nil && typ == x.typ {
+		return x.fields
+	}
+	fields := make([]inputField, 0, typ.NumField())
+	for i := range typ.NumField() {
+		field := typ.Field(i)
+		if !field.IsExported() {
+			continue
+		}
+		tag := field.Tag
+		key := cmp.Or(tag.Get("i"), tag.Get("json"))
+		if key == "" {
+			continue
+		}
+		fields = append(fields, inputField{i, key, tag.Get("default"), tag.Get("rule"), tag.Get("msg")})
+	}
+	slot.Store(&inputType{typ, fields})
+	return fields
+}
+
 // Verify 依据结构体标签读取并校验参数，依次写入 dst 指向的可导出字段。dst 须为非 nil 的结构体指针。
 //
 // 优先读取 i 标签，其次读取完整的 json 标签。default、rule、msg 分别提供默认值、校验规则和错误消息。首个错误即停止，先前赋值不会回滚。
@@ -168,35 +235,24 @@ func Verify(c *gin.Context, dst interface{}) error {
 		return errors.New("应使用指针传入变量 例如 验证(&user)")
 	}
 	value := ptr.Elem()
-	typ := value.Type()
-	for i := 0; i < typ.NumField(); i++ {
-		field := typ.Field(i)
-		if !field.IsExported() {
-			continue
-		}
-		tag := field.Tag
-		key := tag.Get("i")
-		if key == "" {
-			key = tag.Get("json")
-		}
-		if key == "" {
-			continue
-		}
-		v, err := IVerify(c, key, tag.Get("default"), tag.Get("rule"), tag.Get("msg"))
-		if err != nil {
+	var input inputValues
+	for _, field := range verifyFields(value.Type()) {
+		target := value.Field(field.idx)
+		v := input.read(c, field.key, field.fallback)
+		if err := validateText(v, field.rule, field.msg); err != nil {
 			return err
 		}
-		switch fieldType := field.Type.Kind(); fieldType {
+		switch fieldType := target.Kind(); fieldType {
 		case reflect.Int, reflect.Int16, reflect.Int32, reflect.Int64:
 			typedV, _ := strconv.ParseInt(v, 10, 64)
-			value.Field(i).SetInt(typedV)
+			target.SetInt(typedV)
 		case reflect.String:
-			value.Field(i).SetString(v)
+			target.SetString(v)
 		case reflect.Uint, reflect.Uint16, reflect.Uint32, reflect.Uint64:
 			typedV, _ := strconv.ParseUint(v, 10, 64)
-			value.Field(i).SetUint(typedV)
+			target.SetUint(typedV)
 		case reflect.Bool:
-			value.Field(i).SetBool(v == "true")
+			target.SetBool(v == "true")
 		default:
 			log.Printf("field type %s not support yet", fieldType)
 		}

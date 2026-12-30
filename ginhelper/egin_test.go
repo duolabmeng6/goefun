@@ -18,6 +18,7 @@ import (
 	"github.com/duolabmeng6/goefun/v2/ginhelper/errorx"
 	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
 )
 
 // TestI 比较自动查找顺序、显式来源和空字段默认值。
@@ -269,4 +270,44 @@ func TestE绑定静态文件目录(t *testing.T) {
 	if w.Code != 200 || w.Body.String() != "icon" {
 		t.Fatalf("得到 %d %q", w.Code, w.Body.String())
 	}
+}
+
+// bindingProbe 模拟按调用顺序改写内容的自定义校验器。
+type bindingProbe struct{ calls int }
+
+// Engine 满足 Gin 校验器接口，无需真实引擎。
+func (*bindingProbe) Engine() any { return nil }
+
+// ValidateStruct 将绑定次数写入 id，便于观察是否跳过回调。
+func (p *bindingProbe) ValidateStruct(value any) error {
+	p.calls++
+	(*value.(*map[string]any))["id"] = p.calls
+	return nil
+}
+
+// Test请求内容复用范围 同一请求替换正文后重新绑定，自定义校验器仍逐次执行。
+func Test请求内容复用范围(t *testing.T) {
+	defer gin.SetMode(gin.Mode())
+	gin.SetMode(gin.TestMode)
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest("POST", "/", strings.NewReader(`{"id":"0386"}`))
+	c.Request.Header.Set("Content-Type", "application/json")
+	var order struct {
+		A string `json:"id"`
+		B string `i:"json.id"`
+	}
+	check := func(first, second string) {
+		t.Helper()
+		testcheck.NoError(t, ginhelper.Verify(c, &order))
+		if order.A != first || order.B != second {
+			t.Fatalf("取到 %q、%q，期望 %q、%q", order.A, order.B, first, second)
+		}
+	}
+	check("0386", "0386")
+	c.Set(gin.BodyBytesKey, []byte(`{"id":"0007"}`))
+	check("0007", "0007")
+	before := binding.Validator
+	defer func() { binding.Validator = before }()
+	binding.Validator = new(bindingProbe)
+	check("1", "2")
 }

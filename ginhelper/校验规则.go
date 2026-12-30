@@ -164,7 +164,7 @@ func (r fieldRule) check(raw any, message string, fold bool) error {
 		message = strings.NewReplacer("{min}", lo, "{max}", hi).Replace(message)
 	case "in", "not-in":
 		found := false
-		for _, item := range strings.Split(p, ",") {
+		for item := range strings.SplitSeq(p, ",") {
 			item = strings.Trim(item, trimChars)
 			if item == "" {
 				continue
