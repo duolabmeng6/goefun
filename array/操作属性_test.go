@@ -256,23 +256,37 @@ func Fuzz重开清单(f *testing.F) {
 	} {
 		f.Add([]byte(s))
 	}
-	f.Fuzz(func(t *testing.T, raw []byte) {
-		data := slices.Clone(raw)
-		var want []string
-		expected := json.Unmarshal(raw, &want)
-		src := []string{"原值", "未读"}
-		a := array.NewStrArrayFrom(src[:1], true)
-		got := a.UnmarshalJSON(data)
-		if !reflect.DeepEqual(got, expected) || !slices.Equal(data, raw) || !slices.Equal(src, []string{"原值", "未读"}) {
-			t.Fatalf("输入 %q，错误 %#v，期望 %#v，原切片 %q", raw, got, expected, src)
-		}
-		clear(data)
-		if got != nil {
-			testcheck.Requiref(t, len(a.Array) == 1 && cap(a.Array) == 2 && &a.Array[0] == &src[0], "失败时原切片被替换")
-			return
-		}
-		if !reflect.DeepEqual(a.Array, want) || cap(a.Array) != cap(want) {
-			t.Fatalf("输入 %q，得到 %#v 容量 %d，期望 %#v 容量 %d", raw, a.Array, cap(a.Array), want, cap(want))
-		}
-	})
+	f.Fuzz(checkList)
+}
+
+// Test重开跨容量 并发重开长短清单，对照标准库的内容、容量和独立性。
+func Test重开跨容量(t *testing.T) {
+	for _, n := range []int{1, 3, 7, 8, 9, 255, 256, 257, 1023, 1024, 1025, 8193, 16385} {
+		t.Run(fmt.Sprint(n), func(t *testing.T) {
+			t.Parallel()
+			checkList(t, []byte(`["首"`+strings.Repeat(`,"件"`, n-1)+`]`))
+		})
+	}
+}
+
+// checkList 对照新切片的解码，输入被修改后也须保持独立。
+func checkList(t *testing.T, raw []byte) {
+	t.Helper()
+	data := slices.Clone(raw)
+	var want []string
+	expected := json.Unmarshal(raw, &want)
+	src := []string{"原值", "未读"}
+	a := array.NewStrArrayFrom(src[:1], true)
+	got := a.UnmarshalJSON(data)
+	if !reflect.DeepEqual(got, expected) || !slices.Equal(data, raw) || !slices.Equal(src, []string{"原值", "未读"}) {
+		t.Fatalf("输入 %q，错误 %#v，期望 %#v，原切片 %q", raw, got, expected, src)
+	}
+	clear(data)
+	if got != nil {
+		testcheck.Requiref(t, len(a.Array) == 1 && cap(a.Array) == 2 && &a.Array[0] == &src[0], "失败时原切片被替换")
+		return
+	}
+	if !reflect.DeepEqual(a.Array, want) || cap(a.Array) != cap(want) {
+		t.Fatalf("输入 %q，得到 %#v 容量 %d，期望 %#v 容量 %d", raw, a.Array, cap(a.Array), want, cap(want))
+	}
 }

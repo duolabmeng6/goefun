@@ -18,6 +18,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"github.com/duolabmeng6/goefun/v2/convert"
 	"github.com/duolabmeng6/goefun/v2/internal/intconv"
@@ -636,6 +637,22 @@ func hasControl(data []byte) bool {
 	return false
 }
 
+// listCaps 依次记录本进程逐项追加字符串时的容量，零为未记录。只保存数字，表外照常追加。
+var listCaps [64]atomic.Int64
+
+// listCapacity 找到首个足够的容量。若记录不足，只预留已知的最后一档。见 P172。
+func listCapacity(count int) (capacity, next int) {
+	for capacity < count && next < len(listCaps) {
+		c := int(listCaps[next].Load())
+		if c == 0 {
+			break
+		}
+		capacity = c
+		next++
+	}
+	return capacity, next
+}
+
 // plainList 只解码无转义的紧凑字符串数组。其他输入返回 nil，让标准库处理全部原始字节。
 func plainList(b []byte) []string {
 	if len(b) < 4 || string(b[:2]) != `["` || string(b[len(b)-2:]) != `"]` {
@@ -646,6 +663,7 @@ func plainList(b []byte) []string {
 		return nil
 	}
 	// 除首尾外，双引号只能成对出现在分隔符中。
+	count := 1
 	for rest := data; ; {
 		n := bytes.IndexByte(rest, '"')
 		if n < 0 {
@@ -654,11 +672,13 @@ func plainList(b []byte) []string {
 		if len(rest)-n < 3 || string(rest[n:n+3]) != `","` {
 			return nil
 		}
+		count++
 		rest = rest[n+3:]
 	}
 
 	// 短项最多共用 4 KiB，长项单独复制。块耗尽后清除引用，空串也不会留住长项。见 P170。
-	var out []string
+	capacity, next := listCapacity(count)
+	out := make([]string, 0, capacity)
 	var block string
 	for data := b[2:]; ; {
 		n := bytes.IndexByte(data, '"')
@@ -666,6 +686,12 @@ func plainList(b []byte) []string {
 			block = string(data[:min(len(data), max(4096, n))])
 		}
 		out = append(out, block[:n])
+		if cap(out) != capacity && next < len(listCaps) {
+			// 并发重开不同长度的清单，在同一档也会得到相同的容量。
+			capacity = cap(out)
+			listCaps[next].Store(int64(capacity))
+			next++
+		}
 		if n == len(data)-2 {
 			return out
 		}
