@@ -71,3 +71,43 @@ func TestE配置项_E取项名(t *testing.T) {
 	testcheck.DeepEqual(t, cfg.E取项名("app"), []string{"city", "port"})
 	testcheck.Equal(t, len(cfg.E取项名("missing")), 0)
 }
+
+// Test查询不改文件 检查父级继承、空键、重复查询和回读，默认值只对本次调用生效。
+func Test查询不改文件(t *testing.T) {
+	c := ini.New配置项("[shop]\n运费=500\n[shop.北]\n城市=北京", false)
+	for _, s := range []string{"shop.北", "shop.南.自提"} {
+		testcheck.Equal(t, c.E读配置项(s, "运费", "0"), "500")
+	}
+	for _, v := range []string{"未启用", "0"} {
+		testcheck.Equal(t, c.E读配置项("shop", "折扣", v), v)
+		testcheck.Equal(t, c.E读配置项("促销", "", v), v)
+	}
+	testcheck.Equal(t, c.E写配置项("促销", "", "10"), false)
+	testcheck.DeepEqual(t, c.E取项名("其他"), []string{})
+	testcheck.Equal(t, c.E写配置项("shop.北", "运费", "0"), true)
+	path := filepath.Join(t.TempDir(), "配置.ini")
+	c.E写到文件(path)
+	var check ini.E配置项
+	testcheck.Equal(t, check.E加载配置项从文件(path), true)
+	testcheck.DeepEqual(t, check.E取节名(), []string{"shop", "shop.北"})
+	testcheck.DeepEqual(t, check.E取项名("shop"), []string{"运费"})
+	testcheck.Equal(t, check.E读配置项("shop", "运费", ""), "500")
+	testcheck.Equal(t, check.E读配置项("shop.北", "运费", ""), "0")
+}
+
+// Test配置更新 分别通过副本和原对象写入，检查名称折叠、继承和重载的可见性。
+func Test配置更新(t *testing.T) {
+	c := ini.New配置项("[西湖]\n城市=杭州", false)
+	other := *c
+	testcheck.Equal(t, c.E读配置项("西湖.杭州", "j", "未设置"), "未设置")
+	for _, v := range []string{"0", "5", "10"} {
+		testcheck.Equal(t, other.E写配置项("西湖", "J", v), true)
+		testcheck.Equal(t, c.E读配置项("西湖.杭州", "j", "未设置"), v)
+	}
+	testcheck.Equal(t, c.E加载配置项从文件(filepath.Join(t.TempDir(), "缺少.ini")), false)
+	testcheck.Equal(t, c.E加载配置项从内存("[西湖"), false)
+	testcheck.Equal(t, c.E读配置项("西湖", "j", ""), "10")
+	testcheck.Equal(t, c.E加载配置项从内存("[西湖]\nj=20"), true)
+	testcheck.Equal(t, c.E读配置项("西湖.杭州", "J", ""), "20")
+	testcheck.Equal(t, other.E读配置项("西湖.杭州", "J", ""), "10")
+}

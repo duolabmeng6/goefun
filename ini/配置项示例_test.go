@@ -63,17 +63,21 @@ func ExampleE配置项_E加载配置项从内存() {
 func ExampleE配置项_E读配置项() {
 	cfg := ini.New配置项("[app]\ncity=杭州\nport=9001", true)
 	fmt.Println(cfg.E读配置项("app", "tls", "443"))
+	fmt.Println(cfg.E取项名("app"))
 	// Output:
 	// 443
+	// [city port]
 }
 
-// 修改内存配置后读取新值。
+// 只让北店免运费，其他店保留总店设置。
 func ExampleE配置项_E写配置项() {
-	cfg := ini.New配置项("[app]\ncity=杭州\nport=9001", true)
-	cfg.E写配置项("app", "port", "8080")
-	fmt.Println(cfg.E读配置项("app", "port", ""))
+	cfg := ini.New配置项("[shop]\n运费=500", true)
+	cfg.E写配置项("shop.北", "运费", "0")
+	fmt.Println(cfg.E读配置项("shop.北", "运费", ""))
+	fmt.Println(cfg.E读配置项("shop.南", "运费", ""))
 	// Output:
-	// 8080
+	// 0
+	// 500
 }
 
 // 保存配置后用另一个对象读回。
