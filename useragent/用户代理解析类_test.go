@@ -103,3 +103,25 @@ func TestE用户代理解析类_版本(t *testing.T) {
 		testcheck.Equalf(t, ua.E取版本号2(), tc.short, "输入 %q，E取版本号2()", tc.input)
 	}
 }
+
+// TestChromeOS构建号 系统字段里的体系结构和版本号不能混用，三段全部合法后才能写入。
+func TestChromeOS构建号(t *testing.T) {
+	for _, arch := range []string{"x86_64", "aarch64", "armv7l"} {
+		prefix := "Mozilla/5.0 (X11; CrOS " + arch + " "
+		const suffix = ") AppleWebKit/537.36 Chrome/124.0.6334.1 Safari/537.36"
+		for _, tc := range []struct{ build, full, short string }{
+			{"14541.0.0", "14541.0.0", "14541.0"}, {"14150.74.012", "14150.74.12", "14150.74"}, {"0.0.3", "0.0.3", "0.0"},
+		} {
+			line := prefix + tc.build + suffix
+			u := useragent.E解析(line)
+			if !u.E为谷歌系统() || u.OSVersion != tc.build || u.E取系统版本号() != tc.full || u.E取系统版本号2() != tc.short || u.E取版本号() != "124.0.6334" || u.String != line {
+				t.Errorf("解析 %q 得到 %s / %s / %s", line, u.OSVersion, u.E取系统版本号(), u.E取版本号())
+			}
+		}
+		for _, invalid := range []string{"14.1", "14..1", "14.1.0.1", "-14.1.0", "14.X.1", "14.1.0a", "14.1.4294967296"} {
+			if got := useragent.E解析(prefix + invalid + suffix).E取系统版本号(); got != "" {
+				t.Errorf("非法版本 %q 返回 %q", invalid, got)
+			}
+		}
+	}
+}
