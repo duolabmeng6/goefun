@@ -179,12 +179,49 @@ func E取现行时间() *E日期时间型 {
 // 解析失败仍返回对象，但 Time 字段为 nil，调用方法前应检查该字段。
 func E到时间(s string) *E日期时间型 {
 	s = strings.TrimSpace(s)
-	for _, layout := range []string{time.RFC3339Nano, "2006-1-2 15:04:05 -0700 MST", "2006-1-2 15:04:05 -0700", "2006-1-2 15:04:05", "2006-1-2 15:04", "2006-1-2", "2006/1/2 15:04:05", "2006/1/2 15:04", "2006/1/2", "2006年1月2日 15:04:05", "2006年1月2日", "20060102150405", "20060102"} {
-		if v, err := time.ParseInLocation(layout, s, time.Local); err == nil {
-			return &E日期时间型{Time: &v}
+	// 年后的分隔符和时分秒字段确定候选格式。日历、时区和小数秒仍由标准库解析。
+	var layout string
+	switch {
+	case len(s) < 8:
+		return &E日期时间型{}
+	case len(s) > 10 && s[10] == 'T':
+		layout = time.RFC3339Nano
+	case s[4] == '-':
+		_, rest, hasTime := strings.Cut(s, ":")
+		_, zone, hasZone := strings.Cut(rest, " ")
+		switch {
+		case !hasTime:
+			layout = "2006-1-2"
+		case !strings.Contains(rest, ":"):
+			layout = "2006-1-2 15:04"
+		case !hasZone:
+			layout = "2006-1-2 15:04:05"
+		case len(strings.TrimLeft(zone, " ")) == 5:
+			layout = "2006-1-2 15:04:05 -0700"
+		default:
+			layout = "2006-1-2 15:04:05 -0700 MST"
 		}
+	case s[4] == '/':
+		formats := [...]string{"2006/1/2", "2006/1/2 15:04", "2006/1/2 15:04:05"}
+		layout = formats[min(2, strings.Count(s, ":"))]
+	case s[4] == '0' || s[4] == '1':
+		layout = "20060102"
+		if len(s) > 8 {
+			layout = "20060102150405"
+		}
+	case strings.HasPrefix(s[4:], "年"):
+		layout = "2006年1月2日"
+		if len(s) > 17 {
+			layout = "2006年1月2日 15:04:05"
+		}
+	default:
+		return &E日期时间型{}
 	}
-	return &E日期时间型{}
+	v, err := time.ParseInLocation(layout, s, time.Local)
+	if err != nil {
+		return &E日期时间型{}
+	}
+	return &E日期时间型{Time: &v}
 }
 
 // E到时间从时间戳 按绝对值的十进制位数识别 Unix 时间戳，0 保留为零值时间。

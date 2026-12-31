@@ -2,6 +2,7 @@ package datetime_test
 
 import (
 	"math"
+	"strings"
 	"testing"
 	"time"
 
@@ -203,4 +204,44 @@ func TestE日期时间型_E到友好时间(t *testing.T) {
 		d := datetime.E到时间从时间戳(time.Now().Add(time.Duration(tc.days) * 24 * time.Hour).Unix())
 		testcheck.Equalf(t, d.E到友好时间(), tc.want, "偏移 %d 天", tc.days)
 	}
+}
+
+// Fuzz登记时间 用原先的十三种格式逐个尝试，对照解析结果、纳秒、时区和无效输入。
+func Fuzz登记时间(f *testing.F) {
+	formats := []string{
+		time.RFC3339Nano, "2006-1-2 15:04:05 -0700 MST", "2006-1-2 15:04:05 -0700",
+		"2006-1-2 15:04:05", "2006-1-2 15:04", "2006-1-2",
+		"2006/1/2 15:04:05", "2006/1/2 15:04", "2006/1/2",
+		"2006年1月2日 15:04:05", "2006年1月2日", "20060102150405", "20060102",
+	}
+	stamp := time.Date(2024, 2, 29, 6, 7, 8, 901000000, time.FixedZone("NPT", 5*3600+45*60))
+	for _, layout := range formats {
+		f.Add(stamp.Format(layout))
+	}
+	for _, s := range []string{"", "20230101", "20260229", "2024-02-29T6:07:08,9Z", "20260101000000,1",
+		" 2024-2-9   6:07:08.1   -0230   NST ", "2024年1月9日 1:01:02", "2024/1/9  1:01", "0000-1-1", "00000102", "2024年12月31日", "2024/1/9 03:01:08 +0000"} {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, s string) {
+		if len(s) > 8192 {
+			return
+		}
+		got := datetime.E到时间(s)
+		if got == nil {
+			t.Fatalf("%q 未返回日期对象", s)
+		}
+		for _, layout := range formats {
+			want, err := time.ParseInLocation(layout, strings.TrimSpace(s), time.Local)
+			if err != nil {
+				continue
+			}
+			if got.Time == nil || !got.Time.Equal(want) || got.Time.Location().String() != want.Location().String() || got.Time.Format("MST -0700") != want.Format("MST -0700") {
+				t.Fatalf("%q 按 %s 得到 %v，期望 %v", s, layout, got.Time, want)
+			}
+			return
+		}
+		if got.Time != nil {
+			t.Fatalf("无效输入 %q 被识别为 %v", s, got.Time)
+		}
+	})
 }

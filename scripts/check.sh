@@ -48,7 +48,7 @@ if [[ $pinned == true ]] && command -v python3 >/dev/null; then
 fi
 
 # 日常检查重放模糊测试的种子样本，持续探索由开发时单独运行。
-go test -count=1 -run '^Fuzz' ./array ./convert ./text ./file ./charset ./jsondata ./internal/utf8scan ./internal/intconv
+go test -count=1 -run '^Fuzz' ./array ./convert ./datetime ./text ./file ./charset ./jsondata ./internal/utf8scan ./internal/intconv
 # 向量可用的机器也要用相同的长文本、抽样和记录输入验证纯 Go 路径。
 (
   export GOFLAGS="$GOFLAGS -tags=purego"
