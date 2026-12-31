@@ -76,3 +76,27 @@ func TestFile缓存器_IsMiss(t *testing.T) {
 	}
 	testcheck.Requiref(t, !c.IsMiss(nil), "成功不应判为缺失")
 }
+
+// 同步状态 模拟在编码期间写回较长的上一次同步内容。
+type 同步状态 string
+
+// MarshalJSON 改变文件长度后返回本次要存的状态。
+func (p 同步状态) MarshalJSON() ([]byte, error) {
+	return []byte("{\"状态\":\"已取\"}"), os.WriteFile(string(p), []byte(strings.Repeat("旧备注", 128)), 0600)
+}
+
+// Test覆盖后没有旧尾部 先增大再缩短同一条记录，原文件、权限和最终状态都应保留。
+func Test覆盖后没有旧尾部(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "取件")
+	c := NewFile缓存器(dir)
+	path := filepath.Join(dir, "386")
+	testcheck.NoError(t, c.Set("386", "预约", 60))
+	before := testcheck.Result(os.Stat(path)).Must(t)
+	large := strings.Repeat("开票", 3000)
+	for _, step := range []struct{ in, want any }{{large, large}, {"", ""}, {同步状态(path), map[string]any{"状态": "已取"}}} {
+		testcheck.NoError(t, c.Set("386", step.in, 60))
+		testcheck.Result(c.Get("386")).Require(t, step.want, "改写后读回")
+	}
+	after := testcheck.Result(os.Stat(path)).Must(t)
+	testcheck.Requiref(t, os.SameFile(before, after) && before.Mode() == after.Mode(), "覆盖后文件或权限发生变化")
+}

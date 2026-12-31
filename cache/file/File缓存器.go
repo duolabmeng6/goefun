@@ -1,6 +1,7 @@
 package file
 
 import (
+	"cmp"
 	"errors"
 	"os"
 	"path/filepath"
@@ -36,10 +37,21 @@ func (fc *File缓存器) Set(key string, value interface{}, 倒计时秒数 int6
 	if err != nil {
 		return err
 	}
-	if err = os.MkdirAll(fc.存储路径, 0700); err != nil {
+	f, err := os.OpenFile(文件路径, os.O_WRONLY|os.O_CREATE, 0600)
+	if errors.Is(err, os.ErrNotExist) {
+		if err = os.MkdirAll(fc.存储路径, 0700); err != nil {
+			return err
+		}
+		return os.WriteFile(文件路径, 内容, 0600)
+	}
+	if err != nil {
 		return err
 	}
-	return os.WriteFile(文件路径, 内容, 0600)
+
+	// 先覆盖，避免每次清空再扩展。按实际写入长度截尾，短写时也不能拼上旧内容。
+	n, writeErr := f.Write(内容)
+	trimErr := f.Truncate(int64(n))
+	return cmp.Or(writeErr, trimErr, f.Close())
 }
 
 // Get 读取并解码缓存文件。未找到、数据损坏或过期时返回错误，过期时尝试删除文件。JSON 数字通常读作 float64。
