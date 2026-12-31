@@ -4174,3 +4174,17 @@
                   (=> (= (+ used 1) total) (= (after real) (after orig))))))
 (check-sat)
 (pop 1)
+
+; P173 相邻两行对应同一原始行，或均在顶部留白时，可以复用灰度行。
+(echo "P173")
+(push 1)
+(declare-const y Int)
+(declare-const top Int)
+(declare-const step Int)
+(assert (and (> y 0) (>= top 0) (> step 1)))
+(define-fun band ((h Int)) Int (ite (< h top) (- 1) (div (- h top) step)))
+(define-fun boundary () Bool (and (>= y top) (= (mod (- y top) step) 0)))
+(check-sat)
+(assert (not (= boundary (not (= (band (- y 1)) (band y))))))
+(check-sat)
+(pop 1)
