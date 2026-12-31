@@ -5,54 +5,33 @@ import (
 	"bytes"
 	"encoding/json"
 	"log"
-	"regexp"
 	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/duolabmeng6/goefun/v2/internal/jsonname"
 )
 
-var keyMatchRegex = regexp.MustCompile(`\"(\w+)\":`)
-var wordBarrierRegex = regexp.MustCompile(`(\w)([A-Z])`)
-
 // JsonSnakeCase 包装需要下划线字段名的值。
-type JsonSnakeCase struct {
-	Value interface{}
-}
+type JsonSnakeCase struct{ Value interface{} }
 
 // MarshalJSON 将 Value 编码为 JSON，把匹配的 ASCII 字段名转成小写下划线形式。返回底层 JSON 编码错误。
-func (c JsonSnakeCase) MarshalJSON() ([]byte, error) {
-	marshalled, err := json.Marshal(c.Value)
-	converted := keyMatchRegex.ReplaceAllFunc(
-		marshalled,
-		func(match []byte) []byte {
-			return bytes.ToLower(wordBarrierRegex.ReplaceAll(
-				match,
-				[]byte(`${1}_${2}`),
-			))
-		},
-	)
-	return converted, err
-}
+func (c JsonSnakeCase) MarshalJSON() ([]byte, error) { return rewrite(c.Value, false) }
 
 // JsonCamelCase 包装需要小驼峰字段名的值。
-type JsonCamelCase struct {
-	Value interface{}
-}
+type JsonCamelCase struct{ Value interface{} }
 
 // MarshalJSON 将 Value 编码为 JSON，把匹配的 ASCII 字段名转成小驼峰形式。返回底层 JSON 编码错误。
-func (c JsonCamelCase) MarshalJSON() ([]byte, error) {
-	marshalled, err := json.Marshal(c.Value)
-	converted := keyMatchRegex.ReplaceAllFunc(
-		marshalled,
-		func(match []byte) []byte {
-			matchStr := string(match)
-			key := matchStr[1 : len(matchStr)-2]
-			resKey := Lcfirst(Case2Camel(key))
-			return []byte(`"` + resKey + `":`)
-		},
-	)
-	return converted, err
+func (c JsonCamelCase) MarshalJSON() ([]byte, error) { return rewrite(c.Value, true) }
+
+// rewrite 用原有的命名规则转换紧凑 JSON 中的 ASCII 字段名。
+func rewrite(v any, camel bool) ([]byte, error) {
+	data, err := json.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	return jsonname.Apply(data, camel), nil
 }
 
 // Camel2Case 在非首位大写字母前插入下划线，并将大写字母转为小写。连续大写字母逐个处理。

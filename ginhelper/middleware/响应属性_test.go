@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -95,6 +96,60 @@ func Test访问字段属性(t *testing.T) {
 		}
 		if err := json.Unmarshal(b, &e); err != nil || e.Status != 202 || e.Method != methods[i] || !strings.Contains(e.URL, fmt.Sprintf("q=%d", i)) || !strings.HasSuffix(e.Cost, "ms") || e.RemoteIP == "" {
 			t.Fatalf("第 %d 行访问字段不完整", i)
+		}
+	}
+}
+
+// Test小票响应 以客户端实际读取的正文核对长单号、金额和声明长度。两种命名方式会向相反方向改变长度。
+func Test小票响应(t *testing.T) {
+	defer gin.SetMode(gin.Mode())
+	gin.SetMode(gin.TestMode)
+	const fields = ":%s,\"中文\":\"青禾\",\"明细\":[%s]}"
+	for _, camel := range []bool{false, true} {
+		before, after := "OrderId", "order_id"
+		if camel {
+			before, after = "order_id", "orderId"
+		}
+		r := gin.New()
+		r.Use(middleware.JsonFormatMiddleware(camel, "/ticket"))
+		r.GET("/ticket", func(c *gin.Context) {
+			val := c.Query("amount")
+			body := fmt.Sprintf("{%q"+fields, before, val, val)
+			c.Header("Content-Length", fmt.Sprint(len(body)))
+			c.Data(200, "application/json; charset=utf-8", []byte(body))
+		})
+		server := httptest.NewServer(r)
+		t.Cleanup(server.Close)
+		for _, n := range []string{"2138416562611531777", "18446744073709551615", "-9223372036854775808", "9.80", "1.200000000001e-8", "1e309", "-0"} {
+			resp, err := server.Client().Get(server.URL + "/ticket?amount=" + n)
+			testcheck.NoError(t, err)
+			data, e := io.ReadAll(resp.Body)
+			resp.Body.Close()
+			want := fmt.Sprintf("{%q"+fields, after, n, n)
+			if e != nil || resp.ContentLength != int64(len(data)) || string(data) != want {
+				t.Fatalf("声明长度 %d 期望 %s，得到 %s，错误 %v", resp.ContentLength, want, data, e)
+			}
+		}
+	}
+}
+
+// Test响应格式边界 重复键保留最后一个值。对转义后的键名和补充平面字符沿用原来的字节序，拒绝多份数据。
+func Test响应格式边界(t *testing.T) {
+	defer gin.SetMode(gin.Mode())
+	gin.SetMode(gin.TestMode)
+	for _, tc := range []struct{ body, want string }{
+		{"{\"a_b\":123,\"a_b\":2138416562611531777}", "{\"aB\":2138416562611531777}"},
+		{"{\"𐀀\":1,\"\ufff0\":2}", "{\"\ufff0\":2,\"𐀀\":1}"},
+		{"{\"\\u0061_b\":\"<\\u2028>\"}", "{\"aB\":\"\\u003c\\u2028\\u003e\"}"},
+		{"{} 1", ""}, {"[] false", ""}, {"[1,]", ""}, {"", ""},
+	} {
+		rec := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(rec)
+		c.Header("Content-Type", "application/json")
+		writer := middleware.ResponseWriterWrapper{ResponseWriter: c.Writer, Body: new(bytes.Buffer), CamelCase: true}
+		n, e := writer.Write([]byte(tc.body))
+		if (e != nil) != (tc.want == "") || n != len(tc.want) || writer.Body.String() != tc.want || rec.Body.String() != tc.want {
+			t.Fatalf("输入 %q 写入 %d 字节，缓存 %q 正文 %q 错误 %v", tc.body, n, writer.Body.String(), rec.Body.String(), e)
 		}
 	}
 }

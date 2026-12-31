@@ -4208,3 +4208,32 @@
                   (<= stop (ite reset reserve cap)) (or reset (>= start used)))))
 (check-sat)
 (pop 1)
+
+; P175 对 JSON 对象中两键首个不同的合法 Unicode 标量，UTF-16 与码点顺序相反当且仅当
+; 一侧在 U+E000 至 U+FFFF，另一侧在补充平面。相同前缀和短串在前的情形不会改变顺序。
+(echo "P175")
+(push 1)
+(define-fun scalar ((x Int)) Bool
+  (and (<= 0 x) (<= x 1114111) (or (< x 55296) (> x 57343))))
+(define-fun head16 ((x Int)) Int
+  (ite (< x 65536) x (+ 55296 (div (- x 65536) 1024))))
+(define-fun tail16 ((x Int)) Int
+  (ite (< x 65536) 0 (+ 56320 (mod (- x 65536) 1024))))
+(define-fun lt16 ((x Int) (y Int)) Bool
+  (or (< (head16 x) (head16 y)) (and (= (head16 x) (head16 y)) (< (tail16 x) (tail16 y)))))
+(push 1)
+(declare-const a Int)
+(declare-const b Int)
+(assert (and (scalar a) (scalar b) (< a b)))
+(check-sat)
+(assert (not (= (lt16 a b) (not (and (<= 57344 a) (< a 65536) (>= b 65536))))))
+(check-sat)
+(pop 1)
+
+; C46 直接使用 UTF-16 排序会把 U+10000 置于 U+FFF0 之前。
+(echo "C46")
+(push 1)
+(assert (and (scalar 65520) (scalar 65536) (< 65520 65536) (lt16 65536 65520)))
+(check-sat)
+(pop 1)
+(pop 1)
