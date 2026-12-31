@@ -1,7 +1,6 @@
 package file
 
 import (
-	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -33,8 +32,7 @@ func (fc *File缓存器) Set(key string, value interface{}, 倒计时秒数 int6
 	if err != nil {
 		return err
 	}
-	缓存数据 := cachedata.New(value, 倒计时秒数)
-	内容, err := json.Marshal(缓存数据)
+	内容, _, err := cachedata.Encode(value, 倒计时秒数)
 	if err != nil {
 		return err
 	}
@@ -68,16 +66,11 @@ func (fc *File缓存器) read(key string, exact bool) (any, error) {
 	if len(内容) == 0 {
 		return nil, errors.New("缓存不存在")
 	}
-	缓存数据, err := cachedata.Decode(内容, exact)
-	if err != nil {
-		return nil, err
-	}
-	if 缓存数据.Expired() {
+	v, err := cachedata.Read(内容, exact)
+	if err == cachedata.ErrExpired {
 		_ = os.Remove(文件路径)
-		return nil, cachedata.ErrExpired
 	}
-
-	return 缓存数据.Data, nil
+	return v, err
 }
 
 // IsMiss 判断缓存文件是否不存在或已过期。权限错误和 JSON 解码错误不算未命中。

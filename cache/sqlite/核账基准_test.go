@@ -38,6 +38,13 @@ func Benchmark缓存核账(b *testing.B) {
 			if err := c.Set("取件号", tc.value, 3600); err != nil {
 				b.Fatal(err)
 			}
+			b.Run(s.name+"/存入"+tc.name, func(b *testing.B) {
+				for b.Loop() {
+					if err := c.Set("取件号", tc.value, 3600); err != nil {
+						b.Fatal(err)
+					}
+				}
+			})
 			b.Run(s.name+"/核对"+tc.name, func(b *testing.B) {
 				var got int64
 				for b.Loop() {

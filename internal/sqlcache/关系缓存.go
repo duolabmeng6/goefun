@@ -3,7 +3,6 @@ package sqlcache
 
 import (
 	"database/sql"
-	"encoding/json"
 	"errors"
 
 	"github.com/duolabmeng6/goefun/v2/internal/cachedata"
@@ -104,12 +103,11 @@ func (s *Store) write(query string, args ...any) error {
 
 // Set 用一条语句按实际键插入或覆盖记录，同时更新 JSON 和到期秒数。
 func (s *Store) Set(key string, value any, seconds int64) error {
-	record := cachedata.New(value, seconds)
-	data, err := json.Marshal(record)
+	data, end, err := cachedata.Encode(value, seconds)
 	if err != nil {
 		return err
 	}
-	return s.write(s.upsert, key, string(data), record.EndTime)
+	return s.write(s.upsert, key, string(data), end)
 }
 
 // Get 读取并解码缓存。exact 为真时保留顶层整数。清除过期记录时核对过期时间，保留并发续期的数据。
@@ -124,11 +122,8 @@ func (s *Store) Get(key string, exact bool) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	record, err := cachedata.Decode(data, exact)
-	if err != nil {
-		return nil, err
-	}
-	if record.Expired() {
+	v, err := cachedata.Read(data, exact)
+	if err == cachedata.ErrExpired {
 		// 旧记录补列后仍是 NULL。用 IS NULL 限制清理，避免误删已由 Set 续期的记录。
 		if end.Valid {
 			err = s.write(s.expire, key, end.Int64)
@@ -140,7 +135,7 @@ func (s *Store) Get(key string, exact bool) (any, error) {
 		}
 		return nil, cachedata.ErrExpired
 	}
-	return record.Data, nil
+	return v, err
 }
 
 // Del 删除键对应的缓存行并返回数据库错误。

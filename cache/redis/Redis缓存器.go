@@ -1,7 +1,6 @@
 package redis
 
 import (
-	"encoding/json"
 	"errors"
 	"math"
 	"sync"
@@ -58,8 +57,7 @@ func (fc *Redis缓存器) SetForever(key string, value any) error {
 func (fc *Redis缓存器) set(key string, value any, 倒计时秒数 int64, limited bool) error {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
-	缓存数据 := cachedata.New(value, 倒计时秒数)
-	内容, err := json.Marshal(缓存数据)
+	内容, _, err := cachedata.Encode(value, 倒计时秒数)
 	if err != nil {
 		return err
 	}
@@ -93,16 +91,8 @@ func (fc *Redis缓存器) read(key string, exact bool) (any, error) {
 		return nil, err
 	}
 
-	缓存数据, err := cachedata.Decode(内容, exact)
-	if err != nil {
-		return nil, err
-	}
-	if 缓存数据.Expired() {
-		// Redis 会按 EX 自动回收。这里删除可能误删 GET 之后由其他连接续写的值。
-		return nil, cachedata.ErrExpired
-	}
-
-	return 缓存数据.Data, nil
+	// Redis 按 EX 自动回收，主动删除可能误删其他连接续写的新值。
+	return cachedata.Read(内容, exact)
 }
 
 // IsMiss 判断读取错误是否表示 Redis 缺少该键或记录已过期。连接和命令错误不算未命中。

@@ -34,17 +34,17 @@ func Test到期时间属性(t *testing.T) {
 			}
 		}
 	}
-	if New("长效", math.MaxInt64).Expired() || !New("已过期", -1).Expired() {
+	if NewItem("长效", math.MaxInt64).Expired() || !NewItem("已过期", -1).Expired() {
 		t.Fatal("到期检查失败")
 	}
 }
 
-// 记录保留传入的值及其原始 Go 类型。
-func ExampleNew() {
-	r := New("中文", 60)
-	fmt.Println(r.Data, r.DataType)
+// 将订单编号和到期时间写入持久化记录。
+func ExampleEncode() {
+	data, end, err := Encode(int64(9007199254740993), math.MaxInt64)
+	fmt.Println(string(data), end, err)
 	// Output:
-	// 中文 string
+	// {"DataType":"int64","Data":9007199254740993,"EndTime":9223372036854775807} 9223372036854775807 <nil>
 }
 
 // Test缓存记录格式 检查内存原值和已有持久化字段的类型、顺序与数字精度。
@@ -53,9 +53,12 @@ func Test缓存记录格式(t *testing.T) {
 	if item.Data != nil || item.Expired() || item.EndTime != math.MaxInt64 {
 		t.Fatalf("长期保存空值 %v", item)
 	}
-	data, err := json.Marshal(New(int64(9007199254740993), math.MaxInt64))
-	if err != nil || string(data) != `{"DataType":"int64","Data":9007199254740993,"EndTime":9223372036854775807}` {
-		t.Fatalf("记录格式 %q, %v", data, err)
+	for _, v := range []any{int64(9007199254740993), int64(math.MinInt64), int64(math.MaxInt64), nil, (*int)(nil), []byte("取件"), json.Number("42"), map[string]string{"书名": "Go & 中文"}} {
+		got, end, err := Encode(v, math.MaxInt64)
+		want, e := json.Marshal(&Record{DataType: fmt.Sprintf("%T", v), Item: Item{Data: v, EndTime: math.MaxInt64}})
+		if err != nil || e != nil || end != item.EndTime || string(got) != string(want) {
+			t.Fatalf("%T 写入 %q %v %d，期望 %q %v", v, got, err, end, want, e)
+		}
 	}
 }
 
@@ -94,9 +97,9 @@ func ExampleLookup() {
 }
 
 // 读取旧版 JSON 缓存中的完整订单号。
-func ExampleDecode() {
-	r, err := Decode([]byte(`{"DataType":"int64","Data":9007199254740993,"EndTime":1999999999}`), true)
-	fmt.Println(r.Data, err)
+func ExampleRead() {
+	v, err := Read([]byte(`{"DataType":"int64","Data":9007199254740993,"EndTime":9223372036854775807}`), true)
+	fmt.Println(v, err)
 	// Output:
 	// 9007199254740993 <nil>
 }
@@ -106,26 +109,29 @@ func Test整数记录属性(t *testing.T) {
 	rng := rand.New(rand.NewSource(386))
 	for i := range 2500 {
 		n := int64(rng.Uint64())
-		record := fmt.Sprintf(`{"DataType":"int64","Data":%d,"EndTime":1999999999}`, n)
+		record := fmt.Sprintf(`{"DataType":"int64","Data":%d,"EndTime":9223372036854775807}`, n)
 		if i%2 == 0 {
-			record = `{"Data":true,"Data":null,"D\u0061ta":` + strconv.FormatInt(n, 10) + `,"EndTime":1999999999}`
+			record = `{"Data":true,"Data":null,"D\u0061ta":` + strconv.FormatInt(n, 10) + `,"EndTime":9223372036854775807}`
 		}
-		r, e := Decode([]byte(record), true)
-		if e != nil || convert.E到整数(r.Data) != n || r.EndTime != 1999999999 {
+		if v, end, ok := plainInteger([]byte(record)); ok != (i%2 == 1) || ok && (v != n || end != math.MaxInt64) {
+			t.Fatalf("整数识别 %q 得到 %d/%d, %v", record, v, end, ok)
+		}
+		r, e := Read([]byte(record), true)
+		if e != nil || convert.E到整数(r) != n {
 			t.Fatalf("精确读取 %s 得到 %+v %v", record, r, e)
 		}
-		r, e = Decode([]byte(record), false)
-		if e != nil || r.Data != float64(n) {
+		r, e = Read([]byte(record), false)
+		if e != nil || r != float64(n) {
 			t.Fatalf("普通读取 %s 得到 %+v %v", record, r, e)
 		}
 	}
 	for _, raw := range []string{"-0", "0.99999999999999999", "9007199254740993e0", "012", "+5", "1e999", "0}[]"} {
-		data := []byte(`{"DataType":"int64","Data":` + raw + `,"EndTime":1999999999}`)
+		data := []byte(`{"DataType":"int64","Data":` + raw + `,"EndTime":9223372036854775807}`)
 		var ref Record
 		want := json.Unmarshal(data, &ref)
 		for _, exact := range []bool{false, true} {
-			r, err := Decode(data, exact)
-			if fmt.Sprint(want) != fmt.Sprint(err) || err == nil && fmt.Sprint(ref.Data) != fmt.Sprint(r.Data) {
+			r, err := Read(data, exact)
+			if fmt.Sprint(want) != fmt.Sprint(err) || err == nil && fmt.Sprint(ref.Data) != fmt.Sprint(r) {
 				t.Fatalf("%s 读取 %+v %v，标准库 %+v %v", raw, r, err, ref, want)
 			}
 		}
