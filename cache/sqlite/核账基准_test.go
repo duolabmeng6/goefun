@@ -1,6 +1,7 @@
 package sqlite_test
 
 import (
+	"path/filepath"
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/cache"
@@ -25,6 +26,13 @@ func Benchmark缓存核账(b *testing.B) {
 		{"SQLite", db},
 	} {
 		c := cache.New缓存类(s.backend)
+		b.Run(s.name+"/未登记", func(b *testing.B) {
+			for b.Loop() {
+				if v, e := s.backend.Get("未登记"); v != nil || e == nil {
+					b.Fatal(v, e)
+				}
+			}
+		})
 		for _, tc := range []struct {
 			name  string
 			value any
@@ -70,5 +78,46 @@ func Benchmark缓存核账(b *testing.B) {
 				}
 			})
 		}
+	}
+}
+
+// Benchmark重新开店 分开测刚打开的私有内存库与已有文件库的首笔查询。
+func Benchmark重新开店(b *testing.B) {
+	path := filepath.Join(b.TempDir(), "门店.db")
+	d := sqlite.NewSqlite缓存器(path)
+	if err := d.Set("386", "已取", 3600); err != nil {
+		b.Fatal(err)
+	}
+	if err := d.Close(); err != nil {
+		b.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name, path string
+		n          int
+	}{
+		{"新内存库", ":memory:", 0},
+		{"内存首单", ":memory:", 1},
+		{"重开已有文件", path, 0},
+		{"重开查一单", path, 1},
+		{"重开查十六单", path, 16},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			for b.Loop() {
+				s := sqlite.NewSqlite缓存器(tc.path)
+				for range tc.n {
+					got, err := s.Get("386")
+					if tc.path == path {
+						if err != nil || got != "已取" {
+							b.Fatal("重开", got, err)
+						}
+					} else if got != nil || err == nil {
+						b.Fatal("空表", got, err)
+					}
+				}
+				if err := s.Close(); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
 	}
 }

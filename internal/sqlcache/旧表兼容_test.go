@@ -62,21 +62,22 @@ func Test旧缓存表迁移(t *testing.T) {
 
 // Test缺键列迁移 为新添的缓存键建立唯一索引，旧行仍可保留空键。
 func Test缺键列迁移(t *testing.T) {
-	dsn := filepath.Join(t.TempDir(), "旧表.db")
-	db := testcheck.Result(sql.Open("sqlite3", dsn)).Must(t)
-	defer db.Close()
-	if _, err := db.Exec("CREATE TABLE ecache (remark text); INSERT INTO ecache VALUES ('甲'), ('乙')"); err != nil {
-		t.Fatal(err)
-	}
-	c := testcheck.Result(Open("sqlite3", dsn)).Must(t)
-	defer c.Close()
-	for _, value := range []string{"旧", "新"} {
-		testcheck.NoError(t, c.Set("订单", value, 60))
-	}
-	testcheck.Result(c.Get("订单", false)).Require(t, "新", "覆盖")
-	var count, old int
-	if err := db.QueryRow("SELECT COUNT(*),COUNT(remark) FROM ecache WHERE k IS NULL").Scan(&count, &old); err != nil || count != 2 || old != 2 {
-		t.Fatalf("旧行 %d，备注 %d，错误 %v", count, old, err)
+	for _, dsn := range []string{filepath.Join(t.TempDir(), "旧表.db"), "file:shared-old?mode=memory&cache=shared"} {
+		db := testcheck.Result(sql.Open("sqlite3", dsn)).Must(t)
+		defer db.Close()
+		if _, err := db.Exec("CREATE TABLE ecache (remark text); INSERT INTO ecache VALUES ('甲'), ('乙')"); err != nil {
+			t.Fatal(err)
+		}
+		c := testcheck.Result(Open("sqlite3", dsn)).Must(t)
+		defer c.Close()
+		for _, value := range []string{"旧", "新"} {
+			testcheck.NoError(t, c.Set("订单", value, 60))
+		}
+		testcheck.Result(c.Get("订单", false)).Require(t, "新", "覆盖")
+		var count, old int
+		if err := db.QueryRow("SELECT COUNT(*),COUNT(remark) FROM ecache WHERE k IS NULL").Scan(&count, &old); err != nil || count != 2 || old != 2 {
+			t.Fatalf("旧行 %d，备注 %d，错误 %v", count, old, err)
+		}
 	}
 }
 

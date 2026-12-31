@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/internal/cachedata"
 	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -32,6 +33,48 @@ func Test读写更新(t *testing.T) {
 	testcheck.Requiref(t, testcheck.ErrOf(db.Get("x", false)) != nil, "损坏记录应返回错误")
 	testcheck.NoError(t, db.Close())
 	testcheck.Requiref(t, db.Del("x") != nil, "连接关闭后应报告错误")
+}
+
+// Test触发器失败回滚 验证 SQLite 在行已变更后报告失败时，缓存仍保持调用前的值。
+func Test触发器失败回滚(t *testing.T) {
+	for _, op := range []string{"INSERT", "UPDATE", "DELETE"} {
+		t.Run(op, func(t *testing.T) {
+			s := testcheck.Result(Open("sqlite3", ":memory:")).Must(t)
+			defer s.Close()
+			if op != "INSERT" {
+				testcheck.NoError(t, s.Set("单号", "待取", 60))
+			}
+			testcheck.Result(s.db.Exec("CREATE TRIGGER reject AFTER " + op + " ON ecache BEGIN SELECT RAISE(FAIL, '拒绝更改'); END")).Must(t)
+			var err error
+			if op == "DELETE" {
+				err = s.Del("单号")
+			} else {
+				err = s.Set("单号", "已取", 60)
+			}
+			testcheck.Requiref(t, err != nil && strings.Contains(err.Error(), "拒绝更改"), "未返回触发器错误 %v", err)
+			if op == "INSERT" {
+				testcheck.RequireErrorIs(t, testcheck.ErrOf(s.Get("单号", false)), cachedata.ErrNotFound)
+			} else {
+				testcheck.Result(s.Get("单号", false)).Require(t, "待取", "撤销更改")
+			}
+		})
+	}
+}
+
+// Test语句复用上限 先绑定大键和大记录，然后用小键预热，再次确认大参数不会留在驱动中。
+func Test语句复用上限(t *testing.T) {
+	s := testcheck.Result(Open("sqlite3", ":memory:")).Must(t)
+	defer s.Close()
+	big := strings.Repeat("长", 1400)
+	testcheck.NoError(t, s.Set(big, "待取", 60))
+	testcheck.Result(s.Get(big, false)).Require(t, "待取", "长键")
+	testcheck.NoError(t, s.Del(big))
+	testcheck.NoError(t, s.Set("短", big, 60))
+	testcheck.Requiref(t, s.upsert.stmt == nil && s.read.stmt == nil && s.remove.stmt == nil, "长参数不应预编译")
+	testcheck.Result(s.Get("短", false)).Require(t, big, "长值")
+	testcheck.NoError(t, s.Set("短", "已取", 60))
+	testcheck.Requiref(t, s.read.stmt != nil && s.upsert.stmt != nil, "短参数应复用")
+	testcheck.Requiref(t, s.prepare(&s.read, big) == nil && s.prepare(&s.upsert, "短", big, 60) == nil, "预热后仍需绕过长参数")
 }
 
 // 示例使用独立的内存数据库，退出时释放资源。

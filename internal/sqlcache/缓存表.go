@@ -5,6 +5,9 @@ import (
 	"strings"
 )
 
+// SQLite 的 table_info 按列序号、名称、声明类型、非空标志、默认值、主键序号返回结果。
+const sqliteInfo = "PRAGMA table_info('ecache')"
+
 // columns 只读取缓存表的列名及类型，返回前释放连接，避免单连接 SQLite 自锁。
 func columns(db *sql.DB, query string, args ...any) (map[string]string, error) {
 	rows, err := db.Query(query, args...)
@@ -13,9 +16,14 @@ func columns(db *sql.DB, query string, args ...any) (map[string]string, error) {
 	}
 	defer rows.Close()
 	cols := make(map[string]string)
+	var name, kind string
+	target := []any{&name, &kind}
+	if query == sqliteInfo {
+		var ignore any
+		target = []any{&ignore, &name, &kind, &ignore, &ignore, &ignore}
+	}
 	for rows.Next() {
-		var name, kind string
-		if err := rows.Scan(&name, &kind); err != nil {
+		if err := rows.Scan(target...); err != nil {
 			return nil, err
 		}
 		cols[strings.ToLower(name)] = strings.ToLower(kind)
@@ -25,7 +33,7 @@ func columns(db *sql.DB, query string, args ...any) (map[string]string, error) {
 
 // prepareSQLite 保留原表、索引和附加列。仅在新补键列时添加唯一约束，原有行的键可以为 NULL。
 func prepareSQLite(db *sql.DB) error {
-	cols, err := columns(db, "SELECT name,type FROM pragma_table_info('ecache')")
+	cols, err := columns(db, sqliteInfo)
 	if err != nil {
 		return err
 	}
