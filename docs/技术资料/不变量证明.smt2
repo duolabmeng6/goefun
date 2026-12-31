@@ -4237,3 +4237,32 @@
 (check-sat)
 (pop 1)
 (pop 1)
+
+; P176 MPEG-1 和低采样率 Layer III 的帧长上下界。表内码率、采样率只取区间约束，
+; 再按填充位加 0 或 1。即使按区间放宽，帧也能容纳四字节头并装入 16 KiB 的缓冲。
+(echo "P176")
+(push 1)
+(declare-const mpeg1 Bool)
+(declare-const rate Int)
+(declare-const kbps Int)
+(declare-const pad Int)
+(assert (ite mpeg1
+ (and (<= 32000 rate 48000) (<= 32 kbps 320))
+ (and (<= 8000 rate 24000) (<= 8 kbps 160))))
+(assert (<= 0 pad 1))
+(define-fun product () Int (ite mpeg1 (* 144000 kbps) (* 72000 kbps)))
+(define-fun width () Int (+ (div product rate) pad))
+(check-sat)
+(assert (not (and (<= 24 width 1441) (< width 16384) (< product 2147483648))))
+(check-sat)
+(pop 1)
+
+; C47 16 kHz 的 MPEG-2，首帧是 Info，另有三个音频帧。按四帧计时会多出 36 毫秒。
+(echo "C47")
+(push 1)
+(declare-const samples Int)
+(define-fun millis ((n Int)) Int (div (* n samples 1000) 16000))
+(assert (and (= samples 576) (= (millis 3) 108) (= (millis 4) 144)
+             (= (- (millis 4) (millis 3)) 36)))
+(check-sat)
+(pop 1)

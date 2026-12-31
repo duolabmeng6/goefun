@@ -1,7 +1,9 @@
 package speech
 
 import (
+	"bufio"
 	"bytes"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"os"
@@ -113,4 +115,104 @@ func Test音色与客户端属性(t *testing.T) {
 			t.Fatalf("%s 输出 %q，错误 %v", name, path, err)
 		}
 	}
+}
+
+// Test逐日录音 变更和移除归档目录后再合成。目录被同名文件占用时不调用服务。
+func Test逐日录音(t *testing.T) {
+	local := &localVoice{}
+	defer offlineVoice(local)()
+	base := t.TempDir()
+	day := filepath.Join(base, "分店", "十二月", "31")
+	v := NewETTS(day)
+	if err := os.Remove(day); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{day + "/", filepath.Join(base, "元月", "1")} {
+		v.E存放目录 = path
+		f, err := v.E文本转语音("取货")
+		if err != nil || filepath.Dir(f) != filepath.Clean(path) {
+			t.Fatalf("文件 %q，错误 %v", f, err)
+		}
+		if _, err = os.Stat(f); err != nil {
+			t.Fatal(err)
+		}
+		v.E存放目录 = f
+		local.input = ""
+		if actual, e := v.E文本转语音("重复"); e == nil || actual != "" || local.input != "" {
+			t.Fatal("未阻止无效请求")
+		}
+	}
+}
+
+// Test录音帧数 使用不同版本的静音帧验证采样率、声道、填充字节和头尾标签。匹配的索引不计入时长。
+func Test录音帧数(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "取货.mp3")
+	for _, tc := range []struct {
+		header                     [4]byte
+		width, hz, samples, offset int
+	}{
+		{[4]byte{0xff, 0xfb, 0x90, 0}, 417, 44100, 1152, 36},
+		{[4]byte{0xff, 0xfb, 0x94, 0xc0}, 384, 48000, 1152, 21},
+		{[4]byte{0xff, 0xf3, 0x48, 0}, 144, 16000, 576, 21},
+		{[4]byte{0xff, 0xf3, 0x40, 0xc0}, 104, 22050, 576, 13},
+		{[4]byte{0xff, 0xe3, 0x48, 0xc0}, 288, 8000, 576, 13},
+		{[4]byte{0xff, 0xe3, 0x40, 0}, 208, 11025, 576, 21},
+		{[4]byte{0xff, 0xe3, 0x44, 0}, 192, 12000, 576, 21},
+	} {
+		for _, index := range []string{"", "Info", "Xing"} {
+			for _, n := range []int{3, 19, 193} {
+				frame := make([]byte, tc.width)
+				copy(frame, tc.header[:])
+				data := []byte("ID3\x04\x00\x00\x00\x00\x00\x03abc")
+				if index != "" {
+					pos := len(data) + tc.offset
+					data = append(data, frame...)
+					copy(data[pos:], index)
+					data[pos+7] = 1
+					binary.BigEndian.PutUint32(data[pos+8:], uint32(n))
+				}
+				for i := range n {
+					if i%2 == 0 {
+						data = append(data, frame...)
+						continue
+					}
+					frame[2] |= 2
+					data = append(append(data, frame...), 0)
+					frame[2] &^= 2
+				}
+				trailer := make([]byte, 128)
+				copy(trailer, "TAG")
+				if e := os.WriteFile(path, append(data, trailer...), 0600); e != nil {
+					t.Fatal(e)
+				}
+				want := n * tc.samples * 1000 / tc.hz
+				if ms, e := E取MP3时间(path); e != nil || ms != want {
+					t.Fatalf("%d Hz %s %d 帧得到 %d 毫秒，期望 %d，错误 %v", tc.hz, index, n, ms, want, e)
+				}
+			}
+		}
+	}
+}
+
+// Test索引与实帧不符 拒绝采纳过期的索引、残缺帧或中途切换采样率的估算。
+func Test索引与实帧不符(t *testing.T) {
+	frame := make([]byte, 144)
+	copy(frame, []byte{0xff, 0xf3, 0x48, 0})
+	raw := bytes.Repeat(frame, 4)
+	copy(raw[21:], "Info")
+	raw[28], raw[32] = 1, 3
+	check := func(data []byte, want bool) {
+		t.Helper()
+		if ms, ok := frameTime(bufio.NewReader(bytes.NewReader(data))); ok != want || ok && ms != 108 {
+			t.Fatalf("输入 %d 字节，得到 %d 毫秒，是否采用 %t", len(data), ms, ok)
+		}
+	}
+	check(raw, true)
+	check(raw[:len(raw)-1], false)
+	check(raw[:len(raw)-len(frame)], false)
+	raw[32] = 4
+	check(raw, false)
+	raw[32] = 3
+	raw[len(frame)+2] = 0x44
+	check(raw, false)
 }
