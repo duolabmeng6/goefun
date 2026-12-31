@@ -2,6 +2,7 @@ package caiyun
 
 import (
 	"errors"
+	"strings"
 
 	"github.com/duolabmeng6/goefun/v2/internal/langmap"
 	"github.com/duolabmeng6/goefun/v2/internal/translatehttp"
@@ -32,9 +33,9 @@ func (b *E彩云小译) E取初始化参数() []string {
 	return []string{"Token"}
 }
 
-// E翻译 提交文本及转换后的语言对，从响应的 target 字段取译文。令牌为空、请求失败或译文缺失时返回错误。
+// E翻译 提交文本及转换后的语言对，从响应的 target 字段取译文。令牌为空或只有空白字符、请求失败或译文缺失时返回错误。
 func (b *E彩云小译) E翻译(text, from, to string) (string, error) {
-	if b.Token == "" {
+	if strings.TrimSpace(b.Token) == "" {
 		return "", errors.New("Token 为空")
 	}
 	from, to = langmap.Pair(from, to, b.E语言转转换键值)

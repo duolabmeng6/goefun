@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/duolabmeng6/goefun/v2/internal/langmap"
@@ -67,9 +68,9 @@ func (y *E有道翻译) Truncate(q string) string {
 	return q[:10] + fmt.Sprintf("%d", size) + q[size-10:size]
 }
 
-// E翻译 提交带服务签名的表单，读取 translation 字段。缺少配置、访问失败或译文缺失时返回错误。
+// E翻译 提交带服务签名的表单，读取 translation 字段。任一凭据为空或只有空白字符、访问失败或译文缺失时返回错误。
 func (b *E有道翻译) E翻译(text, from, to string) (string, error) {
-	if b.AppID == "" || b.Key == "" {
+	if strings.TrimSpace(b.AppID) == "" || strings.TrimSpace(b.Key) == "" {
 		return "", errors.New("AppID 或者 Key 为空")
 	}
 	from, to = langmap.Pair(from, to, b.E语言转转换键值)

@@ -12,6 +12,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/duolabmeng6/goefun/v2/internal/langmap"
@@ -38,11 +39,11 @@ func (b *E腾讯翻译) E取初始化参数() []string {
 	return []string{"SecretId", "SecretKey"}
 }
 
-// E翻译 调用腾讯云北京地域的文本翻译服务，返回目标文本。缺少凭据、请求失败或响应缺少译文时返回错误。
+// E翻译 调用腾讯云北京地域的文本翻译服务，返回目标文本。任一凭据为空或只有空白字符、请求失败或响应缺少译文时返回错误。
 //
 // 云端错误可通过 GetCode、GetMessage 和 GetRequestId 方法查询。单次请求限时一分钟，不自动重试。
 func (b *E腾讯翻译) E翻译(text, from, to string) (string, error) {
-	if b.AppID == "" || b.Key == "" {
+	if strings.TrimSpace(b.AppID) == "" || strings.TrimSpace(b.Key) == "" {
 		return "", errors.New("AppID 或者 Key 为空")
 	}
 	req, err := b.request(text, from, to, time.Now())

@@ -1,6 +1,7 @@
 package deepl
 
 import (
+	"errors"
 	"net/url"
 	"strings"
 
@@ -27,8 +28,11 @@ func (b *DeepL翻译) E取初始化参数() []string {
 	return []string{"AuthKey"}
 }
 
-// E翻译 将区域标识映射为大写语言代码，与文本一起按表单格式编码并提交，返回首个译文。请求失败或译文缺失时返回错误。
+// E翻译 将区域标识映射为大写语言代码，与文本一起按表单格式编码并提交，返回首个译文。密钥为空或只有空白字符、请求失败或译文缺失时返回错误。
 func (b *DeepL翻译) E翻译(text, from, to string) (string, error) {
+	if strings.TrimSpace(b.AuthKey) == "" {
+		return "", errors.New("AuthKey 为空")
+	}
 	from, to = langmap.Pair(from, to, b.E语言转转换键值)
 
 	eh := translatehttp.NewClient()

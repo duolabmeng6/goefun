@@ -39,11 +39,11 @@ func (b *E阿里云翻译) E取初始化参数() []string {
 	return []string{"Access Key ID", "Access Key Secret"}
 }
 
-// E翻译 向阿里云提交纯文本并返回通用场景的译文。缺少凭据、请求失败或响应缺少译文时返回空字符串和错误。
+// E翻译 向阿里云提交纯文本并返回通用场景的译文。任一凭据为空或只有空白字符、请求失败或响应缺少译文时返回空字符串和错误。
 //
 // 请求不会跟随重定向。服务端返回的空译文视为成功，缺失译文字段时返回错误。
 func (b *E阿里云翻译) E翻译(text, from, to string) (string, error) {
-	if b.AppID == "" || b.Key == "" {
+	if strings.TrimSpace(b.AppID) == "" || strings.TrimSpace(b.Key) == "" {
 		return "", errors.New("AppID 或者 Key 为空")
 	}
 	nonce := strings.ReplaceAll(uuid.New(), "-", "")

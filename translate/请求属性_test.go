@@ -14,6 +14,7 @@ import (
 	"github.com/duolabmeng6/goefun/v2/httpclient"
 	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"github.com/duolabmeng6/goefun/v2/internal/translatehttp"
+	"github.com/duolabmeng6/goefun/v2/internal/translatetest"
 	"github.com/duolabmeng6/goefun/v2/translate"
 	"github.com/duolabmeng6/goefun/v2/translate/aliyunweb"
 	"github.com/duolabmeng6/goefun/v2/translate/baidu"
@@ -238,5 +239,21 @@ func Test双语标签应答(t *testing.T) {
 				testcheck.Equalf(t, hits.Load(), expected, "%s 请求次数", row.label)
 			}
 		})
+	}
+}
+
+// Test拒绝空白配置 服务配置中有必填项全为空白时，不应将原文提交给翻译客户端。
+func Test拒绝空白配置(t *testing.T) {
+	sample := &translatetest.Sample{Fail: true}
+	defer translatetest.Use(sample)()
+	for _, blank := range []string{"", " ", "\t\n", "\u3000", "\u00a0"} {
+		for _, svc := range []translate.E翻译模块{
+			baidu.New百度翻译(blank, "sample"), baidu.New百度翻译("sample", blank),
+			youdao.New有道翻译(blank, "sample"), youdao.New有道翻译("sample", blank),
+			caiyun.New彩云小译(blank), deepl.NewDeepL翻译(blank),
+		} {
+			got, err := svc.E翻译("内部书目", "zh_CN", "en_US")
+			testcheck.Checkf(t, got == "" && err != nil && len(sample.Actions) == 0, "%T 空白配置 %q 得到 %q 和 %v，请求次数 %d", svc, blank, got, err, len(sample.Actions))
+		}
 	}
 }

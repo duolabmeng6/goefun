@@ -31,6 +31,9 @@ func TestDeepL免费翻译_E翻译(t *testing.T) {
 func TestDeepL翻译_E翻译(t *testing.T) {
 	sample := &translatetest.Sample{Reply: `{"translations":[{"text":"你好"}]}`}
 	defer translatetest.Use(sample)()
+	if v, err := NewDeepL翻译("").E翻译("hello", "en_US", "zh_CN"); v != "" || err == nil || len(sample.Actions) != 0 {
+		t.Fatal("未设置密钥时不应提交原文")
+	}
 	service := NewDeepL翻译("sample")
 	result, err := service.E翻译("hello", "en_US", "zh_CN")
 	testcheck.Checkf(t, err == nil && result == "你好", "译文 %q，错误 %v", result, err)

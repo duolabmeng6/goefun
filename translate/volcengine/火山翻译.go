@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/duolabmeng6/goefun/v2/internal/langmap"
@@ -33,12 +34,12 @@ func (b *E火山翻译) E取初始化参数() []string {
 	return []string{"AccessKey", "SecretKey"}
 }
 
-// E翻译 通过 HTTPS 向火山引擎提交文本并返回第一项译文。缺少凭据、请求失败或响应缺少译文时返回空字符串和错误。
+// E翻译 通过 HTTPS 向火山引擎提交文本并返回第一项译文。任一凭据为空或只有空白字符、请求失败或响应缺少译文时返回空字符串和错误。
 //
 // 每次请求限时 5 秒，不自动重试或跟随重定向。可在程序启动前用 VOLC_HTTPS_PROXY 和 VOLC_NO_PROXY 设置代理。
 // HTTP 状态错误包含服务响应正文，记录日志前请检查是否含敏感内容。
 func (b *E火山翻译) E翻译(text, from, to string) (string, error) {
-	if b.AppID == "" || b.Key == "" {
+	if strings.TrimSpace(b.AppID) == "" || strings.TrimSpace(b.Key) == "" {
 		return "", errors.New("AppID 或者 Key 为空")
 	}
 	return b.translateText(translationClient, text, from, to)

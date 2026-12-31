@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/url"
 	"strconv"
+	"strings"
 
 	"github.com/duolabmeng6/goefun/v2/internal/langmap"
 	"github.com/duolabmeng6/goefun/v2/internal/translatehttp"
@@ -33,9 +34,9 @@ func (b *E百度翻译) E取初始化参数() []string {
 	return []string{"appid", "secret"}
 }
 
-// E翻译 将区域标识转成百度接口编码，发起翻译并返回首个结果。缺少凭据、访问失败或译文缺失时返回错误。
+// E翻译 将区域标识转成百度接口编码，发起翻译并返回首个结果。任一凭据为空或只有空白字符、访问失败或译文缺失时返回错误。
 func (b *E百度翻译) E翻译(text, from, to string) (string, error) {
-	if b.AppID == "" || b.Key == "" {
+	if strings.TrimSpace(b.AppID) == "" || strings.TrimSpace(b.Key) == "" {
 		return "", errors.New("AppID 或者 Key 为空")
 	}
 	from, to = langmap.Pair(from, to, b.E语言转转换键值)
