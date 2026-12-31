@@ -1,6 +1,7 @@
 package array_test
 
 import (
+	"math"
 	"reflect"
 	"sort"
 	"strings"
@@ -466,6 +467,9 @@ func Test清单导入(t *testing.T) {
 	var a array.StrArray
 	named := list{"003", "甲", "尾"}
 	b := [][]byte{{'0', '7'}, nil, {0, 255}}
+	full := strings.Repeat("甲", 341) + "0"
+	long := full + "末"
+	tiny := "-0." + strings.Repeat("0", 323) + "5"
 	for _, tc := range []struct {
 		input any
 		want  []string
@@ -480,6 +484,11 @@ func Test清单导入(t *testing.T) {
 		{[]parcelCode{"003"}, []string{"编号003"}},
 		{[]any{nil, "003", parcelCode("07"), true}, []string{"", "003", "编号07", "true"}},
 		{[]int{3, -4}, []string{"3", "-4"}},
+		{[]int{0, 99, 100, -1}, []string{"0", "99", "100", "-1"}},
+		{[]int64{math.MinInt64, math.MaxInt64}, []string{"-9223372036854775808", "9223372036854775807"}},
+		{[]float64{-math.SmallestNonzeroFloat64, math.Copysign(0, -1), math.NaN(), math.Inf(1)}, []string{tiny, "-0", "NaN", "+Inf"}},
+		{[][]byte{[]byte(full), []byte(full), []byte(full), []byte(full), []byte("下批")}, []string{full, full, full, full, "下批"}},
+		{[][]byte{[]byte("前"), {0}, []byte(long), []byte("后")}, []string{"前", "\x00", long, "后"}},
 		{[]int64{-1 << 63}, []string{"-9223372036854775808"}},
 		{[]float64{0.015, -0.125}, []string{"0.015", "-0.125"}},
 		{b, []string{"07", "", "\x00\xff"}},

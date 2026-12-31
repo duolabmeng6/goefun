@@ -721,42 +721,88 @@ func (a *StrArray) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
+// importCells 仅对元素类型明确的列逐项追加。短值共用最多 4 KiB 的副本，长值单独保存。
+func importCells[T int | int64 | float64 | []byte](src []T) []string {
+	out := make([]string, len(src))
+	var b strings.Builder
+	// 最接近零的负数写成 -0. 后接 323 个零和末位 5。
+	var tmp [327]byte
+	for i, v := range src {
+		var raw []byte
+		switch x := any(v).(type) {
+		case int:
+			if uint(x) < 100 {
+				out[i] = strconv.Itoa(x)
+				continue
+			}
+			raw = strconv.AppendInt(tmp[:0], int64(x), 10)
+		case int64:
+			if uint64(x) < 100 {
+				out[i] = strconv.FormatInt(x, 10)
+				continue
+			}
+			raw = strconv.AppendInt(tmp[:0], x, 10)
+		case float64:
+			raw = strconv.AppendFloat(tmp[:0], x, 'f', -1, 64)
+		case []byte:
+			raw = x
+		}
+		if len(raw) < 2 || len(raw) > 1024 || len(src) == 1 {
+			out[i] = string(raw)
+			continue
+		}
+		// Builder 只向后写，换批时 Reset 丢弃旧缓存。已取出的字符串仍然有效。
+		if b.Cap()-b.Len() < len(raw) {
+			b.Reset()
+			// 以当前长度估计后续用量，先限制项数避免乘法溢出。见 P174。
+			b.Grow(min(4096, min(len(src)-i, 1024)*max(4, len(raw))))
+		}
+		start := b.Len()
+		b.Write(raw)
+		out[i] = b.String()[start:]
+	}
+	return out
+}
+
 // UnmarshalValue 将字符串和字节切片当作 JSON 解析，其他输入转换为字符串切片。
 // 导入切片不会与调用方共享底层数组。JSON 解析失败时返回错误并保留原内容。
 func (a *StrArray) UnmarshalValue(value interface{}) error {
-	switch value.(type) {
+	var values []string
+	switch src := value.(type) {
 	case string, []byte:
 		return a.UnmarshalJSON(convert.E到字节集(value))
-	}
-	v := reflect.ValueOf(value)
-	var values []string
-	switch v.Kind() {
-	case reflect.Array, reflect.Slice:
+	case []string:
+		values = make([]string, len(src))
+		copy(values, src)
+	case []any:
+		values = make([]string, len(src))
+		for i, v := range src {
+			values[i] = convert.E到文本(v)
+		}
+	case []int:
+		values = importCells(src)
+	case []int64:
+		values = importCells(src)
+	case []float64:
+		values = importCells(src)
+	case [][]byte:
+		values = importCells(src)
+	case nil:
+	default:
+		v := reflect.ValueOf(value)
+		if v.Kind() != reflect.Slice && v.Kind() != reflect.Array {
+			values = []string{convert.E到文本(value)}
+			break
+		}
 		values = make([]string, v.Len())
-		// 具名切片或数组的元素也可能是普通 string。具名元素仍需遵守自定义的格式。
+		// 具名容器的元素也可能是普通 string。具名元素仍需遵守自定义的格式。
 		if v.Type().Elem() == reflect.TypeFor[string]() {
 			reflect.Copy(reflect.ValueOf(values), v)
 			break
 		}
 		for i := range values {
-			switch src := value.(type) {
-			case []any:
-				values[i] = convert.E到文本(src[i])
-			case []int:
-				values[i] = strconv.Itoa(src[i])
-			case []int64:
-				values[i] = strconv.FormatInt(src[i], 10)
-			case []float64:
-				values[i] = strconv.FormatFloat(src[i], 'f', -1, 64)
-			case [][]byte:
-				values[i] = string(src[i])
-			default:
-				values[i] = convert.E到文本(v.Index(i).Interface())
-			}
+			values[i] = convert.E到文本(v.Index(i).Interface())
 		}
-	case reflect.Invalid:
-	default:
-		values = []string{convert.E到文本(value)}
 	}
 	a.SetArray(values)
 	return nil
