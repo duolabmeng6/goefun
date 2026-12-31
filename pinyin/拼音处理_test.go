@@ -18,6 +18,8 @@ func TestE取所有发音(t *testing.T) {
 		{"单字无声调", "中", false, []string{"zhong", "zhong"}},
 		{"单字有声调", "中", true, []string{"zhōng", "zhòng"}},
 		{"多字取首字", "中国", false, []string{"zhong", "zhong"}},
+		{"首字母无读音", "A-中国", false, []string{}},
+		{"无效首字节", "\xff中国", true, []string{}},
 		{"空字符串", "", false, []string{}},
 	}
 
