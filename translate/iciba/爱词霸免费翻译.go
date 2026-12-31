@@ -27,9 +27,8 @@ func (b *E爱词霸免费翻译) E取初始化参数() []string {
 	return make([]string, 0)
 }
 
-// E翻译 向网页服务提交文本和语言对，返回 content.out 字段。请求失败时返回错误。
+// E翻译 向网页服务提交文本和语言对，返回 content.out 字段。请求失败或译文缺失时返回错误。
 func (b *E爱词霸免费翻译) E翻译(text, from, to string) (string, error) {
-
 	from, to = langmap.Pair(from, to, b.E语言转转换键值)
 
 	eh := translatehttp.NewClient()
@@ -53,9 +52,5 @@ func (b *E爱词霸免费翻译) E翻译(text, from, to string) (string, error) 
 	}, map[string]string{
 		"Content-Type": "application/x-www-form-urlencoded",
 	})
-	if err2 != nil {
-		return "", err2
-	}
-
-	return translatehttp.Text(返回文本, "content", "out"), nil
+	return translatehttp.Text(eh, 返回文本, err2, "content", "out")
 }

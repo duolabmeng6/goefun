@@ -27,9 +27,8 @@ func (b *DeepL翻译) E取初始化参数() []string {
 	return []string{"AuthKey"}
 }
 
-// E翻译 将区域标识映射为大写语言代码，与文本一起按表单格式编码并提交，返回首个译文。请求失败时返回错误。
+// E翻译 将区域标识映射为大写语言代码，与文本一起按表单格式编码并提交，返回首个译文。请求失败或译文缺失时返回错误。
 func (b *DeepL翻译) E翻译(text, from, to string) (string, error) {
-
 	from, to = langmap.Pair(from, to, b.E语言转转换键值)
 
 	eh := translatehttp.NewClient()
@@ -43,9 +42,5 @@ func (b *DeepL翻译) E翻译(text, from, to string) (string, error) {
 		"&source_lang=" + url.QueryEscape(strings.ToUpper(from))
 
 	返回文本, err2 := eh.Post("https://api-free.deepl.com/v2/translate", []byte(form), headers)
-	if err2 != nil {
-		return "", err2
-	}
-
-	return translatehttp.Text(返回文本, "translations", "0", "text"), nil
+	return translatehttp.Text(eh, 返回文本, err2, "translations", "0", "text")
 }

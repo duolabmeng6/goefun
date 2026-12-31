@@ -25,9 +25,8 @@ func New阿里云免费翻译() *E阿里云免费翻译 {
 	}
 }
 
-// E翻译 对文本和语言代码进行 URL 转义，提取响应中的译文并还原 HTML 实体。请求失败时返回错误。此网页接口不携带预设会话。
+// E翻译 对文本和语言代码进行 URL 转义，提取响应中的译文并还原 HTML 实体。请求失败或译文缺失时返回错误。此网页接口不携带预设会话。
 func (b *E阿里云免费翻译) E翻译(text, from, to string) (string, error) {
-
 	from, to = langmap.Pair(from, to, b.E语言转转换键值)
 
 	query := url.Values{
@@ -47,12 +46,6 @@ func (b *E阿里云免费翻译) E翻译(text, from, to string) (string, error) 
 
 	eh := translatehttp.NewClient()
 	返回文本, err2 := eh.Get("https://translate.alibaba.com/api/translate/text?"+query.Encode(), headers)
-	if err2 != nil {
-		return "", err2
-	}
-
-	翻译结果 := translatehttp.Text(返回文本, "data", "translateText")
-	翻译结果 = html.UnescapeString(翻译结果)
-
-	return 翻译结果, nil
+	译文, err := translatehttp.Text(eh, 返回文本, err2, "data", "translateText")
+	return html.UnescapeString(译文), err
 }

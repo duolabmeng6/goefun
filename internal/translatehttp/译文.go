@@ -1,69 +1,90 @@
 package translatehttp
 
 import (
-	"encoding/json"
+	"bytes"
+	"encoding/json/jsontext"
+	"errors"
+	"fmt"
+	"io"
 	"strconv"
 	"strings"
 )
 
-// Text 按字段名或数组首项 "0" 读取固定路径的译文。缺失、null 或无法读取时返回空串。
-// 字符串解除转义，数组和对象保留原始 JSON，整数保留原文。
-func Text(body string, path ...string) string {
-	d := json.NewDecoder(strings.NewReader(body))
-	d.UseNumber()
-	raw := field(d, path)
-	if len(raw) == 0 || string(raw) == "null" {
-		return ""
+// Text 检查请求错误及 HTTP 状态，按字段名和数组首项 "0" 查找译文。无路径时返回原始正文。
+// 字段缺失、为 null 或响应不完整时返回错误。保留明确返回的空字符串、整数原文和数组或对象的 JSON。
+func Text(c Client, body string, err error, path ...string) (string, error) {
+	if err != nil {
+		return "", err
 	}
-	switch raw[0] {
-	case '"':
-		var s string
-		if json.Unmarshal(raw, &s) != nil {
-			return ""
+	if status := c.E取状态码(); status < 200 || status >= 300 {
+		return "", fmt.Errorf("翻译服务返回 HTTP %d", status)
+	}
+	if len(path) == 0 {
+		return body, nil
+	}
+	rawBody := bytes.NewBufferString(body)
+	d := jsontext.NewDecoder(rawBody, jsontext.AllowDuplicateNames(true))
+	if !seek(d, path) || d.PeekKind() == 'n' {
+		return "", errors.New("翻译响应缺少译文")
+	}
+	var result string
+	switch d.PeekKind() {
+	case '[', '{':
+		value, fail := d.ReadValue()
+		result, err = string(value), fail
+	default:
+		token, fail := d.ReadToken()
+		result, err = token.String(), fail
+		if token.Kind() == '0' && strings.ContainsAny(result, ".eE") {
+			x, _ := strconv.ParseFloat(result, 64)
+			result = strconv.FormatFloat(x, 'f', -1, 64)
 		}
-		return s
-	case '[', '{', 't', 'f':
-		return string(raw)
 	}
-	if strings.ContainsAny(string(raw), ".eE") {
-		n, _ := strconv.ParseFloat(string(raw), 64)
-		return strconv.FormatFloat(n, 'f', -1, 64)
+	// 译文之后仍可能断流，也不能接受同一响应中拼接另一份文档。
+	for err == nil {
+		switch d.PeekKind() {
+		case ']', '}', 0:
+			_, err = d.ReadToken()
+		default:
+			if d.StackDepth() == 0 {
+				return "", errors.New("翻译响应包含多份数据")
+			}
+			err = d.SkipValue()
+		}
 	}
-	return string(raw)
+	if err != io.EOF {
+		return "", errors.New("翻译响应不是完整的 JSON")
+	}
+	return result, nil
 }
 
-// field 取第一条匹配完整路径的原始值。上层重名且前一项缺少子字段时继续查找。
-// 递归层数由服务预设的路径长度决定。
-func field(d *json.Decoder, path []string) json.RawMessage {
-	var raw json.RawMessage
+// seek 在文档中定位首个完整匹配的值。未找到时跳过当前子树，允许同层重名字段继续匹配。
+// 数组只查首项，递归深度由服务预设的路径限制。
+func seek(d *jsontext.Decoder, path []string) bool {
 	if len(path) == 0 {
-		if d.Decode(&raw) != nil {
-			return nil
+		return true
+	}
+	open, _ := d.ReadToken()
+	if open.Kind() != '[' && open.Kind() != '{' {
+		return false
+	}
+	for first := true; ; first = false {
+		switch d.PeekKind() {
+		case '}', ']', 0:
+			d.ReadToken()
+			return false
 		}
-		return raw
-	}
-	open, err := d.Token()
-	if err != nil || open != json.Delim('[') && open != json.Delim('{') {
-		return nil
-	}
-	for first := true; d.More(); first = false {
 		match := first && path[0] == "0"
-		if open == json.Delim('{') {
-			key, err := d.Token()
-			if err != nil {
-				return nil
-			}
-			match = key == path[0]
+		if open.Kind() == '{' {
+			key, _ := d.ReadToken()
+			match = key.String() == path[0]
 		}
 		if match {
-			if v := field(d, path[1:]); v != nil {
-				return v
+			if seek(d, path[1:]) {
+				return true
 			}
-		} else if d.Decode(&raw) != nil {
-			return nil
+		} else if d.SkipValue() != nil {
+			return false
 		}
 	}
-	// 取走当前对象或数组的闭合符，调用方才可继续查找同层的下一个字段。
-	_, _ = d.Token()
-	return nil
 }

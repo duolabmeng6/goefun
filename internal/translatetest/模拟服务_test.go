@@ -13,6 +13,7 @@ import (
 // Test模拟服务 核对工厂恢复、请求类型、固定响应及凭据拦截。
 func Test模拟服务(t *testing.T) {
 	s := &translatetest.Sample{Reply: "ok", Token: true}
+	testcheck.Equal(t, s.E取状态码(), 200)
 	restore := translatetest.Use(s)
 	testcheck.Requiref(t, translatehttp.NewClient() == s, "未切换模拟客户端")
 	restore()
@@ -61,4 +62,11 @@ func ExampleSample_Post() {
 	out, err := s.Post("local", []byte("你好"))
 	fmt.Println(out, s.Request, err)
 	// Output: 收到 你好 <nil>
+}
+
+// 客户端收到模拟应答时，调用方也能核对状态码。
+func ExampleSample_E取状态码() {
+	s := &translatetest.Sample{Reply: "ok"}
+	fmt.Println(s.E取状态码())
+	// Output: 200
 }

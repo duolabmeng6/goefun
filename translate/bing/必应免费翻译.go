@@ -27,13 +27,13 @@ func (b *E必应免费翻译) E取初始化参数() []string {
 	return make([]string, 0)
 }
 
-// E翻译 先请求临时令牌，再提交翻译请求并读取首个译文。缺少令牌或请求失败时返回错误。
+// E翻译 先请求临时令牌，再提交翻译请求并读取首个译文。令牌请求失败、提交失败或响应缺少译文时返回错误。
 func (b *E必应免费翻译) E翻译(text, from, to string) (string, error) {
-
 	from, to = langmap.Pair(from, to, b.E语言转转换键值)
 
 	eh := translatehttp.NewClient()
 	token, err := eh.Get("https://edge.microsoft.com/translate/auth")
+	token, err = translatehttp.Text(eh, token, err)
 	if err != nil {
 		return "", err
 	}
@@ -57,9 +57,5 @@ func (b *E必应免费翻译) E翻译(text, from, to string) (string, error) {
 		return "", err
 	}
 	返回文本, err := eh.Post("https://api.cognitive.microsofttranslator.com/translate?"+query.Encode(), body, headers)
-	if err != nil {
-		return "", err
-	}
-
-	return translatehttp.Text(返回文本, "0", "translations", "0", "text"), nil
+	return translatehttp.Text(eh, 返回文本, err, "0", "translations", "0", "text")
 }

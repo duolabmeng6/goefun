@@ -18,6 +18,8 @@ func Test搜狗免费翻译_E翻译(t *testing.T) {
 	if strings.Join(sample.Actions, " ") != "GET" || !strings.Contains(sample.Request, "hello") {
 		t.Error("请求方法或传入文本不符合约定")
 	}
+	sample.Reply = `<html><script>data = {"a":"dit", "dit" : "站点\n\"甲\""};</script></html>`
+	testcheck.Result(service.E翻译("hello", "en_US", "zh_CN")).Require(t, "站点\n\"甲\"", "网页内嵌译文")
 	sample.Fail = true
 	if result, err = service.E翻译("hello", "en_US", "zh_CN"); err == nil || result != "" {
 		t.Error("模拟失败时应返回空译文和错误")

@@ -32,12 +32,11 @@ func (b *E彩云小译) E取初始化参数() []string {
 	return []string{"Token"}
 }
 
-// E翻译 提交文本及转换后的语言对，从响应的 target 字段取译文。令牌为空或请求失败时返回错误。
+// E翻译 提交文本及转换后的语言对，从响应的 target 字段取译文。令牌为空、请求失败或译文缺失时返回错误。
 func (b *E彩云小译) E翻译(text, from, to string) (string, error) {
 	if b.Token == "" {
 		return "", errors.New("Token 为空")
 	}
-
 	from, to = langmap.Pair(from, to, b.E语言转转换键值)
 
 	baseURL := "https://api.interpreter.caiyunai.com/v1/translator"
@@ -56,5 +55,5 @@ func (b *E彩云小译) E翻译(text, from, to string) (string, error) {
 	if err2 != nil {
 		return "", errors.New("访问失败")
 	}
-	return translatehttp.Text(返回文本, "target"), nil
+	return translatehttp.Text(eh, 返回文本, nil, "target")
 }

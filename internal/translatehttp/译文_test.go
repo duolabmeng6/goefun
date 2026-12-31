@@ -1,16 +1,23 @@
 package translatehttp_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/duolabmeng6/goefun/v2/internal/translatehttp"
+	"github.com/duolabmeng6/goefun/v2/internal/translatetest"
 )
 
 // 取第一段译文，并保留响应里的换行。
 func ExampleText() {
 	body := `{"translations":[{"text":"你好\n世界"}]}`
-	fmt.Println(translatehttp.Text(body, "translations", "0", "text"))
+	text, err := translatehttp.Text(&translatetest.Sample{}, body, nil, "translations", "0", "text")
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(text)
 	// Output:
 	// 你好
 	// 世界
@@ -40,8 +47,36 @@ func Test译文字段(t *testing.T) {
 		{`{?,`, []string{"target"}, ""},
 		{``, []string{"target"}, ""},
 	} {
-		if got := translatehttp.Text(tc.body, tc.path...); got != tc.want {
+		if got, err := translatehttp.Text(&translatetest.Sample{}, tc.body, nil, tc.path...); got != tc.want || (err == nil) != (tc.want != "") {
 			t.Errorf("响应 %q 路径 %q 得到 %q，期望 %q", tc.body, tc.path, got, tc.want)
 		}
 	}
+}
+
+// Fuzz标签边界 只有完整的 JSON 响应能给标签赋值，保留空字符串与重复字段的首次完整匹配。
+func Fuzz标签边界(f *testing.F) {
+	f.Add("新书\n\"中文\"📚", uint32(1))
+	f.Add("", uint32(0))
+	f.Add(`A\B & 香`, uint32(31))
+	f.Fuzz(func(t *testing.T, text string, n uint32) {
+		if _, err := translatehttp.Text(&translatetest.Sample{}, text, nil, "data", "0", "text"); err == nil && !json.Valid([]byte(text)) {
+			t.Fatal("无效 JSON 被接受")
+		}
+		if !utf8.ValidString(text) {
+			return
+		}
+		quoted, _ := json.Marshal(text)
+		body := `{"data":{},"data":[{"text":` + string(quoted) + `}],"data":[{"text":"忽略"}],"info":{"extra":0}}`
+		parse := func(s string) (string, error) {
+			return translatehttp.Text(&translatetest.Sample{}, s, nil, "data", "0", "text")
+		}
+		if got, err := parse(body); err != nil || got != text {
+			t.Fatalf("完整译文得到 %q 和 %v", got, err)
+		}
+		for _, v := range []string{body[:uint(n)%uint(len(body))], body[:len(body)-1], body + "{}"} {
+			if got, err := parse(v); got != "" || err == nil {
+				t.Fatalf("不完整或拼接响应得到 %q 和 %v", got, err)
+			}
+		}
+	})
 }

@@ -2,11 +2,13 @@ package translate_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/httpclient"
@@ -24,20 +26,21 @@ import (
 )
 
 type 本地请求 struct {
+	*httpclient.Ehttp
 	endpoint string
 	addr     string
 }
 
-// Get 记录查询参数并返回本地占位令牌。
-func (c *本地请求) Get(address string, _ ...any) (string, error) {
+// Get 记录查询参数并使用本地应答。
+func (c *本地请求) Get(address string, headers ...any) (string, error) {
 	c.addr = address
-	return "local", nil
+	return c.Ehttp.Get(c.endpoint, headers...)
 }
 
 // Post 记录原始地址，并将正文和请求头转发到本地测试服务器。
 func (c *本地请求) Post(address string, body any, headers ...any) (string, error) {
 	c.addr = address
-	return httpclient.NewHttp().Post(c.endpoint, body, headers...)
+	return c.Ehttp.Post(c.endpoint, body, headers...)
 }
 
 type 收到的请求 struct {
@@ -114,26 +117,42 @@ func 解码译文请求(t *testing.T, name string, u *url.URL, received <-chan �
 	return "", ""
 }
 
+type 服务样本 struct {
+	name   string
+	svc    translate.E翻译模块
+	format string
+}
+
+// 标签样本集 为每次测试构造独立的翻译服务，使用占位配置和本地应答。
+func 标签样本集() []服务样本 {
+	return []服务样本{
+		{"百度", baidu.New百度翻译("sample", "sample"), `{"from":"zh","to":"en","trans_result":[{"src":"青禾","dst":%s}]}`},
+		{"阿里云网页", aliyunweb.New阿里云免费翻译(), `{"data":{"translateText":%s}}`},
+		{"搜狗", sogou.New搜狗免费翻译(), `{"dit":%s}`},
+		{"必应", bing.New必应免费翻译(), `[{"translations":[{"text":%s}]}]`},
+		{"DeepL", deepl.NewDeepL翻译("sample"), `{"translations":[{"text":%s}]}`},
+		{"DeepL网页", deepl.NewDeepL免费翻译(), `{"result":{"texts":[{"text":%s}]}}`},
+		{"有道", youdao.New有道翻译("sample", "sample"), `{"translation":%s}`},
+		{"彩云", caiyun.New彩云小译("sample"), `{"target":%s}`},
+		{"爱词霸", iciba.New爱词霸免费翻译(), `{"content":{"out":%s}}`},
+	}
+}
+
 // Test翻译请求属性 在本地解码表单、JSON 和查询串，反查原始文本与语言标识。
 func Test翻译请求属性(t *testing.T) {
 	const lang = "custom+a&b=1#test"
-	for _, tc := range []struct {
-		name string
-		svc  translate.E翻译模块
-	}{
-		{"百度", baidu.New百度翻译("sample", "sample")},
-		{"阿里云网页", aliyunweb.New阿里云免费翻译()},
-		{"搜狗", sogou.New搜狗免费翻译()},
-		{"必应", bing.New必应免费翻译()},
-		{"DeepL", deepl.NewDeepL翻译("sample")},
-		{"DeepL网页", deepl.NewDeepL免费翻译()},
-		{"有道", youdao.New有道翻译("sample", "sample")},
-		{"彩云", caiyun.New彩云小译("sample")},
-		{"爱词霸", iciba.New爱词霸免费翻译()},
-	} {
+	for _, tc := range 标签样本集() {
 		t.Run(tc.name, func(t *testing.T) {
 			received := make(chan 收到的请求, 1)
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method == http.MethodGet {
+					if tc.name == "必应" {
+						io.WriteString(w, "local")
+					} else {
+						fmt.Fprintf(w, tc.format, `"本地译文"`)
+					}
+					return
+				}
 				body, err := io.ReadAll(r.Body)
 				if err != nil {
 					t.Error(err)
@@ -144,23 +163,79 @@ func Test翻译请求属性(t *testing.T) {
 					t.Error("重复提交")
 				}
 				w.Header().Set("Content-Type", "application/json; charset=utf-8")
-				io.WriteString(w, "{}")
+				fmt.Fprintf(w, tc.format, `"本地译文"`)
 			}))
 			defer server.Close()
-			c := &本地请求{endpoint: server.URL}
+			c := &本地请求{Ehttp: httpclient.NewHttp(), endpoint: server.URL}
 			before := translatehttp.NewClient
 			defer func() { translatehttp.NewClient = before }()
 			translatehttp.NewClient = func() translatehttp.Client { return c }
 
 			for _, text := range []string{"hello", "a+b & x=1 # 20%", "\"中文\"\n\\\t🌱", "x=@file:未指定", "\x00\x01\x7f"} {
 				c.addr = ""
-				testcheck.Result(tc.svc.E翻译(text, lang, "zh_CN")).Must(t)
+				testcheck.Result(tc.svc.E翻译(text, lang, "zh_CN")).Require(t, "本地译文", tc.name)
 				u, err := url.Parse(c.addr)
 				testcheck.Requiref(t, err == nil && u.Scheme == "https" && u.Host != "" && u.Fragment == "", "地址不是完整的 HTTPS 请求")
 				got, from := 解码译文请求(t, tc.name, u, received)
 				if got != text || !strings.EqualFold(from, lang) {
 					t.Fatalf("输入 %q，解码后为 %q，源语言 %q", text, got, from)
 				}
+			}
+		})
+	}
+}
+
+// Test双语标签应答 经由本机 HTTP 服务重放状态码和应答正文，不能把失败或截断当作翻译成功。
+func Test双语标签应答(t *testing.T) {
+	before := translatehttp.NewClient
+	defer func() { translatehttp.NewClient = before }()
+	for _, tc := range 标签样本集() {
+		t.Run(tc.name, func(t *testing.T) {
+			full := fmt.Sprintf(tc.format, "\"Book #000386\"")
+			for _, row := range []struct {
+				label  string
+				status int
+				body   string
+			}{
+				{"请求受限", 429, full}, {"上游失败", 503, full},
+				{"业务拒绝", 200, "{\"error\":\"local-example\"}"}, {"缺字段", 200, "{}"},
+				{"空值", 200, fmt.Sprintf(tc.format, "null")}, {"网页错误", 200, "<html>稍后再试</html>"},
+				{"截断", 200, full[:len(full)-1]},
+				{"明确空译文", 200, fmt.Sprintf(tc.format, "\"\"")},
+				{"转义", 201, fmt.Sprintf(tc.format, "\"Book\\n\\\"new\\\"\\\\📚\"")},
+				{"令牌失败", 403, "denied"},
+			} {
+				token := row.status == http.StatusForbidden
+				if token && tc.name != "必应" {
+					continue
+				}
+				var hits atomic.Int32
+				server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					n := hits.Add(1)
+					if tc.name == "必应" && n == 1 && !token {
+						io.WriteString(w, "local")
+						return
+					}
+					w.WriteHeader(row.status)
+					io.WriteString(w, row.body)
+				}))
+				c := &本地请求{Ehttp: httpclient.NewHttp(), endpoint: server.URL}
+				translatehttp.NewClient = func() translatehttp.Client { return c }
+				got, err := tc.svc.E翻译("青禾书店", "zh_CN", "en_US")
+				server.Close()
+				ok := row.label == "明确空译文" || row.label == "转义"
+				want := ""
+				if row.label == "转义" {
+					want = "Book\n\"new\"\\📚"
+				}
+				if (err == nil) != ok || got != want || err != nil && strings.Contains(err.Error(), "local-example") {
+					t.Errorf("%s 得到 %q 和 %v", row.label, got, err)
+				}
+				expected := int32(1)
+				if tc.name == "必应" && !token {
+					expected = 2
+				}
+				testcheck.Equalf(t, hits.Load(), expected, "%s 请求次数", row.label)
 			}
 		})
 	}

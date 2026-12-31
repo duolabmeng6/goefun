@@ -27,11 +27,10 @@ func (b *DeepL免费翻译) E取初始化参数() []string {
 	return make([]string, 0)
 }
 
-// E翻译 根据区域标识构造网页翻译请求并读取首段译文。编码或请求失败时返回错误。
+// E翻译 根据区域标识构造网页翻译请求并读取首段译文。编码失败、请求失败或译文缺失时返回错误。
 //
-// 接口依赖网页服务及现有 HTTP 封装的正文格式，返回空串时需额外核实。
+// 网页接口可能变更，返回空字符串和无译文字段分别表示空译文和错误。
 func (b *DeepL免费翻译) E翻译(text, from, to string) (string, error) {
-
 	from, to = langmap.Pair(from, to, b.E语言转转换键值)
 
 	eh := translatehttp.NewClient()
@@ -70,9 +69,5 @@ func (b *DeepL免费翻译) E翻译(text, from, to string) (string, error) {
 	}
 
 	返回文本, err2 := eh.Post("https://www2.deepl.com/jsonrpc", dataBytes, headers)
-	if err2 != nil {
-		return "", err2
-	}
-
-	return translatehttp.Text(返回文本, "result", "texts", "0", "text"), nil
+	return translatehttp.Text(eh, 返回文本, err2, "result", "texts", "0", "text")
 }

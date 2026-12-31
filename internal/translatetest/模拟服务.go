@@ -18,6 +18,9 @@ type Sample struct {
 	Request string
 }
 
+// E取状态码 为内存中的成功请求返回 200。模拟网络错误时不读取状态码。
+func (s *Sample) E取状态码() int { return 200 }
+
 // Get 记录查询地址。需要两次请求的服务先取得本地占位令牌。
 func (s *Sample) Get(address string, headers ...interface{}) (string, error) {
 	for _, h := range headers {

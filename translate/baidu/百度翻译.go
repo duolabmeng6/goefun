@@ -33,41 +33,27 @@ func (b *E百度翻译) E取初始化参数() []string {
 	return []string{"appid", "secret"}
 }
 
-// E翻译 将区域标识转成百度接口编码，发起翻译并返回首个结果。缺少凭据或访问失败时返回错误。
+// E翻译 将区域标识转成百度接口编码，发起翻译并返回首个结果。缺少凭据、访问失败或译文缺失时返回错误。
 func (b *E百度翻译) E翻译(text, from, to string) (string, error) {
 	if b.AppID == "" || b.Key == "" {
 		return "", errors.New("AppID 或者 Key 为空")
 	}
-
 	from, to = langmap.Pair(from, to, b.E语言转转换键值)
 
-	// 设置 API 请求参数
-	q := text
-	fromLang := from
-	toLang := to
-	salt := random.E取随机数(32768, 65536)
-	sign := b.AppID + q + strconv.Itoa(salt) + b.Key
-	hash := md5.Sum([]byte(sign))
-	sign = hex.EncodeToString(hash[:])
-
-	baseURL := "https://api.fanyi.baidu.com/api/trans/vip/translate"
-	url, err := url.Parse(baseURL)
-	if err != nil {
-		return "", err
+	salt := strconv.Itoa(random.E取随机数(32768, 65536))
+	hash := md5.Sum([]byte(b.AppID + text + salt + b.Key))
+	params := url.Values{
+		"appid": {b.AppID},
+		"q":     {text},
+		"from":  {from},
+		"to":    {to},
+		"salt":  {salt},
+		"sign":  {hex.EncodeToString(hash[:])},
 	}
-	params := url.Query()
-	params.Set("appid", b.AppID)
-	params.Set("q", q)
-	params.Set("from", fromLang)
-	params.Set("to", toLang)
-	params.Set("salt", strconv.Itoa(salt))
-	params.Set("sign", sign)
-	url.RawQuery = params.Encode()
-
 	eh := translatehttp.NewClient()
-	返回文本, err2 := eh.Get(url.String())
+	返回文本, err2 := eh.Get("https://api.fanyi.baidu.com/api/trans/vip/translate?" + params.Encode())
 	if err2 != nil {
 		return "", errors.New("访问失败")
 	}
-	return translatehttp.Text(返回文本, "trans_result", "0", "dst"), nil
+	return translatehttp.Text(eh, 返回文本, nil, "trans_result", "0", "dst")
 }
