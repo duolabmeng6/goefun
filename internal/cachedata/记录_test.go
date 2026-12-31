@@ -47,9 +47,30 @@ func ExampleNew() {
 	// 中文 string
 }
 
+// Test缓存记录格式 检查内存原值和已有持久化字段的类型、顺序与数字精度。
+func Test缓存记录格式(t *testing.T) {
+	item := NewItem(nil, math.MaxInt64)
+	if item.Data != nil || item.Expired() || item.EndTime != math.MaxInt64 {
+		t.Fatalf("长期保存空值 %v", item)
+	}
+	data, err := json.Marshal(New(int64(9007199254740993), math.MaxInt64))
+	if err != nil || string(data) != `{"DataType":"int64","Data":9007199254740993,"EndTime":9223372036854775807}` {
+		t.Fatalf("记录格式 %q, %v", data, err)
+	}
+}
+
+// 在内存中保留原始类型。
+func ExampleNewItem() {
+	item := NewItem(int64(9007199254740993), 60)
+	fmt.Printf("%T %v\n", item.Data, item.Data)
+	// Output:
+	// int64 9007199254740993
+}
+
 // 负数有效期会生成已过期的记录。
-func ExampleRecord_Expired() {
-	fmt.Println(New(1, -1).Expired())
+func ExampleItem_Expired() {
+	item := NewItem(1, -1)
+	fmt.Println(item.Expired())
 	// Output:
 	// true
 }

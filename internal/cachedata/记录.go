@@ -17,16 +17,26 @@ var ErrNotFound = errors.New("缓存不存在")
 // ErrExpired 表示读取时记录已过期。
 var ErrExpired = errors.New("缓存已过期")
 
-// Record 保存类型、原值及以 Unix 秒表示的到期时间。
-type Record struct {
-	DataType interface{} `json:"DataType"`
-	Data     interface{} `json:"Data"`
-	EndTime  int64       `json:"EndTime"`
+// Item 保存原值和以 Unix 秒表示的到期时间，内存缓存只需这两项。
+type Item struct {
+	Data    any   `json:"Data"`
+	EndTime int64 `json:"EndTime"`
 }
 
-// New 记录写入时的类型和值，将有效期换算为 Unix 秒。超出 int64 范围时饱和到最近的端点。
+// Record 在持久化时补充类型名，保留已有 JSON 字段及顺序。
+type Record struct {
+	DataType any `json:"DataType"`
+	Item
+}
+
+// NewItem 将有效期换算为 Unix 秒。超出 int64 时饱和到最近的端点。
+func NewItem(value any, seconds int64) Item {
+	return Item{Data: value, EndTime: deadline(time.Now().Unix(), seconds)}
+}
+
+// New 构造包含原始 Go 类型名的持久化记录。
 func New(value any, seconds int64) *Record {
-	return &Record{DataType: fmt.Sprintf("%T", value), Data: value, EndTime: deadline(time.Now().Unix(), seconds)}
+	return &Record{DataType: fmt.Sprintf("%T", value), Item: NewItem(value, seconds)}
 }
 
 // deadline 先检查加法边界，避免超长有效期回绕成过期时间。
@@ -41,7 +51,7 @@ func deadline(now, seconds int64) int64 {
 }
 
 // Expired 报告是否已过记录的最后有效秒，保留到期当秒仍可读取的约定。
-func (r *Record) Expired() bool { return r.EndTime < time.Now().Unix() }
+func (r Item) Expired() bool { return r.EndTime < time.Now().Unix() }
 
 // Decode 解析内置缓存记录。精确读取整数时，只在数字可能丢失精度的情况下保留原文。
 func Decode(data []byte, exact bool) (Record, error) {
