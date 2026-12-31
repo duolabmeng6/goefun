@@ -70,8 +70,7 @@ func Named() (line string, ok bool) { return }
 	os.Args = []string{"index", "-out", "result"}
 	flag.CommandLine = flag.NewFlagSet("index", flag.ContinueOnError)
 	main()
-	index, err := os.ReadFile(filepath.Join(root, "result", "函数手册", "函数总索引.md"))
-	testcheck.NoError(t, err)
+	index := testcheck.Result(os.ReadFile(filepath.Join(root, "result", "函数手册", "函数总索引.md"))).Must(t)
 	text := string(index)
 	for _, expect := range []string{"## . (demo)", "## data (data)", "func Read()", "type Value struct", "(Value).Name() string", "(List).First() string", "ReadPair(v string) (string, bool)", "Named() (line string, ok bool)"} {
 		if !strings.Contains(text, expect) {
@@ -79,8 +78,7 @@ func Named() (line string, ok bool) { return }
 		}
 	}
 	testcheck.Checkf(t, !strings.Contains(text, "hidden"), "索引不应暴露内部函数")
-	report, err := os.ReadFile(filepath.Join(root, "result", "技术资料", "模块依赖关系.md"))
-	testcheck.NoError(t, err)
+	report := testcheck.Result(os.ReadFile(filepath.Join(root, "result", "技术资料", "模块依赖关系.md"))).Must(t)
 	for _, expect := range []string{"| . | 1 |  |", "| data | 0 | . |"} {
 		if !strings.Contains(string(report), expect) {
 			t.Errorf("依赖报告缺少 %q，实际内容为 %s", expect, report)

@@ -33,8 +33,7 @@ func TestNew(t *testing.T) {
 	t.Setenv(service.Env, "local-test")
 	h := &http.Client{Timeout: time.Second}
 	cfg := voice.Config{HTTPClient: h, BaseURL: "https://example.org/api/speak/", Options: voice.Options{"speed": 1.25}}
-	client, err := New(cfg, service)
-	testcheck.NoError(t, err)
+	client := testcheck.Result(New(cfg, service)).Must(t)
 	if client.Key != "local-test" || client.BaseURL != service.URL || client.HTTP.Timeout != time.Second || h.CheckRedirect != nil {
 		t.Fatal("错误的配置或修改了传入客户端")
 	}

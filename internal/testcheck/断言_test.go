@@ -3,6 +3,7 @@ package testcheck_test
 import (
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -181,5 +182,55 @@ func Test场景比较(t *testing.T) {
 	testcheck.RequireEqualf(r, "甲", "乙", "第 %d 行", 7)
 	if r.helper != 2 || r.fatal != `第 7 行 得到 "甲"，期望 "乙"` || len(r.messages) != 1 {
 		t.Fatal("停止方式错误", r.fatal)
+	}
+}
+
+// 将调用结果交给测试断言，关心的值和错误都来自同一次调用。
+func ExampleResult() {
+	var t testing.T
+	result := testcheck.Result(strconv.Atoi("0386"))
+	result.Require(&t, 386, "单号")
+	fmt.Println(t.Failed())
+	// Output: false
+}
+
+// 取出单价和数量再计算总价。
+func ExamplePair_Must() {
+	var t testing.T
+	price := testcheck.Result(strconv.Atoi("1290")).Must(&t)
+	count := testcheck.Result(strconv.Atoi("2")).Must(&t)
+	fmt.Println(price * count)
+	// Output: 2580
+}
+
+// 验证清单长度和解析错误。
+func ExamplePair_Require() {
+	var t testing.T
+	testcheck.Result(strconv.Atoi("004")).Require(&t, 4, "清单长度")
+	fmt.Println(t.Failed())
+	// Output: false
+}
+
+// Test读取结果 检查调用成功、返回错误、值不匹配和空切片，保留原始错误和失败场景。
+func Test读取结果(t *testing.T) {
+	r := new(report)
+	got := testcheck.Result(strconv.Atoi("0386"))
+	got.Require(r, 386, "单号")
+	if got.Must(r) != 386 || r.helper != 0 || r.fatal != nil {
+		t.Fatal("正常取值未通过")
+	}
+	err := fmt.Errorf("读取失败")
+	bad := testcheck.Result(386, err)
+	bad.Must(r)
+	if r.helper != 1 || r.fatal != err {
+		t.Fatal("丢失原始错误或报告位置")
+	}
+	bad.Require(r, 386, "单号")
+	if r.helper != 2 || r.fatal != "单号 得到 386，期望 386，错误 读取失败" {
+		t.Fatal(r.fatal)
+	}
+	testcheck.Result([]string{}, nil).Require(r, nil, "空列表")
+	if r.helper != 3 || r.fatal != "空列表 得到 []string{}，期望 []string(nil)，错误 <nil>" {
+		t.Fatal(r.fatal)
 	}
 }

@@ -21,8 +21,7 @@ func Test站点边界属性(t *testing.T) {
 			if restore {
 				old, _ := cookiejar.New(nil)
 				old.SetCookies(src, batch)
-				data, err := old.JsonSerialize()
-				testcheck.NoError(t, err)
+				data := testcheck.Result(old.JsonSerialize()).Must(t)
 				testcheck.NoError(t, jar.JsonDeserialize(data))
 			} else {
 				jar.SetCookies(src, batch)

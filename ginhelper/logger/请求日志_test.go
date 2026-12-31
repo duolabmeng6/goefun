@@ -41,8 +41,7 @@ func TestGinLogger(t *testing.T) {
 	r.GET("/demo", func(c *gin.Context) { c.String(200, "ok") })
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, httptest.NewRequest("GET", "/demo?q=go", nil))
-	data, err := os.ReadFile(file)
-	testcheck.NoError(t, err)
+	data := testcheck.Result(os.ReadFile(file)).Must(t)
 	if rec.Code != 200 || !bytes.Contains(data, []byte("/demo")) || !bytes.Contains(data, []byte("q=go")) {
 		t.Fatalf("状态 %d，日志 %s", rec.Code, data)
 	}
@@ -61,8 +60,7 @@ func TestGinRecovery(t *testing.T) {
 	r.GET("/demo", func(c *gin.Context) { panic("演示异常") })
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, httptest.NewRequest("GET", "/demo?q=go", nil))
-	data, err := os.ReadFile(file)
-	testcheck.NoError(t, err)
+	data := testcheck.Result(os.ReadFile(file)).Must(t)
 	if rec.Code != 500 || !bytes.Contains(data, []byte("[Recovery from panic]")) || !bytes.Contains(data, []byte("stack")) {
 		t.Fatalf("状态 %d，日志 %s", rec.Code, data)
 	}

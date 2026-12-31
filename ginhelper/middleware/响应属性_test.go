@@ -121,8 +121,7 @@ func Test小票响应(t *testing.T) {
 		server := httptest.NewServer(r)
 		t.Cleanup(server.Close)
 		for _, n := range []string{"2138416562611531777", "18446744073709551615", "-9223372036854775808", "9.80", "1.200000000001e-8", "1e309", "-0"} {
-			resp, err := server.Client().Get(server.URL + "/ticket?amount=" + n)
-			testcheck.NoError(t, err)
+			resp := testcheck.Result(server.Client().Get(server.URL + "/ticket?amount=" + n)).Must(t)
 			data, e := io.ReadAll(resp.Body)
 			resp.Body.Close()
 			want := fmt.Sprintf("{%q"+fields, after, n, n)

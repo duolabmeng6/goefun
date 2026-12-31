@@ -33,8 +33,7 @@ func readNote(t *testing.T, dir string) {
 func TestZip压缩到文件(t *testing.T) {
 	archive := filepath.Join(t.TempDir(), "test.zip")
 	testcheck.NoError(t, zipfile.Zip压缩到文件(sourceFile(t), archive, "docs"))
-	r, err := zip.OpenReader(archive)
-	testcheck.NoError(t, err)
+	r := testcheck.Result(zip.OpenReader(archive)).Must(t)
 	defer r.Close()
 	if len(r.File) != 1 || r.File[0].Name != "docs/data.txt" {
 		t.Fatalf("归档成员 %v", r.File)
@@ -45,7 +44,7 @@ func TestZip压缩到文件(t *testing.T) {
 func TestZip压缩到io(t *testing.T) {
 	var b bytes.Buffer
 	testcheck.NoError(t, zipfile.Zip压缩到io(sourceFile(t), &b))
-	testcheck.NoError(t, testcheck.ErrOf(zip.NewReader(bytes.NewReader(b.Bytes()), int64(b.Len()))))
+	testcheck.Result(zip.NewReader(bytes.NewReader(b.Bytes()), int64(b.Len()))).Must(t)
 	testcheck.Requiref(t, zipfile.Zip压缩到io(filepath.Join(t.TempDir(), "missing"), io.Discard) != nil, "不存在的文件应返回错误")
 }
 
@@ -54,9 +53,8 @@ func TestZip解压从文件(t *testing.T) {
 	dir := t.TempDir()
 	var b bytes.Buffer
 	w := zip.NewWriter(&b)
-	f, err := w.Create("data.txt")
-	testcheck.NoError(t, err)
-	testcheck.NoError(t, testcheck.ErrOf(io.WriteString(f, "zip")))
+	f := testcheck.Result(w.Create("data.txt")).Must(t)
+	testcheck.Result(io.WriteString(f, "zip")).Must(t)
 	testcheck.NoError(t, w.Close())
 	name := filepath.Join(t.TempDir(), "test.zip")
 	testcheck.NoError(t, os.WriteFile(name, b.Bytes(), 0600))
@@ -70,9 +68,8 @@ func TestZip解压从数据(t *testing.T) {
 	dir := t.TempDir()
 	var b bytes.Buffer
 	w := zip.NewWriter(&b)
-	f, err := w.Create("data.txt")
-	testcheck.NoError(t, err)
-	testcheck.NoError(t, testcheck.ErrOf(io.WriteString(f, "zip")))
+	f := testcheck.Result(w.Create("data.txt")).Must(t)
+	testcheck.Result(io.WriteString(f, "zip")).Must(t)
 	testcheck.NoError(t, w.Close())
 	testcheck.NoError(t, zipfile.Zip解压从数据(b.Bytes(), dir))
 	readNote(t, dir)

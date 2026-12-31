@@ -297,12 +297,10 @@ func Test编码标记属性(t *testing.T) {
 		if e != nil || b.String() != m.Prefix {
 			t.Fatalf("%s 标记 %x 错误 %v", m.Key, b.Bytes(), e)
 		}
-		if _, e = io.WriteString(w, "甲乙A"); e != nil {
-			t.Fatal(e)
-		}
-		if e = w.(io.Closer).Close(); e != nil {
-			t.Fatal(e)
-		}
+		_, e = io.WriteString(w, "甲乙A")
+		testcheck.NoError(t, e)
+		e = w.(io.Closer).Close()
+		testcheck.NoError(t, e)
 		data := b.Bytes()
 		for cut := len(m.Prefix); cut <= len(data); cut++ {
 			r, e := NewReader(bytes.NewReader(data[cut:]), m.Key, data[:cut])

@@ -115,7 +115,6 @@ func TestAes解密(t *testing.T) {
 	check(AesCFB解密(key[:15], key, 0))
 	check(AesCFB解密(key, key, -1))
 	check(AesCFB解密(key, key, 17))
-	data, err := base64.StdEncoding.DecodeString("ZuLgAOii+lrD5KJoQ7yQ8Q==")
-	testcheck.NoError(t, err)
+	data := testcheck.Result(base64.StdEncoding.DecodeString("ZuLgAOii+lrD5KJoQ7yQ8Q==")).Must(t)
 	check(Aes解密(data, []byte("12345678912345678912345678912346"), []byte("Hello My GoFrame")))
 }

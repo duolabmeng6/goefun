@@ -35,8 +35,7 @@ func Test日志调用位置属性(t *testing.T) {
 		_, _, line, _ = runtime.Caller(0)
 		log.E错误日志("失败", "编号", 4)
 		lines["失败"] = line + 1
-		file, err := os.Open(path)
-		testcheck.NoError(t, err)
+		file := testcheck.Result(os.Open(path)).Must(t)
 		scan := bufio.NewScanner(file)
 		count := 0
 		for scan.Scan() {

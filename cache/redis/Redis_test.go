@@ -22,9 +22,7 @@ func TestRedis缓存器_命令(t *testing.T) {
 		t.Fatalf("未命中得到 %v", err)
 	}
 	testcheck.NoError(t, cache.Set("item", "茶", 60))
-	if v, err := cache.Get("item"); err != nil || v != "茶" {
-		t.Fatalf("回读 %v，错误 %v", v, err)
-	}
+	testcheck.Result(cache.Get("item")).Require(t, "茶", "回读")
 	if err := cache.Set("item", "无效", 0); err == nil || !strings.Contains(err.Error(), "EX 60") {
 		t.Fatalf("命令错误未传出 %v", err)
 	}

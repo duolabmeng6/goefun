@@ -142,8 +142,7 @@ func TestTTS_服务错误(t *testing.T) {
 			}
 			_, _ = io.WriteString(w, body)
 		}))
-		tts, err := minimax.New(voice.Config{APIKey: "test", BaseURL: s.URL})
-		testcheck.NoError(t, err)
+		tts := testcheck.Result(minimax.New(voice.Config{APIKey: "test", BaseURL: s.URL})).Must(t)
 		_, speakErr := tts.Speak(context.Background(), "文本")
 		streamErr := tts.Stream(context.Background(), "文本", io.Discard)
 		s.Close()

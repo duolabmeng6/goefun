@@ -66,33 +66,27 @@ func TestE二维码工具类_E识别二维码(t *testing.T) {
 	工具 := qrcode.E二维码工具类{}
 	file := filepath.Join(t.TempDir(), "input.png")
 	testcheck.NoError(t, 工具.E生成并保存("测试识别", 256, file, qrcode.E中级))
-	in, err := os.Open(file)
-	testcheck.NoError(t, err)
+	in := testcheck.Result(os.Open(file)).Must(t)
 	defer in.Close()
-	if text, err := 工具.E识别二维码(in); err != nil || text != "测试识别" {
-		t.Fatalf("内容 %q，错误 %v", text, err)
-	}
+	testcheck.Result(工具.E识别二维码(in)).Require(t, "测试识别", "内容")
 }
 
 // TestE二维码类_E创建 检查构造内容和纠错级别。
 func TestE二维码类_E创建(t *testing.T) {
-	码, err := qrcode.E二维码类{}.E创建("GoEfun", qrcode.E中级)
-	testcheck.NoError(t, err)
+	码 := testcheck.Result(qrcode.E二维码类{}.E创建("GoEfun", qrcode.E中级)).Must(t)
 	testcheck.Requiref(t, 码.E内容 == "GoEfun" && 码.E纠错级别 == qrcode.E中级, "二维码属性 %v", 码)
 }
 
 // TestE二维码类_E创建2 检查构造内容和纠错级别。
 func TestE二维码类_E创建2(t *testing.T) {
-	码, err := qrcode.E二维码类{}.E创建2("GoEfun", 2, qrcode.E中级)
-	testcheck.NoError(t, err)
+	码 := testcheck.Result(qrcode.E二维码类{}.E创建2("GoEfun", 2, qrcode.E中级)).Must(t)
 	testcheck.Requiref(t, 码.E内容 == "GoEfun" && 码.E纠错级别 == qrcode.E中级, "二维码属性 %v", 码)
 	testcheck.Requiref(t, testcheck.ErrOf((qrcode.E二维码类{}).E创建2("ok", 41, qrcode.E中级)) != nil, "不支持的版本未报错")
 }
 
 // TestE二维码类_E取坐标数组 核对每一行长度并检查前景与背景都存在。
 func TestE二维码类_E取坐标数组(t *testing.T) {
-	码, err := qrcode.E二维码类{}.E创建("GoEfun", qrcode.E中级)
-	testcheck.NoError(t, err)
+	码 := testcheck.Result(qrcode.E二维码类{}.E创建("GoEfun", qrcode.E中级)).Must(t)
 	matrix := 码.E取坐标数组()
 	var dark, light bool
 	for i, row := range matrix {
@@ -115,18 +109,15 @@ func TestE二维码类_E生成二维码(t *testing.T) {
 
 // TestE二维码类_E写到接口 确认关闭的目标文件会返回写入错误。
 func TestE二维码类_E写到接口(t *testing.T) {
-	码, err := qrcode.E二维码类{}.E创建("GoEfun", qrcode.E中级)
-	testcheck.NoError(t, err)
-	f, err := os.CreateTemp(t.TempDir(), "qr")
-	testcheck.NoError(t, err)
+	码 := testcheck.Result(qrcode.E二维码类{}.E创建("GoEfun", qrcode.E中级)).Must(t)
+	f := testcheck.Result(os.CreateTemp(t.TempDir(), "qr")).Must(t)
 	testcheck.NoError(t, f.Close())
 	testcheck.Requiref(t, 码.E写到接口(256, f) != nil, "已关闭的文件不应写入成功")
 }
 
 // TestE二维码类_E取图像文本 核对终端输出包含多行。
 func TestE二维码类_E取图像文本(t *testing.T) {
-	码, err := qrcode.E二维码类{}.E创建("GoEfun", qrcode.E中级)
-	testcheck.NoError(t, err)
+	码 := testcheck.Result(qrcode.E二维码类{}.E创建("GoEfun", qrcode.E中级)).Must(t)
 	if text := 码.E取图像文本(false); strings.Count(text, "\n") < 2 {
 		t.Fatalf("终端文本行数不足 %q", text)
 	}
@@ -134,8 +125,7 @@ func TestE二维码类_E取图像文本(t *testing.T) {
 
 // TestE二维码类_E取小图像文本 核对终端输出包含多行。
 func TestE二维码类_E取小图像文本(t *testing.T) {
-	码, err := qrcode.E二维码类{}.E创建("GoEfun", qrcode.E中级)
-	testcheck.NoError(t, err)
+	码 := testcheck.Result(qrcode.E二维码类{}.E创建("GoEfun", qrcode.E中级)).Must(t)
 	if text := 码.E取小图像文本(false); strings.Count(text, "\n") < 2 {
 		t.Fatalf("终端文本行数不足 %q", text)
 	}
@@ -158,8 +148,7 @@ func Test取件码往返属性(t *testing.T) {
 		}
 	}
 	testcheck.NoError(t, os.WriteFile(path, []byte("非图片"), 0600))
-	f, err := os.Open(path)
-	testcheck.NoError(t, err)
+	f := testcheck.Result(os.Open(path)).Must(t)
 	defer f.Close()
 	testcheck.Checkf(t, testcheck.ErrOf(工具.E识别二维码(f)) != nil, "无效图片未报错")
 }

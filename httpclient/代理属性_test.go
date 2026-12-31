@@ -48,9 +48,7 @@ func Test代理切换属性(t *testing.T) {
 		}
 	}
 	c.SetProxy("", "unused:unused")
-	if body, err := c.Get(origin.URL); err != nil || body != "direct" {
-		t.Fatalf("关闭代理后得到 %q，错误 %v", body, err)
-	}
+	testcheck.Result(c.Get(origin.URL)).Require(t, "direct", "关闭代理后")
 }
 
 // Test代理隧道属性 本地代理只接收建连请求并拒绝转发，核对两类目标的凭据编码规则相同。

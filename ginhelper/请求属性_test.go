@@ -19,8 +19,7 @@ func Test参数来源属性(t *testing.T) {
 	defer gin.SetMode(gin.Mode())
 	gin.SetMode(gin.TestMode)
 	for _, value := range []string{"", "hello", "中文", "&=+% ?", "👩‍💻\n", "\x00"} {
-		body, e := json.Marshal(map[string]string{"name": value, "shared": "body"})
-		testcheck.NoError(t, e)
+		body := testcheck.Result(json.Marshal(map[string]string{"name": value, "shared": "body"})).Must(t)
 		form := url.Values{"name": {value, "later"}, "shared": {"body"}}
 		query := url.Values{"shared": {"query", "later"}, "q": {value}}
 		for _, tc := range []struct{ kind, body, source string }{

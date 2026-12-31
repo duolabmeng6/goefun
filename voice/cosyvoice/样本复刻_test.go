@@ -118,9 +118,8 @@ func TestNewCloned(t *testing.T) {
 	res.VoiceID = "changed"
 	cfg.Options["speech_rate"] = 1.5
 	c := voice.New语音管理器()
-	if err = c.E添加角色("旁白", engine); err != nil {
-		t.Fatal(err)
-	}
+	err = c.E添加角色("旁白", engine)
+	testcheck.NoError(t, err)
 	audio, err := c.E合成(ctx, "你好")
 	if err != nil || string(audio.Audio) != "audio" || requests.Load() != 7 {
 		t.Fatal(audio, err)
@@ -130,9 +129,8 @@ func TestNewCloned(t *testing.T) {
 		t.Fatal(result)
 	}
 	out := filepath.Join(t.TempDir(), "结果.mp3")
-	if err = audio.E保存(out); err != nil {
-		t.Fatal(err)
-	}
+	err = audio.E保存(out)
+	testcheck.NoError(t, err)
 	if b, err := os.ReadFile(out); err != nil || string(b) != "audio" {
 		t.Fatal(err)
 	}

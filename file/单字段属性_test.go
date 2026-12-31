@@ -87,8 +87,7 @@ func Test单字段字节集属性(t *testing.T) {
 			h := file.E打开内存文件()
 			defer file.E关闭文件(h)
 			b := bytes.Repeat([]byte{0xa5}, n)
-			ref, err := io.ReadAll(io.LimitReader(bytes.NewReader(b), int64(n)))
-			testcheck.NoError(t, err)
+			ref := testcheck.Result(io.ReadAll(io.LimitReader(bytes.NewReader(b), int64(n)))).Must(t)
 			for pass := 0; pass < 2; pass++ {
 				testcheck.Requiref(t, file.E移到文件首(h) && file.E写出数据(h, b) && file.E移到文件首(h), "准备文件失败")
 				var dst []byte

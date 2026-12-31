@@ -101,7 +101,7 @@ func Test数组操作序列属性(t *testing.T) {
 	for round := 0; round < 32; round++ {
 		want := []any{}
 		doc := jsondata.New()
-		testcheck.NoError(t, testcheck.ErrOf(doc.ArrayP("a")))
+		testcheck.Result(doc.ArrayP("a")).Must(t)
 		for step := 0; step < 96; step++ {
 			i := r.Intn(len(want) + 1)
 			pair := []any{step, nil}
@@ -148,11 +148,11 @@ func Fuzz路径转义(f *testing.F) {
 		if parts, err := jsondata.JSONPointerToSlice(pointer); err != nil || len(parts) != 1 || parts[0] != key {
 			t.Fatalf("指针 %q 拆分为 %q，错误 %v", pointer, parts, err)
 		}
-		testcheck.NoError(t, testcheck.ErrOf(doc.SetJSONPointer(10, pointer)))
+		testcheck.Result(doc.SetJSONPointer(10, pointer)).Must(t)
 		if doc.Search(key).Data() != 10 || doc.Path(dot).Data() != 10 {
 			t.Fatalf("无法读取键 %q", key)
 		}
-		testcheck.NoError(t, testcheck.ErrOf(doc.SetP(nil, dot)))
+		testcheck.Result(doc.SetP(nil, dot)).Must(t)
 		value, err := doc.JSONPointer(pointer)
 		if err != nil || value == nil || value.Data() != nil || !doc.Exists(key) {
 			t.Fatalf("键 %q 的 null 与缺失混淆", key)

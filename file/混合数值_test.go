@@ -37,7 +37,7 @@ func 核对跨块数值[T any](t *testing.T, h int) {
 		payload := make([]byte, n*width)
 		rng.Read(payload)
 		src := make([]T, n)
-		testcheck.NoError(t, testcheck.ErrOf(binary.Decode(payload, binary.LittleEndian, src)))
+		testcheck.Result(binary.Decode(payload, binary.LittleEndian, src)).Must(t)
 		start := file.E取读写位置(h)
 		if !file.E写出数据(h, byte(0xa7), src, uint16(0x0321)) {
 			t.Fatalf("写入 %T 长度 %d 失败", src, n)

@@ -100,18 +100,15 @@ func TestE生成二五条码(t *testing.T) {
 // checkSave 检查可重开的 PNG，编码出错不得截断旧图，目录不存在要报告错误。
 func checkSave(t *testing.T, save func(bar.Barcode, string) error) {
 	t.Helper()
-	code, err := barcode.E生成Code128("Go2026")
-	testcheck.NoError(t, err)
+	code := testcheck.Result(barcode.E生成Code128("Go2026")).Must(t)
 	path := filepath.Join(t.TempDir(), "code.png")
 	testcheck.NoError(t, save(code, path))
-	data, err := os.ReadFile(path)
-	testcheck.NoError(t, err)
-	testcheck.NoError(t, testcheck.ErrOf(png.Decode(bytes.NewReader(data))))
+	data := testcheck.Result(os.ReadFile(path)).Must(t)
+	testcheck.Result(png.Decode(bytes.NewReader(data))).Must(t)
 	broken := &label{Gray16: image.NewGray16(image.Rect(0, 0, 0, 1))}
 	for _, bad := range []bar.Barcode{nil, broken} {
 		testcheck.Requiref(t, save(bad, path) != nil, "无效图像 %T 没有报错", bad)
-		after, err := os.ReadFile(path)
-		testcheck.NoError(t, err)
+		after := testcheck.Result(os.ReadFile(path)).Must(t)
 		testcheck.Requiref(t, bytes.Equal(data, after), "编码失败覆盖了原图")
 	}
 	testcheck.Requiref(t, save(code, filepath.Join(t.TempDir(), "missing", "code.png")) != nil, "目录不存在应返回错误")
@@ -131,16 +128,14 @@ func TestE条码_E保存文件(t *testing.T) {
 
 // TestE条码_E置尺寸 尺寸无效时原图和校验和仍可用。
 func TestE条码_E置尺寸(t *testing.T) {
-	code, err := barcode.E生成Code128("Go2026")
-	testcheck.NoError(t, err)
+	code := testcheck.Result(barcode.E生成Code128("Go2026")).Must(t)
 	item := barcode.E条码{E条码: code}
 	for _, size := range [][2]int{{1, 1}, {400, 0}, {400, -1}, {400, -64}, {0, 48}, {-1, 48}} {
 		before := item.E条码
 		if result, err := item.E置尺寸(size[0], size[1]); err == nil || result != nil || item.E条码 != before {
 			t.Fatalf("无效尺寸 %v 未保留原图，错误 %v", size, err)
 		}
-		scaled, err := item.E置尺寸(400, 48)
-		testcheck.NoError(t, err)
+		scaled := testcheck.Result(item.E置尺寸(400, 48)).Must(t)
 		testcheck.Equal(t, scaled.(bar.BarcodeIntCS).CheckSum(), code.(bar.BarcodeIntCS).CheckSum())
 	}
 }
@@ -158,8 +153,7 @@ func TestE条码_E到字节数组(t *testing.T) {
 
 // TestE条码_E取元数据 比较包装前后的元数据。
 func TestE条码_E取元数据(t *testing.T) {
-	code, err := barcode.E生成Code128("Go2026")
-	testcheck.NoError(t, err)
+	code := testcheck.Result(barcode.E生成Code128("Go2026")).Must(t)
 	条码 := barcode.E条码{E条码: code}
 	if got := 条码.E取元数据(); got != code.Metadata() {
 		t.Errorf("得到 %v，期望 %v", got, code.Metadata())
@@ -168,10 +162,9 @@ func TestE条码_E取元数据(t *testing.T) {
 
 // TestE条码_E取内容 确认缩放不改变内容。
 func TestE条码_E取内容(t *testing.T) {
-	code, err := barcode.E生成Code128("Go2026")
-	testcheck.NoError(t, err)
+	code := testcheck.Result(barcode.E生成Code128("Go2026")).Must(t)
 	条码 := barcode.E条码{E条码: code}
-	testcheck.NoError(t, testcheck.ErrOf(条码.E置尺寸(300, 80)))
+	testcheck.Result(条码.E置尺寸(300, 80)).Must(t)
 	testcheck.Equal(t, 条码.E取内容(), "Go2026")
 }
 
@@ -200,16 +193,13 @@ func Test重印标签(t *testing.T) {
 	src.SetGray16(3, 3, color.Gray16{Y: 0xffff})
 	src.SetGray16(1, 0, color.Gray16{Y: 0x7412})
 	a := barcode.E条码{E条码: src}
-	_, err := a.E置尺寸(91, 69)
-	testcheck.NoError(t, err)
+	testcheck.Result(a.E置尺寸(91, 69)).Must(t)
 	src.dims = 1
 	b := barcode.E条码{E条码: src}
-	_, err = b.E置尺寸(91, 69)
-	testcheck.NoError(t, err)
+	testcheck.Result(b.E置尺寸(91, 69)).Must(t)
 	var last []byte
 	for _, item := range []*barcode.E条码{&b, &a, &b, &a} {
-		got, err := item.E到字节数组()
-		testcheck.NoError(t, err)
+		got := testcheck.Result(item.E到字节数组()).Must(t)
 		var want bytes.Buffer
 		testcheck.NoError(t, png.Encode(&want, item.E条码))
 		clear(last)

@@ -24,8 +24,7 @@ type testItem struct {
 // checkItems 从连接池读取全部商品，按名称顺序核对行数和每行内容。
 func checkItems(t *testing.T, db *Mysql数据库操作类, want []testItem) {
 	t.Helper()
-	rows, err := db.db.Query("SELECT name, qty FROM items ORDER BY name")
-	testcheck.NoError(t, err)
+	rows := testcheck.Result(db.db.Query("SELECT name, qty FROM items ORDER BY name")).Must(t)
 	defer rows.Close()
 	var got []testItem
 	for rows.Next() {
@@ -188,7 +187,7 @@ func TestMysql数据库操作类_事务(t *testing.T) {
 				db := testDB(t)
 				testcheck.NoError(t, start.begin(db))
 				testcheck.Requiref(t, db.tx != nil, "未建立事务")
-				testcheck.NoError(t, testcheck.ErrOf(db.tx.Exec("INSERT INTO items(name) VALUES (?)", "苹果")))
+				testcheck.Result(db.tx.Exec("INSERT INTO items(name) VALUES (?)", "苹果")).Must(t)
 				testcheck.NoError(t, finish.end(db))
 				testcheck.Requiref(t, db.tx == nil, "事务结束后应清除句柄")
 				testcheck.Checkf(t, finish.end(db) != nil, "重复结束事务应报错")
@@ -332,7 +331,7 @@ func TestQueryRawColumnTypes(t *testing.T) {
 	if _, err := db.QueryRaw("SELECT id FROM samples WHERE id = ?", nil); err == nil {
 		t.Error("缺少位置参数应返回错误")
 	}
-	testcheck.NoError(t, testcheck.ErrOf(db.db.Exec("UPDATE samples SET price = NULL WHERE id = 1")))
+	testcheck.Result(db.db.Exec("UPDATE samples SET price = NULL WHERE id = 1")).Must(t)
 	if _, err := db.QueryRaw("SELECT price FROM samples WHERE id = 1", nil); err == nil {
 		t.Error("扫描到不接受 NULL 的浮点数应返回错误")
 	}

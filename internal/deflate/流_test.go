@@ -61,8 +61,7 @@ func Test流隔离(t *testing.T) {
 func Test连续归档(t *testing.T) {
 	var all []byte
 	for _, s := range []string{"甲", "", "乙"} {
-		data, err := deflate.Gzip.Encode([]byte(s), 1)
-		testcheck.NoError(t, err)
+		data := testcheck.Result(deflate.Gzip.Encode([]byte(s), 1)).Must(t)
 		all = append(all, data...)
 	}
 	if out, err := deflate.Gzip.Decode(all); err != nil || string(out) != "甲乙" {

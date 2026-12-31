@@ -173,11 +173,8 @@ func TestE获取文件(t *testing.T) {
 	var body bytes.Buffer
 	form := multipart.NewWriter(&body)
 	for _, name := range []string{"a.txt"} {
-		part, err := form.CreateFormFile("data", name)
-		testcheck.NoError(t, err)
-		if _, err = io.WriteString(part, "内容"); err != nil {
-			t.Fatal(err)
-		}
+		part := testcheck.Result(form.CreateFormFile("data", name)).Must(t)
+		testcheck.Result(io.WriteString(part, "内容")).Must(t)
 	}
 	testcheck.NoError(t, form.Close())
 	w := httptest.NewRecorder()
@@ -206,11 +203,8 @@ func TestE获取多个文件(t *testing.T) {
 	var body bytes.Buffer
 	form := multipart.NewWriter(&body)
 	for _, name := range []string{"a.txt", "b.txt"} {
-		part, err := form.CreateFormFile("data[]", name)
-		testcheck.NoError(t, err)
-		if _, err = io.WriteString(part, "内容"); err != nil {
-			t.Fatal(err)
-		}
+		part := testcheck.Result(form.CreateFormFile("data[]", name)).Must(t)
+		testcheck.Result(io.WriteString(part, "内容")).Must(t)
 	}
 	testcheck.NoError(t, form.Close())
 	w := httptest.NewRecorder()

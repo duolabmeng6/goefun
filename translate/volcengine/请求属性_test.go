@@ -69,8 +69,7 @@ func Test火山固定签名(t *testing.T) {
 	svc := New火山翻译("local", "sample")
 	body := []byte(`{"SourceLanguage":"en","TargetLanguage":"zh","TextList":["hi \"中文\"\n"]}`)
 	now := time.Date(2024, 2, 29, 17, 8, 7, 0, time.FixedZone("UTC+8", 8*3600))
-	req, err := svc.signedRequest(body, now)
-	testcheck.NoError(t, err)
+	req := testcheck.Result(svc.signedRequest(body, now)).Must(t)
 	defer req.Body.Close()
 	if req.Method != "POST" || req.URL.String() != "https://open.volcengineapi.com/?Action=TranslateText&Version=2020-06-01" {
 		t.Fatalf("请求方法或地址不符 %s %s", req.Method, req.URL)

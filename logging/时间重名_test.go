@@ -56,13 +56,11 @@ func Test同毫秒连续备份(t *testing.T) {
 				finishLog(t, w)
 				w = &rollingLog{path: w.path, limit: 1}
 			}
-			_, err := w.Write([]byte{b})
-			testcheck.NoError(t, err)
+			testcheck.Result(w.Write([]byte{b})).Must(t)
 			synctest.Wait()
 		}
 		finishLog(t, w)
-		names, err := os.ReadDir(dir)
-		testcheck.NoError(t, err)
+		names := testcheck.Result(os.ReadDir(dir)).Must(t)
 		var records string
 		for _, name := range names {
 			records += readLog(t, filepath.Join(dir, name.Name()))

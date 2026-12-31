@@ -726,8 +726,7 @@ func TestArraysTwo(t *testing.T) {
 	}
 
 	json1 := New()
-	test1, err := json1.ArrayOfSize(len(want), "test1")
-	testcheck.NoError(t, err)
+	test1 := testcheck.Result(json1.ArrayOfSize(len(want), "test1")).Must(t)
 	for i, row := range want {
 		if _, err := test1.ArrayOfSizeI(len(row), i); err != nil {
 			t.Fatalf("创建第 %d 行失败 %v", i, err)

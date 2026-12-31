@@ -138,8 +138,7 @@ func TestTTS_Stream(t *testing.T) {
 		_, _ = io.WriteString(w, "data: {\"choices\":[]}\n\ndata: {\"choices\":[{\"delta\":{\"audio\":{\"data\":\"Yg==\"}}}]}\n\ndata: [DONE]\n\n")
 	}))
 	defer server.Close()
-	tts, err := mimo.New(voice.Config{BaseURL: server.URL, APIKey: "test"})
-	testcheck.NoError(t, err)
+	tts := testcheck.Result(mimo.New(voice.Config{BaseURL: server.URL, APIKey: "test"})).Must(t)
 	c := voice.New语音管理器()
 	testcheck.NoError(t, c.E添加角色("语音", tts))
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -158,8 +157,7 @@ func TestTTS_错误(t *testing.T) {
 			}
 			_, _ = io.WriteString(w, body)
 		}))
-		tts, err := mimo.New(voice.Config{APIKey: "test", BaseURL: server.URL})
-		testcheck.NoError(t, err)
+		tts := testcheck.Result(mimo.New(voice.Config{APIKey: "test", BaseURL: server.URL})).Must(t)
 		if _, err := tts.Speak(context.Background(), "文本"); !errors.Is(err, voice.ErrProvider) {
 			t.Error(err)
 		}

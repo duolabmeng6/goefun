@@ -36,14 +36,11 @@ func finishLog(t *testing.T, w *rollingLog) {
 // readLog 读取原始日志或完整解压压缩件并检查校验和。
 func readLog(t testing.TB, path string) string {
 	t.Helper()
-	b, err := os.ReadFile(path)
-	testcheck.NoError(t, err)
+	b := testcheck.Result(os.ReadFile(path)).Must(t)
 	if strings.HasSuffix(path, ".gz") {
-		r, err := gzip.NewReader(bytes.NewReader(b))
-		testcheck.NoError(t, err)
+		r := testcheck.Result(gzip.NewReader(bytes.NewReader(b))).Must(t)
 		defer r.Close()
-		b, err = io.ReadAll(r)
-		testcheck.NoError(t, err)
+		b = testcheck.Result(io.ReadAll(r)).Must(t)
 	}
 	return string(b)
 }
@@ -65,10 +62,10 @@ func Test日志轮换(t *testing.T) {
 		} else if _, err := w.Write([]byte("abc")); err != nil {
 			t.Fatal(err)
 		}
-		testcheck.NoError(t, testcheck.ErrOf(w.Write([]byte("d"))))
+		testcheck.Result(w.Write([]byte("d"))).Must(t)
 		want, active := "abc", "d"
 		if !existing {
-			testcheck.NoError(t, testcheck.ErrOf(w.Write([]byte("e"))))
+			testcheck.Result(w.Write([]byte("e"))).Must(t)
 			want, active = "abcd", "e"
 		}
 		finishLog(t, w)
@@ -93,7 +90,7 @@ func Test日志备份保留(t *testing.T) {
 			testcheck.NoError(t, os.WriteFile(name, []byte("历史"), 0600))
 		}
 		w := &rollingLog{path: filepath.Join(dir, "app.log"), limit: 4}
-		testcheck.NoError(t, testcheck.ErrOf(w.Write([]byte("new"))))
+		testcheck.Result(w.Write([]byte("new"))).Must(t)
 		finishLog(t, w)
 		testcheck.Requiref(t, readLog(t, names[0]+".gz") == "历史", "历史备份压缩内容异常")
 		for i, path := range names {

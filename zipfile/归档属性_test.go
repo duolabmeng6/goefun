@@ -101,8 +101,7 @@ func Test重复打包自身目录(t *testing.T) {
 				}
 			}
 			testcheck.NoError(t, zipfile.Zip压缩到文件(dir, dst, "取件单"))
-			r, err := zip.OpenReader(dst)
-			testcheck.NoError(t, err)
+			r := testcheck.Result(zip.OpenReader(dst)).Must(t)
 			defer r.Close()
 			if len(r.File) != 1 || r.File[0].Name != "取件单/data.txt" {
 				t.Fatalf("归档包含多余成员或名称错误 %v", r.File)

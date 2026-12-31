@@ -31,8 +31,7 @@ func Test字节集记录容量(t *testing.T) {
 		testcheck.Requiref(t, file.E移到文件首(h), "定位失败")
 		pos := 0
 		for n := 0; n <= limit; n++ {
-			ref, err := io.ReadAll(io.LimitReader(bytes.NewReader(body), int64(n)))
-			testcheck.NoError(t, err)
+			ref := testcheck.Result(io.ReadAll(io.LimitReader(bytes.NewReader(body), int64(n)))).Must(t)
 			old := []byte{1, 2, 3}
 			out := old
 			pos += 4 + n

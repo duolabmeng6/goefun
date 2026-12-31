@@ -22,7 +22,7 @@ func TestNew(t *testing.T) {
 	t.Setenv("DASHSCOPE_API_KEY", "")
 	testcheck.RequireErrorIs(t, testcheck.ErrOf(cosyvoice.New(voice.Config{})), voice.ErrConfig)
 	t.Setenv("DASHSCOPE_API_KEY", "local")
-	testcheck.NoError(t, testcheck.ErrOf(cosyvoice.New(voice.Config{BaseURL: cosyvoice.IntlBaseURL})))
+	testcheck.Result(cosyvoice.New(voice.Config{BaseURL: cosyvoice.IntlBaseURL})).Must(t)
 	for _, o := range []voice.Options{
 		{"volume": 101}, {"volume": -1}, {"sample_rate": 11025}, {"sample_rate": 22050, "format": "opus"}, {"format": "aac"},
 		{"speech_rate": 0.4}, {"pitch_rate": 2.01}, {"seed": -1}, {"seed": 65536}, {"additional_params": 42},

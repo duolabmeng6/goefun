@@ -21,8 +21,7 @@ func TestKnowledge(t *testing.T) {
 	build := func() []byte {
 		t.Helper()
 		testcheck.NoError(t, run(io.Discard, append([]string{"-strict", "-knowledge", path}, packages...)))
-		data, err := os.ReadFile(path)
-		testcheck.NoError(t, err)
+		data := testcheck.Result(os.ReadFile(path)).Must(t)
 		return data
 	}
 	data := build()
@@ -40,8 +39,7 @@ func TestKnowledge(t *testing.T) {
 			t.Fatal(loc)
 		}
 		if sources[path] == nil {
-			src, err := os.ReadFile(filepath.Join("../../..", path))
-			testcheck.NoError(t, err)
+			src := testcheck.Result(os.ReadFile(filepath.Join("../../..", path))).Must(t)
 			sources[path] = strings.Split(string(src), "\n")
 		}
 		n, err := strconv.Atoi(line)

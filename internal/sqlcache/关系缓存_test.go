@@ -11,19 +11,14 @@ import (
 
 // Test读写更新 用真实的 SQLite 表检查列名、条件更新、过期清理和错误。
 func Test读写更新(t *testing.T) {
-	db, err := Open("sqlite3", ":memory:")
-	testcheck.NoError(t, err)
+	db := testcheck.Result(Open("sqlite3", ":memory:")).Must(t)
 	defer db.Close()
 	testcheck.Requiref(t, testcheck.ErrOf(db.Get("miss", false)) != nil, "未命中时应返回错误")
 	testcheck.NoError(t, db.Set("a", "旧", -10))
 	testcheck.NoError(t, db.Set("b", "乙", 60))
 	testcheck.NoError(t, db.Set("a", "新", 60))
-	if got, err := db.Get("a", false); err != nil || got != "新" {
-		t.Fatalf("覆盖 %v %v", got, err)
-	}
-	if got, err := db.Get("b", false); err != nil || got != "乙" {
-		t.Fatalf("独立键 %v %v", got, err)
-	}
+	testcheck.Result(db.Get("a", false)).Require(t, "新", "覆盖")
+	testcheck.Result(db.Get("b", false)).Require(t, "乙", "独立键")
 	testcheck.NoError(t, db.Set("a", 0, -10))
 	if _, err := db.Get("a", false); err == nil || !strings.Contains(err.Error(), "过期") {
 		t.Fatalf("过期 %v", err)
@@ -33,7 +28,7 @@ func Test读写更新(t *testing.T) {
 	}
 	testcheck.NoError(t, db.Del("b"))
 	testcheck.Requiref(t, db.Set("x", make(chan int), 10) != nil, "无法编码的值应返回错误")
-	testcheck.NoError(t, testcheck.ErrOf(db.db.Exec("INSERT INTO ecache(k,v) VALUES(?,?)", "x", "{")))
+	testcheck.Result(db.db.Exec("INSERT INTO ecache(k,v) VALUES(?,?)", "x", "{")).Must(t)
 	testcheck.Requiref(t, testcheck.ErrOf(db.Get("x", false)) != nil, "损坏记录应返回错误")
 	testcheck.NoError(t, db.Close())
 	testcheck.Requiref(t, db.Del("x") != nil, "连接关闭后应报告错误")

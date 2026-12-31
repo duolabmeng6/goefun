@@ -74,3 +74,31 @@ func RequireEqualf[T comparable](t testing.TB, got, want T, format string, args 
 		t.Fatalf("%s 得到 %#v，期望 %#v", fmt.Sprintf(format, args...), got, want)
 	}
 }
+
+// Pair 保存一次调用的值和错误。创建后使用 [Pair.Must] 或 [Pair.Require] 检查结果。
+type Pair[T any] struct {
+	value T
+	err   error
+}
+
+// Result 接收被测函数返回的两个值，便于在同一行核对调用结果。
+func Result[T any](value T, err error) Pair[T] { return Pair[T]{value, err} }
+
+// Must 在调用成功时返回原值，失败时报告原始错误并停止当前用例。
+// 只在测试协程中使用。
+func (r Pair[T]) Must(t testing.TB) T {
+	if r.err != nil {
+		t.Helper()
+		t.Fatal(r.err)
+	}
+	return r.value
+}
+
+// Require 检查调用成功且结果与期望值满足 [reflect.DeepEqual]，否则报告场景并停止当前用例。
+// 只在测试协程中使用。
+func (r Pair[T]) Require(t testing.TB, want T, scene string) {
+	if r.err != nil || !reflect.DeepEqual(r.value, want) {
+		t.Helper()
+		t.Fatalf("%s 得到 %#v，期望 %#v，错误 %v", scene, r.value, want, r.err)
+	}
+}

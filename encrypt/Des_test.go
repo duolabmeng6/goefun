@@ -59,8 +59,7 @@ func TestDesECB解密(t *testing.T) {
 	check(DesECB解密(key[:7], key, 1))
 	check(DesECB解密(nil, key, 1))
 	for _, raw := range []string{"1234567\x00", "1234567\xff", "1234567\x02"} {
-		data, err := DesECB加密([]byte(raw), key, 0)
-		testcheck.NoError(t, err)
+		data := testcheck.Result(DesECB加密([]byte(raw), key, 0)).Must(t)
 		check(DesECB解密(data, key, 1))
 	}
 }

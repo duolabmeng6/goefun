@@ -21,10 +21,9 @@ func makeArchive(t *testing.T, names ...string) []byte {
 	var b bytes.Buffer
 	w := zip.NewWriter(&b)
 	for _, name := range names {
-		out, err := w.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Store})
-		testcheck.NoError(t, err)
+		out := testcheck.Result(w.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Store})).Must(t)
 		if !strings.HasSuffix(name, "/") {
-			testcheck.NoError(t, testcheck.ErrOf(io.WriteString(out, "zip")))
+			testcheck.Result(io.WriteString(out, "zip")).Must(t)
 		}
 	}
 	testcheck.NoError(t, w.Close())
@@ -50,8 +49,7 @@ func Test多路径归档(t *testing.T) {
 	} {
 		var b bytes.Buffer
 		testcheck.NoError(t, zipfile.Zip压缩到io(input, &b, tc.prefix, "忽略"))
-		r, err := zip.NewReader(bytes.NewReader(b.Bytes()), int64(b.Len()))
-		testcheck.NoError(t, err)
+		r := testcheck.Result(zip.NewReader(bytes.NewReader(b.Bytes()), int64(b.Len()))).Must(t)
 		var got []string
 		for _, f := range r.File {
 			got = append(got, f.Name)
@@ -185,8 +183,7 @@ func Test输出位于输入目录(t *testing.T) {
 	}
 	dst := filepath.Join(dir, "out.zip")
 	testcheck.NoError(t, zipfile.Zip压缩到文件(dir, dst))
-	r, err := zip.OpenReader(dst)
-	testcheck.NoError(t, err)
+	r := testcheck.Result(zip.OpenReader(dst)).Must(t)
 	defer r.Close()
 	if len(r.File) != 1 || r.File[0].Name != filepath.Base(dir)+"/data.txt" {
 		t.Fatalf("归档成员 %v", r.File)

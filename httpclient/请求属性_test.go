@@ -123,8 +123,7 @@ func Test跳转属性(t *testing.T) {
 	for _, code := range []int{301, 302, 303, 307, 308} {
 		for _, mode := range []int{0, 1, 2} {
 			c.E重定向方式 = mode
-			body, err := c.Post(src.URL+"/"+strconv.Itoa(code), "x=1")
-			testcheck.NoError(t, err)
+			body := testcheck.Result(c.Post(src.URL+"/"+strconv.Itoa(code), "x=1")).Must(t)
 			if mode == 2 && code <= 302 {
 				if body != "GET yes" || c.E取状态码() != 200 || c.Location != "/done" {
 					t.Fatal(code, mode, body, c.Location)
@@ -134,9 +133,7 @@ func Test跳转属性(t *testing.T) {
 			}
 		}
 	}
-	if got, e := c.Get(src.URL + "/external?private=value"); e != nil || got != "other" {
-		t.Fatalf("跳转 %q %v", got, e)
-	}
+	testcheck.Result(c.Get(src.URL+"/external?private=value")).Require(t, "other", "跳转")
 	if _, e := c.Get(src.URL + "/loop"); e == nil || loops.Load() > 11 {
 		t.Fatal("循环跳转没有上界", loops.Load(), e)
 	}
@@ -158,9 +155,8 @@ func Test会话隐私属性(t *testing.T) {
 	if _, err = c.Get(server.URL + "?example=private"); err == nil {
 		t.Error("接受了未受信任的证书")
 	}
-	if _, err = c.Get(echoURL(t) + "?example=private"); err != nil {
-		t.Fatal(err)
-	}
+	_, err = c.Get(echoURL(t) + "?example=private")
+	testcheck.NoError(t, err)
 	stat, err := out.Stat()
 	testcheck.Requiref(t, err == nil && stat.Size() == 0, "请求向标准输出写入信息")
 }
@@ -224,11 +220,9 @@ func Test多段表单数字属性(t *testing.T) {
 			}
 		}
 	}
-	direct, err := client.PostFile(srv.URL, map[string]any{"9": json.Number("386"), "20": 42})
-	testcheck.NoError(t, err)
+	direct := testcheck.Result(client.PostFile(srv.URL, map[string]any{"9": json.Number("386"), "20": 42})).Must(t)
 	testcheck.Equal(t, string(direct), "9=386")
 	big := int64(1<<61 + 1)
-	raw, err := client.Post(srv.URL, map[int]any{9: "00386", 20: big}, map[int]any{20: big})
-	testcheck.NoError(t, err)
+	raw := testcheck.Result(client.Post(srv.URL, map[int]any{9: "00386", 20: big}, map[int]any{20: big})).Must(t)
 	testcheck.Equal(t, raw, "20=2305843009213693953&9=00386")
 }

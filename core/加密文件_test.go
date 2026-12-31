@@ -40,7 +40,7 @@ func ExampleE打开加密文件() {
 // TestEncryptedEntry 在统一入口创建文件后检查明文长度和读写位置。
 func TestEncryptedEntry(t *testing.T) {
 	var key [32]byte
-	testcheck.NoError(t, testcheck.ErrOf(rand.Read(key[:])))
+	testcheck.Result(rand.Read(key[:])).Must(t)
 	path := filepath.Join(t.TempDir(), "留言.bin")
 	h := core.E打开加密文件(path, core.E改读, core.E禁止读写, key)
 	defer core.E关闭文件(h)

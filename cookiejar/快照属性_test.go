@@ -41,7 +41,7 @@ func Test会话期限属性(t *testing.T) {
 			if !e.Persistent || !e.Expires.Equal(want) {
 				t.Fatalf("时刻 %s，期限 %d 秒，得到 %s，期望 %s", now, n, e.Expires, want)
 			}
-			testcheck.NoError(t, testcheck.ErrOf(j.JsonSerialize()))
+			testcheck.Result(j.JsonSerialize()).Must(t)
 			if len(j.cookies(u, want.Add(-1))) != 1 || len(j.cookies(u, want)) != 0 || len(j.entries) != 0 {
 				t.Fatalf("到期边界 %d", n)
 			}
@@ -61,8 +61,7 @@ func Test会话顺序属性(t *testing.T) {
 		}
 		j.setCookies(u, input, now)
 		for round := 0; round < 5; round++ {
-			data, err := j.JsonSerialize()
-			testcheck.NoError(t, err)
+			data := testcheck.Result(j.JsonSerialize()).Must(t)
 			j, _ = New(nil)
 			testcheck.NoError(t, j.JsonDeserialize(data))
 			add := &http.Cookie{Name: fmt.Sprintf("new%d", round), Path: "/"}
@@ -128,12 +127,9 @@ func Test空主机会话属性(t *testing.T) {
 		j, _ := New(nil)
 		u := &url.URL{Scheme: "http", Host: host, Path: "/"}
 		j.SetCookies(u, []*http.Cookie{{Name: "legacy", Value: "ok"}})
-		data, err := j.JsonSerialize()
-		testcheck.NoError(t, err)
+		data := testcheck.Result(j.JsonSerialize()).Must(t)
 		next, _ := New(nil)
-		if err = next.JsonDeserialize(data); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, next.JsonDeserialize(data))
 		if len(next.Cookies(u)) != 1 || len(next.Cookies(&url.URL{Scheme: "http", Host: "example.com"})) != 0 {
 			t.Fatalf("空主机 %q 作用域错误", host)
 		}

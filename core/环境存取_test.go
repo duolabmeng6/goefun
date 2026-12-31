@@ -24,8 +24,7 @@ func TestE取运行目录(t *testing.T) {
 	原参数 := os.Args
 	defer func() { os.Args = 原参数 }()
 	os.Args = []string{"demo", "-city", "杭州"}
-	want, err := os.Getwd()
-	testcheck.NoError(t, err)
+	want := testcheck.Result(os.Getwd()).Must(t)
 	if got := core.E取运行目录(); got != filepath.ToSlash(want) {
 		t.Fatalf("目录 %q，期望 %q", got, want)
 	}

@@ -156,8 +156,7 @@ func TestCloner_拒绝无效上传(t *testing.T) {
 	var called atomic.Bool
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { called.Store(true) }))
 	defer s.Close()
-	c, err := minimax.NewCloner(voice.Config{APIKey: "test", BaseURL: s.URL})
-	testcheck.NoError(t, err)
+	c := testcheck.Result(minimax.NewCloner(voice.Config{APIKey: "test", BaseURL: s.URL})).Must(t)
 	ctx := context.Background()
 	file := filepath.Join(t.TempDir(), "x.wav")
 	testcheck.NoError(t, os.WriteFile(file, []byte{1}, 0600))

@@ -16,8 +16,7 @@ import (
 // testDB 用单连接 SQLite 在内存中执行两种数据库共用的 SQL。真实驱动由 check-postgres.sh 验证。
 func testDB(t *testing.T) *sql.DB {
 	t.Helper()
-	db, err := sql.Open("sqlite3", ":memory:")
-	testcheck.NoError(t, err)
+	db := testcheck.Result(sql.Open("sqlite3", ":memory:")).Must(t)
 	db.SetMaxOpenConns(1)
 	t.Cleanup(func() { db.Close() })
 	return db
@@ -34,9 +33,8 @@ func TestE打开PostgreSQL缓存器(t *testing.T) {
 		if err != nil {
 			t.Fatal(name, err)
 		}
-		if err = c.Set("k", name, 60); err != nil {
-			t.Fatal(err)
-		}
+		err = c.Set("k", name, 60)
+		testcheck.NoError(t, err)
 	}
 	for _, name := range []string{"1订单", "bad.table", "a-b", "a b", "a\x00b", "a\"b", "\xff", strings.Repeat("k", 64), strings.Repeat("值", 22)} {
 		if c, err := postgres.E打开PostgreSQL缓存器(db, name); c != nil || err == nil {
@@ -52,7 +50,7 @@ func TestE打开PostgreSQL缓存器(t *testing.T) {
 			t.Fatal(name, v, err)
 		}
 	}
-	testcheck.NoError(t, testcheck.ErrOf(db.Exec("CREATE TABLE other (k text)")))
+	testcheck.Result(db.Exec("CREATE TABLE other (k text)")).Must(t)
 	testcheck.Requiref(t, testcheck.ErrOf(postgres.E打开PostgreSQL缓存器(db, "other")) != nil, "没有拒绝缺列的表")
 	if err := db.Ping(); err != nil {
 		t.Fatalf("打开失败后原连接池不可用 %v", err)
@@ -67,21 +65,18 @@ func TestPostgreSQL缓存器_读写(t *testing.T) {
 	c, err := postgres.E打开PostgreSQL缓存器(db, "")
 	testcheck.NoError(t, err)
 	const key = "订单'$2?"
-	if err = c.Set(key, "待支付", 60); err != nil {
-		t.Fatal(err)
-	}
-	if err = c.Set(key, "已支付", 120); err != nil {
-		t.Fatal(err)
-	}
+	err = c.Set(key, "待支付", 60)
+	testcheck.NoError(t, err)
+	err = c.Set(key, "已支付", 120)
+	testcheck.NoError(t, err)
 	if err = c.Set(key, make(chan int), 60); err == nil {
 		t.Fatal("接受了不可编码的值")
 	}
 	if v, err := c.Get(key); err != nil || v != "已支付" {
 		t.Fatal(v, err)
 	}
-	if err = c.Set("过期", "旧值", -1); err != nil {
-		t.Fatal(err)
-	}
+	err = c.Set("过期", "旧值", -1)
+	testcheck.NoError(t, err)
 	if v, err := c.Get("过期"); err == nil || v != nil {
 		t.Fatal(v, err)
 	}
@@ -92,18 +87,15 @@ func TestPostgreSQL缓存器_读写(t *testing.T) {
 	if v, err := c.Get(key); err != nil || v != "已支付" {
 		t.Fatal(v, err)
 	}
-	if err = c.Del(key); err != nil {
-		t.Fatal(err)
-	}
-	if err = c.Del(key); err != nil {
-		t.Fatal(err)
-	}
+	err = c.Del(key)
+	testcheck.NoError(t, err)
+	err = c.Del(key)
+	testcheck.NoError(t, err)
 	if _, err = c.Get(key); !errors.Is(err, cache.ErrNotFound) {
 		t.Fatal(err)
 	}
-	if err = db.Close(); err != nil {
-		t.Fatal(err)
-	}
+	err = db.Close()
+	testcheck.NoError(t, err)
 	if err = c.Set(key, 0, 60); err == nil {
 		t.Fatal("关闭后写入成功")
 	}

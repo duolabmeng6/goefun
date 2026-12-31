@@ -14,16 +14,14 @@ import (
 // captureOutput 将短小的同步输出写入临时文件并恢复原标准输出。
 func captureOutput(t *testing.T, fn func()) string {
 	t.Helper()
-	out, err := os.CreateTemp(t.TempDir(), "stdout")
-	testcheck.NoError(t, err)
+	out := testcheck.Result(os.CreateTemp(t.TempDir(), "stdout")).Must(t)
 	defer out.Close()
 	original := os.Stdout
 	defer func() { os.Stdout = original }()
 	os.Stdout = out
 	fn()
-	testcheck.NoError(t, testcheck.ErrOf(out.Seek(0, io.SeekStart)))
-	b, err := io.ReadAll(out)
-	testcheck.NoError(t, err)
+	testcheck.Result(out.Seek(0, io.SeekStart)).Must(t)
+	b := testcheck.Result(io.ReadAll(out)).Must(t)
 	return string(b)
 }
 
@@ -89,11 +87,10 @@ func TestE调试输出格式化(t *testing.T) {
 
 // TestE标准输入 验证统一入口与领域包共享同一份预读内容，保留末行和输入结束语义。
 func TestE标准输入(t *testing.T) {
-	in, err := os.CreateTemp(t.TempDir(), "stdin")
-	testcheck.NoError(t, err)
+	in := testcheck.Result(os.CreateTemp(t.TempDir(), "stdin")).Must(t)
 	defer in.Close()
-	testcheck.NoError(t, testcheck.ErrOf(in.WriteString("首行\r\n领域包\n末行")))
-	testcheck.NoError(t, testcheck.ErrOf(in.Seek(0, io.SeekStart)))
+	testcheck.Result(in.WriteString("首行\r\n领域包\n末行")).Must(t)
+	testcheck.Result(in.Seek(0, io.SeekStart)).Must(t)
 	old := os.Stdin
 	defer func() { os.Stdin = old }()
 	os.Stdin = in

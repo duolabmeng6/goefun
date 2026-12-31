@@ -56,8 +56,7 @@ func TestPasswordFile(t *testing.T) {
 // Test旧版口令文件 从 0f1ad56 写出的合成样本读回非 ASCII 内容，防止读写两端同时改变派生参数。
 func Test旧版口令文件(t *testing.T) {
 	const sample = "v4DSGjdgewXvnJOjmaplfqeU7kJVS0li8bVWwqpIq4aR/abI86LMZrDoBBZq++jknV+KGTojljllxLufBjXL32br4J0AAAAAR29FZnVuAQA="
-	raw, err := base64.StdEncoding.DecodeString(sample)
-	testcheck.NoError(t, err)
+	raw := testcheck.Result(base64.StdEncoding.DecodeString(sample)).Must(t)
 	path := filepath.Join(t.TempDir(), "旧版数据")
 	testcheck.NoError(t, os.WriteFile(path, raw, 0600))
 	h := secure.E打开加密文件(path, file.E读入, file.E禁止读写, "测试用口令-甲\000")

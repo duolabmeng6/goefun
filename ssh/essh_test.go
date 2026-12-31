@@ -36,9 +36,7 @@ func TestESSH_E连接服务器(t *testing.T) {
 func TestESSH_E执行命令(t *testing.T) {
 	c, closeClient := localSSH()
 	defer closeClient()
-	if out, err := c.E执行命令("status"); err != nil || out != "ready" {
-		t.Fatalf("输出 %q，错误 %v", out, err)
-	}
+	testcheck.Result(c.E执行命令("status")).Require(t, "ready", "输出")
 	if out, err := c.E执行命令("unsupported"); err == nil || out != "" {
 		t.Errorf("失败响应 %q，错误 %v", out, err)
 	}

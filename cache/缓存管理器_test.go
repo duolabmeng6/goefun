@@ -35,9 +35,7 @@ func TestNew缓存管理器(t *testing.T) {
 			t.Fatalf("删除未配置的缓存器 %v", err)
 		}
 	}
-	if v, err := m.Get("语言"); err != nil || v != "中文" {
-		t.Fatalf("影响默认缓存 %v %v", v, err)
-	}
+	testcheck.Result(m.Get("语言")).Require(t, "中文", "影响默认缓存")
 }
 
 // TestE缓存管理器_SetStorage 无效注册不能覆盖已有后端。
@@ -88,12 +86,9 @@ func TestE缓存管理器_Set(t *testing.T) {
 	testcheck.NoError(t, m.SetStorage("本地", file.NewFile缓存器(dir)))
 	for _, ttl := range [][]int64{nil, {60}, {0}} {
 		testcheck.NoError(t, m.Set("k", "保留", ttl...))
-		b, err := os.ReadFile(filepath.Join(dir, "k"))
-		testcheck.NoError(t, err)
+		b := testcheck.Result(os.ReadFile(filepath.Join(dir, "k"))).Must(t)
 		var record struct{ EndTime int64 }
-		if err = json.Unmarshal(b, &record); err != nil {
-			t.Fatal(err)
-		}
+		testcheck.NoError(t, json.Unmarshal(b, &record))
 		if permanent := len(ttl) == 0 || ttl[0] == 0; (record.EndTime == math.MaxInt64) != permanent || record.EndTime <= 0 {
 			t.Fatal(ttl, record.EndTime)
 		}

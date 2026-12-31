@@ -60,7 +60,7 @@ func Test真实事务属性(t *testing.T) {
 	for i := 0; i < 12; i++ {
 		testcheck.NoError(t, db.BeginTransaction())
 		q := mysql.NewMySQL查询构建器(db).From("items")
-		testcheck.NoError(t, testcheck.ErrOf(q.Insert(mysql.H{"id": i, "name": "商品", "qty": 1})))
+		testcheck.Result(q.Insert(mysql.H{"id": i, "name": "商品", "qty": 1})).Must(t)
 		if _, err := db.E更新("UPDATE items SET qty=:qty WHERE id=:id", mysql.H{"qty": i + 1, "id": i}); err != nil {
 			t.Fatal(err)
 		}
@@ -196,7 +196,7 @@ func Test真实缓存到期属性(t *testing.T) {
 	}
 	// 模拟本机时钟领先时读到的记录，仍有服务端有效期。不能直接 DEL 导致续期键丢失。
 	const record = `{"DataType":"string","Data":"旧值","EndTime":1}`
-	testcheck.NoError(t, testcheck.ErrOf(conn.Do("SET", "skew", record, "EX", 60)))
+	testcheck.Result(conn.Do("SET", "skew", record, "EX", 60)).Must(t)
 	if v, err := client.Get("skew"); v != nil || err == nil {
 		t.Fatal("接受了本地已过期记录")
 	}
@@ -218,7 +218,7 @@ func Test真实空日期属性(t *testing.T) {
  IF(?, '2024-02-29 12:34:56.123456', NULL),
  IF(?, '2024-02-29 23:59:59.000001', NULL))`
 	for i := 0; i <= 8; i++ {
-		testcheck.NoError(t, testcheck.ErrOf(db.ExecRaw(insert, []any{i, i & 1, i & 2, i & 4})))
+		testcheck.Result(db.ExecRaw(insert, []any{i, i & 1, i & 2, i & 4})).Must(t)
 	}
 	rows, err := db.QueryRaw("SELECT d,dt,ts FROM dates ORDER BY n", nil)
 	if err != nil || len(rows) != 9 {
@@ -335,7 +335,7 @@ func Test自定义表保护(t *testing.T) {
 		"k varchar(191) PRIMARY KEY,v longtext,end_time int",
 	} {
 		table := "biz" + strconv.Itoa(i)
-		testcheck.NoError(t, testcheck.ErrOf(db.Exec("CREATE TABLE "+table+" ("+columns+")")))
+		testcheck.Result(db.Exec("CREATE TABLE " + table + " (" + columns + ")")).Must(t)
 		var before, after string
 		if err = db.QueryRow("SHOW CREATE TABLE "+table).Scan(&table, &before); err != nil {
 			t.Fatal(err)

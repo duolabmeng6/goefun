@@ -55,7 +55,7 @@ func Test执行错误属性(t *testing.T) {
 	qb := NewMySQL查询构建器(db).From("items")
 	for _, name := range []string{"茶", "梨", "甲乙"} {
 		if name != "茶" {
-			testcheck.NoError(t, testcheck.ErrOf(qb.Insert(H{"name": name})))
+			testcheck.Result(qb.Insert(H{"name": name})).Must(t)
 		}
 		if _, err := db.ExecRaw("INSERT INTO items (name) VALUES (?)", []any{name}); err == nil {
 			t.Fatal("应返回唯一性错误")
@@ -104,7 +104,7 @@ func Test事务路径属性(t *testing.T) {
 		if n, err := qb.From("items").Count(); err != nil || int(n) != len(expected)+1 {
 			t.Fatal(n, err)
 		}
-		testcheck.NoError(t, testcheck.ErrOf(db.GetAllTableName()))
+		testcheck.Result(db.GetAllTableName()).Must(t)
 		if info, err := db.GetTableInfo("items"); err != nil || info.Len() != 1 {
 			t.Fatal("元数据未通过事务查询", err)
 		}

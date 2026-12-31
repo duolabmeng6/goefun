@@ -60,8 +60,7 @@ func TestE创建(t *testing.T) {
 
 // TestE雪花算法类_E取ID 验证同一节点连续生成的 ID 互不重复。
 func TestE雪花算法类_E取ID(t *testing.T) {
-	node, err := snowflake.E创建(1)
-	testcheck.NoError(t, err)
+	node := testcheck.Result(snowflake.E创建(1)).Must(t)
 	seen := map[int64]bool{}
 	for i := 0; i < 100; i++ {
 		v := node.E取ID()
@@ -84,7 +83,5 @@ func TestEID到文本(t *testing.T) {
 // TestE文本到ID 检查非法二进制与默认十进制。
 func TestE文本到ID(t *testing.T) {
 	testcheck.Requiref(t, testcheck.ErrOf(snowflake.E文本到ID("2", snowflake.Base2)) != nil, "未报告二进制错误")
-	if id, err := snowflake.E文本到ID("42", 99); err != nil || id != 42 {
-		t.Fatalf("默认格式得到 %d，错误 %v", id, err)
-	}
+	testcheck.Result(snowflake.E文本到ID("42", 99)).Require(t, 42, "默认格式")
 }

@@ -124,16 +124,12 @@ func TestContainer_MergeFn(t *testing.T) {
 func TestContainer_ArrayAppendP(t *testing.T) {
 	doc := jsondata.New()
 	testcheck.NoError(t, doc.ArrayAppendP("叶", "tree.items"))
-	if size, err := doc.ArrayCountP("tree.items"); err != nil || size != 1 {
-		t.Fatalf("初始长度 %d，错误 %v", size, err)
-	}
+	testcheck.Result(doc.ArrayCountP("tree.items")).Require(t, 1, "初始长度")
 	if item, err := doc.ArrayElementP(0, "tree.items"); err != nil || item.Data() != "叶" {
 		t.Fatalf("元素 %v，错误 %v", item, err)
 	}
 	testcheck.NoError(t, doc.ArrayRemoveP(0, "tree.items"))
-	if size, err := doc.ArrayCountP("tree.items"); err != nil || size != 0 {
-		t.Fatalf("清空长度 %d，错误 %v", size, err)
-	}
+	testcheck.Result(doc.ArrayCountP("tree.items")).Require(t, 0, "清空长度")
 	testcheck.Equalf(t, doc.ArrayRemoveP(0, "tree.items"), jsondata.ErrOutOfBounds, "越界删除")
 	if _, err := doc.ArrayElementP(-1, "tree.items"); err != jsondata.ErrOutOfBounds {
 		t.Errorf("负下标 %v", err)

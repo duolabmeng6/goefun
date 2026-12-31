@@ -17,8 +17,7 @@ import (
 
 // Test后端读写属性 在相同操作序列中检查独立键、覆盖、删除、过期与极长有效期。
 func Test后端读写属性(t *testing.T) {
-	db, err := sqlite.E打开Sqlite缓存器(":memory:")
-	testcheck.NoError(t, err)
+	db := testcheck.Result(sqlite.E打开Sqlite缓存器(":memory:")).Must(t)
 	defer db.Close()
 	for name, backend := range map[string]cache.E缓存接口{"内存": memory.NewMem缓存器(), "文件": filecache.NewFile缓存器(t.TempDir()), "SQLite": db} {
 		t.Run(name, func(t *testing.T) {
@@ -69,8 +68,7 @@ func Test后端读写属性(t *testing.T) {
 
 // TestE缓存管理器_命中属性 三个后端对空值、过期、删除、覆盖和独立键使用相同约定。
 func TestE缓存管理器_命中属性(t *testing.T) {
-	db, err := sqlite.E打开Sqlite缓存器(":memory:")
-	testcheck.NoError(t, err)
+	db := testcheck.Result(sqlite.E打开Sqlite缓存器(":memory:")).Must(t)
 	defer db.Close()
 	m := cache.New缓存管理器("内存")
 	for name, backend := range map[string]cache.E缓存接口{"内存": memory.NewMem缓存器(), "文件": filecache.NewFile缓存器(t.TempDir()), "SQLite": db} {

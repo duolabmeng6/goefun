@@ -21,9 +21,8 @@ func TestJar_JsonDeserialize(t *testing.T) {
 	testcheck.Requiref(t, err == nil && json.Valid(data), "未生成有效数据 %v", err)
 	next, err := cookiejar.New(nil)
 	testcheck.NoError(t, err)
-	if err = next.JsonDeserialize(data); err != nil {
-		t.Fatal(err)
-	}
+	err = next.JsonDeserialize(data)
+	testcheck.NoError(t, err)
 	if err = next.JsonDeserialize([]byte("{")); err == nil {
 		t.Fatal("损坏的输入应返回错误")
 	}

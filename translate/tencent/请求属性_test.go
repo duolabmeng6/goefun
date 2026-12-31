@@ -122,7 +122,7 @@ func Test腾讯响应压缩(t *testing.T) {
 			writer, _ = flate.NewWriter(&buf, flate.DefaultCompression)
 		}
 		if writer != nil {
-			testcheck.NoError(t, testcheck.ErrOf(io.WriteString(writer, text)))
+			testcheck.Result(io.WriteString(writer, text)).Must(t)
 			testcheck.NoError(t, writer.Close())
 		}
 		if encoding == "broken" {

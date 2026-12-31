@@ -70,24 +70,13 @@ func Test压缩隔离属性(t *testing.T) {
 			for _, level := range []int{-1, 0, 1, -1, 9, -2, -1} {
 				input := bytes.Repeat([]byte{byte(i), byte(level)}, (i+1)*193)
 				var ref bytes.Buffer
-				w, err := stdgzip.NewWriterLevel(&ref, level)
-				testcheck.NoError(t, err)
-				if _, err = w.Write(input); err != nil {
-					t.Fatal(err)
-				}
-				if err = w.Close(); err != nil {
-					t.Fatal(err)
-				}
-				got, err := gzip.Gzip压缩数据(input, level)
-				testcheck.NoError(t, err)
-				old, err := zlib.Zlib压缩数据(input)
-				testcheck.NoError(t, err)
-				if _, err = gzip.Gzip压缩数据(nil); err != nil {
-					t.Fatal(err)
-				}
-				if _, err = zlib.Zlib压缩数据(make([]byte, 128)); err != nil {
-					t.Fatal(err)
-				}
+				w := testcheck.Result(stdgzip.NewWriterLevel(&ref, level)).Must(t)
+				testcheck.Result(w.Write(input)).Must(t)
+				testcheck.NoError(t, w.Close())
+				got := testcheck.Result(gzip.Gzip压缩数据(input, level)).Must(t)
+				old := testcheck.Result(zlib.Zlib压缩数据(input)).Must(t)
+				testcheck.Result(gzip.Gzip压缩数据(nil)).Must(t)
+				testcheck.Result(zlib.Zlib压缩数据(make([]byte, 128))).Must(t)
 				if !bytes.Equal(got, ref.Bytes()) {
 					t.Fatalf("gzip 级别 %d 内容不符", level)
 				}

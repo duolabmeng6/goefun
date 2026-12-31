@@ -60,9 +60,7 @@ func TestE钉钉上传文件(t *testing.T) {
 		}
 	})
 	defer restore()
-	if id, err := E钉钉上传文件("sample", file); err != nil || id != "local-1" {
-		t.Fatalf("媒体编号 %q，错误 %v", id, err)
-	}
+	testcheck.Result(E钉钉上传文件("sample", file)).Require(t, "local-1", "媒体编号")
 	if _, err := E钉钉上传文件("bad", file); err == nil || err.Error() != "rejected" {
 		t.Fatalf("服务端错误 %v", err)
 	}

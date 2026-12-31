@@ -16,17 +16,11 @@ func Test缓存后端(t *testing.T) {
 		t.Fatalf("缺失键得到 %v，错误 %v", v, err)
 	}
 	testcheck.NoError(t, cache.Set("fruit", "梨", 60))
-	if v, err := cache.Get("fruit"); err != nil || v != "梨" {
-		t.Fatalf("命中 %v，错误 %v", v, err)
-	}
+	testcheck.Result(cache.Get("fruit")).Require(t, "梨", "命中")
 	testcheck.NoError(t, cache.Set("jinzhu", "不相关", 60))
 	testcheck.NoError(t, cache.Set("fruit", "李", 60))
-	if v, err := cache.Get("fruit"); err != nil || v != "李" {
-		t.Fatalf("覆盖 %v %v", v, err)
-	}
-	if v, err := cache.Get("jinzhu"); err != nil || v != "不相关" {
-		t.Fatalf("独立键 %v %v", v, err)
-	}
+	testcheck.Result(cache.Get("fruit")).Require(t, "李", "覆盖")
+	testcheck.Result(cache.Get("jinzhu")).Require(t, "不相关", "独立键")
 	testcheck.NoError(t, cache.Del("fruit"))
 	testcheck.Checkf(t, testcheck.ErrOf(cache.Get("fruit")) != nil, "删除后仍然命中")
 	testcheck.NoError(t, cache.Set("expired", true, -10))
@@ -43,9 +37,7 @@ func TestFile缓存器_持久化(t *testing.T) {
 	testcheck.Checkf(t, first.Set("bad", make(chan int), 30) != nil, "通道无法序列化")
 	testcheck.NoError(t, first.Set("n", 42, 30))
 	second := NewFile缓存器(prefix)
-	if got, err := second.Get("n"); err != nil || got != float64(42) {
-		t.Fatalf("数字 %v，错误 %v", got, err)
-	}
+	testcheck.Result(second.Get("n")).Require(t, float64(42), "数字")
 	testcheck.NoError(t, os.WriteFile(filepath.Join(dir, "n"), []byte("{"), 0600))
 	testcheck.Requiref(t, testcheck.ErrOf(second.Get("n")) != nil, "损坏文件应返回错误")
 }

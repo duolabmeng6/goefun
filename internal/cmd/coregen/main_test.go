@@ -32,8 +32,7 @@ func hidden() {}
 	testcheck.NoError(t, os.WriteFile(path, []byte(src), 0600))
 	testcheck.NoError(t, run(dir, nil))
 	dst := filepath.Join(dir, "core", "示例.go")
-	b, err := os.ReadFile(dst)
-	testcheck.NoError(t, err)
+	b := testcheck.Result(os.ReadFile(dst)).Must(t)
 	for _, want := range []string{"// Run 执行示例。", "type Item = demo.Item", "const Max = demo.Max", `"time"`, "return demo.Run(x, a, b, v...)"} {
 		if !strings.Contains(string(b), want) {
 			t.Errorf("缺少 %s，实际内容 %s", want, b)

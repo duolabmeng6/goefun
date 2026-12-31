@@ -119,8 +119,7 @@ func TestTTS_Speak(t *testing.T) {
 	})
 	defer closeDemo()
 	cfg.Options = voice.Options{"format": "opus", "instruction": "平稳", "language_hints": "zh", "additional_params": map[string]any{"enable_ssml": true}}
-	s, err := New(cfg)
-	testcheck.NoError(t, err)
+	s := testcheck.Result(New(cfg)).Must(t)
 	var wg sync.WaitGroup
 	for i := 0; i < 6; i++ {
 		wg.Add(1)

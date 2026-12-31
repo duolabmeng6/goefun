@@ -65,8 +65,7 @@ func TestNew(t *testing.T) {
 		http.Error(w, "不可用", http.StatusBadGateway)
 	}))
 	defer server.Close()
-	tts, err := glm.New(voice.Config{APIKey: "test", BaseURL: server.URL})
-	testcheck.NoError(t, err)
+	tts := testcheck.Result(glm.New(voice.Config{APIKey: "test", BaseURL: server.URL})).Must(t)
 	for _, opts := range []voice.Options{{"pitch": 1}, {"speed": 0}, {"speed": 2.1}, {"volume": -1}, {"volume": 11}, {"response_format": "mp3"}, {"watermark_enabled": 1}, {"extra_body": "bad"}, {"voice": " "}} {
 		if _, err := tts.BuildPayload("文本", opts); !errors.Is(err, voice.ErrConfig) {
 			t.Errorf("参数 %v，错误 %v", opts, err)

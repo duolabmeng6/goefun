@@ -44,8 +44,7 @@ func Test复制长度属性(t *testing.T) {
 		if err := os.Link(src, alias); err != nil {
 			t.Skipf("当前文件系统不支持硬链接 %v", err)
 		}
-		before, err := os.ReadFile(src)
-		testcheck.NoError(t, err)
+		before := testcheck.Result(os.ReadFile(src)).Must(t)
 		testcheck.Requiref(t, file.E复制文件(src, alias) != nil, "允许覆盖同一文件的硬链接")
 		if got, err := os.ReadFile(src); err != nil || !bytes.Equal(got, before) {
 			t.Fatal("源文件被截断")

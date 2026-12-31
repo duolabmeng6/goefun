@@ -48,8 +48,7 @@ func TestE写到文件(t *testing.T) {
 	t.Run("空数据创建空文件", func(t *testing.T) {
 		文件名 := filepath.Join(t.TempDir(), "空文件.txt")
 		testcheck.NoError(t, core.E写到文件(文件名, nil))
-		信息, err := os.Stat(文件名)
-		testcheck.NoError(t, err)
+		信息 := testcheck.Result(os.Stat(文件名)).Must(t)
 		if 信息.Size() != 0 {
 			t.Fatalf("空文件大小为 %d", 信息.Size())
 		}

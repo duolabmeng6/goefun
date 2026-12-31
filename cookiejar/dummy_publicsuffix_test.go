@@ -29,8 +29,7 @@ func (dummypsl) String() string {
 // TestPublicSuffixList 使用标准库接口类型的后缀表，验证本包遵守该表设置的域边界。
 func TestPublicSuffixList(t *testing.T) {
 	var table cookiejar.PublicSuffixList = dummypsl{}
-	jar, err := local.New(&local.Options{PublicSuffixList: table})
-	testcheck.NoError(t, err)
+	jar := testcheck.Result(local.New(&local.Options{PublicSuffixList: table})).Must(t)
 	u := &url.URL{Scheme: "https", Host: "sub.example.com", Path: "/"}
 	jar.SetCookies(u, []*http.Cookie{{Name: "wide", Value: "test", Domain: "example.com"}, {Name: "local", Value: "test"}})
 	if got := jar.Cookies(u); len(got) != 1 || got[0].Name != "local" {

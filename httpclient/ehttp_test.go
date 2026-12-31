@@ -146,15 +146,14 @@ func TestEhttp_SetAutoSaveCookie(t *testing.T) {
 	address := echoURL(t)
 	file := filepath.Join(t.TempDir(), "jar.json")
 	c := httpclient.NewHttp().SetAutoSaveCookie(file)
-	testcheck.NoError(t, testcheck.ErrOf(c.Get(address)))
-	u, err := url.Parse(address)
-	testcheck.NoError(t, err)
+	testcheck.Result(c.Get(address)).Must(t)
+	u := testcheck.Result(url.Parse(address)).Must(t)
 	next := httpclient.NewHttp().SetAutoSaveCookie(file)
 	got := next.Cookies.Cookies(u)
 	testcheck.Requiref(t, len(got) == 1 && got[0].Name == "session" && got[0].Value == "local", "读取 Cookie %v", got)
 	next.SetAutoSaveCookie("")
 	testcheck.NoError(t, os.Remove(file))
-	testcheck.NoError(t, testcheck.ErrOf(next.Get(address)))
+	testcheck.Result(next.Get(address)).Must(t)
 	if _, err := os.Stat(file); !os.IsNotExist(err) {
 		t.Errorf("停用后文件状态 %v", err)
 	}
@@ -165,15 +164,14 @@ func TestEhttp_E设置自动管理cookie(t *testing.T) {
 	address := echoURL(t)
 	file := filepath.Join(t.TempDir(), "jar.json")
 	c := httpclient.NewHttp().E设置自动管理cookie(file)
-	testcheck.NoError(t, testcheck.ErrOf(c.Get(address)))
-	u, err := url.Parse(address)
-	testcheck.NoError(t, err)
+	testcheck.Result(c.Get(address)).Must(t)
+	u := testcheck.Result(url.Parse(address)).Must(t)
 	next := httpclient.NewHttp().E设置自动管理cookie(file)
 	got := next.Cookies.Cookies(u)
 	testcheck.Requiref(t, len(got) == 1 && got[0].Name == "session" && got[0].Value == "local", "读取 Cookie %v", got)
 	next.E设置自动管理cookie("")
 	testcheck.NoError(t, os.Remove(file))
-	testcheck.NoError(t, testcheck.ErrOf(next.Get(address)))
+	testcheck.Result(next.Get(address)).Must(t)
 	if _, err := os.Stat(file); !os.IsNotExist(err) {
 		t.Errorf("停用后文件状态 %v", err)
 	}
@@ -218,7 +216,7 @@ func TestEhttp_E取状态码(t *testing.T) {
 			}))
 			defer server.Close()
 			c.E重定向方式 = 1
-			testcheck.NoError(t, testcheck.ErrOf(c.Get(server.URL)))
+			testcheck.Result(c.Get(server.URL)).Must(t)
 			testcheck.Equal(t, c.E取状态码(), code)
 		})
 	}
@@ -236,7 +234,7 @@ func TestEhttp_E访问失败(t *testing.T) {
 			}))
 			defer server.Close()
 			c.E重定向方式 = 1
-			testcheck.NoError(t, testcheck.ErrOf(c.Get(server.URL)))
+			testcheck.Result(c.Get(server.URL)).Must(t)
 			if got := c.E访问失败(); got != (code != 200 && code != 302) {
 				t.Errorf("得到 %v，期望 %v", got, (code != 200 && code != 302))
 			}

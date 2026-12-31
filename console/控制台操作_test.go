@@ -16,16 +16,14 @@ import (
 // captureOutput 将短小的同步输出写入临时文件并恢复原标准输出。
 func captureOutput(t *testing.T, fn func()) string {
 	t.Helper()
-	out, err := os.CreateTemp(t.TempDir(), "stdout")
-	testcheck.NoError(t, err)
+	out := testcheck.Result(os.CreateTemp(t.TempDir(), "stdout")).Must(t)
 	defer out.Close()
 	original := os.Stdout
 	defer func() { os.Stdout = original }()
 	os.Stdout = out
 	fn()
-	testcheck.NoError(t, testcheck.ErrOf(out.Seek(0, io.SeekStart)))
-	b, err := io.ReadAll(out)
-	testcheck.NoError(t, err)
+	testcheck.Result(out.Seek(0, io.SeekStart)).Must(t)
+	b := testcheck.Result(io.ReadAll(out)).Must(t)
 	return string(b)
 }
 
@@ -102,10 +100,9 @@ func TestE标准输入(t *testing.T) {
 		{" 北 店 \r\n\n" + long + "\n自提\r", []string{" 北 店 ", "", long, "自提", "", ""}},
 		{"\x00\r\r\n\xff\n", []string{"\x00\r", "\xff", ""}},
 	} {
-		in, err := os.CreateTemp(t.TempDir(), "stdin")
-		testcheck.NoError(t, err)
-		testcheck.NoError(t, testcheck.ErrOf(in.WriteString(tc.content)))
-		testcheck.NoError(t, testcheck.ErrOf(in.Seek(0, io.SeekStart)))
+		in := testcheck.Result(os.CreateTemp(t.TempDir(), "stdin")).Must(t)
+		testcheck.Result(in.WriteString(tc.content)).Must(t)
+		testcheck.Result(in.Seek(0, io.SeekStart)).Must(t)
 		os.Stdin = in
 		for i, want := range tc.want {
 			got := console.E标准输入()

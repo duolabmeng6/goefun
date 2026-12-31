@@ -18,12 +18,9 @@ func Test会话作用域属性(t *testing.T) {
 	for _, secure := range []bool{true, false} {
 		jar, _ := cookiejar.New(nil)
 		jar.SetCookies(base, []*http.Cookie{{Name: "a", Value: "1", Secure: secure, Path: "/docs"}})
-		data, e := jar.JsonSerialize()
-		testcheck.NoError(t, e)
+		data := testcheck.Result(jar.JsonSerialize()).Must(t)
 		restored, _ := cookiejar.New(nil)
-		if e = restored.JsonDeserialize(data); e != nil {
-			t.Fatal(e)
-		}
+		testcheck.NoError(t, restored.JsonDeserialize(data))
 		for _, invalid := range []string{"null", "{", "[]", "false"} {
 			if restored.JsonDeserialize([]byte(invalid)) == nil || restored.Get("a") != "1" {
 				t.Fatalf("无效内容影响会话 %q", invalid)

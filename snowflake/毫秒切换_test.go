@@ -14,8 +14,7 @@ import (
 func Test毫秒用尽(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		start := time.Now()
-		g, err := snowflake.E创建(341)
-		testcheck.NoError(t, err)
+		g := testcheck.Result(snowflake.E创建(341)).Must(t)
 		first := (start.UnixMilli()-1288834974657)<<22 | 341<<12
 		for i := range int64(3*4096 + 1) {
 			want := first + (i>>12)<<22 + (i & 4095)
@@ -32,8 +31,7 @@ func Test并发跨毫秒(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		// synctest 从 2000 年开始，将虚拟时间移至雪花纪元之后，覆盖短等待。
 		time.Sleep(20*365*24*time.Hour + 750*time.Microsecond)
-		g, err := snowflake.E创建(17)
-		testcheck.NoError(t, err)
+		g := testcheck.Result(snowflake.E创建(17)).Must(t)
 		for range 4096 {
 			g.E取ID()
 		}

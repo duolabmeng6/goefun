@@ -22,17 +22,11 @@ func Test缓存后端(t *testing.T) {
 		testcheck.Equal(t, typed.GetFloat("fruit"), float64(id))
 	}
 	testcheck.NoError(t, cache.Set("fruit", "梨", 60))
-	if v, err := cache.Get("fruit"); err != nil || v != "梨" {
-		t.Fatalf("命中 %v，错误 %v", v, err)
-	}
+	testcheck.Result(cache.Get("fruit")).Require(t, "梨", "命中")
 	testcheck.NoError(t, cache.Set("jinzhu", "不相关", 60))
 	testcheck.NoError(t, cache.Set("fruit", "李", 60))
-	if v, err := cache.Get("fruit"); err != nil || v != "李" {
-		t.Fatalf("覆盖 %v %v", v, err)
-	}
-	if v, err := cache.Get("jinzhu"); err != nil || v != "不相关" {
-		t.Fatalf("独立键 %v %v", v, err)
-	}
+	testcheck.Result(cache.Get("fruit")).Require(t, "李", "覆盖")
+	testcheck.Result(cache.Get("jinzhu")).Require(t, "不相关", "独立键")
 	testcheck.NoError(t, cache.Del("fruit"))
 	testcheck.Checkf(t, testcheck.ErrOf(cache.Get("fruit")) != nil, "删除后仍然命中")
 	testcheck.NoError(t, cache.Set("expired", true, -10))
@@ -43,8 +37,7 @@ func Test缓存后端(t *testing.T) {
 
 // Test关闭后操作 验证数据库错误和编码错误对调用者可见。
 func Test关闭后操作(t *testing.T) {
-	c, err := E打开Sqlite缓存器(":memory:")
-	testcheck.NoError(t, err)
+	c := testcheck.Result(E打开Sqlite缓存器(":memory:")).Must(t)
 	testcheck.Requiref(t, c.Set("bad", make(chan int), 60) != nil, "忽略编码错误")
 	testcheck.NoError(t, c.Close())
 	testcheck.Requiref(t, c.Set("key", true, 60) != nil && c.Del("key") != nil, "关闭后仍可写")

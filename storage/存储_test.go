@@ -23,9 +23,7 @@ func checkDisk(t *testing.T, disk E文件储存接口) {
 	if found, err := disk.Exists("a.txt"); err != nil || !found {
 		t.Fatalf("文件应存在 %t，错误 %v", found, err)
 	}
-	if size, err := disk.Size("a.txt"); err != nil || size != 512 {
-		t.Fatalf("字节数 %d，错误 %v", size, err)
-	}
+	testcheck.Result(disk.Size("a.txt")).Require(t, 512, "字节数")
 	if mime, err := disk.MimeType("a.txt"); err != nil || !strings.HasPrefix(mime, "text/plain") {
 		t.Fatalf("类型 %s，错误 %v", mime, err)
 	}
@@ -38,8 +36,7 @@ func checkDisk(t *testing.T, disk E文件储存接口) {
 	if got, err := disk.Get("c.txt"); err != nil || !bytes.Equal(got, data) {
 		t.Fatalf("移动后回读长度 %d，错误 %v", len(got), err)
 	}
-	names, err := disk.List("")
-	testcheck.NoError(t, err)
+	names := testcheck.Result(disk.List("")).Must(t)
 	sort.Strings(names)
 	if !reflect.DeepEqual(names, []string{"a.txt", "c.txt"}) {
 		t.Fatalf("文件列表 %v", names)
@@ -64,12 +61,8 @@ func Test文件储存类(t *testing.T) {
 	if value, err := other.E获取文件("icon.png"); err != nil || len(value) != 8 || value[0] != 0x89 {
 		t.Fatal("图标内容与保存前不符")
 	}
-	if value, err := other.E获取文件类型("icon.png"); err != nil || value != "image/png" {
-		t.Fatalf("类型 %s，错误 %v", value, err)
-	}
-	if n, err := other.E获取文件大小("icon.png"); err != nil || n != 8 {
-		t.Fatalf("大小 %d，错误 %v", n, err)
-	}
+	testcheck.Result(other.E获取文件类型("icon.png")).Require(t, "image/png", "类型")
+	testcheck.Result(other.E获取文件大小("icon.png")).Require(t, 8, "大小")
 	if ok, err := other.E复制文件("icon.png", "copy.png"); !ok || err != nil {
 		t.Fatalf("复制失败 %v", err)
 	}

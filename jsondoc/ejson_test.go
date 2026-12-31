@@ -11,9 +11,7 @@ import (
 func TestNewEJson(t *testing.T) {
 	obj := jsondoc.NewEJson()
 	testcheck.NoError(t, obj.E置值("a", 1))
-	if got, err := obj.E取值("a"); err != nil || got != 1 {
-		t.Fatalf("路径 a 得到 %v，错误 %v", got, err)
-	}
+	testcheck.Result(obj.E取值("a")).Require(t, 1, "路径 a")
 }
 
 // TestEJson_E加载 验证保留旧字段和拒绝不完整输入。
@@ -21,9 +19,7 @@ func TestEJson_E加载(t *testing.T) {
 	obj := jsondoc.NewEJson()
 	testcheck.NoError(t, obj.E加载(`{"x":"原值"}`))
 	testcheck.NoError(t, obj.E加载(`{"y":2}`))
-	if got, err := obj.E取值("x"); err != nil || got != "原值" {
-		t.Fatalf("路径 x 得到 %v，错误 %v", got, err)
-	}
+	testcheck.Result(obj.E取值("x")).Require(t, "原值", "路径 x")
 	testcheck.Requiref(t, obj.E加载("{") != nil, "未报告 JSON 语法错误")
 }
 
@@ -40,21 +36,15 @@ func TestEJson_E置值(t *testing.T) {
 	testcheck.Requiref(t, obj.E置值("", 1) != nil, "空路径未报错")
 	testcheck.NoError(t, obj.E置值("user.name", "林"))
 	testcheck.NoError(t, obj.E置值("user.age", 28))
-	if got, err := obj.E取值("user.name"); err != nil || got != "林" {
-		t.Fatalf("路径 user.name 得到 %v，错误 %v", got, err)
-	}
+	testcheck.Result(obj.E取值("user.name")).Require(t, "林", "路径 user.name")
 }
 
 // TestEJson_E取值 检查两种数组下标、越界、缺失键和错误类型。
 func TestEJson_E取值(t *testing.T) {
 	obj := jsondoc.NewEJson()
 	testcheck.NoError(t, obj.E加载(`{"items":[{"n":"甲"}]}`))
-	if got, err := obj.E取值("items.0.n"); err != nil || got != "甲" {
-		t.Fatalf("路径 items.0.n 得到 %v，错误 %v", got, err)
-	}
-	if got, err := obj.E取值("items[0].n"); err != nil || got != "甲" {
-		t.Fatalf("路径 items[0].n 得到 %v，错误 %v", got, err)
-	}
+	testcheck.Result(obj.E取值("items.0.n")).Require(t, "甲", "路径 items.0.n")
+	testcheck.Result(obj.E取值("items[0].n")).Require(t, "甲", "路径 items[0].n")
 	for _, path := range []string{"items.1", "items.x", "items.0.n.x", "missing"} {
 		if _, err := obj.E取值(path); err == nil {
 			t.Errorf("错误路径 %q 未报错", path)
@@ -66,9 +56,7 @@ func TestEJson_E取值(t *testing.T) {
 func TestEJson_E加载从env配置内容(t *testing.T) {
 	obj := jsondoc.NewEJson()
 	testcheck.NoError(t, obj.E加载从env配置内容("# 设置\nNAME=\"甲=乙\"\nSIZE=3"))
-	if got, err := obj.E取值("NAME"); err != nil || got != "甲=乙" {
-		t.Fatalf("路径 NAME 得到 %v，错误 %v", got, err)
-	}
+	testcheck.Result(obj.E取值("NAME")).Require(t, "甲=乙", "路径 NAME")
 
 	testcheck.Requiref(t, obj.E加载从env配置内容("错误配置") != nil, "无效配置未报错")
 }
@@ -77,9 +65,7 @@ func TestEJson_E加载从env配置内容(t *testing.T) {
 func TestEJson_E加载从ini配置内容(t *testing.T) {
 	obj := jsondoc.NewEJson()
 	testcheck.NoError(t, obj.E加载从ini配置内容("title=default\n[app]\nname=示例"))
-	if got, err := obj.E取值("app.name"); err != nil || got != "示例" {
-		t.Fatalf("路径 app.name 得到 %v，错误 %v", got, err)
-	}
+	testcheck.Result(obj.E取值("app.name")).Require(t, "示例", "路径 app.name")
 	testcheck.Requiref(t, testcheck.ErrOf(obj.E取值("title")) != nil, "默认节不应被导入")
 	testcheck.Requiref(t, obj.E加载从ini配置内容("[broken") != nil, "无效配置未报错")
 }
@@ -88,12 +74,8 @@ func TestEJson_E加载从ini配置内容(t *testing.T) {
 func TestEJson_E加载从yaml配置内容(t *testing.T) {
 	obj := jsondoc.NewEJson()
 	testcheck.NoError(t, obj.E加载从yaml配置内容("name: 示例\nchild:\n  value: 1"))
-	if got, err := obj.E取值("name"); err != nil || got != "示例" {
-		t.Fatalf("路径 name 得到 %v，错误 %v", got, err)
-	}
-	if got, err := obj.E取值("child.value"); err != nil || got != 1 {
-		t.Fatalf("嵌套路径得到 %v，错误 %v", got, err)
-	}
+	testcheck.Result(obj.E取值("name")).Require(t, "示例", "路径 name")
+	testcheck.Result(obj.E取值("child.value")).Require(t, 1, "嵌套路径")
 	testcheck.Requiref(t, testcheck.ErrOf(obj.E取值("child.unknown")) != nil, "不存在的子键未报错")
 	testcheck.Requiref(t, obj.E加载从yaml配置内容("[1,2]") != nil, "无效配置未报错")
 }
@@ -102,9 +84,7 @@ func TestEJson_E加载从yaml配置内容(t *testing.T) {
 func TestEJson_E加载从toml配置内容(t *testing.T) {
 	obj := jsondoc.NewEJson()
 	testcheck.NoError(t, obj.E加载从toml配置内容("[app]\nname=\"示例\""))
-	if got, err := obj.E取值("app.name"); err != nil || got != "示例" {
-		t.Fatalf("路径 app.name 得到 %v，错误 %v", got, err)
-	}
+	testcheck.Result(obj.E取值("app.name")).Require(t, "示例", "路径 app.name")
 
 	testcheck.Requiref(t, obj.E加载从toml配置内容("[broken") != nil, "无效配置未报错")
 }

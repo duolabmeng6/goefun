@@ -129,18 +129,14 @@ func TestHit(t *testing.T) {
 
 // TestDoccheckCommand 调用命令入口并读取实际输出，验证指定包及合计行。
 func TestDoccheckCommand(t *testing.T) {
-	out, err := os.CreateTemp(t.TempDir(), "report-")
-	testcheck.NoError(t, err)
+	out := testcheck.Result(os.CreateTemp(t.TempDir(), "report-")).Must(t)
 	args, stdout := os.Args, os.Stdout
 	defer func() { os.Args, os.Stdout = args, stdout }()
 	os.Args, os.Stdout = []string{"doccheck", "-strict", "../../../text"}, out
 	main()
 	os.Stdout = stdout
-	if err = out.Close(); err != nil {
-		t.Fatal(err)
-	}
-	b, err := os.ReadFile(out.Name())
-	testcheck.NoError(t, err)
+	testcheck.NoError(t, out.Close())
+	b := testcheck.Result(os.ReadFile(out.Name())).Must(t)
 	if !bytes.Contains(b, []byte("| text |")) || !bytes.Contains(b, []byte("| 合计 |")) {
 		t.Fatalf("输出缺少包或合计 %s", b)
 	}
@@ -216,8 +212,7 @@ func TestCatalog(t *testing.T) {
 	path := filepath.Join(dir, "使用示例索引.md")
 	args := []string{"-strict", "-catalog", path, "../../..", "../../../core", "../../../ip"}
 	testcheck.NoError(t, run(&bytes.Buffer{}, args))
-	contents, err := os.ReadFile(path)
-	testcheck.NoError(t, err)
+	contents := testcheck.Result(os.ReadFile(path)).Must(t)
 	text := string(contents)
 	for _, want := range []string{"[根包](#根包)", "[core](#core)", "[ip](#ip)", "[`ExampleE写到文件`]", "[`ExampleE获取本机ip`]"} {
 		if !strings.Contains(text, want) {
@@ -236,10 +231,8 @@ func TestCatalog(t *testing.T) {
 			t.Fatalf("缺少源码行 %s", line)
 		}
 		number, _, _ := strings.Cut(rest, ")")
-		n, err := strconv.Atoi(number)
-		testcheck.NoError(t, err)
-		src, err := os.ReadFile(filepath.Join("../../..", file))
-		testcheck.NoError(t, err)
+		n := testcheck.Result(strconv.Atoi(number)).Must(t)
+		src := testcheck.Result(os.ReadFile(filepath.Join("../../..", file))).Must(t)
 		lines := strings.Split(string(src), "\n")
 		if n < 1 || n > len(lines) || !strings.HasPrefix(lines[n-1], "func "+name+"(") {
 			t.Errorf("链接未指向声明 %s", line)

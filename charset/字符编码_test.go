@@ -51,12 +51,10 @@ func TestNeWriter(t *testing.T) {
 	var buf bytes.Buffer
 	w, err := charset.NeWriter(&buf, "utf-16be", true)
 	testcheck.NoError(t, err)
-	if _, err = io.WriteString(w, "中"); err != nil {
-		t.Fatal(err)
-	}
-	if err = w.(io.Closer).Close(); err != nil {
-		t.Fatal(err)
-	}
+	_, err = io.WriteString(w, "中")
+	testcheck.NoError(t, err)
+	err = w.(io.Closer).Close()
+	testcheck.NoError(t, err)
 	if !bytes.Equal(buf.Bytes(), []byte{0xfe, 0xff, 0x4e, 0x2d}) {
 		t.Fatalf("大端数据 %x", buf.Bytes())
 	}

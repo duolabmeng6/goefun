@@ -25,17 +25,11 @@ func Test缓存后端(t *testing.T) {
 		t.Fatalf("缺失键得到 %v，错误 %v", v, err)
 	}
 	testcheck.NoError(t, cache.Set("fruit", "梨", 60))
-	if v, err := cache.Get("fruit"); err != nil || v != "梨" {
-		t.Fatalf("命中 %v，错误 %v", v, err)
-	}
+	testcheck.Result(cache.Get("fruit")).Require(t, "梨", "命中")
 	testcheck.NoError(t, cache.Set("jinzhu", "不相关", 60))
 	testcheck.NoError(t, cache.Set("fruit", "李", 60))
-	if v, err := cache.Get("fruit"); err != nil || v != "李" {
-		t.Fatalf("覆盖 %v %v", v, err)
-	}
-	if v, err := cache.Get("jinzhu"); err != nil || v != "不相关" {
-		t.Fatalf("独立键 %v %v", v, err)
-	}
+	testcheck.Result(cache.Get("fruit")).Require(t, "李", "覆盖")
+	testcheck.Result(cache.Get("jinzhu")).Require(t, "不相关", "独立键")
 	testcheck.NoError(t, cache.Del("fruit"))
 	testcheck.Checkf(t, testcheck.ErrOf(cache.Get("fruit")) != nil, "删除后仍然命中")
 	testcheck.NoError(t, cache.Set("expired", true, -10))

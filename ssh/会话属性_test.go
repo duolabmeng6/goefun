@@ -120,9 +120,7 @@ func TestESSH_E连接已知主机(t *testing.T) {
 				testcheck.NoError(t, err)
 				defer c.E关闭()
 				testcheck.Requiref(t, c.E连接已知主机("127.0.0.1", port, "demo", "local", name) != nil, "覆盖已有连接")
-				if got, err := c.E执行命令("status"); err != nil || got != "ready" {
-					t.Fatalf("原连接 %q %v", got, err)
-				}
+				testcheck.Result(c.E执行命令("status")).Require(t, "ready", "原连接")
 				return
 			}
 			testcheck.Requiref(t, err != nil, "未验证主机")

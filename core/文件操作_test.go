@@ -48,15 +48,13 @@ func TestE读入文本(t *testing.T) {
 
 // TestE取当前目录 与系统当前工作目录比较。
 func TestE取当前目录(t *testing.T) {
-	want, err := os.Getwd()
-	testcheck.NoError(t, err)
+	want := testcheck.Result(os.Getwd()).Must(t)
 	testcheck.RequireEqualf(t, core.E取当前目录(), want, "目录")
 }
 
 // TestE置当前目录 验证目标不存在时不会改变工作目录。
 func TestE置当前目录(t *testing.T) {
-	before, err := os.Getwd()
-	testcheck.NoError(t, err)
+	before := testcheck.Result(os.Getwd()).Must(t)
 	testcheck.Requiref(t, core.E置当前目录(filepath.Join(t.TempDir(), "missing")) != nil, "切换到不存在的目录成功")
 	if after, err := os.Getwd(); err != nil || before != after {
 		t.Fatalf("当前目录 %q，错误 %v", after, err)

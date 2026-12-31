@@ -24,8 +24,7 @@ func Test加载事务属性(t *testing.T) {
 		if got, err := doc.E取值("新值"); err != nil || got != float64(i) {
 			t.Fatal(got, err)
 		}
-		before, err := doc.E导出为JSON()
-		testcheck.NoError(t, err)
+		before := testcheck.Result(doc.E导出为JSON()).Must(t)
 		for _, invalid := range []string{`{"新值":1,"失败":1e999}`, `{"新值":2`, `[3]`} {
 			testcheck.Requiref(t, doc.E加载(invalid) != nil, "成功加载错误输入")
 			if after, err := doc.E导出为JSON(); err != nil || after != before {

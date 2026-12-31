@@ -29,9 +29,8 @@ func Test旧缓存表迁移(t *testing.T) {
 			if _, err = db.Exec("CREATE TABLE ecache (k text PRIMARY KEY, remark text" + tc.extra + "); CREATE UNIQUE INDEX idx_ecache_key ON ecache(k)"); err != nil {
 				t.Fatal(err)
 			}
-			if _, err = db.Exec("INSERT INTO ecache(k,remark) VALUES('共享','保留')"); err != nil {
-				t.Fatal(err)
-			}
+			_, err = db.Exec("INSERT INTO ecache(k,remark) VALUES('共享','保留')")
+			testcheck.NoError(t, err)
 			if tc.hasValue {
 				if _, err = db.Exec(`UPDATE ecache SET v='{"DataType":"string","Data":"中文","EndTime":9223372036854775807}'`); err != nil {
 					t.Fatal(err)
@@ -53,9 +52,7 @@ func Test旧缓存表迁移(t *testing.T) {
 			readonly, err := Open("sqlite3", "file:"+dsn+"?mode=ro")
 			testcheck.NoError(t, err)
 			defer readonly.Close()
-			if v, err := readonly.Get("共享", false); err != nil || v != "现在" {
-				t.Fatalf("只读得到 %v，错误 %v", v, err)
-			}
+			testcheck.Result(readonly.Get("共享", false)).Require(t, "现在", "只读")
 			if err := readonly.Set("共享", "改写", 60); err == nil {
 				t.Errorf("只读写入 %v", err)
 			}
@@ -66,21 +63,17 @@ func Test旧缓存表迁移(t *testing.T) {
 // Test缺键列迁移 为新添的缓存键建立唯一索引，旧行仍可保留空键。
 func Test缺键列迁移(t *testing.T) {
 	dsn := filepath.Join(t.TempDir(), "旧表.db")
-	db, err := sql.Open("sqlite3", dsn)
-	testcheck.NoError(t, err)
+	db := testcheck.Result(sql.Open("sqlite3", dsn)).Must(t)
 	defer db.Close()
 	if _, err := db.Exec("CREATE TABLE ecache (remark text); INSERT INTO ecache VALUES ('甲'), ('乙')"); err != nil {
 		t.Fatal(err)
 	}
-	c, err := Open("sqlite3", dsn)
-	testcheck.NoError(t, err)
+	c := testcheck.Result(Open("sqlite3", dsn)).Must(t)
 	defer c.Close()
 	for _, value := range []string{"旧", "新"} {
 		testcheck.NoError(t, c.Set("订单", value, 60))
 	}
-	if got, err := c.Get("订单", false); err != nil || got != "新" {
-		t.Fatalf("覆盖 %v，错误 %v", got, err)
-	}
+	testcheck.Result(c.Get("订单", false)).Require(t, "新", "覆盖")
 	var count, old int
 	if err := db.QueryRow("SELECT COUNT(*),COUNT(remark) FROM ecache WHERE k IS NULL").Scan(&count, &old); err != nil || count != 2 || old != 2 {
 		t.Fatalf("旧行 %d，备注 %d，错误 %v", count, old, err)
@@ -90,8 +83,7 @@ func Test缺键列迁移(t *testing.T) {
 // Test迁移失败回滚 模拟索引名冲突，补列不能留下无法按键覆盖的半成品。
 func Test迁移失败回滚(t *testing.T) {
 	dsn := filepath.Join(t.TempDir(), "冲突.db")
-	db, err := sql.Open("sqlite3", dsn)
-	testcheck.NoError(t, err)
+	db := testcheck.Result(sql.Open("sqlite3", dsn)).Must(t)
 	defer db.Close()
 	if _, err := db.Exec("CREATE TABLE ecache (remark text); CREATE INDEX ecache_key ON ecache(remark)"); err != nil {
 		t.Fatal(err)
@@ -116,8 +108,7 @@ func TestMySQL打开失败(t *testing.T) {
 // Test旧记录过期清理 旧表补列后到期列为 NULL，过期项只报告一次，存活项仍可读取和续期。
 func Test旧记录过期清理(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "旧缓存.db")
-	db, err := sql.Open("sqlite3", path)
-	testcheck.NoError(t, err)
+	db := testcheck.Result(sql.Open("sqlite3", path)).Must(t)
 	defer db.Close()
 	if _, err := db.Exec(`CREATE TABLE ecache(k text primary key,v text);
 		INSERT INTO ecache(k,v) VALUES
@@ -125,19 +116,14 @@ func Test旧记录过期清理(t *testing.T) {
 			('保留','{"Data":"乙","EndTime":9223372036854775807}');`); err != nil {
 		t.Fatal(err)
 	}
-	c, err := Open("sqlite3", path)
-	testcheck.NoError(t, err)
+	c := testcheck.Result(Open("sqlite3", path)).Must(t)
 	defer c.Close()
 	for _, want := range []string{"缓存已过期", "缓存不存在"} {
 		if got, err := c.Get("过期", false); got != nil || err == nil || err.Error() != want {
 			t.Fatalf("期望 %s，得到 %v 和 %v", want, got, err)
 		}
-		if got, err := c.Get("保留", false); err != nil || got != "乙" {
-			t.Fatalf("旧值 %v，错误 %v", got, err)
-		}
+		testcheck.Result(c.Get("保留", false)).Require(t, "乙", "旧值")
 	}
 	testcheck.NoError(t, c.Set("过期", "丙", 60))
-	if got, err := c.Get("过期", false); err != nil || got != "丙" {
-		t.Fatalf("续期后值 %v，错误 %v", got, err)
-	}
+	testcheck.Result(c.Get("过期", false)).Require(t, "丙", "续期后值")
 }
