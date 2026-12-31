@@ -97,6 +97,12 @@ func Test真实缓存属性(t *testing.T) {
 	defer redisStore.Close()
 	for name, store := range map[string]cache.E缓存接口{"mysql": sqlStore, "redis": redisStore} {
 		t.Run(name, func(t *testing.T) {
+			typed := cache.New缓存类(store)
+			for _, id := range []int64{1<<53 + 1, math.MaxInt64, math.MinInt64 + 1} {
+				testcheck.NoError(t, store.Set("update", id, 120))
+				testcheck.Equal(t, typed.GetInt("update"), id)
+				testcheck.Equal(t, typed.GetFloat("update"), float64(id))
+			}
 			testcheck.NoError(t, store.Set("keep", "保留", 120))
 			for i := 0; i < 30; i++ {
 				text := "第" + strconv.Itoa(i) + "次"

@@ -58,3 +58,37 @@ func Test类型读取属性(t *testing.T) {
 		}
 	}
 }
+
+// Test旧单精度 读取已落盘的订单，保留普通返回类型，损坏和过期时仍返回零。
+func Test旧单精度(t *testing.T) {
+	dir := t.TempDir()
+	store := filecache.NewFile缓存器(dir)
+	c := cache.New缓存类(store)
+	key := "取件单"
+	for _, id := range []int64{1<<53 + 1, -(1 << 53) - 1, 1<<63 - 1, -1 << 63, -1<<63 + 1, 2138416562611531777} {
+		testcheck.NoError(t, c.Set(key, id, 3600))
+		next := cache.New缓存类(filecache.NewFile缓存器(dir))
+		if next.GetInt(key) != id || next.Get(key) != float64(id) || next.GetFloat(key) != float64(id) {
+			t.Fatalf("重开后 %d 得到 %v 和 %v", id, next.GetInt(key), next.Get(key))
+		}
+	}
+	for _, s := range []string{`{"DataType":"int64","Data":9007199254740993,"EndTime":1}`, `{"DataType":"int64","Data":9007199254740993,"EndTime":9223372036854775807}[]`} {
+		testcheck.NoError(t, os.WriteFile(filepath.Join(dir, key), []byte(s), 0600))
+		testcheck.Equal(t, c.GetInt(key), 0)
+	}
+}
+
+// 限额缓存 即使包装内置文件缓存，也必须按业务自己的 Get 读取。
+type 限额缓存 struct{ *filecache.File缓存器 }
+
+// Get 只允许读取一项限额。
+func (限额缓存) Get(string) (any, error) { return int64(17), nil }
+
+// Test业务读取优先 包装后不能绕过替换的 Get，也不能因新增字段破坏同一后端的可比性。
+func Test业务读取优先(t *testing.T) {
+	store := filecache.NewFile缓存器(t.TempDir())
+	c := cache.New缓存类(store)
+	testcheck.NoError(t, c.Set("限额", int64(1000), 60))
+	testcheck.Equal(t, cache.New缓存类(限额缓存{store}).GetInt("限额"), 17)
+	testcheck.Equal(t, *c, *cache.New缓存类(store))
+}

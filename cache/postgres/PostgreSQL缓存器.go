@@ -5,11 +5,17 @@ package postgres
 import (
 	"database/sql"
 
+	"github.com/duolabmeng6/goefun/v2/internal/cachedata"
 	"github.com/duolabmeng6/goefun/v2/internal/sqlcache"
 )
 
 // PostgreSQL缓存器 使用独立的缓存表，可注册到 cache 包的缓存管理器。
 type PostgreSQL缓存器 struct{ store *sqlcache.Store }
+
+// init 只为本后端登记保留整数的读法。
+func init() {
+	cachedata.Register(func(c *PostgreSQL缓存器, key string, exact bool) (any, error) { return c.store.Get(key, exact) })
+}
 
 // E打开PostgreSQL缓存器 检查缓存表，缺少时尝试创建。连接池须由调用方打开并关闭。
 //
@@ -29,7 +35,7 @@ func (c *PostgreSQL缓存器) Set(key string, value any, 倒计时秒数 int64) 
 }
 
 // Get 读取并解码键值，过期时按原到期时间清理。未命中、过期、解码或数据库操作失败时返回错误。
-func (c *PostgreSQL缓存器) Get(key string) (any, error) { return c.store.Get(key) }
+func (c *PostgreSQL缓存器) Get(key string) (any, error) { return c.store.Get(key, false) }
 
 // Del 删除键，键已不存在时也返回 nil。数据库操作失败时返回错误。
 func (c *PostgreSQL缓存器) Del(key string) error { return c.store.Del(key) }

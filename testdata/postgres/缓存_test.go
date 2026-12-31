@@ -50,6 +50,12 @@ func Test真实缓存(t *testing.T) {
 	if ok, err := m.Exists(key); ok || err != nil {
 		t.Fatal(ok, err)
 	}
+	typed := cache.New缓存类(c)
+	for _, id := range []int64{1<<53 + 1, math.MaxInt64, math.MinInt64 + 1} {
+		if err = c.Set(key, id, 120); err != nil || typed.GetInt(key) != id || typed.GetFloat(key) != float64(id) {
+			t.Fatal("订单号", id, err)
+		}
+	}
 	if err = m.Set(key, "短期", 120); err != nil {
 		t.Fatal(err)
 	}

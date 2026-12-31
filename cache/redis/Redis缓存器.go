@@ -75,6 +75,14 @@ func (fc *Redis缓存器) set(key string, value any, 倒计时秒数 int64, limi
 
 // Get 读取并解码 JSON 值，未命中、连接错误、格式错误或过期时返回错误。键由 Redis 按 EX 自动回收。
 func (fc *Redis缓存器) Get(key string) (interface{}, error) {
+	return fc.read(key, false)
+}
+
+// init 只为本后端登记保留整数的读法。
+func init() { cachedata.Register((*Redis缓存器).read) }
+
+// read 只读取一次，在解码时选择是否保留整数。
+func (fc *Redis缓存器) read(key string, exact bool) (any, error) {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
 
@@ -85,8 +93,7 @@ func (fc *Redis缓存器) Get(key string) (interface{}, error) {
 		return nil, err
 	}
 
-	缓存数据 := &cachedata.Record{}
-	err = json.Unmarshal(内容, 缓存数据)
+	缓存数据, err := cachedata.Decode(内容, exact)
 	if err != nil {
 		return nil, err
 	}

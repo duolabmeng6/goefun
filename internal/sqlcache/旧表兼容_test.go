@@ -40,7 +40,7 @@ func Test旧缓存表迁移(t *testing.T) {
 			c, err := Open("sqlite3", dsn)
 			testcheck.NoError(t, err)
 			defer c.Close()
-			v, err := c.Get("共享")
+			v, err := c.Get("共享", false)
 			if tc.hasValue != (err == nil) || (tc.hasValue && v != "中文") || (!tc.hasValue && v != nil) {
 				t.Fatalf("旧值 %v，错误 %v", v, err)
 			}
@@ -53,7 +53,7 @@ func Test旧缓存表迁移(t *testing.T) {
 			readonly, err := Open("sqlite3", "file:"+dsn+"?mode=ro")
 			testcheck.NoError(t, err)
 			defer readonly.Close()
-			if v, err := readonly.Get("共享"); err != nil || v != "现在" {
+			if v, err := readonly.Get("共享", false); err != nil || v != "现在" {
 				t.Fatalf("只读得到 %v，错误 %v", v, err)
 			}
 			if err := readonly.Set("共享", "改写", 60); err == nil {
@@ -78,7 +78,7 @@ func Test缺键列迁移(t *testing.T) {
 	for _, value := range []string{"旧", "新"} {
 		testcheck.NoError(t, c.Set("订单", value, 60))
 	}
-	if got, err := c.Get("订单"); err != nil || got != "新" {
+	if got, err := c.Get("订单", false); err != nil || got != "新" {
 		t.Fatalf("覆盖 %v，错误 %v", got, err)
 	}
 	var count, old int
@@ -129,15 +129,15 @@ func Test旧记录过期清理(t *testing.T) {
 	testcheck.NoError(t, err)
 	defer c.Close()
 	for _, want := range []string{"缓存已过期", "缓存不存在"} {
-		if got, err := c.Get("过期"); got != nil || err == nil || err.Error() != want {
+		if got, err := c.Get("过期", false); got != nil || err == nil || err.Error() != want {
 			t.Fatalf("期望 %s，得到 %v 和 %v", want, got, err)
 		}
-		if got, err := c.Get("保留"); err != nil || got != "乙" {
+		if got, err := c.Get("保留", false); err != nil || got != "乙" {
 			t.Fatalf("旧值 %v，错误 %v", got, err)
 		}
 	}
 	testcheck.NoError(t, c.Set("过期", "丙", 60))
-	if got, err := c.Get("过期"); err != nil || got != "丙" {
+	if got, err := c.Get("过期", false); err != nil || got != "丙" {
 		t.Fatalf("续期后值 %v，错误 %v", got, err)
 	}
 }

@@ -8,17 +8,20 @@ import (
 	"encoding/base64"
 
 	"github.com/duolabmeng6/goefun/v2/convert"
+	"github.com/duolabmeng6/goefun/v2/internal/cachedata"
 )
 
 // E缓存类 包装缓存后端，提供常用类型的读取方法。
 type E缓存类 struct {
 	缓存 E缓存接口
+	精确 *cachedata.Reader
 }
 
 // New缓存类 包装一个非 nil 的缓存实现。可使用 cache/memory 包的 NewMem缓存器 创建本地缓存，或传入实现 [E缓存接口] 的其他后端。
 func New缓存类(缓存 E缓存接口) *E缓存类 {
 	return &E缓存类{
 		缓存: 缓存,
+		精确: cachedata.Lookup(缓存),
 	}
 }
 
@@ -59,8 +62,16 @@ func (c *E缓存类) GetString(key string) string {
 }
 
 // GetInt 将命中的值按 convert 规则转换为 int64。读取失败时返回 0。
+// 直接使用内置后端时，可完整读回以整数保存的 int64 订单号。普通 [E缓存类.Get] 的类型不变。
 func (c *E缓存类) GetInt(key string) int64 {
-	return convert.E到整数(c.Get(key))
+	if c.精确 == nil {
+		return convert.E到整数(c.Get(key))
+	}
+	v, err := c.精确.Get(c.缓存, key)
+	if err != nil {
+		return 0
+	}
+	return convert.E到整数(v)
 }
 
 // GetBool 读取布尔值，后端返回错误时得到 false。类型不匹配时也返回 false。

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	wrapper "github.com/duolabmeng6/goefun/v2/cache"
 	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
@@ -13,6 +14,12 @@ func Test缓存后端(t *testing.T) {
 	defer cache.Close()
 	if v, err := cache.Get("missing"); err == nil || v != nil {
 		t.Fatalf("缺失键得到 %v，错误 %v", v, err)
+	}
+	typed := wrapper.New缓存类(cache)
+	for _, id := range []int64{1<<53 + 1, 1<<63 - 1, -1<<63 + 1} {
+		testcheck.NoError(t, cache.Set("fruit", id, 60))
+		testcheck.Equal(t, typed.GetInt("fruit"), id)
+		testcheck.Equal(t, typed.GetFloat("fruit"), float64(id))
 	}
 	testcheck.NoError(t, cache.Set("fruit", "梨", 60))
 	if v, err := cache.Get("fruit"); err != nil || v != "梨" {

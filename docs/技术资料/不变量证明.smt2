@@ -4126,3 +4126,27 @@
                            (=> (> field 4096) (= remain 0)))))))
 (check-sat)
 (pop 1)
+
+; P171 int64 按最近偶数舍入为 binary64，绝对值小于 2^53 的结果可直接转回整数。
+(echo "P171")
+(push 1)
+(declare-const receipt (_ BitVec 64))
+(define-fun amount () (_ FloatingPoint 11 53) ((_ to_fp 11 53) RNE receipt))
+(define-fun limit () (_ FloatingPoint 11 53) ((_ to_fp 11 53) #x4340000000000000))
+(assert (fp.lt (fp.abs amount) limit))
+(check-sat)
+(assert (not (= receipt ((_ fp.to_sbv 64) RTZ amount))))
+(check-sat-using qffp)
+(pop 1)
+
+; C45 退款时相邻的实际测试订单号经过 binary64 后相等，int64 上限还会被舍入到有符号范围之外。
+(echo "C45")
+(push 1)
+(define-fun first () (_ BitVec 64) (_ bv2138416562611531776 64))
+(define-fun next () (_ BitVec 64) (bvadd first #x0000000000000001))
+(assert (and (fp.eq ((_ to_fp 11 53) RNE #x7fffffffffffffff) ((_ to_fp 11 53) #x43e0000000000000))
+             (not (= first next))
+             (fp.eq ((_ to_fp 11 53) RNE first) ((_ to_fp 11 53) RNE next))
+             (= ((_ fp.to_sbv 64) RTZ ((_ to_fp 11 53) RNE next)) first)))
+(check-sat)
+(pop 1)

@@ -46,6 +46,14 @@ func (fc *File缓存器) Set(key string, value interface{}, 倒计时秒数 int6
 
 // Get 读取并解码缓存文件。未找到、数据损坏或过期时返回错误，过期时尝试删除文件。JSON 数字通常读作 float64。
 func (fc *File缓存器) Get(key string) (interface{}, error) {
+	return fc.read(key, false)
+}
+
+// init 只为本后端登记保留整数的读法。
+func init() { cachedata.Register((*File缓存器).read) }
+
+// read 只读取一次，在解码时选择是否保留整数。
+func (fc *File缓存器) read(key string, exact bool) (any, error) {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
 
@@ -60,8 +68,7 @@ func (fc *File缓存器) Get(key string) (interface{}, error) {
 	if len(内容) == 0 {
 		return nil, errors.New("缓存不存在")
 	}
-	缓存数据 := &cachedata.Record{}
-	err = json.Unmarshal(内容, 缓存数据)
+	缓存数据, err := cachedata.Decode(内容, exact)
 	if err != nil {
 		return nil, err
 	}

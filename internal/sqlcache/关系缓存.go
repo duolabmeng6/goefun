@@ -112,8 +112,8 @@ func (s *Store) Set(key string, value any, seconds int64) error {
 	return s.write(s.upsert, key, string(data), record.EndTime)
 }
 
-// Get 读取并解码缓存。清除过期记录时同时核对过期时间，保留并发续期的数据。
-func (s *Store) Get(key string) (any, error) {
+// Get 读取并解码缓存。exact 为真时保留顶层整数。清除过期记录时核对过期时间，保留并发续期的数据。
+func (s *Store) Get(key string, exact bool) (any, error) {
 	var data []byte
 	// 旧表补列时已有行的到期列为 NULL，读取仍以 JSON 内的到期时间为准。
 	var end sql.NullInt64
@@ -124,8 +124,8 @@ func (s *Store) Get(key string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	var record cachedata.Record
-	if err := json.Unmarshal(data, &record); err != nil {
+	record, err := cachedata.Decode(data, exact)
+	if err != nil {
 		return nil, err
 	}
 	if record.Expired() {
