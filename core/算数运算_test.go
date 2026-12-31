@@ -94,6 +94,8 @@ func TestE四舍五入(t *testing.T) {
 	testcheck.Equal(t, core.E四舍五入(123.144, 2), 123.14)
 	testcheck.Equal(t, core.E四舍五入(123.145, 2), 123.15)
 	testcheck.Equal(t, core.E四舍五入(-1.6, 0), -2)
+	testcheck.Equal(t, core.E四舍五入(9007199254740990, 2), 9007199254740990)
+	testcheck.Equal(t, core.E四舍五入(0.95, 22), 0.95)
 }
 
 // TestE取绝对值 验证正数、负数和零。

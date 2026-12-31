@@ -7,16 +7,17 @@ import (
 )
 
 // E四舍五入 保留指定小数位数，中点向远离零的方向舍入。位数非正时取整。
+// 正位数先按十进制缩放，再对 float64 结果取整。位数超过 308 或缩放后绝对值达到 2^53 时返回原值。
 func E四舍五入(欲被四舍五入的数值 float64, 被舍入的位置 int) float64 {
 	if 被舍入的位置 <= 0 {
 		return math.Round(欲被四舍五入的数值)
 	}
 	scale := math.Pow10(被舍入的位置)
-	value := 欲被四舍五入的数值 * scale
-	if math.IsInf(value, 0) || math.IsInf(scale, 0) {
-		return 欲被四舍五入的数值
+	// 缩放结果达到 2^53 后，相邻浮点数的间距已经超过所要求的十进制刻度。
+	if value := 欲被四舍五入的数值 * scale; math.Abs(value) < 1<<53 {
+		return math.Round(value) / scale
 	}
-	return math.Round(value) / scale
+	return 欲被四舍五入的数值
 }
 
 // E取绝对值 返回浮点数的绝对值。
