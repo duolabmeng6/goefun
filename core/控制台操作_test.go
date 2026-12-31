@@ -6,6 +6,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/duolabmeng6/goefun/v2/console"
 	"github.com/duolabmeng6/goefun/v2/core"
 	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
@@ -86,16 +87,18 @@ func TestE调试输出格式化(t *testing.T) {
 	testcheck.Requiref(t, got == "编号 007\n", "输出 %q", got)
 }
 
-// TestE标准输入 验证 Windows 换行和输入结束时的结果。
+// TestE标准输入 验证统一入口与领域包共享同一份预读内容，保留末行和输入结束语义。
 func TestE标准输入(t *testing.T) {
 	in, err := os.CreateTemp(t.TempDir(), "stdin")
 	testcheck.NoError(t, err)
 	defer in.Close()
-	testcheck.NoError(t, testcheck.ErrOf(in.WriteString("首行\r\n")))
+	testcheck.NoError(t, testcheck.ErrOf(in.WriteString("首行\r\n领域包\n末行")))
 	testcheck.NoError(t, testcheck.ErrOf(in.Seek(0, io.SeekStart)))
 	old := os.Stdin
 	defer func() { os.Stdin = old }()
 	os.Stdin = in
 	testcheck.RequireEqualf(t, core.E标准输入(), "首行", "首行")
+	testcheck.Equal(t, console.E标准输入(), "领域包")
+	testcheck.Equal(t, core.E标准输入(), "末行")
 	testcheck.RequireEqualf(t, core.E标准输入(), "", "输入结束后读取")
 }

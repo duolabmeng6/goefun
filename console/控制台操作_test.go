@@ -4,6 +4,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
+	"strings"
+	"sync"
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/console"
@@ -86,16 +89,71 @@ func TestE调试输出格式化(t *testing.T) {
 	testcheck.Requiref(t, got == "编号 007\n", "输出 %q", got)
 }
 
-// TestE标准输入 验证 Windows 换行和输入结束时的结果。
+// TestE标准输入 连续读取整批记录，包含空行、空格、超过扫描器默认限制的明细和没有换行的末项。
 func TestE标准输入(t *testing.T) {
-	in, err := os.CreateTemp(t.TempDir(), "stdin")
+	old := os.Stdin
+	defer func() { os.Stdin = old }()
+	long := strings.Repeat("青禾书店 ", 8192)
+	for _, tc := range []struct {
+		content string
+		want    []string
+	}{
+		{"000386\r\n原店\n", []string{"000386"}},
+		{" 北 店 \r\n\n" + long + "\n自提\r", []string{" 北 店 ", "", long, "自提", "", ""}},
+		{"\x00\r\r\n\xff\n", []string{"\x00\r", "\xff", ""}},
+	} {
+		in, err := os.CreateTemp(t.TempDir(), "stdin")
+		testcheck.NoError(t, err)
+		testcheck.NoError(t, testcheck.ErrOf(in.WriteString(tc.content)))
+		testcheck.NoError(t, testcheck.ErrOf(in.Seek(0, io.SeekStart)))
+		os.Stdin = in
+		for i, want := range tc.want {
+			got := console.E标准输入()
+			if got != want {
+				t.Fatalf("第 %d 行不符，读取 %d 字节，期望 %d 字节", i+1, len(got), len(want))
+			}
+		}
+		testcheck.NoError(t, in.Close())
+	}
+}
+
+// Test并发读管道 多个读者从一个管道取货，逐行检查没有遗漏或重复。
+func Test并发读管道(t *testing.T) {
+	in, out, err := os.Pipe()
 	testcheck.NoError(t, err)
 	defer in.Close()
-	testcheck.NoError(t, testcheck.ErrOf(in.WriteString("首行\r\n")))
-	testcheck.NoError(t, testcheck.ErrOf(in.Seek(0, io.SeekStart)))
 	old := os.Stdin
 	defer func() { os.Stdin = old }()
 	os.Stdin = in
-	testcheck.RequireEqualf(t, console.E标准输入(), "首行", "首行")
-	testcheck.RequireEqualf(t, console.E标准输入(), "", "输入结束后读取")
+	const n = 1000
+	done := make(chan error, 1)
+	go func() {
+		defer out.Close()
+		for i := range n {
+			if _, err := fmt.Fprintln(out, i); err != nil {
+				done <- err
+				return
+			}
+		}
+		done <- nil
+	}()
+	got := make([]string, n)
+	var readers sync.WaitGroup
+	for start := range 8 {
+		readers.Go(func() {
+			for i := start; i < n; i += 8 {
+				got[i] = console.E标准输入()
+			}
+		})
+	}
+	readers.Wait()
+	testcheck.NoError(t, <-done)
+	seen := make([]bool, n)
+	for _, line := range got {
+		id, err := strconv.Atoi(line)
+		if err != nil || id < 0 || id >= n || seen[id] {
+			t.Fatalf("意外或重复行 %q", line)
+		}
+		seen[id] = true
+	}
 }
