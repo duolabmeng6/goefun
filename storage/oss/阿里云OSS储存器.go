@@ -2,7 +2,6 @@ package oss
 
 import (
 	"bytes"
-	"io"
 	"io/fs"
 	"strconv"
 	"strings"
@@ -11,6 +10,7 @@ import (
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
 
 	"github.com/duolabmeng6/goefun/v2/convert"
+	"github.com/duolabmeng6/goefun/v2/internal/httpbody"
 )
 
 // E阿里云OSS储存器 负责带路径前缀的对象存储操作。
@@ -74,12 +74,16 @@ func (fc *E阿里云OSS储存器) Get(key string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	body, err := bucket.GetObject(fc.配置.PathPrefix + key)
+	res, err := bucket.DoGetObject(&oss.GetObjectRequest{ObjectKey: fc.配置.PathPrefix + key}, nil)
 	if err != nil {
 		return nil, err
 	}
-	defer body.Close()
-	data, err := io.ReadAll(body)
+	defer res.Response.Close()
+	length, err := strconv.ParseInt(res.Response.Headers.Get("Content-Length"), 10, 64)
+	if err != nil {
+		length = -1
+	}
+	data, err := httpbody.ReadAll(res.Response, length)
 	if err != nil {
 		return nil, err
 	}

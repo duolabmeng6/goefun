@@ -55,7 +55,8 @@ func (s *localObjects) oss(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodPut:
 		if from := r.Header.Get("X-Oss-Copy-Source"); from != "" {
-			source, err := url.PathUnescape(from)
+			// OSS SDK 用 QueryEscape 构造复制源，空格编码为加号，字面加号编码为 %2B。
+			source, err := url.QueryUnescape(from)
 			if err != nil {
 				http.Error(w, "bad path", 400)
 				return

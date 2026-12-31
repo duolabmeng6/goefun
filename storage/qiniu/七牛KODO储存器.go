@@ -4,9 +4,9 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"io"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -15,6 +15,7 @@ import (
 	"github.com/qiniu/go-sdk/v7/storage"
 
 	"github.com/duolabmeng6/goefun/v2/convert"
+	"github.com/duolabmeng6/goefun/v2/internal/httpbody"
 )
 
 // E七牛KODO储存器 负责带路径前缀的对象存储操作。
@@ -38,15 +39,18 @@ type E配置 struct {
 // New七牛KODO储存器 创建七牛对象存储实例，补齐路径前缀末尾的斜线，创建时不会上传对象。
 //
 // 使用 [E配置] 指定空间、下载域名和凭据，不要将生产凭据写入源码。
+// 下载域名无效时 Get 返回错误，不影响上传。
 func New七牛KODO储存器(配置 E配置) *E七牛KODO储存器 {
-
 	if 配置.PathPrefix != "" && !strings.HasSuffix(配置.PathPrefix, "/") {
 		配置.PathPrefix += "/"
 	}
 
-	return &E七牛KODO储存器{
-		配置: 配置,
+	domain := 配置.Domain
+	base, err := url.Parse(domain)
+	if err != nil || base.Hostname() == "" || base.Scheme != "https" && base.Scheme != "http" || strings.ContainsAny(domain, "?#") {
+		配置.Domain = ""
 	}
+	return &E七牛KODO储存器{配置: 配置}
 }
 
 // getToken 为指定空间内的完整对象键生成上传凭证，不发出请求。
@@ -67,17 +71,24 @@ func (fc *E七牛KODO储存器) Put(key string, data interface{}) error {
 
 // Get 读取配置域名下对象的全部内容，私有空间会生成一小时有效的下载地址。
 //
+// 按原始对象键传入，空格、百分号和问号不必自行编码。域名须包含 HTTP 或 HTTPS 协议，不能附带查询或片段。
 // HTTP 状态码不在 200 至 299 之间时返回错误。
 func (fc *E七牛KODO储存器) Get(key string) ([]byte, error) {
 	fc.互斥锁.Lock()
 	defer fc.互斥锁.Unlock()
 	key = fc.配置.PathPrefix + key
-	url := storage.MakePublicURL(fc.配置.Domain, key)
+	domain := fc.配置.Domain
+	if domain == "" {
+		return nil, fmt.Errorf("七牛下载域名无效")
+	}
+	var address string
 	if fc.配置.Private {
 		mac := auth.New(fc.配置.AccessKeyID, fc.配置.AccessKeySecret)
-		url = storage.MakePrivateURL(mac, fc.配置.Domain, key, time.Now().Add(time.Hour).Unix())
+		address = storage.MakePrivateURLv2(mac, domain, key, time.Now().Add(time.Hour).Unix())
+	} else {
+		address = storage.MakePublicURLv2(domain, key)
 	}
-	resp, err := http.Get(url)
+	resp, err := http.Get(address)
 	if err != nil {
 		return nil, err
 	}
@@ -85,7 +96,7 @@ func (fc *E七牛KODO储存器) Get(key string) ([]byte, error) {
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, fmt.Errorf("下载对象时 HTTP 状态码为 %d", resp.StatusCode)
 	}
-	data, err := io.ReadAll(resp.Body)
+	data, err := httpbody.ReadAll(resp.Body, resp.ContentLength)
 	if err != nil {
 		return nil, err
 	}

@@ -17,13 +17,13 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
-	"sync"
 	"time"
 
 	"golang.org/x/net/publicsuffix"
 
 	"github.com/duolabmeng6/goefun/v2/cookiejar"
 	"github.com/duolabmeng6/goefun/v2/encoding"
+	"github.com/duolabmeng6/goefun/v2/internal/httpbody"
 	"github.com/duolabmeng6/goefun/v2/random"
 )
 
@@ -321,55 +321,10 @@ func (c *Ehttp) send(address, method string, body io.Reader, h http.Header, deco
 	if c.E重定向方式 != 0 && (resp.StatusCode == 301 || resp.StatusCode == 302) {
 		c.Location = resp.Header.Get("Location")
 	}
-	data, err := readResponse(resp)
+	data, err := httpbody.ReadAll(resp.Body, resp.ContentLength)
 	c.cookie_save()
 	if decode && err == nil {
 		data = decodeText(resp.Header, data)
-	}
-	return data, err
-}
-
-// responseBlock 暂存 64 KiB 未知长度的正文。每个块只在一个请求中使用，归还前清空。
-type responseBlock [64 << 10]byte
-
-var responseBlocks = sync.Pool{New: func() any { return new(responseBlock) }}
-
-// readResponse 一直读到结尾，保留尾部字段和中断时收到的字节。
-// 仅为 1 MiB 以内的明确长度预分配。额外预留 MinRead，避免最后一次读取触发扩容。
-func readResponse(resp *http.Response) ([]byte, error) {
-	if n := resp.ContentLength; n >= 0 {
-		if n <= bytes.MinRead || n > 1<<20 {
-			return io.ReadAll(resp.Body)
-		}
-		buf := bytes.NewBuffer(make([]byte, 0, n+bytes.MinRead))
-		_, err := buf.ReadFrom(resp.Body)
-		return buf.Bytes(), err
-	}
-	// 单次最多归还 16 块，避免一次大下载在池中留下整份正文的空间。
-	const reuse = 16
-	blocks := make([]*responseBlock, 0, reuse)
-	var err error
-	size := 0
-	for err == nil {
-		block := responseBlocks.Get().(*responseBlock)
-		blocks = append(blocks, block)
-		for offset := 0; offset < len(block) && err == nil; {
-			var n int
-			n, err = resp.Body.Read(block[offset:])
-			offset += n
-			size += n
-		}
-	}
-	data := make([]byte, size)
-	for i, block := range blocks {
-		copy(data[i*len(block):], block[:])
-		if i < reuse {
-			clear(block[:])
-			responseBlocks.Put(block)
-		}
-	}
-	if err == io.EOF {
-		err = nil
 	}
 	return data, err
 }
