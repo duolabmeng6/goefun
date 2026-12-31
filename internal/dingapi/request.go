@@ -21,7 +21,7 @@ type Response struct {
 }
 
 // Do 向指定端点发送一次请求，不跟随重定向。读取至多 1 MiB 的完整应答并检查状态及业务码。
-// out 为 nil 时仅确认正文读取完毕，供旧版 Markdown 命令使用。错误不回显地址和响应内容。
+// 群通知不取返回对象，传 nil 时必须收到明确的业务码。错误不回显地址和响应内容。
 func Do(req *http.Request, timeout time.Duration, out *Response) error {
 	c := http.Client{Timeout: timeout, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	resp, err := c.Do(req)
@@ -41,17 +41,18 @@ func Do(req *http.Request, timeout time.Duration, out *Response) error {
 	if len(data) > maxResponse {
 		return errors.New("钉钉响应超过 1 MiB")
 	}
-	if out == nil {
-		return nil
-	}
-
 	var result Response
 	if json.Unmarshal(data, &result) != nil {
 		return errors.New("钉钉响应 JSON 无效")
 	}
-	*out = result
+	if out != nil {
+		*out = result
+	}
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("钉钉请求收到 HTTP %d", resp.StatusCode)
+	}
+	if out == nil && result.Code == "" {
+		return errors.New("未收到钉钉业务码")
 	}
 	if result.Code != "" && result.Code != "0" {
 		return fmt.Errorf("钉钉业务错误码 %s", result.Code)

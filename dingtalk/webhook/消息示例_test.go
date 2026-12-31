@@ -31,7 +31,7 @@ func ExampleE钉钉机器人_E发送文本消息() {
 	// true
 }
 
-// 通过本地回调演示 Markdown 请求完成，真实发送还需核对服务端状态。
+// 通过本地回调演示 Markdown 消息获得成功应答。
 func ExampleE钉钉机器人_E发送markdown消息() {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		io.WriteString(w, `{"errcode":0}`)

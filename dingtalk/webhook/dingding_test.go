@@ -46,54 +46,36 @@ func TestNew钉钉机器人(t *testing.T) {
 	testcheck.Requiref(t, bot.WebHookUrl == "local" && bot.Secret == "demo", "配置未保留")
 }
 
-// TestE钉钉机器人_E发送文本消息 核对四种提醒方式、无效地址和业务错误与解析失败。
-func TestE钉钉机器人_E发送文本消息(t *testing.T) {
-	t.Run("提醒方式0", func(t *testing.T) {
-		bot := localHook(t, `{"msgtype":"text","text":{"content":"就绪"}}`, `{"errcode":0}`)
-		err := bot.E发送文本消息("就绪", 0, "demo")
-		testcheck.NoError(t, err)
-	})
-	t.Run("提醒方式1", func(t *testing.T) {
-		bot := localHook(t, `{"msgtype":"text","text":{"content":"就绪"},"at":{"atMobiles":["demo"],"isAtAll":false}}`, `{"errcode":1}`)
-		err := bot.E发送文本消息("就绪", 1, "demo")
-		testcheck.Requiref(t, err != nil, "服务端返回错误时应报告失败")
-	})
-	t.Run("提醒方式2", func(t *testing.T) {
-		bot := localHook(t, `{"msgtype":"text","text":{"content":"就绪"},"at":{"atUserIds":["demo"],"isAtAll":false}}`, `invalid`)
-		err := bot.E发送文本消息("就绪", 2, "demo")
-		testcheck.Requiref(t, err != nil, "服务端返回错误时应报告失败")
-	})
-	t.Run("提醒方式3", func(t *testing.T) {
-		bot := localHook(t, `{"msgtype":"text","text":{"content":"就绪"},"at":{"isAtAll":true}}`, `{"errcode":0}`)
-		err := bot.E发送文本消息("就绪", 3, "demo")
-		testcheck.NoError(t, err)
-	})
-	bot := webhook.New钉钉机器人("%", "example")
-	testcheck.Checkf(t, bot.E发送文本消息("内容", 0) != nil, "无效地址应返回错误")
+// checkModes 核对四种提醒字段，以及业务拒绝、无效响应和错误地址。
+func checkModes(t *testing.T, content string, send func(*webhook.E钉钉机器人, int) error) {
+	t.Helper()
+	for mode, tc := range []struct {
+		at, reply string
+		ok        bool
+	}{
+		{"", `{"errcode":0}`, true},
+		{`,"at":{"atMobiles":["demo"],"isAtAll":false}`, `{"errcode":1}`, false},
+		{`,"at":{"atUserIds":["demo"],"isAtAll":false}`, "invalid", false},
+		{`,"at":{"isAtAll":true}`, `{"errcode":0}`, true},
+	} {
+		t.Run("提醒方式"+strconv.Itoa(mode), func(t *testing.T) {
+			err := send(localHook(t, "{"+content+tc.at+"}", tc.reply), mode)
+			testcheck.Requiref(t, (err == nil) == tc.ok, "提醒方式 %d，错误 %v", mode, err)
+		})
+	}
+	testcheck.Checkf(t, send(webhook.New钉钉机器人("%", "example"), 0) != nil, "无效地址应返回错误")
 }
 
-// TestE钉钉机器人_E发送markdown消息 核对四种提醒方式、无效地址和只读响应体的行为。
+// TestE钉钉机器人_E发送文本消息 核对提醒方式、签名、内容和返回值。
+func TestE钉钉机器人_E发送文本消息(t *testing.T) {
+	checkModes(t, `"msgtype":"text","text":{"content":"就绪"}`, func(bot *webhook.E钉钉机器人, mode int) error {
+		return bot.E发送文本消息("就绪", mode, "demo")
+	})
+}
+
+// TestE钉钉机器人_E发送markdown消息 核对提醒方式、签名、标题、内容和返回值。
 func TestE钉钉机器人_E发送markdown消息(t *testing.T) {
-	t.Run("提醒方式0", func(t *testing.T) {
-		bot := localHook(t, `{"msgtype":"markdown","markdown":{"title":"通知","text":"**就绪**"}}`, `{"errcode":0}`)
-		err := bot.E发送markdown消息("通知", "**就绪**", 0, "demo")
-		testcheck.NoError(t, err)
+	checkModes(t, `"msgtype":"markdown","markdown":{"title":"通知","text":"**就绪**"}`, func(bot *webhook.E钉钉机器人, mode int) error {
+		return bot.E发送markdown消息("通知", "**就绪**", mode, "demo")
 	})
-	t.Run("提醒方式1", func(t *testing.T) {
-		bot := localHook(t, `{"msgtype":"markdown","markdown":{"title":"通知","text":"**就绪**"},"at":{"atMobiles":["demo"],"isAtAll":false}}`, `{"errcode":1}`)
-		err := bot.E发送markdown消息("通知", "**就绪**", 1, "demo")
-		testcheck.NoError(t, err)
-	})
-	t.Run("提醒方式2", func(t *testing.T) {
-		bot := localHook(t, `{"msgtype":"markdown","markdown":{"title":"通知","text":"**就绪**"},"at":{"atUserIds":["demo"],"isAtAll":false}}`, `invalid`)
-		err := bot.E发送markdown消息("通知", "**就绪**", 2, "demo")
-		testcheck.NoError(t, err)
-	})
-	t.Run("提醒方式3", func(t *testing.T) {
-		bot := localHook(t, `{"msgtype":"markdown","markdown":{"title":"通知","text":"**就绪**"},"at":{"isAtAll":true}}`, `{"errcode":0}`)
-		err := bot.E发送markdown消息("通知", "**就绪**", 3, "demo")
-		testcheck.NoError(t, err)
-	})
-	bot := webhook.New钉钉机器人("%", "example")
-	testcheck.Checkf(t, bot.E发送markdown消息("通知", "内容", 0) != nil, "无效地址应返回错误")
 }
