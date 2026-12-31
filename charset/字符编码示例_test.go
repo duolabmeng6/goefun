@@ -32,10 +32,10 @@ func ExamplePossible() {
 	// [utf8]
 }
 
-// 移除预读部分的 UTF-8 标记，并接上剩余内容。
+// 用预读的字节检测编码，去掉匹配的标记后接上剩余内容。
 func ExampleNewReader() {
 	head := []byte("\xef\xbb\xbf中")
-	r, err := charset.NewReader(strings.NewReader("文"), "utf-8", head)
+	r, err := charset.NewReader(strings.NewReader("文"), charset.Mostlike(head), head)
 	if err != nil {
 		panic(err)
 	}

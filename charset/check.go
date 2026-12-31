@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"strings"
 
+	"github.com/duolabmeng6/goefun/v2/internal/bom"
 	"github.com/duolabmeng6/goefun/v2/internal/utf8scan"
 )
 
@@ -40,9 +41,9 @@ func check(data []byte, rules []*prefixRules, buf []ranked) []ranked {
 
 // Mostlike 推测样本最可能使用的编码，优先根据字节顺序标记判断。无候选时返回空串。
 //
-// 短样本可能有歧义。带标记时的名称可能与 [Codec] 的键不同，例如 utf8 对应 utf-8，使用前须核对。评分相同时按候选顺序选择第一项。
+// 短样本可能有歧义。带标记时的名称可能与 [Codec] 的键不同，例如 utf8 对应 utf-8。可将检测结果和带标记的预读数据一起传给 [NewReader]。评分相同时按候选顺序选择第一项。
 func Mostlike(data []byte) string {
-	if s := checkbom(data); s != "" {
+	if s := bom.Detect(data).Name; s != "" {
 		return s
 	}
 	utf8无需评分 := utf8scan.Valid(data) && !bytes.Contains(data, []byte(hzShiftIn))
@@ -54,7 +55,7 @@ func Mostlike(data []byte) string {
 
 // MostlikeString 根据字符串中的原始字节推测编码。名称和选择规则与 [Mostlike] 相同，无候选时返回空串。
 func MostlikeString(data string) string {
-	if s := checkbom(data); s != "" {
+	if s := bom.Detect(data).Name; s != "" {
 		return s
 	}
 	utf8无需评分 := utf8scan.ValidString(data) && !strings.Contains(data, hzShiftIn)
@@ -83,7 +84,7 @@ func mostlikeByScore(data []byte) string {
 //
 // 名称规则与限制见 [Mostlike]。候选列表不能保证数据一定能被完整解码。
 func Possible(data []byte) []string {
-	if s := checkbom(data); s != "" {
+	if s := bom.Detect(data).Name; s != "" {
 		return []string{s}
 	}
 	var buf [len(primary) + len(fallback)]ranked

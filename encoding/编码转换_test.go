@@ -71,6 +71,10 @@ func TestEncodingSample(t *testing.T) {
 func TestE文本编码转换(t *testing.T) {
 	testcheck.Equal(t, encoding.E文本编码转换("\xd6\xd0", "gbk", "utf-8"), "中")
 	testcheck.Equal(t, encoding.E文本编码转换("中文", "", "utf-8"), "中文")
+	testcheck.Equal(t, encoding.E文本编码转换("\xff\xfeA\x00", "UTF-16LE", "utf-8"), "A")
+	testcheck.Equal(t, encoding.E文本编码转换("\ufeff中", "utf-8", "gbk"), "\xd6\xd0")
+	testcheck.Equal(t, encoding.E文本编码转换("\ufeff😀", "utf-8", "gbk"), "\ufeff😀")
+	testcheck.Equal(t, encoding.E文本编码转换("\ufeff中", "UTF-8", "utf-8"), "\ufeff中")
 }
 
 // TestE编码_是否为gbk 确认 UTF-8 样本不会判为 GBK。
@@ -81,6 +85,7 @@ func TestE编码_是否为gbk(t *testing.T) {
 // TestE编码_是否为utf8 检查标准 UTF-8 字节。
 func TestE编码_是否为utf8(t *testing.T) {
 	testcheck.Equal(t, encoding.E编码_是否为utf8([]byte("中文")), true)
+	testcheck.Equal(t, encoding.E编码_是否为utf8([]byte("\ufeff中文")), true)
 }
 
 // TestE编码_gbk到utf8 核对汉字与英文混排。

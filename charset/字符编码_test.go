@@ -68,3 +68,37 @@ func TestNeWriter(t *testing.T) {
 		t.Errorf("未知编码返回 %v", err)
 	}
 }
+
+// brokenStream 读完最后一段时报告截断。嵌入的 Reader 同时提供 WriteTo，直接使用它会漏报错误。
+type brokenStream struct{ *strings.Reader }
+
+// Read 返回剩余字节并在结尾报告读取失败。
+func (s brokenStream) Read(dst []byte) (int, error) {
+	n, e := s.Reader.Read(dst)
+	if s.Len() == 0 {
+		return n, io.ErrUnexpectedEOF
+	}
+	return n, e
+}
+
+// Test预读边界 匹配一个完整标记，保留后续内容和读到末尾时的错误。
+func Test预读边界(t *testing.T) {
+	const mark = "\xef\xbb\xbf"
+	for _, head := range []string{mark, mark + mark, mark + "abc"} {
+		in := brokenStream{strings.NewReader("尾\xff")}
+		r, err := charset.NewReader(in, "utf8", []byte(head))
+		testcheck.NoError(t, err)
+		var b strings.Builder
+		_, err = io.Copy(&b, r)
+		testcheck.RequireErrorIs(t, err, io.ErrUnexpectedEOF)
+		testcheck.Equal(t, b.String(), head[len(mark):]+"尾\xff")
+	}
+	for _, name := range []string{"", "utf8", "utf16-le", "utf16-be", "utf32-le", "utf32-be"} {
+		if _, e := charset.NewReader(strings.NewReader(""), name, []byte("\xff")); e != charset.ErrUnknown {
+			t.Errorf("%s 截断标记返回 %v", name, e)
+		}
+	}
+	if _, e := charset.NewReader(strings.NewReader(""), "utf16-le", []byte("\xff\xfe\x00\x00")); e != charset.ErrUnknown {
+		t.Errorf("忽略了更长的 UTF-32LE 标记，错误 %v", e)
+	}
+}

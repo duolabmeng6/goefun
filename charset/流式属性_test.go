@@ -11,6 +11,7 @@ import (
 	"testing"
 	unicode8 "unicode/utf8"
 
+	"github.com/duolabmeng6/goefun/v2/internal/bom"
 	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 	"golang.org/x/text/transform"
 )
@@ -114,7 +115,7 @@ func 核对候选(t *testing.T, data []byte) map[string]bool {
 	t.Helper()
 	copyData := bytes.Clone(data)
 	name := Mostlike(data)
-	want := checkbom(copyData)
+	want := bom.Detect(copyData).Name
 	for _, group := range [][]*prefixRules{primary[:], fallback[:]} {
 		if want != "" {
 			break
@@ -283,18 +284,18 @@ func (w 截短写入) Write([]byte) (int, error) { return w.n, w.err }
 
 // Test编码标记属性 核对标记的完整性、最长前缀、流式回读和底层错误。
 func Test编码标记属性(t *testing.T) {
-	for _, m := range marks {
-		if got := checkbom([]byte(m.prefix)); got != m.name {
-			t.Errorf("%q 对应 %s", m.key, got)
+	for _, m := range bom.Marks {
+		if got := bom.Detect([]byte(m.Prefix)).Name; got != m.Name {
+			t.Errorf("%q 对应 %s", m.Key, got)
 		}
 		var b bytes.Buffer
-		w, e := NeWriter(&b, m.key, true)
-		if _, ok := Codec[m.key]; !ok {
-			testcheck.Requiref(t, e == ErrUnknown && b.Len() == 0, "未知编码 %s 提前写入", m.key)
+		w, e := NeWriter(&b, m.Key, true)
+		if _, ok := Codec[m.Key]; !ok {
+			testcheck.Requiref(t, e == ErrUnknown && b.Len() == 0, "未知编码 %s 提前写入", m.Key)
 			continue
 		}
-		if e != nil || b.String() != m.prefix {
-			t.Fatalf("%s 标记 %x 错误 %v", m.key, b.Bytes(), e)
+		if e != nil || b.String() != m.Prefix {
+			t.Fatalf("%s 标记 %x 错误 %v", m.Key, b.Bytes(), e)
 		}
 		if _, e = io.WriteString(w, "甲乙A"); e != nil {
 			t.Fatal(e)
@@ -303,22 +304,22 @@ func Test编码标记属性(t *testing.T) {
 			t.Fatal(e)
 		}
 		data := b.Bytes()
-		for cut := len(m.prefix); cut <= len(data); cut++ {
-			r, e := NewReader(bytes.NewReader(data[cut:]), m.key, data[:cut])
+		for cut := len(m.Prefix); cut <= len(data); cut++ {
+			r, e := NewReader(bytes.NewReader(data[cut:]), m.Key, data[:cut])
 			if e != nil {
 				t.Fatal(e)
 			}
 			v, e := io.ReadAll(r)
-			testcheck.Requiref(t, e == nil && string(v) == "甲乙A", "%s 位置 %d 回读 %q 错误 %v", m.key, cut, v, e)
+			testcheck.Requiref(t, e == nil && string(v) == "甲乙A", "%s 位置 %d 回读 %q 错误 %v", m.Key, cut, v, e)
 		}
-		for n := 0; n < len(m.prefix); n++ {
+		for n := 0; n < len(m.Prefix); n++ {
 			for _, cause := range []error{nil, io.ErrClosedPipe} {
 				want := cause
 				if cause == nil {
 					want = io.ErrShortWrite
 				}
-				if w, e := NeWriter(截短写入{n, cause}, m.key, true); w != nil || e != want {
-					t.Errorf("%s 写 %d 得到 %v", m.key, n, e)
+				if w, e := NeWriter(截短写入{n, cause}, m.Key, true); w != nil || e != want {
+					t.Errorf("%s 写 %d 得到 %v", m.Key, n, e)
 				}
 			}
 		}
