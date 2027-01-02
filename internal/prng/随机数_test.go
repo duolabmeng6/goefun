@@ -100,9 +100,7 @@ func Test宽区间排名(t *testing.T) {
 		for i := range ranks {
 			prng.Int(0, total-i-1)
 		}
-		if got := prng.Int(math.MinInt, math.MaxInt); got != next {
-			t.Fatalf("种子 %d，分批后下一次取数不同", seed)
-		}
+		testcheck.Requiref(t, prng.Int(math.MinInt, math.MaxInt) == next, "种子 %d，分批后下一次取数不同", seed)
 	}
 }
 

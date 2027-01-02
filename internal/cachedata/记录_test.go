@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/duolabmeng6/goefun/v2/convert"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test到期时间属性 以任意精度加法为参照，检查 int64 两端及任意时刻的饱和结果。
@@ -34,9 +35,7 @@ func Test到期时间属性(t *testing.T) {
 			}
 		}
 	}
-	if NewItem("长效", math.MaxInt64).Expired() || !NewItem("已过期", -1).Expired() {
-		t.Fatal("到期检查失败")
-	}
+	testcheck.Requiref(t, !NewItem("长效", math.MaxInt64).Expired() && NewItem("已过期", -1).Expired(), "到期检查失败")
 }
 
 // 将订单编号和到期时间写入持久化记录。
@@ -50,9 +49,7 @@ func ExampleEncode() {
 // Test缓存记录格式 检查内存原值和已有持久化字段的类型、顺序与数字精度。
 func Test缓存记录格式(t *testing.T) {
 	item := NewItem(nil, math.MaxInt64)
-	if item.Data != nil || item.Expired() || item.EndTime != math.MaxInt64 {
-		t.Fatalf("长期保存空值 %v", item)
-	}
+	testcheck.Requiref(t, item.Data == nil && !item.Expired() && item.EndTime == math.MaxInt64, "长期保存空值 %v", item)
 	for _, v := range []any{int64(9007199254740993), int64(math.MinInt64), int64(math.MaxInt64), nil, (*int)(nil), []byte("取件"), json.Number("42"), map[string]string{"书名": "Go & 中文"}} {
 		got, end, err := Encode(v, math.MaxInt64)
 		want, e := json.Marshal(&Record{DataType: fmt.Sprintf("%T", v), Item: Item{Data: v, EndTime: math.MaxInt64}})
@@ -146,10 +143,6 @@ func Test登记整数读法(t *testing.T) {
 		return string(s) + key + strconv.FormatBool(exact), nil
 	})
 	s := store("单号")
-	if Lookup(wrapper{s}) != nil || Lookup(s) == nil {
-		t.Fatal("后端类型匹配错误")
-	}
-	if v, err := Lookup(s).Get(s, "0386"); err != nil || v != "单号0386true" {
-		t.Fatal(v, err)
-	}
+	testcheck.Requiref(t, Lookup(wrapper{s}) == nil && Lookup(s) != nil, "后端类型匹配错误")
+	testcheck.Result(Lookup(s).Get(s, "0386")).Require(t, "单号0386true", "读取缓存单号")
 }

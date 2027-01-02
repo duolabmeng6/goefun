@@ -97,9 +97,7 @@ func TestAes解密(t *testing.T) {
 	var pad int
 	check := func(out []byte, err error) {
 		t.Helper()
-		if out != nil || err == nil {
-			t.Errorf("期望 nil 和错误，得到 %x 和 %v", out, err)
-		}
+		testcheck.Checkf(t, out == nil && err != nil, "期望 nil 和错误，得到 %x 和 %v", out, err)
 	}
 	check(Aes加密(nil, key[:15]))
 	check(Aes解密(key, key[:15]))

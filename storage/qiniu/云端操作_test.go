@@ -44,9 +44,7 @@ func Test对象键往返(t *testing.T) {
 		disk.配置.Private = private
 		for _, key := range keys {
 			b, err := disk.Get(key)
-			if err != nil || string(b) != key {
-				t.Fatalf("私有=%t，对象 %q 得到 %q，错误 %v", private, key, b, err)
-			}
+			testcheck.Requiref(t, err == nil && string(b) == key, "私有=%t，对象 %q 得到 %q，错误 %v", private, key, b, err)
 		}
 	}
 	for _, domain := range []string{"", "http://%", "https://[::1", "http://127.0.0.1/path?query", "http://127.0.0.1/#frag"} {

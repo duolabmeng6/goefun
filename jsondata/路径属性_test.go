@@ -46,9 +46,7 @@ func Test数字读取属性(t *testing.T) {
 		{nil, 0}, {map[string]any{}, 0}, {true, 0},
 	} {
 		doc := jsondata.Wrap(map[string]any{"v": tc.value})
-		if doc.GetInt("v") != tc.want || doc.E取逻辑值("v") != (tc.value == true) {
-			t.Errorf("字段 %v 转换不符", tc.value)
-		}
+		testcheck.Checkf(t, doc.GetInt("v") == tc.want && doc.E取逻辑值("v") == (tc.value == true), "字段 %v 转换不符", tc.value)
 		wantInt := int(tc.want)
 		if int64(wantInt) != tc.want {
 			wantInt = 0
@@ -203,9 +201,7 @@ func Test查找失败属性(t *testing.T) {
 			testcheck.Requiref(t, len(fresh) != 0 && fresh[0] != parts[0], "多次拆分共用了返回切片")
 			got, err := doc.JSONPointer(ptr)
 			want := fmt.Sprintf("failed to resolve path segment '%d': %s '缺失' was not found", tt.index, tt.reason)
-			if got != nil || err == nil || err.Error() != want {
-				t.Fatalf("指针 %s 得到 %v、%v，期望 %q", ptr, got, err, want)
-			}
+			testcheck.Requiref(t, got == nil && err != nil && err.Error() == want, "指针 %s 得到 %v、%v，期望 %q", ptr, got, err, want)
 		}
 	}
 }

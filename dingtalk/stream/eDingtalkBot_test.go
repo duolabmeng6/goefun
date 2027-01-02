@@ -50,9 +50,7 @@ func TestE钉钉上传文件(t *testing.T) {
 		}
 		defer f.Close()
 		data, err := io.ReadAll(f)
-		if err != nil || string(data) != "内容" || h.Filename != "note.txt" {
-			t.Errorf("文件名与内容不匹配 %v", err)
-		}
+		testcheck.Checkf(t, err == nil && string(data) == "内容" && h.Filename == "note.txt", "文件名与内容不匹配 %v", err)
 		if r.URL.Query().Get("access_token") == "sample" {
 			io.WriteString(w, `{"media_id":"local-1"}`)
 		} else {

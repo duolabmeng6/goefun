@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"golang.org/x/text/transform"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // Test文字样本 逐字节验证各检测器接收本编码样本，且产生可排序的分数。
@@ -22,9 +24,7 @@ func Test文字样本(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got := check([]byte(tc.sample), []*prefixRules{tc.rules}, nil)
-			if len(got) != 1 || got[0].name != tc.name {
-				t.Fatalf("样本 %x 未被正确识别", tc.sample)
-			}
+			testcheck.Requiref(t, len(got) == 1 && got[0].name == tc.name, "样本 %x 未被正确识别", tc.sample)
 			if score := got[0].score; math.IsInf(score, 0) || math.IsNaN(score) {
 				t.Errorf("无法排序的分数 %g", score)
 			} else if tc.name == "gb18030" && score != -100 {
@@ -92,8 +92,6 @@ func TestEUCJPFeed(t *testing.T) {
 				break
 			}
 		}
-		if valid != tc.valid {
-			t.Errorf("输入 %x 合法性 %t，期望 %t", tc.input, valid, tc.valid)
-		}
+		testcheck.Checkf(t, valid == tc.valid, "输入 %x 合法性 %t，期望 %t", tc.input, valid, tc.valid)
 	}
 }

@@ -49,9 +49,7 @@ func TestE缓存管理器_SetStorage(t *testing.T) {
 		t.Fatal("接受了空名称或空后端")
 	}
 	testcheck.NoError(t, m.Set("a", "保留"))
-	if v, err := original.Get("a"); err != nil || v != "保留" {
-		t.Fatal(v, err)
-	}
+	testcheck.Result(original.Get("a")).Require(t, "保留", "注册失败后保留原后端")
 }
 
 // TestE缓存管理器_GetStorage 选择器可以提前创建，读取时使用最新注册的后端。
@@ -68,15 +66,9 @@ func TestE缓存管理器_GetStorage(t *testing.T) {
 		t.Fatalf("仍在使用旧后端 %v", err)
 	}
 	testcheck.NoError(t, other.Set("k", "新值"))
-	if v, err := m.GetStorage("备用").Get("k"); v != "新值" || err != nil {
-		t.Fatal(v, err)
-	}
-	if v, err := old.Get("k"); v != "旧值" || err != nil {
-		t.Fatal(v, err)
-	}
-	if v, err := m.Get("k"); v != "默认值" || err != nil {
-		t.Fatal(v, err)
-	}
+	testcheck.Result(m.GetStorage("备用").Get("k")).Require(t, "新值", "新后端读取新值")
+	testcheck.Result(old.Get("k")).Require(t, "旧值", "原后端保留旧值")
+	testcheck.Result(m.Get("k")).Require(t, "默认值", "默认后端不受影响")
 }
 
 // TestE缓存管理器_Set 从磁盘记录核对永久和限时写入。拒绝无效参数时保留原值。
@@ -94,9 +86,7 @@ func TestE缓存管理器_Set(t *testing.T) {
 		}
 	}
 	testcheck.Requiref(t, m.Set("k", "无效", -1) != nil && m.Set("k", "无效", 1, 2) != nil, "接受了无效秒数")
-	if v, err := m.Get("k"); v != "保留" || err != nil {
-		t.Fatal(v, err)
-	}
+	testcheck.Result(m.Get("k")).Require(t, "保留", "参数错误后保留原值")
 }
 
 // TestE缓存管理器_本地切换 在无数据库驱动的应用中，用中文方法写入两个后端，再用英文方法核对命中状态。
@@ -107,19 +97,11 @@ func TestE缓存管理器_本地切换(t *testing.T) {
 	testcheck.NoError(t, m.E设置值("主题", "浅色"))
 	c := m.E取缓存器("内存")
 	testcheck.NoError(t, c.E设置值("主题", nil, 60))
-	if ok, err := c.E是否存在("主题"); !ok || err != nil {
-		t.Fatal(ok, err)
-	}
-	if v, err := c.Get("主题"); err != nil || v != nil {
-		t.Fatal(v, err)
-	}
+	testcheck.Result(c.E是否存在("主题")).Require(t, true, "存在值为 nil 的主题")
+	testcheck.Result(c.Get("主题")).Require(t, nil, "读取空值")
 	testcheck.NoError(t, c.E删除("主题"))
-	if ok, err := c.Exists("主题"); ok || err != nil {
-		t.Fatal(ok, err)
-	}
-	if v, err := m.E取值("主题"); v != "浅色" || err != nil {
-		t.Fatal(v, err)
-	}
+	testcheck.Result(c.Exists("主题")).Require(t, false, "删除后内存中应无此主题")
+	testcheck.Result(m.E取值("主题")).Require(t, "浅色", "通过管理器读取主题")
 }
 
 // faultStore 用第三方后端可以返回的错误验证管理器的错误分类。
@@ -149,9 +131,7 @@ func TestE缓存管理器_错误分类(t *testing.T) {
 		t.Fatal(err)
 	}
 	testcheck.NoError(t, m.SetStorage("本地", faultStore{fmt.Errorf("后端 %w", cache.ErrNotFound)}))
-	if ok, err := m.Exists("k"); ok || err != nil {
-		t.Fatal(ok, err)
-	}
+	testcheck.Result(m.Exists("k")).Require(t, false, "明确未命中")
 	testcheck.NoError(t, m.Delete("k"))
 	dir := t.TempDir()
 	testcheck.NoError(t, m.SetStorage("本地", file.NewFile缓存器(dir)))

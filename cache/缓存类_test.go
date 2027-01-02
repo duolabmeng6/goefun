@@ -76,13 +76,9 @@ func TestE缓存类_GetString(t *testing.T) {
 // TestE缓存类_GetInt 核对命中结果与缺失键的默认值。
 func TestE缓存类_GetInt(t *testing.T) {
 	cache := cache.New缓存类(memory.NewMem缓存器())
-	if got := cache.GetInt("missing"); got != int64(0) {
-		t.Errorf("得到 %v，期望 %v", got, int64(0))
-	}
+	testcheck.Equal(t, cache.GetInt("missing"), int64(0))
 	testcheck.NoError(t, cache.Set("item", "12", 60))
-	if got := cache.GetInt("item"); got != int64(12) {
-		t.Errorf("得到 %v，期望 %v", got, int64(12))
-	}
+	testcheck.Equal(t, cache.GetInt("item"), int64(12))
 }
 
 // TestE缓存类_GetFloat 核对命中结果与缺失键的默认值。

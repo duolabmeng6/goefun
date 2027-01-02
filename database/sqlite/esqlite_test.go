@@ -100,9 +100,7 @@ func TestESqlite_E执行事务(t *testing.T) {
 			}
 			return nil
 		})
-		if v == "撤回" && !errors.Is(err, cancel) || v == "保留" && err != nil {
-			t.Fatalf("%s 的事务返回 %v", v, err)
-		}
+		testcheck.Requiref(t, (v != "撤回" || errors.Is(err, cancel)) && (v != "保留" || err == nil), "%s 的事务返回 %v", v, err)
 	}
 	rows, err := db.E执行查询SQL("SELECT name FROM items")
 	testcheck.Requiref(t, err == nil && len(rows) == 1 && rows[0]["name"] == "保留", "事务结果 %v，错误 %v", rows, err)

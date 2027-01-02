@@ -46,9 +46,7 @@ func TestEJson_E取值(t *testing.T) {
 	testcheck.Result(obj.E取值("items.0.n")).Require(t, "甲", "路径 items.0.n")
 	testcheck.Result(obj.E取值("items[0].n")).Require(t, "甲", "路径 items[0].n")
 	for _, path := range []string{"items.1", "items.x", "items.0.n.x", "missing"} {
-		if _, err := obj.E取值(path); err == nil {
-			t.Errorf("错误路径 %q 未报错", path)
-		}
+		testcheck.Checkf(t, testcheck.ErrOf(obj.E取值(path)) != nil, "错误路径 %q 未报错", path)
 	}
 }
 

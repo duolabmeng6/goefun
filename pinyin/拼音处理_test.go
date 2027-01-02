@@ -3,6 +3,8 @@ package pinyin
 import (
 	"reflect"
 	"testing"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestE取所有发音 验证首字、多音字和空输入。
@@ -26,9 +28,7 @@ func TestE取所有发音(t *testing.T) {
 	for _, 用例 := range 测试用例 {
 		t.Run(用例.名称, func(t *testing.T) {
 			结果 := 处理类.E取所有发音(用例.欲取拼音的文本, 用例.包含声调)
-			if !reflect.DeepEqual(结果, 用例.期望结果) {
-				t.Errorf("期望 %v, 得到 %v", 用例.期望结果, 结果)
-			}
+			testcheck.Checkf(t, reflect.DeepEqual(结果, 用例.期望结果), "期望 %v, 得到 %v", 用例.期望结果, 结果)
 		})
 	}
 }
@@ -50,9 +50,7 @@ func TestE取拼音(t *testing.T) {
 	for _, 用例 := range 测试用例 {
 		t.Run(用例.名称, func(t *testing.T) {
 			结果 := E取拼音(用例.欲取拼音的文本, 用例.包含声调, 用例.启用多音字)
-			if !reflect.DeepEqual(结果, 用例.期望结果) {
-				t.Errorf("期望 %v, 得到 %v", 用例.期望结果, 结果)
-			}
+			testcheck.Checkf(t, reflect.DeepEqual(结果, 用例.期望结果), "期望 %v, 得到 %v", 用例.期望结果, 结果)
 		})
 	}
 }
@@ -73,9 +71,7 @@ func TestE取首拼(t *testing.T) {
 	for _, 用例 := range 测试用例 {
 		t.Run(用例.名称, func(t *testing.T) {
 			结果 := E取首拼(用例.欲取拼音的文本, 用例.启用多音字)
-			if !reflect.DeepEqual(结果, 用例.期望结果) {
-				t.Errorf("期望 %v, 得到 %v", 用例.期望结果, 结果)
-			}
+			testcheck.Checkf(t, reflect.DeepEqual(结果, 用例.期望结果), "期望 %v, 得到 %v", 用例.期望结果, 结果)
 		})
 	}
 }

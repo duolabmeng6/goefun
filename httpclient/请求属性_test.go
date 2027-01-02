@@ -83,9 +83,7 @@ func Test上传字段属性(t *testing.T) {
 		testcheck.Requiref(t, err == nil && body == "a=b.txt|例子|"+field+"|a:b", "得到 %q，错误 %v", body, err)
 	}
 	for _, body := range []any{nil, "bad&file=@file:" + path, "file=@file:" + path + ".missing", map[string]any{"bad": func() {}}} {
-		if _, e := c.Post(srv.URL, body); e == nil {
-			t.Errorf("未拒绝 %T", body)
-		}
+		testcheck.Checkf(t, testcheck.ErrOf(c.Post(srv.URL, body)) != nil, "未拒绝 %T", body)
 	}
 	if calls.Load() != 3 {
 		t.Fatalf("服务收到 %d 次请求", calls.Load())
@@ -215,9 +213,7 @@ func Test多段表单数字属性(t *testing.T) {
 				want = "9=386"
 			}
 			got, err := client.PostFile(srv.URL, v)
-			if err != nil || string(got) != want {
-				t.Fatalf("%T 数量 %v，收到 %q，期望 %q，错误 %v", v, quantity, got, want, err)
-			}
+			testcheck.Requiref(t, err == nil && string(got) == want, "%T 数量 %v，收到 %q，期望 %q，错误 %v", v, quantity, got, want, err)
 		}
 	}
 	direct := testcheck.Result(client.PostFile(srv.URL, map[string]any{"9": json.Number("386"), "20": 42})).Must(t)

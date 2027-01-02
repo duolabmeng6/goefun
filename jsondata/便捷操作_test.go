@@ -42,23 +42,15 @@ func TestContainer_E取文本(t *testing.T) {
 // TestContainer_GetInt 验证嵌套字段和缺失路径的默认值。
 func TestContainer_GetInt(t *testing.T) {
 	doc := jsondata.Wrap(map[string]interface{}{"商品": map[string]interface{}{"数量": int64(8)}})
-	if got := doc.GetInt("商品.数量"); got != int64(8) {
-		t.Errorf("得到 %v，期望 %v", got, int64(8))
-	}
-	if got := doc.GetInt("商品.缺失"); got != int64(0) {
-		t.Errorf("得到 %v，期望 %v", got, int64(0))
-	}
+	testcheck.Equal(t, doc.GetInt("商品.数量"), int64(8))
+	testcheck.Equal(t, doc.GetInt("商品.缺失"), int64(0))
 }
 
 // TestContainer_E取值 验证嵌套字段和缺失路径的默认值。
 func TestContainer_E取值(t *testing.T) {
 	doc := jsondata.Wrap(map[string]interface{}{"商品": map[string]interface{}{"数量": int64(8)}})
-	if got := doc.E取值("商品.数量"); got != int64(8) {
-		t.Errorf("得到 %v，期望 %v", got, int64(8))
-	}
-	if got := doc.E取值("商品.缺失"); got != int64(0) {
-		t.Errorf("得到 %v，期望 %v", got, int64(0))
-	}
+	testcheck.Equal(t, doc.E取值("商品.数量"), int64(8))
+	testcheck.Equal(t, doc.E取值("商品.缺失"), int64(0))
 }
 
 // TestContainer_GetBool 验证嵌套字段和缺失路径的默认值。

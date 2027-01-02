@@ -31,9 +31,7 @@ func TestCalendarFormatting(t *testing.T) {
 // TestTimestampUnits 验证负时间戳、微秒及纳秒保持正确精度。
 func TestTimestampUnits(t *testing.T) {
 	for _, n := range []int64{-1700000000, -1700000000000, -1700000000000000, -1700000000000000000} {
-		if got := datetime.E到时间从时间戳(n).E取时间戳(); got != -1700000000 {
-			t.Errorf("时间戳 %d 得到 %d", n, got)
-		}
+		testcheck.Equalf(t, datetime.E到时间从时间戳(n).E取时间戳(), -1700000000, "时间戳 %d", n)
 	}
 }
 

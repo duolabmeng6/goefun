@@ -70,9 +70,7 @@ func Test文件储存类(t *testing.T) {
 		t.Fatalf("移动失败 %v", err)
 	}
 	testcheck.NoError(t, other.E删除文件("new.png"))
-	if ok, err := other.E文件是否存在("new.png"); ok || err != nil {
-		t.Fatal("目标未删除")
-	}
+	testcheck.Result(other.E文件是否存在("new.png")).Require(t, false, "删除后检查目标文件")
 	if names, err := other.E获取文件列表(""); err != nil || !reflect.DeepEqual(names, []string{"icon.png"}) {
 		t.Fatalf("列表 %v，错误 %v", names, err)
 	}

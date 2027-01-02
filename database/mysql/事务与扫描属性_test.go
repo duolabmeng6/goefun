@@ -15,9 +15,7 @@ import (
 // Test扫描独立属性 同一类型的每行数据必须独立，命名与位置参数查询在解引用后等价。
 func Test扫描独立属性(t *testing.T) {
 	db := testDB(t)
-	if _, err := db.db.Exec("CREATE TABLE cells (n INT, x DOUBLE, ok BIT, b BLOB, name TEXT)"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, testcheck.ErrOf(db.db.Exec("CREATE TABLE cells (n INT, x DOUBLE, ok BIT, b BLOB, name TEXT)")))
 	for i := 0; i < 64; i++ {
 		if _, err := db.db.Exec("INSERT INTO cells VALUES(?,?,?,?,?)", i, float64(i)/4, i%2, []byte{byte(i), 1}, fmt.Sprint(i)); err != nil {
 			t.Fatal(err)
@@ -60,9 +58,7 @@ func Test执行错误属性(t *testing.T) {
 		if _, err := db.ExecRaw("INSERT INTO items (name) VALUES (?)", []any{name}); err == nil {
 			t.Fatal("应返回唯一性错误")
 		}
-		if n, err := db.Count("SELECT COUNT(*) FROM items WHERE name=:name", H{"name": name}); err != nil || n != 1 {
-			t.Fatal(n, err)
-		}
+		testcheck.Result(db.Count("SELECT COUNT(*) FROM items WHERE name=:name", H{"name": name})).Require(t, 1, "按名称计数")
 	}
 	testcheck.Requiref(t, testcheck.ErrOf(qb.Insert(nil)) != nil, "接受空插入")
 	testcheck.Requiref(t, testcheck.ErrOf(db.E更新("UPDATE items SET qty=:unknown", nil)) != nil, "接受缺失参数")
@@ -92,12 +88,8 @@ func Test事务路径属性(t *testing.T) {
 		if err != nil || len(rows) != 1 || *rows[0]["qty"].(*int) != i+1 {
 			t.Fatal(i, rows, err)
 		}
-		if n, err := db.ExecRaw("UPDATE items SET qty=qty+1 WHERE name=?", []any{name}); err != nil || n != 1 {
-			t.Fatal(n, err)
-		}
-		if n, err := db.E更新("UPDATE items SET qty=qty+1 WHERE name=:name", H{"name": name}); err != nil || n != 1 {
-			t.Fatal(n, err)
-		}
+		testcheck.Result(db.ExecRaw("UPDATE items SET qty=qty+1 WHERE name=?", []any{name})).Require(t, 1, "位置参数更新行数")
+		testcheck.Result(db.E更新("UPDATE items SET qty=qty+1 WHERE name=:name", H{"name": name})).Require(t, 1, "命名参数更新行数")
 		if item, err := qb.First(); err != nil || item["qty"] != i+3 {
 			t.Fatal(item, err)
 		}
@@ -173,9 +165,7 @@ func Test位字段属性(t *testing.T) {
 		}
 	}
 	for _, input := range []any{nil, []byte{0, 1}, []byte{}, int64(2), []byte{0x02}, "invalid"} {
-		if err := value.Scan(input); err == nil {
-			t.Errorf("接受了无效位值 %T %v", input, input)
-		}
+		testcheck.Checkf(t, value.Scan(input) != nil, "接受了无效位值 %T %v", input, input)
 	}
 }
 

@@ -18,9 +18,7 @@ func Test模拟服务(t *testing.T) {
 	testcheck.Requiref(t, translatehttp.NewClient() == s, "未切换模拟客户端")
 	restore()
 	testcheck.Requiref(t, translatehttp.NewClient() != s, "未恢复默认客户端")
-	if got, e := s.Get("local"); e != nil || got != "local" {
-		t.Fatal(got, e)
-	}
+	testcheck.Result(s.Get("local")).Require(t, "local", "模拟翻译服务")
 	for _, key := range []string{"Cookie", "COOKIE", "cookie", "COoKie"} {
 		if _, e := s.Get("local", map[string]string{key: "example"}); e == nil {
 			t.Fatal("遗漏会话头", key)

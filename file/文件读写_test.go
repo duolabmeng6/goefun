@@ -66,15 +66,11 @@ func TestFilePositions(t *testing.T) {
 		}
 		testcheck.Requiref(t, file.E移动读写位置(h, 2) && file.E移动读写位置(h, file.E现行位置, -1) && file.E取读写位置(h) == 1, "相对位置错误")
 		for _, pos := range [][]int{{}, {-1}, {4, 1}, {1, 1, 2}, {file.E文件尾, -5}, {file.E现行位置, math.MaxInt}} {
-			if file.E移动读写位置(h, pos...) || file.E取读写位置(h) != 1 {
-				t.Errorf("无效参数 %v 改变位置", pos)
-			}
+			testcheck.Checkf(t, !file.E移动读写位置(h, pos...) && file.E取读写位置(h) == 1, "无效参数 %v 改变位置", pos)
 		}
 		testcheck.Requiref(t, file.E移动读写位置(h, file.E文件尾, 2) && file.E写出文本(h, "Z") && file.E移到文件首(h), "越过末尾写入失败")
 		data := file.E读入字节集(h, math.MaxInt)
-		if !bytes.Equal(data, []byte{1, 2, 3, 4, 0, 0, 'Z'}) {
-			t.Fatalf("读取 %v", data)
-		}
+		testcheck.Requiref(t, bytes.Equal(data, []byte{1, 2, 3, 4, 0, 0, 'Z'}), "读取 %v", data)
 		testcheck.Requiref(t, file.E移动读写位置(h, 1) && file.E写出字节集(h, []byte{5}) && file.E移到文件首(h), "覆盖失败")
 		if got := file.E读入字节集(h, 3); !bytes.Equal(got, []byte{1, 5, 3}) {
 			t.Fatalf("覆盖结果 %v", got)
@@ -161,9 +157,7 @@ func TestBinaryRecords(t *testing.T) {
 		testcheck.Requiref(t, file.E读入数据(h, ptrs...) && file.E是否在文件尾(h), "读入数据失败")
 		for i, want := range values {
 			got := reflect.ValueOf(ptrs[i]).Elem().Interface()
-			if !reflect.DeepEqual(got, want) {
-				t.Errorf("第%d项得到 %#v，期望 %#v", i, got, want)
-			}
+			testcheck.Checkf(t, reflect.DeepEqual(got, want), "第%d项得到 %#v，期望 %#v", i, got, want)
 		}
 	})
 }

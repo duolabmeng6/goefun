@@ -113,9 +113,7 @@ func TestMysql数据库操作类_命名写入(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			db := testDB(t)
 			got, err := tc.exec(db, tc.query, tc.args)
-			if err != nil || got != tc.result {
-				t.Fatalf("返回 %d，期望 %d，错误 %v", got, tc.result, err)
-			}
+			testcheck.Requiref(t, err == nil && got == tc.result, "返回 %d，期望 %d，错误 %v", got, tc.result, err)
 			checkItems(t, db, tc.want)
 			testcheck.Checkf(t, testcheck.ErrOf(tc.exec(db, "INVALID STATEMENT", nil)) != nil, "无效语句应报错")
 		})
@@ -211,9 +209,7 @@ func TestMysql数据库操作类_GetTableInfo(t *testing.T) {
 // TestMysql数据库操作类_GetAllTableName 按库名过滤元数据，不返回其他库的表。
 func TestMysql数据库操作类_GetAllTableName(t *testing.T) {
 	db := testDB(t)
-	if _, err := db.db.Exec("INSERT INTO information_schema.TABLES VALUES ('other','logs')"); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, testcheck.ErrOf(db.db.Exec("INSERT INTO information_schema.TABLES VALUES ('other','logs')")))
 	names, err := db.GetAllTableName()
 	testcheck.Requiref(t, err == nil && reflect.DeepEqual(names, []string{"items"}), "表名 %v，错误 %v", names, err)
 }
@@ -328,9 +324,7 @@ func TestQueryRawColumnTypes(t *testing.T) {
 		{"id": 2, "price": float64(0), "flag": false, "content": []byte{5}, "placed": nil, "note": "梨"},
 	}
 	testcheck.Requiref(t, reflect.DeepEqual(got, want), "多行扫描结果 %#v，期望 %#v", got, want)
-	if _, err := db.QueryRaw("SELECT id FROM samples WHERE id = ?", nil); err == nil {
-		t.Error("缺少位置参数应返回错误")
-	}
+	testcheck.Checkf(t, testcheck.ErrOf(db.QueryRaw("SELECT id FROM samples WHERE id = ?", nil)) != nil, "缺少位置参数应返回错误")
 	testcheck.Result(db.db.Exec("UPDATE samples SET price = NULL WHERE id = 1")).Must(t)
 	if _, err := db.QueryRaw("SELECT price FROM samples WHERE id = 1", nil); err == nil {
 		t.Error("扫描到不接受 NULL 的浮点数应返回错误")

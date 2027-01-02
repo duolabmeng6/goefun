@@ -140,9 +140,7 @@ func TestE日期时间型_E取时间戳(t *testing.T) {
 				if unit == tc.unit {
 					expected = stamp
 				}
-				if got != expected {
-					t.Errorf("时间戳 %d 按 %v 读取为 %d，期望 %d", stamp, unit, got, expected)
-				}
+				testcheck.Checkf(t, got == expected, "时间戳 %d 按 %v 读取为 %d，期望 %d", stamp, unit, got, expected)
 			}
 			check(time.Second, d.E取时间戳(), want.Unix())
 			check(time.Millisecond, d.E取时间戳毫秒(), want.UnixMilli())

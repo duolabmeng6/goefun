@@ -9,6 +9,7 @@ import (
 
 	"github.com/duolabmeng6/goefun/v2/charset"
 	"github.com/duolabmeng6/goefun/v2/encoding"
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // TestGBK往返属性 以已知可表示字符的独立字节表为准，检查通用转码与专用双向转换。
@@ -77,12 +78,8 @@ func Test检测后读取(t *testing.T) {
 			}
 		}
 		for _, name := range []string{"", tc.name} {
-			if got := encoding.E文本编码转换(s, name, "utf-8"); got != "A中" {
-				t.Fatalf("来源 %q 文件 %s 得到 %q", name, tc.name, got)
-			}
-			if got := encoding.E文本编码转换(s, name, "gbk"); got != "A\xd6\xd0" {
-				t.Fatalf("来源 %q 文件 %s 得到 GBK %x", name, tc.name, got)
-			}
+			testcheck.RequireEqualf(t, encoding.E文本编码转换(s, name, "utf-8"), "A中", "来源 %q 文件 %s", name, tc.name)
+			testcheck.RequireEqualf(t, encoding.E文本编码转换(s, name, "gbk"), "A\xd6\xd0", "来源 %q 文件 %s 转为 GBK", name, tc.name)
 		}
 		if encoding.E文本编码转换(s, tc.name, "未知") != s || encoding.E文本编码转换(s, tc.name, tc.name) != s {
 			t.Fatalf("%s 回退丢失标记", tc.name)

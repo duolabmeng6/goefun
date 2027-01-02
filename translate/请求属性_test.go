@@ -178,9 +178,7 @@ func Test翻译请求属性(t *testing.T) {
 				u, err := url.Parse(c.addr)
 				testcheck.Requiref(t, err == nil && u.Scheme == "https" && u.Host != "" && u.Fragment == "", "地址不是完整的 HTTPS 请求")
 				got, from := 解码译文请求(t, tc.name, u, received)
-				if got != text || !strings.EqualFold(from, lang) {
-					t.Fatalf("输入 %q，解码后为 %q，源语言 %q", text, got, from)
-				}
+				testcheck.Requiref(t, got == text && strings.EqualFold(from, lang), "输入 %q，解码后为 %q，源语言 %q", text, got, from)
 			}
 		})
 	}

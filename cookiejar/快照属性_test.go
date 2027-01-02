@@ -38,9 +38,7 @@ func Test会话期限属性(t *testing.T) {
 				want = time.Unix(seconds.Int64(), int64(now.Nanosecond()))
 			}
 			e := j.entries[u.Host]["example.com;/;x"]
-			if !e.Persistent || !e.Expires.Equal(want) {
-				t.Fatalf("时刻 %s，期限 %d 秒，得到 %s，期望 %s", now, n, e.Expires, want)
-			}
+			testcheck.Requiref(t, e.Persistent && e.Expires.Equal(want), "时刻 %s，期限 %d 秒，得到 %s，期望 %s", now, n, e.Expires, want)
 			testcheck.Result(j.JsonSerialize()).Must(t)
 			if len(j.cookies(u, want.Add(-1))) != 1 || len(j.cookies(u, want)) != 0 || len(j.entries) != 0 {
 				t.Fatalf("到期边界 %d", n)

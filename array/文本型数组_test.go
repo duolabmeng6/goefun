@@ -148,9 +148,7 @@ func TestStrArray_Pad(t *testing.T) {
 		{-4, "〇〇甲乙"}, {-2, "甲乙"}, {-1, "甲乙"}, {0, "甲乙"}, {1, "甲乙"}, {2, "甲乙"}, {4, "甲乙〇〇"},
 	} {
 		a := array.NewStrArrayFrom([]string{"甲", "乙"})
-		if result := a.Pad(tc.size, "〇"); result != a {
-			t.Errorf("长度 %d 未返回原数组", tc.size)
-		}
+		testcheck.Checkf(t, a.Pad(tc.size, "〇") == a, "长度 %d 未返回原数组", tc.size)
 		testcheck.Equalf(t, a.Join(""), tc.want, "长度 %d", tc.size)
 	}
 }

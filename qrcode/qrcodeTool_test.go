@@ -19,9 +19,7 @@ import (
 // TestE二维码工具类_E生成二维码 检查超出二维码容量时的错误。
 func TestE二维码工具类_E生成二维码(t *testing.T) {
 	工具 := qrcode.E二维码工具类{}
-	if _, err := 工具.E生成二维码(strings.Repeat("x", 10000), 256, qrcode.E中级); err == nil {
-		t.Fatal("没有拒绝超长内容")
-	}
+	testcheck.Requiref(t, testcheck.ErrOf(工具.E生成二维码(strings.Repeat("x", 10000), 256, qrcode.E中级)) != nil, "没有拒绝超长内容")
 }
 
 // TestE二维码工具类_E生成并保存 检查文件尺寸和错误路径。

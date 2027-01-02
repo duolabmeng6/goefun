@@ -56,9 +56,7 @@ func Test响应写入属性(t *testing.T) {
 			w := middleware.ResponseWriterWrapper{ResponseWriter: c.Writer, Body: new(bytes.Buffer), CamelCase: camel}
 			count, err := w.Write(source[:n])
 			if n < len(source) {
-				if err == nil || count != 0 || w.Body.Len() != 0 || rec.Body.Len() != 0 {
-					t.Fatalf("短输入 %d 写入部分结果", n)
-				}
+				testcheck.Requiref(t, err != nil && count == 0 && w.Body.Len() == 0 && rec.Body.Len() == 0, "短输入 %d 写入部分结果", n)
 			} else if err != nil || count != rec.Body.Len() || !bytes.Equal(w.Body.Bytes(), rec.Body.Bytes()) || !json.Valid(rec.Body.Bytes()) {
 				t.Fatal("完整输入输出不一致")
 			}

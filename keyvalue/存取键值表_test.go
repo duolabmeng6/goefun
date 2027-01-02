@@ -128,9 +128,7 @@ func Test空值与缺键属性(t *testing.T) {
 	var table keyvalue.EJson
 	checkMissing := func(path string) {
 		t.Helper()
-		if table.E取文本(path) != "" || table.E取值(path) != 0 || table.E取逻辑值(path) {
-			t.Fatalf("缺失路径 %q 未回退到零值", path)
-		}
+		testcheck.Requiref(t, table.E取文本(path) == "" && table.E取值(path) == 0 && !table.E取逻辑值(path), "缺失路径 %q 未回退到零值", path)
 	}
 	checkMissing("任意")
 	testcheck.Requiref(t, !table.LoadFromJsonString(`{"空":null,"数量":2,"用户":[{}]}`), "加载失败")

@@ -347,9 +347,7 @@ func Test大块编辑属性(t *testing.T) {
 			}
 			// 在同一文件号内连续搬移、写入长行和短行，覆盖 64 KiB 缓冲区边界。
 			text := strings.Repeat("X", size-2)
-			if !file.E移到文件首(h) || !file.E插入文本行(h, text) || !file.E写文本行(h, "0386") {
-				t.Fatalf("插入长行或覆盖短行失败 %d", size)
-			}
+			testcheck.Requiref(t, file.E移到文件首(h) && file.E插入文本行(h, text) && file.E写文本行(h, "0386"), "插入长行或覆盖短行失败 %d", size)
 			want := "0386\r\n" + text[6:] + "\r\n" + string(data)
 			if file.E取读写位置(h) != 6 || !file.E移到文件首(h) || string(file.E读入字节集(h, math.MaxInt)) != want {
 				t.Fatalf("混合写入后出现残留或错位 %d", size)

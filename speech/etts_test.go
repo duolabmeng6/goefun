@@ -12,6 +12,8 @@ import (
 	"testing"
 
 	"github.com/longbai/edgetts"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 // localVoice 为合成调用提供内存音频，避免初始化网络连接。
@@ -124,15 +126,11 @@ func Test逐日录音(t *testing.T) {
 	base := t.TempDir()
 	day := filepath.Join(base, "分店", "十二月", "31")
 	v := NewETTS(day)
-	if err := os.Remove(day); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.Remove(day))
 	for _, path := range []string{day + "/", filepath.Join(base, "元月", "1")} {
 		v.E存放目录 = path
 		f, err := v.E文本转语音("取货")
-		if err != nil || filepath.Dir(f) != filepath.Clean(path) {
-			t.Fatalf("文件 %q，错误 %v", f, err)
-		}
+		testcheck.Requiref(t, err == nil && filepath.Dir(f) == filepath.Clean(path), "文件 %q，错误 %v", f, err)
 		if _, err = os.Stat(f); err != nil {
 			t.Fatal(err)
 		}
@@ -182,9 +180,7 @@ func Test录音帧数(t *testing.T) {
 				}
 				trailer := make([]byte, 128)
 				copy(trailer, "TAG")
-				if e := os.WriteFile(path, append(data, trailer...), 0600); e != nil {
-					t.Fatal(e)
-				}
+				testcheck.NoError(t, os.WriteFile(path, append(data, trailer...), 0600))
 				want := n * tc.samples * 1000 / tc.hz
 				if ms, e := E取MP3时间(path); e != nil || ms != want {
 					t.Fatalf("%d Hz %s %d 帧得到 %d 毫秒，期望 %d，错误 %v", tc.hz, index, n, ms, want, e)

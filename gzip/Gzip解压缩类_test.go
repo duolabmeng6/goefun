@@ -77,9 +77,7 @@ func Test压缩隔离属性(t *testing.T) {
 				old := testcheck.Result(zlib.Zlib压缩数据(input)).Must(t)
 				testcheck.Result(gzip.Gzip压缩数据(nil)).Must(t)
 				testcheck.Result(zlib.Zlib压缩数据(make([]byte, 128))).Must(t)
-				if !bytes.Equal(got, ref.Bytes()) {
-					t.Fatalf("gzip 级别 %d 内容不符", level)
-				}
+				testcheck.Requiref(t, bytes.Equal(got, ref.Bytes()), "gzip 级别 %d 内容不符", level)
 				if data, err := zlib.Zlib解压数据(old); err != nil || !bytes.Equal(data, input) {
 					t.Fatalf("zlib 结果被修改 %v", err)
 				}

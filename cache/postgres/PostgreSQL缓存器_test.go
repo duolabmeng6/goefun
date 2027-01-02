@@ -72,9 +72,7 @@ func TestPostgreSQL缓存器_读写(t *testing.T) {
 	if err = c.Set(key, make(chan int), 60); err == nil {
 		t.Fatal("接受了不可编码的值")
 	}
-	if v, err := c.Get(key); err != nil || v != "已支付" {
-		t.Fatal(v, err)
-	}
+	testcheck.Result(c.Get(key)).Require(t, "已支付", "读取付款状态")
 	err = c.Set("过期", "旧值", -1)
 	testcheck.NoError(t, err)
 	if v, err := c.Get("过期"); err == nil || v != nil {
@@ -84,9 +82,7 @@ func TestPostgreSQL缓存器_读写(t *testing.T) {
 	if err = db.QueryRow("SELECT COUNT(*) FROM ecache").Scan(&count); err != nil || count != 1 {
 		t.Fatal(count, err)
 	}
-	if v, err := c.Get(key); err != nil || v != "已支付" {
-		t.Fatal(v, err)
-	}
+	testcheck.Result(c.Get(key)).Require(t, "已支付", "清理过期项后保留付款状态")
 	err = c.Del(key)
 	testcheck.NoError(t, err)
 	err = c.Del(key)

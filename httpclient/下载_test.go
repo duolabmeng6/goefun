@@ -56,9 +56,7 @@ func Test下载内容属性(t *testing.T) {
 				}
 			}
 			raw, err := c.PostFile(srv.URL, map[string]string{"id": "1"})
-			if err != nil || string(raw) != tc.body {
-				t.Errorf("表单响应未保留原字节 %x %v", raw, err)
-			}
+			testcheck.Checkf(t, err == nil && string(raw) == tc.body, "表单响应未保留原字节 %x %v", raw, err)
 		})
 	}
 }

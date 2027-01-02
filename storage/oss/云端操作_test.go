@@ -39,8 +39,6 @@ func Test复制对象键(t *testing.T) {
 			t.Fatal(key, err)
 		}
 		body, err := disk.Get(to)
-		if err != nil || string(body) != key {
-			t.Fatalf("对象 %q 得到 %q，错误 %v", key, body, err)
-		}
+		testcheck.Requiref(t, err == nil && string(body) == key, "对象 %q 得到 %q，错误 %v", key, body, err)
 	}
 }

@@ -49,15 +49,9 @@ func Test缓存目录(t *testing.T) {
 	testcheck.NoError(t, c.Set("样例", true, 60))
 	testcheck.NoError(t, os.Mkdir(filepath.Join(root, "data", "dir"), 0700))
 	for _, key := range []string{"", ".", "..", "a/b", "a\\b", "../other", "dir", filepath.Join(root, "other")} {
-		if err := c.Set(key, 1, 60); err == nil {
-			t.Errorf("允许写入 %q", key)
-		}
-		if _, err := c.Get(key); err == nil {
-			t.Errorf("允许读取 %q", key)
-		}
-		if err := c.Del(key); err == nil {
-			t.Errorf("允许移除 %q", key)
-		}
+		testcheck.Checkf(t, c.Set(key, 1, 60) != nil, "允许写入 %q", key)
+		testcheck.Checkf(t, testcheck.ErrOf(c.Get(key)) != nil, "允许读取 %q", key)
+		testcheck.Checkf(t, c.Del(key) != nil, "允许移除 %q", key)
 	}
 	if err := os.Symlink(filepath.Join(root, "其他文件"), filepath.Join(root, "data", "link")); err == nil {
 		testcheck.Requiref(t, c.Set("link", true, 60) != nil, "不应写入符号链接")

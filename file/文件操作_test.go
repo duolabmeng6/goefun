@@ -155,9 +155,7 @@ func TestE文件是否存在(t *testing.T) {
 func TestE取文件尺寸(t *testing.T) {
 	name := fixtureFile(t, "")
 	testcheck.RequireEqualf(t, file.E取文件尺寸(name), 0, "空文件大小")
-	if got := file.E取文件尺寸(name + ".missing"); got != -1 {
-		t.Fatalf("查询失败返回 %d", got)
-	}
+	testcheck.RequireEqualf(t, file.E取文件尺寸(name+".missing"), -1, "查询失败")
 }
 
 // TestE取临时文件名 检查显式指定目录时文件句柄的实际位置。

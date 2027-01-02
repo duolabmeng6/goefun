@@ -63,9 +63,7 @@ func Test令牌应答属性(t *testing.T) {
 		var count atomic.Int32
 		done := localAPI(func(w http.ResponseWriter, r *http.Request) { count.Add(1); io.WriteString(w, tc.body) })
 		for k := 0; k < 2; k++ {
-			if got := E钉钉取Token(fmt.Sprint(i), "demo"); got != tc.want {
-				t.Errorf("场景 %d 第 %d 次返回异常", i, k)
-			}
+			testcheck.Checkf(t, E钉钉取Token(fmt.Sprint(i), "demo") == tc.want, "场景 %d 第 %d 次返回异常", i, k)
 		}
 		done()
 		if count.Load() != tc.hits {
@@ -95,9 +93,7 @@ func Test上传边界属性(t *testing.T) {
 				}
 				defer f.Close()
 				got, err := io.ReadAll(f)
-				if err != nil || !bytes.Equal(data, got) || h.Filename != name {
-					t.Errorf("上传后长度或名称变化 %d", n)
-				}
+				testcheck.Checkf(t, err == nil && bytes.Equal(data, got) && h.Filename == name, "上传后长度或名称变化 %d", n)
 				if err := json.NewEncoder(w).Encode(map[string]any{"media_id": "ok", "errcode": code, "errmsg": "denied " + url.QueryEscape(token)}); err != nil {
 					t.Error(err)
 				}

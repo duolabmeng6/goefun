@@ -60,23 +60,15 @@ func TestRedis缓存器_SetForever(t *testing.T) {
 	r := rediscache.NewRedis缓存器(address, "", 0)
 	defer r.Close()
 	testcheck.NoError(t, r.SetForever("k", "不限时"))
-	if v, err := r.Get("k"); err != nil || v != "不限时" {
-		t.Fatal(v, err)
-	}
+	testcheck.Result(r.Get("k")).Require(t, "不限时", "永久写入")
 	m := cache.New缓存管理器("redis")
 	testcheck.NoError(t, m.SetStorage("redis", r))
 	testcheck.NoError(t, m.Set("k", "限时", 60))
-	if v, err := m.Get("k"); err != nil || v != "限时" {
-		t.Fatal(v, err)
-	}
+	testcheck.Result(m.Get("k")).Require(t, "限时", "限时写入")
 	testcheck.NoError(t, m.Set("k", nil))
-	if ok, err := m.Exists("k"); !ok || err != nil {
-		t.Fatal(ok, err)
-	}
+	testcheck.Result(m.Exists("k")).Require(t, true, "写入后检查")
 	testcheck.NoError(t, m.Delete("k"))
-	if ok, err := m.Exists("k"); ok || err != nil {
-		t.Fatal(ok, err)
-	}
+	testcheck.Result(m.Exists("k")).Require(t, false, "删除后检查")
 	testcheck.Requiref(t, m.Set("k", make(chan int)) != nil, "未返回编码错误")
 }
 

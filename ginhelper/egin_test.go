@@ -44,12 +44,8 @@ func TestItoInt64(t *testing.T) {
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
 	c.Request = httptest.NewRequest("GET", "/?n=-9", nil)
-	if got := ginhelper.ItoInt64(c, "get.n", ""); got != int64(-9) {
-		t.Errorf("得到 %v，期望 %v", got, int64(-9))
-	}
-	if got := ginhelper.ItoInt64(c, "missing", "23"); got != int64(23) {
-		t.Errorf("得到 %v，期望 %v", got, int64(23))
-	}
+	testcheck.Equal(t, ginhelper.ItoInt64(c, "get.n", ""), int64(-9))
+	testcheck.Equal(t, ginhelper.ItoInt64(c, "missing", "23"), int64(23))
 }
 
 // TestIVerify 核对验证成功、原值和缺失参数的自定义消息。
@@ -159,9 +155,7 @@ func TestCopyStruct(t *testing.T) {
 	src.Values[0] = 4
 	testcheck.Requiref(t, dst.Values[0] == 4, "切片应为浅复制")
 	for _, bad := range []interface{}{dst, new(string), &struct{ Other []int }{}, &struct{ Values int }{}} {
-		if err := ginhelper.CopyStruct(&src, bad); err == nil {
-			t.Errorf("未拒绝 %T", bad)
-		}
+		testcheck.Checkf(t, ginhelper.CopyStruct(&src, bad) != nil, "未拒绝 %T", bad)
 	}
 }
 
@@ -289,9 +283,7 @@ func Test请求内容复用范围(t *testing.T) {
 	check := func(first, second string) {
 		t.Helper()
 		testcheck.NoError(t, ginhelper.Verify(c, &order))
-		if order.A != first || order.B != second {
-			t.Fatalf("取到 %q、%q，期望 %q、%q", order.A, order.B, first, second)
-		}
+		testcheck.Requiref(t, order.A == first && order.B == second, "取到 %q、%q，期望 %q、%q", order.A, order.B, first, second)
 	}
 	check("0386", "0386")
 	c.Set(gin.BodyBytesKey, []byte(`{"id":"0007"}`))

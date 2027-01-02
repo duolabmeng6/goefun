@@ -119,9 +119,7 @@ func TestChromeOS构建号(t *testing.T) {
 			}
 		}
 		for _, invalid := range []string{"14.1", "14..1", "14.1.0.1", "-14.1.0", "14.X.1", "14.1.0a", "14.1.4294967296"} {
-			if got := useragent.E解析(prefix + invalid + suffix).E取系统版本号(); got != "" {
-				t.Errorf("非法版本 %q 返回 %q", invalid, got)
-			}
+			testcheck.Equalf(t, useragent.E解析(prefix+invalid+suffix).E取系统版本号(), "", "非法版本 %q", invalid)
 		}
 	}
 }

@@ -77,32 +77,22 @@ func TestE缓存管理器_命中属性(t *testing.T) {
 			c := m.E取缓存器(name)
 			testcheck.NoError(t, c.E设置值("保留", "原值", 90))
 			testcheck.NoError(t, c.E设置值("k", nil))
-			if ok, err := c.E是否存在("k"); !ok || err != nil {
-				t.Fatal("保存 nil", ok, err)
-			}
-			if v, err := c.E取值("k"); v != nil || err != nil {
-				t.Fatal(v, err)
-			}
+			testcheck.Result(c.E是否存在("k")).Require(t, true, "保存 nil")
+			testcheck.Result(c.E取值("k")).Require(t, nil, "读取空值")
 			for _, key := range []string{"a", "b"} {
 				testcheck.NoError(t, backend.Set(key, "过期", -1))
 			}
 			if v, err := c.Get("a"); !errors.Is(err, cache.ErrNotFound) || v != nil {
 				t.Fatal(v, err)
 			}
-			if ok, err := c.Exists("b"); ok || err != nil {
-				t.Fatal("过期", ok, err)
-			}
+			testcheck.Result(c.Exists("b")).Require(t, false, "过期")
 			testcheck.NoError(t, c.E删除("k"))
 			if err := c.Delete("k"); err != nil {
 				t.Fatal("重复删除", err)
 			}
-			if ok, err := c.Exists("k"); ok || err != nil {
-				t.Fatal(ok, err)
-			}
+			testcheck.Result(c.Exists("k")).Require(t, false, "重复删除后检查")
 			testcheck.RequireErrorIs(t, testcheck.ErrOf(c.Get("k")), cache.ErrNotFound)
-			if v, err := c.Get("保留"); v != "原值" || err != nil {
-				t.Fatal(v, err)
-			}
+			testcheck.Result(c.Get("保留")).Require(t, "原值", "删除其他键后仍可读取")
 		})
 	}
 }

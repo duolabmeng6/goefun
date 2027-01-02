@@ -23,9 +23,7 @@ func Test文件缓存边界属性(t *testing.T) {
 	testcheck.NoError(t, store.Set("a", "有效", 60))
 	for _, bad := range []string{"", ".", "..", "../保留", `..\保留`, "a/b", "C:保留", guard} {
 		testcheck.Requiref(t, store.Set(bad, "覆盖", 60) != nil && store.Del(bad) != nil, "允许非法键 %q", bad)
-		if _, err := store.Get(bad); err == nil {
-			t.Fatalf("读取非法键 %q", bad)
-		}
+		testcheck.Requiref(t, testcheck.ErrOf(store.Get(bad)) != nil, "读取非法键 %q", bad)
 	}
 	got, err := os.ReadFile(guard)
 	testcheck.Requiref(t, err == nil && bytes.Equal(got, want), "目录外文件损坏 %q %v", got, err)

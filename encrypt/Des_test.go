@@ -31,9 +31,7 @@ func TestDesECB加密(t *testing.T) {
 		want, err := hex.DecodeString(tc.want)
 		testcheck.NoError(t, err)
 		data, err := DesECB加密([]byte(tc.plain), key, tc.pad)
-		if err != nil || data == nil || !bytes.Equal(data, want) {
-			t.Errorf("DES 密文 %x，期望 %x，错误 %v", data, want, err)
-		}
+		testcheck.Checkf(t, err == nil && data != nil && bytes.Equal(data, want), "DES 密文 %x，期望 %x，错误 %v", data, want, err)
 		plain, err := DesECB解密(want, key, tc.pad)
 		if err != nil || plain == nil || string(plain) != tc.plain {
 			t.Errorf("DES 样本 %q 还原为 %q，期望 %q，错误 %v", tc.want, plain, tc.plain, err)
@@ -46,9 +44,7 @@ func TestDesECB解密(t *testing.T) {
 	key := []byte("11111111")
 	check := func(data []byte, err error) {
 		t.Helper()
-		if data != nil || err == nil {
-			t.Errorf("期望 nil 和错误，得到 %x 和 %v", data, err)
-		}
+		testcheck.Checkf(t, data == nil && err != nil, "期望 nil 和错误，得到 %x 和 %v", data, err)
 	}
 	check(DesECB加密(key, key[:7], 0))
 	check(DesECB解密(key, key[:7], 0))

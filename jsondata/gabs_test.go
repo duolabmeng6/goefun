@@ -214,9 +214,7 @@ func TestJSONPointer(t *testing.T) {
 			c := 核验{t}
 			result, err := root.JSONPointer(tc.pointer)
 			if tc.pointerErr != "" {
-				if err == nil {
-					t.Fatalf("期望错误 %q", tc.pointerErr)
-				}
+				testcheck.Requiref(t, err != nil, "期望错误 %q", tc.pointerErr)
 				c.等于(err.Error(), tc.pointerErr)
 				return
 			}
@@ -370,9 +368,7 @@ func TestBasicWithDecoder(t *testing.T) {
 		data := val.Path(path).Data()
 		asNumber, isNumber := data.(json.Number)
 		testcheck.Checkf(t, isNumber, "Failed to parse using decoder UseNumber policy")
-		if expectedVal != asNumber {
-			t.Errorf("Expected[%s] but got [%s]", expectedVal, asNumber)
-		}
+		testcheck.Checkf(t, expectedVal == asNumber, "Expected[%s] but got [%s]", expectedVal, asNumber)
 	}
 
 	checkNumber("test.int", "10")

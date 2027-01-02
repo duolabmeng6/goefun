@@ -26,9 +26,7 @@ func TestSlice(t *testing.T) {
 		{"甲乙", 2, math.MaxInt64, 1, "甲", "乙", ""},
 		{"\xff", 1, 0, 1, "�", "�", "�"},
 	} {
-		if n := text.E取文本长度(tc.s); n != tc.length {
-			t.Errorf("%q 长度 %d，期望 %d", tc.s, n, tc.length)
-		}
+		testcheck.Equalf(t, text.E取文本长度(tc.s), tc.length, "%q 长度", tc.s)
 		got := [3]string{text.E取文本左边(tc.s, tc.n), text.E取文本右边(tc.s, tc.n), text.E取文本中间(tc.s, tc.start, tc.n)}
 		testcheck.Checkf(t, got == [3]string{tc.left, tc.right, tc.middle}, "%+v 实际 %q", tc, got)
 	}

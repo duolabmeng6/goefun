@@ -18,9 +18,7 @@ func Test加载事务属性(t *testing.T) {
 	for i := 0; i < 100; i++ {
 		testcheck.NoError(t, doc.E置值("保留.值", i))
 		testcheck.NoError(t, doc.E加载(fmt.Sprintf(`{"新值":%d}`, i)))
-		if got, err := doc.E取值("保留.值"); err != nil || got != i {
-			t.Fatal(got, err)
-		}
+		testcheck.Result(doc.E取值("保留.值")).Require(t, i, "加载失败后保留原值")
 		if got, err := doc.E取值("新值"); err != nil || got != float64(i) {
 			t.Fatal(got, err)
 		}
@@ -71,9 +69,7 @@ func Test嵌套配置属性(t *testing.T) {
 	testcheck.NoError(t, d.E置值("app.city", "杭州"))
 	const want = `{"app":{"city":"杭州","stores":[{"code":"0386","count":42,"name":"书屋","stock":[[1,2]]}]}}`
 	for _, invalid := range []string{"1: 门店", "app: [", "null", "[]"} {
-		if err := d.E加载从yaml配置内容(invalid); err == nil {
-			t.Errorf("误收 %q", invalid)
-		}
+		testcheck.Checkf(t, d.E加载从yaml配置内容(invalid) != nil, "误收 %q", invalid)
 		if got, err := d.E导出为JSON(); err != nil || got != want {
 			t.Fatalf("导出 %q %v", got, err)
 		}

@@ -10,6 +10,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/duolabmeng6/goefun/v2/internal/testcheck"
 )
 
 type user struct {
@@ -37,13 +39,9 @@ func TestMd5加密(t *testing.T) {
 // TestMd5加密从文件 核对临时文件的 MD5 摘要和不存在路径的错误。
 func TestMd5加密从文件(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "sample.txt")
-	if err := os.WriteFile(file, []byte("Hello Go Frame"), 0600); err != nil {
-		t.Fatal(err)
-	}
+	testcheck.NoError(t, os.WriteFile(file, []byte("Hello Go Frame"), 0600))
 	sum, err := Md5加密从文件(file)
-	if err != nil || sum != "e6e6e1cd41895beebff16d5452dfce12" {
-		t.Errorf("摘要 %s，错误 %v", sum, err)
-	}
+	testcheck.Checkf(t, err == nil && sum == "e6e6e1cd41895beebff16d5452dfce12", "摘要 %s，错误 %v", sum, err)
 	for _, path := range []string{file + ".absent", filepath.Dir(file)} {
 		if got, err := Md5加密从文件(path); got != "" || err == nil {
 			t.Errorf("无效文件 %q 应返回空摘要和错误，得到 %q 和 %v", path, got, err)

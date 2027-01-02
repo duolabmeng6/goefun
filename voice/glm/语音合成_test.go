@@ -30,9 +30,7 @@ func TestTTS_Speak(t *testing.T) {
 			t.Error(err)
 		}
 		want := map[string]any{"model": "glm-tts", "input": "夜深了。", "voice": "female", "response_format": "wav", "speed": 1.2, "volume": 0.8}
-		if !reflect.DeepEqual(body, want) {
-			t.Errorf("请求 %v", body)
-		}
+		testcheck.Checkf(t, reflect.DeepEqual(body, want), "请求 %v", body)
 		w.Header().Set("Content-Type", "audio/wav")
 		_, _ = w.Write([]byte("audio-bytes"))
 	}))

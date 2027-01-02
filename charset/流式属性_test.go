@@ -285,9 +285,7 @@ func (w 截短写入) Write([]byte) (int, error) { return w.n, w.err }
 // Test编码标记属性 核对标记的完整性、最长前缀、流式回读和底层错误。
 func Test编码标记属性(t *testing.T) {
 	for _, m := range bom.Marks {
-		if got := bom.Detect([]byte(m.Prefix)).Name; got != m.Name {
-			t.Errorf("%q 对应 %s", m.Key, got)
-		}
+		testcheck.Equalf(t, bom.Detect([]byte(m.Prefix)).Name, m.Name, "%q", m.Key)
 		var b bytes.Buffer
 		w, e := NeWriter(&b, m.Key, true)
 		if _, ok := Codec[m.Key]; !ok {

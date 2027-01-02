@@ -90,9 +90,7 @@ func Test目录复制与枚举属性(t *testing.T) {
 		t.Fatal("空结果指针")
 	}
 	for _, target := range []string{src, filepath.Join(src, "a"), filepath.Join(src, "a", "新增", "子目录")} {
-		if err := file.E复制目录(src, target); err == nil {
-			t.Fatalf("允许向源目录内复制 %s", target)
-		}
+		testcheck.Requiref(t, file.E复制目录(src, target) != nil, "允许向源目录内复制 %s", target)
 	}
 	if _, err := os.Stat(filepath.Join(src, "a", "新增")); !os.IsNotExist(err) {
 		t.Fatal("拒绝复制前已创建目录")

@@ -38,9 +38,7 @@ func TestStream(t *testing.T) {
 		t.Fatal(dst.String(), err)
 	}
 	for _, input := range []string{"", ":ping\n", "data: []", "data: null", "data: {", "data: [DONE]"} {
-		if err := Stream(events(input), io.Discard, part); err == nil {
-			t.Errorf("未拒绝 %q", input)
-		}
+		testcheck.Checkf(t, Stream(events(input), io.Discard, part) != nil, "未拒绝 %q", input)
 	}
 	testcheck.RequireErrorIs(t, Stream(events(data), nil, part), voice.ErrConfig)
 	for _, failure := range []error{nil, io.ErrClosedPipe} {

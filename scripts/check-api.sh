@@ -11,7 +11,15 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 mkdir "$tmp/base"
 git archive "$baseline" | tar xf - -C "$tmp/base"
-(cd "$tmp/base" && "$tool" -m -w "$tmp/before" "$module")
+# 只在基线副本里对齐模块名和仓内导入路径。否则跨包类型会因 /v3 与 /v2 被判为不同类型。
+(
+  cd "$tmp/base"
+  test "$(go list -m -f '{{.Path}}')" = github.com/duolabmeng6/goefun/v3
+  go mod edit -module="$module"
+  find . -type f -name '*.go' -exec sed -E -i.bak \
+    's@^([[:space:]]*(import +)?([[:alnum:]_.]+ +)?")github\.com/duolabmeng6/goefun/v3/@\1'"$module"'/@' {} +
+  "$tool" -m -w "$tmp/before" "$module"
+)
 "$tool" -m -w "$tmp/after" "$module"
 "$tool" -m "$tmp/before" "$tmp/after" > "$tmp/api"
 awk '/^Incompatible changes:/{selected=1; next} /^Compatible changes:/{selected=0} selected && /^- /' "$tmp/api" | sort > "$tmp/actual"
