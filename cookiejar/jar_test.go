@@ -55,76 +55,21 @@ func newTestJar() *Jar {
 	return jar
 }
 
-var hasDotSuffixTests = [...]struct {
-	s, suffix string
-}{
-	{"", ""},
-	{"", "."},
-	{"", "x"},
-	{".", ""},
-	{".", "."},
-	{".", ".."},
-	{".", "x"},
-	{".", "x."},
-	{".", ".x"},
-	{".", ".x."},
-	{"x", ""},
-	{"x", "."},
-	{"x", ".."},
-	{"x", "x"},
-	{"x", "x."},
-	{"x", ".x"},
-	{"x", ".x."},
-	{".x", ""},
-	{".x", "."},
-	{".x", ".."},
-	{".x", "x"},
-	{".x", "x."},
-	{".x", ".x"},
-	{".x", ".x."},
-	{"x.", ""},
-	{"x.", "."},
-	{"x.", ".."},
-	{"x.", "x"},
-	{"x.", "x."},
-	{"x.", ".x"},
-	{"x.", ".x."},
-	{"com", ""},
-	{"com", "m"},
-	{"com", "om"},
-	{"com", "com"},
-	{"com", ".com"},
-	{"com", "x.com"},
-	{"com", "xcom"},
-	{"com", "xorg"},
-	{"com", "org"},
-	{"com", "rg"},
-	{"foo.com", ""},
-	{"foo.com", "m"},
-	{"foo.com", "om"},
-	{"foo.com", "com"},
-	{"foo.com", ".com"},
-	{"foo.com", "o.com"},
-	{"foo.com", "oo.com"},
-	{"foo.com", "foo.com"},
-	{"foo.com", ".foo.com"},
-	{"foo.com", "x.foo.com"},
-	{"foo.com", "xfoo.com"},
-	{"foo.com", "xfoo.org"},
-	{"foo.com", "foo.org"},
-	{"foo.com", "oo.org"},
-	{"foo.com", "o.org"},
-	{"foo.com", ".org"},
-	{"foo.com", "org"},
-	{"foo.com", "rg"},
-}
-
-// TestHasDotSuffix 验证域名后缀要求完整的点号边界。
+// TestHasDotSuffix 交叉核对每个域名和候选后缀，后缀前必须有完整的点号边界。
 func TestHasDotSuffix(t *testing.T) {
-	for _, tc := range hasDotSuffixTests {
-		got := hasDotSuffix(tc.s, tc.suffix)
-		want := strings.HasSuffix(tc.s, "."+tc.suffix)
-		testcheck.Checkf(t, got == want, "s=%q, suffix=%q: got %v, want %v", tc.s, tc.suffix, got, want)
+	hosts := []string{"", ".", "x", ".x", "x.", "com", "foo.com"}
+	suffixes := []string{
+		"", ".", "x", "..", "x.", ".x", ".x.",
+		"m", "om", "com", ".com", "x.com", "xcom",
+		"o.com", "oo.com", "foo.com", ".foo.com", "x.foo.com", "xfoo.com",
+		"rg", "org", ".org", "o.org", "oo.org", "foo.org", "xfoo.org", "xorg",
+	}
+	for _, host := range hosts {
+		for _, suffix := range suffixes {
+			got := hasDotSuffix(host, suffix)
+			want := strings.HasSuffix(host, "."+suffix)
+			testcheck.Equalf(t, got, want, "域名 %q，后缀 %q", host, suffix)
+		}
 	}
 }
 
@@ -379,6 +324,11 @@ type query struct {
 	want  string // the expected list of cookies (order matters)
 }
 
+// sameOrigin 对一条响应分别检查整个容器和原地址的结果，两者应相同。
+func sameOrigin(description, source, header, want string) jarTest {
+	return jarTest{description, source, []string{header}, want, []query{{source, want}}}
+}
+
 // run 在统一时钟下核对存储结果和按地址选出的 Cookie。
 func (test jarTest) run(t *testing.T, jar *Jar) {
 	now := tNow
@@ -427,6 +377,18 @@ func (test jarTest) run(t *testing.T, jar *Jar) {
 	}
 }
 
+// 相同目录分别由显式路径、目录地址和目录下的文件地址确定，核对相同的边界。
+var directoryQueries = []query{
+	{"http://www.host.test", ""},
+	{"http://www.host.test/", ""},
+	{"http://www.host.test/some", ""},
+	{"http://www.host.test/some/", ""},
+	{"http://www.host.test/some/path", "A=a"},
+	{"http://www.host.test/some/paths", ""},
+	{"http://www.host.test/some/path/foo", "A=a"},
+	{"http://www.host.test/some/path/foo/", "A=a"},
+}
+
 // basicsTests contains fundamental tests. Each jarTest has to be performed on
 // a fresh, empty Jar.
 var basicsTests = [...]jarTest{
@@ -469,48 +431,21 @@ var basicsTests = [...]jarTest{
 		"http://www.host.test/",
 		[]string{"A=a; path=/some/path"},
 		"A=a",
-		[]query{
-			{"http://www.host.test", ""},
-			{"http://www.host.test/", ""},
-			{"http://www.host.test/some", ""},
-			{"http://www.host.test/some/", ""},
-			{"http://www.host.test/some/path", "A=a"},
-			{"http://www.host.test/some/paths", ""},
-			{"http://www.host.test/some/path/foo", "A=a"},
-			{"http://www.host.test/some/path/foo/", "A=a"},
-		},
+		directoryQueries,
 	},
 	{
 		"Implicit path #1: path is a directory.",
 		"http://www.host.test/some/path/",
 		[]string{"A=a"},
 		"A=a",
-		[]query{
-			{"http://www.host.test", ""},
-			{"http://www.host.test/", ""},
-			{"http://www.host.test/some", ""},
-			{"http://www.host.test/some/", ""},
-			{"http://www.host.test/some/path", "A=a"},
-			{"http://www.host.test/some/paths", ""},
-			{"http://www.host.test/some/path/foo", "A=a"},
-			{"http://www.host.test/some/path/foo/", "A=a"},
-		},
+		directoryQueries,
 	},
 	{
 		"Implicit path #2: path is not a directory.",
 		"http://www.host.test/some/path/index.html",
 		[]string{"A=a"},
 		"A=a",
-		[]query{
-			{"http://www.host.test", ""},
-			{"http://www.host.test/", ""},
-			{"http://www.host.test/some", ""},
-			{"http://www.host.test/some/", ""},
-			{"http://www.host.test/some/path", "A=a"},
-			{"http://www.host.test/some/paths", ""},
-			{"http://www.host.test/some/path/foo", "A=a"},
-			{"http://www.host.test/some/path/foo/", "A=a"},
-		},
+		directoryQueries,
 	},
 	{
 		"Implicit path #3: no path in URL at all.",
@@ -585,13 +520,7 @@ var basicsTests = [...]jarTest{
 		"a=1",
 		[]query{{"http://www.bbc.co.uk", "a=1"}},
 	},
-	{
-		"Host cookie on IP.",
-		"http://192.168.0.10",
-		[]string{"a=1"},
-		"a=1",
-		[]query{{"http://192.168.0.10", "a=1"}},
-	},
+	sameOrigin("Host cookie on IP.", "http://192.168.0.10", "a=1", "a=1"),
 	{
 		"Port is ignored #1.",
 		"http://www.host.test/",
@@ -910,13 +839,7 @@ var chromiumBasicsTests = [...]jarTest{
 		"a=1 b=2",
 		[]query{{"http://www.google.com", "a=1 b=2"}},
 	},
-	{
-		"TestIpAddress #1.",
-		"http://1.2.3.4/foo",
-		[]string{"a=1; path=/"},
-		"a=1",
-		[]query{{"http://1.2.3.4/foo", "a=1"}},
-	},
+	sameOrigin("TestIpAddress #1.", "http://1.2.3.4/foo", "a=1; path=/", "a=1"),
 	{
 		"TestIpAddress #2.",
 		"http://1.2.3.4/foo",
@@ -926,13 +849,7 @@ var chromiumBasicsTests = [...]jarTest{
 		"",
 		[]query{{"http://1.2.3.4/foo", ""}},
 	},
-	{
-		"TestIpAddress #3.",
-		"http://1.2.3.4/foo",
-		[]string{"a=1; domain=1.2.3.4"},
-		"",
-		[]query{{"http://1.2.3.4/foo", ""}},
-	},
+	sameOrigin("TestIpAddress #3.", "http://1.2.3.4/foo", "a=1; domain=1.2.3.4", ""),
 	{
 		"TestNonDottedAndTLD #2.",
 		"http://com./index.html",
@@ -1010,20 +927,8 @@ func TestChromiumBasics(t *testing.T) {
 // chromiumDomainTests contains jarTests which must be executed all on the
 // same Jar.
 var chromiumDomainTests = [...]jarTest{
-	{
-		"Fill #1.",
-		"http://www.google.izzle",
-		[]string{"A=B"},
-		"A=B",
-		[]query{{"http://www.google.izzle", "A=B"}},
-	},
-	{
-		"Fill #2.",
-		"http://www.google.izzle",
-		[]string{"C=D; domain=.google.izzle"},
-		"A=B C=D",
-		[]query{{"http://www.google.izzle", "A=B C=D"}},
-	},
+	sameOrigin("Fill #1.", "http://www.google.izzle", "A=B", "A=B"),
+	sameOrigin("Fill #2.", "http://www.google.izzle", "C=D; domain=.google.izzle", "A=B C=D"),
 	{
 		"Verify A is a host cookie and not accessible from subdomain.",
 		"http://unused.nil",
@@ -1031,20 +936,10 @@ var chromiumDomainTests = [...]jarTest{
 		"A=B C=D",
 		[]query{{"http://foo.www.google.izzle", "C=D"}},
 	},
-	{
-		"Verify domain cookies are found on proper domain.",
-		"http://www.google.izzle",
-		[]string{"E=F; domain=.www.google.izzle"},
-		"A=B C=D E=F",
-		[]query{{"http://www.google.izzle", "A=B C=D E=F"}},
-	},
-	{
-		"Leading dots in domain attributes are optional.",
-		"http://www.google.izzle",
-		[]string{"G=H; domain=www.google.izzle"},
-		"A=B C=D E=F G=H",
-		[]query{{"http://www.google.izzle", "A=B C=D E=F G=H"}},
-	},
+	sameOrigin("Verify domain cookies are found on proper domain.",
+		"http://www.google.izzle", "E=F; domain=.www.google.izzle", "A=B C=D E=F"),
+	sameOrigin("Leading dots in domain attributes are optional.",
+		"http://www.google.izzle", "G=H; domain=www.google.izzle", "A=B C=D E=F G=H"),
 	{
 		"Verify domain enforcement works #1.",
 		"http://www.google.izzle",
@@ -1070,64 +965,18 @@ func TestChromiumDomain(t *testing.T) {
 
 }
 
+const deletionURL = "http://www.google.com"
+
 // chromiumDeletionTests must be performed all on the same Jar.
 var chromiumDeletionTests = [...]jarTest{
-	{
-		"Create session cookie a1.",
-		"http://www.google.com",
-		[]string{"a=1"},
-		"a=1",
-		[]query{{"http://www.google.com", "a=1"}},
-	},
-	{
-		"Delete sc a1 via MaxAge.",
-		"http://www.google.com",
-		[]string{"a=1; max-age=-1"},
-		"",
-		[]query{{"http://www.google.com", ""}},
-	},
-	{
-		"Create session cookie b2.",
-		"http://www.google.com",
-		[]string{"b=2"},
-		"b=2",
-		[]query{{"http://www.google.com", "b=2"}},
-	},
-	{
-		"Delete sc b2 via Expires.",
-		"http://www.google.com",
-		[]string{"b=2; " + expiresIn(-10)},
-		"",
-		[]query{{"http://www.google.com", ""}},
-	},
-	{
-		"Create persistent cookie c3.",
-		"http://www.google.com",
-		[]string{"c=3; max-age=3600"},
-		"c=3",
-		[]query{{"http://www.google.com", "c=3"}},
-	},
-	{
-		"Delete pc c3 via MaxAge.",
-		"http://www.google.com",
-		[]string{"c=3; max-age=-1"},
-		"",
-		[]query{{"http://www.google.com", ""}},
-	},
-	{
-		"Create persistent cookie d4.",
-		"http://www.google.com",
-		[]string{"d=4; max-age=3600"},
-		"d=4",
-		[]query{{"http://www.google.com", "d=4"}},
-	},
-	{
-		"Delete pc d4 via Expires.",
-		"http://www.google.com",
-		[]string{"d=4; " + expiresIn(-10)},
-		"",
-		[]query{{"http://www.google.com", ""}},
-	},
+	sameOrigin("Create session cookie a1.", deletionURL, "a=1", "a=1"),
+	sameOrigin("Delete sc a1 via MaxAge.", deletionURL, "a=1; max-age=-1", ""),
+	sameOrigin("Create session cookie b2.", deletionURL, "b=2", "b=2"),
+	sameOrigin("Delete sc b2 via Expires.", deletionURL, "b=2; "+expiresIn(-10), ""),
+	sameOrigin("Create persistent cookie c3.", deletionURL, "c=3; max-age=3600", "c=3"),
+	sameOrigin("Delete pc c3 via MaxAge.", deletionURL, "c=3; max-age=-1", ""),
+	sameOrigin("Create persistent cookie d4.", deletionURL, "d=4; max-age=3600", "d=4"),
+	sameOrigin("Delete pc d4 via Expires.", deletionURL, "d=4; "+expiresIn(-10), ""),
 }
 
 // TestChromiumDeletion 复核来自 Chromium 的删除样本。
@@ -1138,179 +987,71 @@ func TestChromiumDeletion(t *testing.T) {
 	}
 }
 
-// domainHandlingTests tests and documents the rules for domain handling.
-// Each test must be performed on an empty new Jar.
-var domainHandlingTests = [...]jarTest{
-	{
-		"Host cookie",
-		"http://www.host.test",
-		[]string{"a=1"},
-		"a=1",
-		[]query{
-			{"http://www.host.test", "a=1"},
-			{"http://host.test", ""},
-			{"http://bar.host.test", ""},
-			{"http://foo.www.host.test", ""},
-			{"http://other.test", ""},
-			{"http://test", ""},
-		},
-	},
-	{
-		"Domain cookie #1",
-		"http://www.host.test",
-		[]string{"a=1; domain=host.test"},
-		"a=1",
-		[]query{
-			{"http://www.host.test", "a=1"},
-			{"http://host.test", "a=1"},
-			{"http://bar.host.test", "a=1"},
-			{"http://foo.www.host.test", "a=1"},
-			{"http://other.test", ""},
-			{"http://test", ""},
-		},
-	},
-	{
-		"Domain cookie #2",
-		"http://www.host.test",
-		[]string{"a=1; domain=.host.test"},
-		"a=1",
-		[]query{
-			{"http://www.host.test", "a=1"},
-			{"http://host.test", "a=1"},
-			{"http://bar.host.test", "a=1"},
-			{"http://foo.www.host.test", "a=1"},
-			{"http://other.test", ""},
-			{"http://test", ""},
-		},
-	},
-	{
-		"Host cookie on IDNA domain #1",
-		"http://www.bücher.test",
-		[]string{"a=1"},
-		"a=1",
-		[]query{
-			{"http://www.bücher.test", "a=1"},
-			{"http://www.xn--bcher-kva.test", "a=1"},
-			{"http://bücher.test", ""},
-			{"http://xn--bcher-kva.test", ""},
-			{"http://bar.bücher.test", ""},
-			{"http://bar.xn--bcher-kva.test", ""},
-			{"http://foo.www.bücher.test", ""},
-			{"http://foo.www.xn--bcher-kva.test", ""},
-			{"http://other.test", ""},
-			{"http://test", ""},
-		},
-	},
-	{
-		"Host cookie on IDNA domain #2",
-		"http://www.xn--bcher-kva.test",
-		[]string{"a=1"},
-		"a=1",
-		[]query{
-			{"http://www.bücher.test", "a=1"},
-			{"http://www.xn--bcher-kva.test", "a=1"},
-			{"http://bücher.test", ""},
-			{"http://xn--bcher-kva.test", ""},
-			{"http://bar.bücher.test", ""},
-			{"http://bar.xn--bcher-kva.test", ""},
-			{"http://foo.www.bücher.test", ""},
-			{"http://foo.www.xn--bcher-kva.test", ""},
-			{"http://other.test", ""},
-			{"http://test", ""},
-		},
-	},
-	{
-		"Domain cookie on IDNA domain #1",
-		"http://www.bücher.test",
-		[]string{"a=1; domain=xn--bcher-kva.test"},
-		"a=1",
-		[]query{
-			{"http://www.bücher.test", "a=1"},
-			{"http://www.xn--bcher-kva.test", "a=1"},
-			{"http://bücher.test", "a=1"},
-			{"http://xn--bcher-kva.test", "a=1"},
-			{"http://bar.bücher.test", "a=1"},
-			{"http://bar.xn--bcher-kva.test", "a=1"},
-			{"http://foo.www.bücher.test", "a=1"},
-			{"http://foo.www.xn--bcher-kva.test", "a=1"},
-			{"http://other.test", ""},
-			{"http://test", ""},
-		},
-	},
-	{
-		"Domain cookie on IDNA domain #2",
-		"http://www.xn--bcher-kva.test",
-		[]string{"a=1; domain=xn--bcher-kva.test"},
-		"a=1",
-		[]query{
-			{"http://www.bücher.test", "a=1"},
-			{"http://www.xn--bcher-kva.test", "a=1"},
-			{"http://bücher.test", "a=1"},
-			{"http://xn--bcher-kva.test", "a=1"},
-			{"http://bar.bücher.test", "a=1"},
-			{"http://bar.xn--bcher-kva.test", "a=1"},
-			{"http://foo.www.bücher.test", "a=1"},
-			{"http://foo.www.xn--bcher-kva.test", "a=1"},
-			{"http://other.test", ""},
-			{"http://test", ""},
-		},
-	},
-	{
-		"Host cookie on TLD.",
-		"http://com",
-		[]string{"a=1"},
-		"a=1",
-		[]query{
-			{"http://com", "a=1"},
-			{"http://any.com", ""},
-			{"http://any.test", ""},
-		},
-	},
-	{
-		"Domain cookie on TLD becomes a host cookie.",
-		"http://com",
-		[]string{"a=1; domain=com"},
-		"a=1",
-		[]query{
-			{"http://com", "a=1"},
-			{"http://any.com", ""},
-			{"http://any.test", ""},
-		},
-	},
-	{
-		"Host cookie on public suffix.",
-		"http://co.uk",
-		[]string{"a=1"},
-		"a=1",
-		[]query{
-			{"http://co.uk", "a=1"},
-			{"http://uk", ""},
-			{"http://some.co.uk", ""},
-			{"http://foo.some.co.uk", ""},
-			{"http://any.uk", ""},
-		},
-	},
-	{
-		"Domain cookie on public suffix is ignored.",
-		"http://some.co.uk",
-		[]string{"a=1; domain=co.uk"},
-		"",
-		[]query{
-			{"http://co.uk", ""},
-			{"http://uk", ""},
-			{"http://some.co.uk", ""},
-			{"http://foo.some.co.uk", ""},
-			{"http://any.uk", ""},
-		},
-	},
-}
-
-// TestDomainHandling 核对域属性与主机范围。
+// TestDomainHandling 核对主机、域名、国际化域名和公共后缀的作用范围。
+// 每条响应使用全新的容器，查询顺序也决定了测试时钟的推进顺序。
 func TestDomainHandling(t *testing.T) {
-	for _, test := range domainHandlingTests {
-		jar := newTestJar()
-		test.run(t, jar)
+	const cookie = "a=1"
+	check := func(name, from, header, content string, queries []query) {
+		t.Helper()
+		test := jarTest{name, from, []string{header}, content, queries}
+		test.run(t, newTestJar())
 	}
+
+	const origin = "http://www.host.test"
+	host := func(related string) []query {
+		return []query{
+			{origin, cookie},
+			{"http://host.test", related},
+			{"http://bar.host.test", related},
+			{"http://foo.www.host.test", related},
+			{"http://other.test", ""},
+			{"http://test", ""},
+		}
+	}
+	check("Host cookie", origin, cookie, cookie, host(""))
+	check("Domain cookie #1", origin, "a=1; domain=host.test", cookie, host(cookie))
+	check("Domain cookie #2", origin, "a=1; domain=.host.test", cookie, host(cookie))
+
+	const unicodeHost = "http://www.bücher.test"
+	const asciiHost = "http://www.xn--bcher-kva.test"
+	const domain = "a=1; domain=xn--bcher-kva.test"
+	idna := func(related string) []query {
+		return []query{
+			{unicodeHost, cookie},
+			{asciiHost, cookie},
+			{"http://bücher.test", related},
+			{"http://xn--bcher-kva.test", related},
+			{"http://bar.bücher.test", related},
+			{"http://bar.xn--bcher-kva.test", related},
+			{"http://foo.www.bücher.test", related},
+			{"http://foo.www.xn--bcher-kva.test", related},
+			{"http://other.test", ""},
+			{"http://test", ""},
+		}
+	}
+	check("Host cookie on IDNA domain #1", unicodeHost, cookie, cookie, idna(""))
+	check("Host cookie on IDNA domain #2", asciiHost, cookie, cookie, idna(""))
+	check("Domain cookie on IDNA domain #1", unicodeHost, domain, cookie, idna(cookie))
+	check("Domain cookie on IDNA domain #2", asciiHost, domain, cookie, idna(cookie))
+
+	tld := []query{
+		{"http://com", cookie},
+		{"http://any.com", ""},
+		{"http://any.test", ""},
+	}
+	check("Host cookie on TLD.", "http://com", cookie, cookie, tld)
+	check("Domain cookie on TLD becomes a host cookie.", "http://com", "a=1; domain=com", cookie, tld)
+	suffix := func(exact string) []query {
+		return []query{
+			{"http://co.uk", exact},
+			{"http://uk", ""},
+			{"http://some.co.uk", ""},
+			{"http://foo.some.co.uk", ""},
+			{"http://any.uk", ""},
+		}
+	}
+	check("Host cookie on public suffix.", "http://co.uk", cookie, cookie, suffix(cookie))
+	check("Domain cookie on public suffix is ignored.", "http://some.co.uk", "a=1; domain=co.uk", "", suffix(""))
 }
 
 // TestIssue19384 验证空主机和只含点的主机名也能读写 Cookie。

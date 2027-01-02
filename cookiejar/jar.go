@@ -8,11 +8,12 @@
 package cookiejar
 
 import (
+	"cmp"
 	"errors"
 	"net"
 	"net/http"
 	"net/url"
-	"sort"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -149,7 +150,15 @@ func (j *Jar) cookies(u *url.URL, now time.Time) (cookies []*http.Cookie) {
 		path = "/"
 	}
 
-	var selected []entry
+	// 只复制排序所需的字段。常见的小批量在栈上，排序只移动下标。
+	type match struct {
+		key      string
+		pathLen  int
+		creation time.Time
+		sequence uint64
+		cookie   *http.Cookie
+	}
+	selected := make([]match, 0, 32)
 	for id, e := range submap {
 		if e.Persistent && !e.Expires.After(now) {
 			delete(submap, id)
@@ -160,29 +169,45 @@ func (j *Jar) cookies(u *url.URL, now time.Time) (cookies []*http.Cookie) {
 		}
 		e.LastAccess = now
 		submap[id] = e
-		selected = append(selected, e)
+		if n := len(selected); n == cap(selected) {
+			// 以当前命中数为准，最多预留至四倍。大站点的其他路径可能占绝大多数。
+			selected = slices.Grow(selected, min(len(submap)-n, 3*n))
+		}
+		selected = append(selected, match{
+			id, len(e.Path), e.Creation, e.Sequence,
+			&http.Cookie{Name: e.Name, Value: e.Value},
+		})
 	}
 	if len(submap) == 0 {
 		delete(j.entries, key)
 	}
 
-	// sort according to RFC 6265 section 5.4 point 2: by longest
-	// path and then by earliest creation time.
-	sort.Slice(selected, func(i, j int) bool {
-		s := selected
-		if len(s[i].Path) != len(s[j].Path) {
-			return len(s[i].Path) > len(s[j].Path)
+	if len(selected) == 0 {
+		return nil
+	}
+	order := make([]int, len(selected))
+	for i := range order {
+		order[i] = i
+	}
+	slices.SortFunc(order, func(i, j int) int {
+		a, b := &selected[i], &selected[j]
+		// RFC 6265 第 5.4 节规定长路径优先，路径等长时早创建的优先。
+		if d := b.pathLen - a.pathLen; d != 0 {
+			return d
 		}
-		if !s[i].Creation.Equal(s[j].Creation) {
-			return s[i].Creation.Before(s[j].Creation)
+		if d := a.creation.Compare(b.creation); d != 0 {
+			return d
 		}
-		if s[i].Sequence != s[j].Sequence {
-			return s[i].Sequence < s[j].Sequence
+		if d := cmp.Compare(a.sequence, b.sequence); d != 0 {
+			return d
 		}
-		return s[i].id() < s[j].id()
+		// 旧记录可能缺少序号，保留原标识的排序。
+		u, v := submap[a.key], submap[b.key]
+		return strings.Compare(u.id(), v.id())
 	})
-	for _, e := range selected {
-		cookies = append(cookies, &http.Cookie{Name: e.Name, Value: e.Value})
+	cookies = make([]*http.Cookie, len(selected))
+	for i, j := range order {
+		cookies[i] = selected[j].cookie
 	}
 
 	return cookies

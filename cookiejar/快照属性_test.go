@@ -53,7 +53,7 @@ func Test会话期限属性(t *testing.T) {
 func Test会话顺序属性(t *testing.T) {
 	u := &url.URL{Scheme: "https", Host: "example.com", Path: "/a/b/c"}
 	now := time.Unix(1700000000, 0)
-	for _, n := range []int{2, 9, 33} {
+	for _, n := range []int{1, 2, 9, 31, 32, 33, 129, 257} {
 		j, _ := New(nil)
 		var input []*http.Cookie
 		for i := 0; i < n; i++ {
@@ -101,6 +101,15 @@ func Test旧会话与异常记录属性(t *testing.T) {
 	for _, invalid := range []string{`{"example.com":null}`, `{"example.com":{"x":{"Name":"v","Domain":"example.com"}}}`, `{"site":{"x":{"Path":"/","Name":"id"}}}`} {
 		testcheck.Requiref(t, j.JsonDeserialize([]byte(invalid)) != nil && len(j.Cookies(u)) == 4, "错误记录影响原状态")
 	}
+	// 自定义导入键与记录标识相反时，仍按标识排序。
+	j.SetEntries(map[string]map[string]Entry{u.Host: {
+		"a": {Name: "z", Domain: u.Host, Path: "/"},
+		"z": {Name: "a", Domain: u.Host, Path: "/"},
+	}})
+	got := j.Cookies(u)
+	testcheck.Requiref(t, len(got) == 2 && got[0].Name == "a" && got[1].Name == "z", "自定义导入键改变顺序 %v", got)
+	got[0].Value = "已改"
+	testcheck.Equal(t, j.Cookies(u)[0].Value, "")
 	j.SetEntries(map[string]map[string]Entry{u.Host: {"x": {Name: "id", Domain: u.Host}}})
 	testcheck.Requiref(t, len(j.Cookies(u)) == 0, "不应发送路径为空的记录")
 }
