@@ -2,6 +2,7 @@
 package qrcode
 
 import (
+	"errors"
 	"image"
 	"image/color"
 	_ "image/jpeg"
@@ -45,9 +46,17 @@ func (E二维码工具类) E生成并保存(二维码内容 string, 尺寸 int, 
 
 // E生成并保存2 用指定的背景色和前景色生成二维码并写入 PNG 文件，失败时返回错误。
 //
-// 颜色参数先背景后前景。请选择有足够对比度的配色。
+// 颜色参数先背景后前景，均不能为 nil。请选择有足够对比度的配色。
 func (E二维码工具类) E生成并保存2(二维码内容 string, 尺寸 int, 保存文件名 string, 背景颜色, 前景颜色 color.Color, 纠错级别 E二维码纠错级别) error {
-	return qrgen.WriteColorFile(二维码内容, qrgen.RecoveryLevel(纠错级别), 尺寸, 前景颜色, 背景颜色, 保存文件名)
+	if 背景颜色 == nil || 前景颜色 == nil {
+		return errors.New("二维码背景色和前景色不能为空")
+	}
+	code, err := qrgen.New(二维码内容, 纠错级别)
+	if err != nil {
+		return err
+	}
+	code.BackgroundColor, code.ForegroundColor = 背景颜色, 前景颜色
+	return code.WriteFile(尺寸, 保存文件名)
 }
 
 // E识别二维码 从文件当前位置读取 PNG、JPEG 等图片，返回二维码原文或解码错误。

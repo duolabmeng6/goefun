@@ -34,17 +34,26 @@ func TestE二维码工具类_E生成并保存(t *testing.T) {
 	testcheck.Requiref(t, 工具.E生成并保存("GoEfun", 256, file, qrcode.E中级) != nil, "无效路径未报错")
 }
 
-// TestE二维码工具类_E生成并保存2 检查文件尺寸和错误路径。
+// TestE二维码工具类_E生成并保存2 核对纸色、墨色、边长和保存错误。制码失败时不得覆盖已有图片。
 func TestE二维码工具类_E生成并保存2(t *testing.T) {
-	工具 := qrcode.E二维码工具类{}
+	write := (qrcode.E二维码工具类{}).E生成并保存2
 	file := filepath.Join(t.TempDir(), "qr.png")
-	testcheck.NoError(t, 工具.E生成并保存2("GoEfun", 256, file, color.White, color.Black, qrcode.E中级))
-	data, err := os.ReadFile(file)
-	testcheck.NoError(t, err)
-	info, err := png.DecodeConfig(bytes.NewReader(data))
-	testcheck.Requiref(t, err == nil && info.Width == 256 && info.Height == 256, "PNG 信息 %v，错误 %v", info, err)
-	file = filepath.Join(t.TempDir(), "missing", "qr.png")
-	testcheck.Requiref(t, 工具.E生成并保存2("GoEfun", 256, file, color.White, color.Black, qrcode.E中级) != nil, "无效路径未报错")
+	paper, ink := color.RGBA{255, 248, 227, 255}, color.RGBA{11, 34, 66, 255}
+	testcheck.NoError(t, write("GoEfun", 256, file, paper, ink, qrcode.E中级))
+	data := testcheck.Result(os.ReadFile(file)).Must(t)
+	img := testcheck.Result(png.Decode(bytes.NewReader(data))).Must(t)
+	testcheck.Requiref(t, img.Bounds().Dx() == 256 && img.Bounds().Dy() == 256, "边长 %v", img.Bounds())
+	// 小型码四周留白，左上定位符的外框从第 4 格开始。
+	for at, want := range map[int]color.RGBA{0: paper, 40: ink, 255: paper} {
+		testcheck.Equalf(t, color.RGBAModel.Convert(img.At(at, at)), color.Color(want), "像素 (%d,%d) 颜色错误", at, at)
+	}
+	for _, text := range []string{"", strings.Repeat("x", 10000)} {
+		testcheck.Requiref(t, write(text, 256, file, paper, ink, qrcode.E中级) != nil, "应拒绝长度 %d", len(text))
+	}
+	testcheck.Requiref(t, write("GoEfun", 256, file, nil, ink, qrcode.E中级) != nil, "背景色缺失未报错")
+	testcheck.Requiref(t, write("GoEfun", 256, file, paper, nil, qrcode.E中级) != nil, "前景色缺失未报错")
+	testcheck.DeepEqual(t, testcheck.Result(os.ReadFile(file)).Must(t), data)
+	testcheck.Requiref(t, write("GoEfun", 256, filepath.Join(t.TempDir(), "missing", "qr.png"), paper, ink, qrcode.E中级) != nil, "无效路径未报错")
 }
 
 // TestE二维码类_E写出文件 检查文件尺寸和错误路径。

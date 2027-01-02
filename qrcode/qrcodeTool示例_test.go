@@ -45,22 +45,22 @@ func ExampleE二维码工具类_E生成并保存() {
 	// 256 256
 }
 
-// 指定背景和前景，保存后读取图像大小。
+// 在米白底纸上印深蓝取件码，读回左上角核对纸色。
 func ExampleE二维码工具类_E生成并保存2() {
-	工具 := qrcode.E二维码工具类{}
 	dir, err := os.MkdirTemp("", "goefun-")
 	检查示例错误(err)
 	defer os.RemoveAll(dir)
-	file := filepath.Join(dir, "qr.png")
-	检查示例错误(工具.E生成并保存2("GoEfun", 256, file, color.White, color.Black, qrcode.E中级))
-	in, err := os.Open(file)
+	path := filepath.Join(dir, "取件码.png")
+	paper := color.RGBA{255, 248, 227, 255}
+	ink := color.RGBA{11, 34, 66, 255}
+	检查示例错误(qrcode.E二维码工具类{}.E生成并保存2("000386", 256, path, paper, ink, qrcode.E中级))
+	data, err := os.ReadFile(path)
 	检查示例错误(err)
-	defer in.Close()
-	info, err := png.DecodeConfig(in)
+	img, err := png.Decode(bytes.NewReader(data))
 	检查示例错误(err)
-	fmt.Println(info.Width, info.Height)
+	fmt.Println(img.Bounds().Dx(), img.Bounds().Dy(), color.RGBAModel.Convert(img.At(0, 0)) == paper)
 	// Output:
-	// 256 256
+	// 256 256 true
 }
 
 // 输出二维码并检查文件中的 PNG 尺寸。
