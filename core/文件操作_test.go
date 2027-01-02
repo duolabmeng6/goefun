@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
-	"reflect"
 	"testing"
 	"time"
 
@@ -175,32 +174,24 @@ func TestE取临时文件名(t *testing.T) {
 	}
 }
 
-// TestE文件枚举 验证追加、递归、路径和非法目录的处理。
-func TestE文件枚举(t *testing.T) {
+// Test文件与目录枚举 验证同一目录带或不带末尾斜线时，递归结果都可按完整路径关联。
+func Test文件与目录枚举(t *testing.T) {
 	dir := filepath.ToSlash(t.TempDir())
 	testcheck.NoError(t, os.MkdirAll(dir+"/a/b", 0700))
 	for _, f := range []string{"/a/b/c.txt", "/d.jpg", "/z.TXT"} {
 		testcheck.NoError(t, os.WriteFile(dir+f, nil, 0600))
 	}
-	names := []string{"已有"}
-	testcheck.NoError(t, core.E文件枚举(dir, ".txt|.jpg", &names, true, true))
-	testcheck.DeepEqual(t, names, []string{"已有", dir + "/a/b/c.txt", dir + "/d.jpg"})
+	for _, root := range []string{dir, dir + "/"} {
+		files, dirs := []string{"已有"}, []string{"已有"}
+		testcheck.NoError(t, core.E文件枚举(root, ".txt|.jpg", &files, true, true))
+		testcheck.NoError(t, core.E目录枚举子目录(root, &dirs, true, true))
+		testcheck.DeepEqual(t, files, []string{"已有", dir + "/a/b/c.txt", dir + "/d.jpg"})
+		testcheck.DeepEqual(t, dirs, []string{"已有", dir + "/a", dir + "/a/b"})
+	}
+	var names []string
+	testcheck.NoError(t, core.E文件枚举(dir, "", &names, false, false))
+	testcheck.DeepEqual(t, names, []string{"d.jpg", "z.TXT"})
 	testcheck.Requiref(t, core.E文件枚举(dir+"/missing", ".txt|.jpg", &names, true, false) != nil, "应报告目录不存在")
-	var all []string
-	testcheck.NoError(t, core.E文件枚举(dir, "", &all, false, false))
-	testcheck.Requiref(t, reflect.DeepEqual(all, []string{"d.jpg", "z.TXT"}), "根目录文件 %q", all)
-}
-
-// TestE目录枚举子目录 验证追加、递归、路径和非法目录的处理。
-func TestE目录枚举子目录(t *testing.T) {
-	dir := filepath.ToSlash(t.TempDir())
-	testcheck.NoError(t, os.MkdirAll(dir+"/a/b", 0700))
-	for _, f := range []string{"/a/b/c.txt", "/d.jpg", "/z.TXT"} {
-		testcheck.NoError(t, os.WriteFile(dir+f, nil, 0600))
-	}
-	names := []string{"已有"}
-	testcheck.NoError(t, core.E目录枚举子目录(dir, &names, true, true))
-	testcheck.DeepEqual(t, names, []string{"已有", dir + "/a", dir + "/a/b"})
 	testcheck.Requiref(t, core.E目录枚举子目录(dir+"/missing", &names, true, false) != nil, "应报告目录不存在")
 }
 

@@ -256,7 +256,7 @@ func 枚举目录(dir string, out *[]string, full, recursive, dirs bool, suffixe
 	if err != nil {
 		return err
 	}
-	if dirs || !strings.HasSuffix(dir, "/") {
+	if !strings.HasSuffix(dir, "/") {
 		dir += "/"
 	}
 	for _, entry := range entries {
