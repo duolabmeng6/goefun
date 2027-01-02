@@ -15,7 +15,7 @@ import (
 	qrgen "github.com/skip2/go-qrcode"
 )
 
-// E二维码纠错级别 是二维码的纠错级别类型，使用来自 qrgen 库的原生纠错级别。
+// E二维码纠错级别 沿用 go-qrcode 的纠错级别类型。
 type E二维码纠错级别 = qrgen.RecoveryLevel
 
 const (
@@ -29,19 +29,24 @@ const (
 	E最高级 E二维码纠错级别 = qrgen.Highest
 )
 
-// E二维码工具类 提供二维码生成和识别的工具方法
+// E二维码工具类 提供二维码生成和识别的工具方法。
 type E二维码工具类 struct{}
 
 // E生成二维码 将文本编码为指定纠错级别的 PNG 字节，返回图像或错误。
 //
 // 正尺寸指定目标边长，过小时会按最小可用尺寸绘制。负值表示每个模块使用的像素数的相反数。
+// 尺寸由应用选择。即使按行绘制，压缩耗时仍取决于总像素数。
 func (E二维码工具类) E生成二维码(二维码内容 string, 尺寸 int, 纠错级别 E二维码纠错级别) ([]byte, error) {
-	return qrgen.Encode(二维码内容, qrgen.RecoveryLevel(纠错级别), 尺寸)
+	q, err := qrgen.New(二维码内容, 纠错级别)
+	if err != nil {
+		return nil, err
+	}
+	return paint(q.Bitmap(), 尺寸, color.White, color.Black)
 }
 
 // E生成并保存 生成黑白二维码并写入指定 PNG 文件。尺寸以像素为单位，编码或写文件失败时返回错误。
 func (E二维码工具类) E生成并保存(二维码内容 string, 尺寸 int, 保存文件名 string, 纠错级别 E二维码纠错级别) error {
-	return qrgen.WriteFile(二维码内容, qrgen.RecoveryLevel(纠错级别), 尺寸, 保存文件名)
+	return E二维码工具类{}.E生成并保存2(二维码内容, 尺寸, 保存文件名, color.White, color.Black, 纠错级别)
 }
 
 // E生成并保存2 用指定的背景色和前景色生成二维码并写入 PNG 文件，失败时返回错误。
@@ -51,12 +56,12 @@ func (E二维码工具类) E生成并保存2(二维码内容 string, 尺寸 int,
 	if 背景颜色 == nil || 前景颜色 == nil {
 		return errors.New("二维码背景色和前景色不能为空")
 	}
-	code, err := qrgen.New(二维码内容, 纠错级别)
+	code, err := E二维码类{}.E创建(二维码内容, 纠错级别)
 	if err != nil {
 		return err
 	}
-	code.BackgroundColor, code.ForegroundColor = 背景颜色, 前景颜色
-	return code.WriteFile(尺寸, 保存文件名)
+	code.E背景颜色, code.E前景颜色 = 背景颜色, 前景颜色
+	return code.E写出文件(尺寸, 保存文件名)
 }
 
 // E识别二维码 从文件当前位置读取 PNG、JPEG 等图片，返回二维码原文或解码错误。
@@ -118,61 +123,81 @@ func readAligned(m *gozxing.BitMatrix) (string, bool) {
 	return result.GetText(), true
 }
 
-// E二维码类 表示二维码对象，包括其内容和属性
+// E二维码类 表示已创建的二维码。创建时确定编码内容，重印时可以调整颜色和边框。
+//
+// 多个柜台需要不同样式时，复制结构体后各自设置。打印时请勿并发修改同一对象的字段。
 type E二维码类 struct {
-	E内容    string        // 二维码的内容
-	E纠错级别  E二维码纠错级别      // 二维码的纠错级别
-	E前景颜色  color.Color   // 二维码的前景颜色
-	E背景颜色  color.Color   // 二维码的背景颜色
-	E禁用边框  bool          // 是否禁用二维码的边框
-	qrCode *qrgen.QRCode // 内部的二维码对象
+	E内容    string      // 创建时的内容。更换内容请重新创建。
+	E纠错级别  E二维码纠错级别    // 创建时的纠错级别。更换级别请重新创建。
+	E前景颜色  color.Color // 前景色，nil 使用黑色。
+	E背景颜色  color.Color // 背景色，nil 使用白色。
+	E禁用边框  bool        // 移除四周各四格的留白。仅在版面另有留白时启用。
+	qrCode *stamp      // 创建时确定的只读图案
 }
 
 // E创建 根据文本和纠错级别创建新对象，自动选择二维码版本。内容过长或参数不合法时可能返回错误。
 func (E二维码类) E创建(二维码内容 string, 级别 E二维码纠错级别) (*E二维码类, error) {
-	qrCode, err := qrgen.New(二维码内容, qrgen.RecoveryLevel(级别))
-	if err != nil {
-		return nil, err
-	}
-	return &E二维码类{E内容: 二维码内容, E纠错级别: 级别, qrCode: qrCode}, nil
+	return newStamp(qrgen.New(二维码内容, 级别))
 }
 
 // E创建2 按指定的二维码版本和纠错级别创建新对象。版本取 1 到 40，超出范围或内容过长时返回错误。
 func (E二维码类) E创建2(二维码内容 string, 版本号 int, 级别 E二维码纠错级别) (*E二维码类, error) {
-	qrCode, err := qrgen.NewWithForcedVersion(二维码内容, 版本号, qrgen.RecoveryLevel(级别))
-	if err != nil {
-		return nil, err
-	}
-	return &E二维码类{E内容: 二维码内容, E纠错级别: 级别, qrCode: qrCode}, nil
+	return newStamp(qrgen.NewWithForcedVersion(二维码内容, 版本号, 级别))
 }
 
-// E取坐标数组 返回按行排列的二维码方阵，true 表示前景模块。矩阵包含边框。
+// E取坐标数组 返回按行排列的独立二维码方阵，true 表示前景模块。默认包含留白，修改返回值不影响重印。
 func (qr *E二维码类) E取坐标数组() [][]bool {
-	return qr.qrCode.Bitmap()
+	src := qr.grid()
+	n := len(src)
+	cells := make([]bool, n*n)
+	out := make([][]bool, n)
+	for i, row := range src {
+		out[i] = cells[:n:n]
+		copy(out[i], row)
+		cells = cells[n:]
+	}
+	return out
 }
 
-// E生成二维码 将已创建的二维码绘制为指定尺寸的 PNG 字节。写入失败返回 nil。
+// render 使用调用时的颜色绘制独立图片。
+func (qr *E二维码类) render(n int) ([]byte, error) {
+	if qr == nil {
+		return nil, errors.New("请先创建二维码")
+	}
+	return paint(qr.grid(), n, qr.E背景颜色, qr.E前景颜色)
+}
+
+// E生成二维码 按当前配色和边框重印 PNG。每次返回独立字节，未创建或绘制失败时返回 nil。
 func (qr *E二维码类) E生成二维码(尺寸 int) []byte {
-	data, _ := qr.qrCode.PNG(尺寸)
+	data, _ := qr.render(尺寸)
 	return data
 }
 
 // E写到接口 将指定尺寸的二维码以 PNG 格式写入已打开的文件，返回写入错误。文件由调用者关闭。
 func (qr *E二维码类) E写到接口(尺寸 int, w *os.File) error {
-	return qr.qrCode.Write(尺寸, w)
+	data, err := qr.render(尺寸)
+	if err != nil {
+		return err
+	}
+	_, err = w.Write(data)
+	return err
 }
 
 // E写出文件 将二维码以指定尺寸写到 PNG 文件，目标已存在时覆盖。写入失败返回错误。
 func (qr *E二维码类) E写出文件(尺寸 int, 文件名 string) error {
-	return qr.qrCode.WriteFile(尺寸, 文件名)
+	data, err := qr.render(尺寸)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(文件名, data, 0644)
 }
 
 // E取图像文本 将二维码转换为适合终端显示的多行文本，传 true 交换明暗模块。
 func (qr *E二维码类) E取图像文本(反向颜色 bool) string {
-	return qr.qrCode.ToString(反向颜色)
+	return terminal(qr.grid(), false, 反向颜色)
 }
 
 // E取小图像文本 用紧凑字符表示二维码，传 true 时反转明暗。可用于终端预览。
 func (qr *E二维码类) E取小图像文本(反向颜色 bool) string {
-	return qr.qrCode.ToSmallString(反向颜色)
+	return terminal(qr.grid(), true, 反向颜色)
 }

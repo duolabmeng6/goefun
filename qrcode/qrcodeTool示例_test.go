@@ -122,16 +122,18 @@ func ExampleE二维码类_E创建2() {
 	// GoEfun true
 }
 
-// 检查二维码方阵的宽高是否相同。
+// 同一取件码分别用于普通纸和自带留白的标签纸。
 func ExampleE二维码类_E取坐标数组() {
-	码, err := qrcode.E二维码类{}.E创建("GoEfun", qrcode.E中级)
+	码, err := qrcode.E二维码类{}.E创建("000386", qrcode.E中级)
 	if err != nil {
 		panic(err)
 	}
-	矩阵 := 码.E取坐标数组()
-	fmt.Println(len(矩阵) > 0 && len(矩阵) == len(矩阵[0]))
+	普通纸 := 码.E取坐标数组()
+	码.E禁用边框 = true
+	标签纸 := 码.E取坐标数组()
+	fmt.Println(len(普通纸), len(标签纸), len(标签纸) == len(标签纸[0]))
 	// Output:
-	// true
+	// 29 21 true
 }
 
 // 检查输出的 PNG 格式头。
