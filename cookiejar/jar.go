@@ -182,8 +182,11 @@ func (j *Jar) cookies(u *url.URL, now time.Time) (cookies []*http.Cookie) {
 		delete(j.entries, key)
 	}
 
-	if len(selected) == 0 {
+	switch len(selected) {
+	case 0:
 		return nil
+	case 1:
+		return []*http.Cookie{selected[0].cookie}
 	}
 	order := make([]int, len(selected))
 	for i := range order {
@@ -331,7 +334,9 @@ func jarKey(host string, psl PublicSuffixList) string {
 
 // isIP 判断主机字符串是否是可解析的 IP 地址。
 func isIP(host string) bool {
-	return net.ParseIP(host) != nil
+	// IPv4 以数字开头，IPv6 必含冒号。常见域名无需解析。
+	startsWithDigit := len(host) != 0 && host[0] >= '0' && host[0] <= '9'
+	return (startsWithDigit || strings.Contains(host, ":")) && net.ParseIP(host) != nil
 }
 
 // defaultPath 从请求路径计算 Cookie 默认目录，空路径或相对路径使用根目录。

@@ -194,6 +194,14 @@ func TestJarKeyNilPSL(t *testing.T) {
 }
 
 var isIPTests = map[string]bool{
+	"":                     false,
+	"::1":                  true,
+	"fe80::1":              true,
+	"fe80::1%柜台":           false,
+	"::ffff:192.0.2.1":     true,
+	"2001:db8::":           true,
+	"127.0.0.1:80":         false,
+	"收货.书店":                false,
 	"127.0.0.1":            true,
 	"1.2.3.4":              true,
 	"2001:4860:0:2001::68": true,
