@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -20,10 +21,17 @@ import (
 
 // TestVoices 检查全部 ID 的唯一性、顺序、备注、查找和语言筛选。
 func TestVoices(t *testing.T) {
+	// 在完整清单之前筛选，再用同一组参数复查，结果始终按目录排序。
+	filter := []string{"中文 (粤语)", "中文 (普通话)", "中文 (粤语)"}
+	mixed := minimax.Voices(filter...)
 	all := minimax.Voices()
 	if len(all) != 327 || all[0].ID != "male-qn-qingse" || all[0].Note != "中文 (普通话) / 青涩青年音色" || all[326].ID != "hindi_female_1_v2" || all[326].Name != "News Anchor" {
 		t.Fatal("音色表不完整")
 	}
+	testcheck.Requiref(t, slices.Equal(mixed, all[:64]), "混合语种未按原序去重")
+	mixed[0].Note = "已试听"
+	testcheck.Requiref(t, slices.Equal(minimax.Voices(filter...), all[:64]), "筛选结果污染目录")
+	testcheck.Requiref(t, minimax.Voices("中文") == nil, "没有精确匹配时应返回 nil")
 	ids := map[string]bool{}
 	for _, s := range all {
 		v, ok := minimax.LookupVoice(s.ID)

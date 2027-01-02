@@ -105,9 +105,9 @@ func Voices() []Spec { return append([]Spec(nil), catalog[:]...) }
 
 // LookupVoice 按区分大小写的音色 ID 查找系统音色。未收录的音色返回 false。
 func LookupVoice(id string) (Spec, bool) {
-	for _, v := range catalog {
-		if v.ID == id {
-			return v, true
+	for i := range catalog {
+		if catalog[i].ID == id {
+			return catalog[i], true
 		}
 	}
 	return Spec{}, false
